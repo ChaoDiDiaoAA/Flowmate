@@ -49,15 +49,15 @@ test('safe partial diagnostics, explicit export and Host recheck preserve the or
     expect(await page.evaluate(() => Reflect.apply(window.flowmate.exportDiagnostics, null, [{ path: 'forbidden' }]))).toMatchObject({ ok: false, error: { code: 'input_invalid' } });
     expect(await page.evaluate(() => Reflect.apply(window.flowmate.restartHost, null, [{ executable: 'forbidden' }]))).toMatchObject({ ok: false, error: { code: 'input_invalid' } });
     expect(await page.evaluate(() => window.flowmate.restartHost())).toMatchObject({ ok: false, error: { code: 'host_still_running' } });
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('tab', { name: 'Performance', exact: true }).click();
+    await page.getByRole('button', { name: '设置', exact: true }).click();
+    await page.getByRole('tab', { name: '性能', exact: true }).click();
     await page.locator('.diagnostics-panel > summary').click();
-    const refresh = page.getByRole('button', { name: 'Refresh diagnostics', exact: true });
+    const refresh = page.getByRole('button', { name: '收集诊断', exact: true });
     await refresh.focus(); await page.keyboard.press('Enter');
-    await expect(page.getByTestId('installation-diagnostics')).toContainText('Host diagnostics: available');
+    await expect(page.getByTestId('installation-diagnostics')).toContainText('诊断已收集，可以导出。');
     await page.setViewportSize({ width: 800, height: 700 });
     expect(await page.getByTestId('installation-diagnostics').evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
-    await expect(page.getByRole('button', { name: 'Export diagnostics JSON', exact: true })).toBeInViewport();
+    await expect(page.getByRole('button', { name: '导出诊断文件', exact: true })).toBeInViewport();
     await installReadGate(app, root);
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').hold(1, 'query_diagnostics'));
     const started = Date.now(), timeout = await page.evaluate(() => window.flowmate.queryDiagnostics());
@@ -102,9 +102,9 @@ test('safe partial diagnostics, explicit export and Host recheck preserve the or
     // Exercise the existing lease's real stale policy; do not edit or remove its lock.
     await expect.poll(() => Date.now() - statSync(join(root, 'data/app.sqlite.lock')).mtimeMs,
       { timeout: 18_000, intervals: [250] }).toBeGreaterThan(15_100);
-    const recheck = page.getByRole('button', { name: 'Recheck Host', exact: true });
+    const recheck = page.getByRole('button', { name: '重新检查连接', exact: true });
     await expect(recheck).toBeEnabled(); await recheck.focus(); await page.keyboard.press('Enter');
-    await expect(page.getByTestId('installation-diagnostics')).toContainText('Host diagnostics: available');
+    await expect(page.getByTestId('installation-diagnostics')).toContainText('诊断已收集，可以导出。');
     await expect.poll(() => page.evaluate(() => window.flowmate.getState().then(value => value.ok && value.data.ready))).toBe(true);
     expect(late).toMatchObject({ ok: true, data: { host: { availability: 'source-unavailable' },
       configuration: { modelId: null, credential: 'unavailable' }, gaps: expect.arrayContaining(['host_connection_changed', 'model_configuration_unavailable']) } });

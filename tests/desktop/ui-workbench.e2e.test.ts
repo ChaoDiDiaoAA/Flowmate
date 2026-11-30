@@ -14,7 +14,7 @@ async function launch() {
   const app = await electron.launch({ executablePath: join(repository, 'node_modules/electron/dist/electron.exe'),
     args: [join(repository, 'out/main/index.js')], env: { ...env, FLOWMATE_TEST_MODE: '1', FLOWMATE_TEST_USER_DATA_ROOT: userData }, timeout: 30_000 });
   const page = await app.firstWindow();
-  await expect(page.locator('.rail').getByRole('button', { name: 'Settings', exact: true })).toBeEnabled({ timeout: 20_000 });
+  await expect(page.locator('.rail').getByRole('button', { name: '设置', exact: true })).toBeEnabled({ timeout: 20_000 });
   return { app, page, userData };
 }
 const stream = (text: string) => new Response('data: ' + JSON.stringify({ id: 'ui-optimizer', choices: [{ index: 0,
@@ -28,11 +28,16 @@ test('opens a main conversation without execution and keeps one composer across 
   const { app, page, userData } = await launch(); let failure: Error | undefined;
   try {
     await page.setViewportSize({ width: 1500, height: 950 });
-    await expect(page.getByRole('main', { name: 'Assistant', exact: true })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button').first()).toHaveAccessibleName('Personal Agent');
+    await expect(page.getByRole('main', { name: '助手', exact: true })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: '工作区导航' }).getByRole('button').first()).toHaveAccessibleName('发票事项');
     await expect(page.locator('.workspace')).toBeHidden();
+    const shortcuts = page.getByTestId('assistant-start-actions');
+    await expect(shortcuts.getByRole('button', { name: '发票事项', exact: true })).toBeVisible();
+    await expect(shortcuts.getByRole('button', { name: '发票', exact: true })).toBeVisible();
+    await expect(shortcuts.getByRole('button', { name: '深度研究', exact: true })).toBeVisible();
     await expect(page.locator('.agent-chat-panel')).toHaveCount(1);
-    await expect(page.getByRole('separator', { name: 'Resize Assistant', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('separator', { name: '调整助手宽度', exact: true })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: '助手', exact: true }).getByRole('button', { name: '前往模型设置', exact: true })).toBeVisible();
     await expect.poll(() => page.evaluate(() => window.flowmate.getState())).toMatchObject({ ok: true, data: { ready: true, host: 'ready' } });
     await page.screenshot({ path: test.info().outputPath('main-conversation-empty.png') });
     expect(await page.evaluate(() => window.flowmate.listSessions())).toMatchObject({ ok: true, data: { items: [] } });
@@ -45,25 +50,25 @@ test('opens a main conversation without execution and keeps one composer across 
         { modelId: 'home', apiKey: 'synthetic-home-key' });
     }, `http://127.0.0.1:${provider.port}/v1`)).toMatchObject({ ok: true });
     await installReadGate(app, userData);
-    const input = page.getByRole('textbox', { name: 'Message to model', exact: true });
+    const input = page.getByRole('textbox', { name: '消息输入框', exact: true });
     const composer = (await input.elementHandle())!;
     await input.click(); await expect(input).toBeFocused();
     await input.pressSequentially('Keep this unsent home draft.');
     await expect(input).toHaveValue('Keep this unsent home draft.');
     await page.screenshot({ path: test.info().outputPath('main-conversation-draft.png') });
-    await page.getByRole('button', { name: 'Models', exact: true }).click();
-    await expect(page.getByRole('complementary', { name: 'Assistant', exact: true })).toBeVisible();
-    await expect(page.getByRole('separator', { name: 'Resize Assistant', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '模型', exact: true }).click();
+    await expect(page.getByRole('complementary', { name: '助手', exact: true })).toBeVisible();
+    await expect(page.getByRole('separator', { name: '调整助手宽度', exact: true })).toBeVisible();
     await expect(input).toHaveValue('Keep this unsent home draft.');
-    expect(await composer.evaluate(element => element === document.querySelector('[aria-label="Message to model"]'))).toBe(true);
-    await page.getByRole('button', { name: 'Close Assistant', exact: true }).click();
-    await expect(input).toBeHidden();
-    await expect(page.locator('[aria-label="Message to model"]')).toHaveCount(1);
+    expect(await composer.evaluate(element => element === document.querySelector('[aria-label="消息输入框"]'))).toBe(true);
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '发票事项', exact: true })).toBeVisible();
+    await expect(input).toBeVisible();
+    await expect(page.locator('[aria-label="消息输入框"]')).toHaveCount(1);
     expect(await composer.evaluate(element => element.isConnected)).toBe(true);
-    await page.getByRole('button', { name: 'Open Assistant', exact: true }).click();
     await expect(input).toHaveValue('Keep this unsent home draft.');
-    await page.getByRole('button', { name: 'New chat', exact: true }).click();
-    await expect(page.getByRole('main', { name: 'Assistant', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await expect(page.getByRole('main', { name: '助手', exact: true })).toBeVisible();
     await expect.poll(() => page.evaluate(async () => {
       const result = await window.flowmate.listSessions(); return result.ok ? result.data.items.length : -1;
     })).toBe(1);
@@ -73,35 +78,35 @@ test('opens a main conversation without execution and keeps one composer across 
     await expect(input).toHaveValue('Keep this conversation draft.');
     const recent = page.locator('.sidebar-chat').first();
     const sessionId = await recent.getAttribute('data-session-id');
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Invoices', exact: true })).toBeVisible();
+    await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '发票', exact: true })).toBeVisible();
     await expect(input).toHaveValue('Keep this conversation draft.');
     await page.screenshot({ path: test.info().outputPath('invoices.png') });
     await page.locator(`.sidebar-chat[data-session-id="${sessionId}"]`).click();
-    await expect(page.getByRole('main', { name: 'Assistant', exact: true })).toBeVisible();
+    await expect(page.getByRole('main', { name: '助手', exact: true })).toBeVisible();
     await expect(input).toHaveValue('Keep this conversation draft.');
-    expect(await composer.evaluate(element => element === document.querySelector('[aria-label="Message to model"]'))).toBe(true);
-    await expect(page.getByRole('separator', { name: 'Resize Assistant', exact: true })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Chats', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Chats', exact: true })).toBeVisible();
+    expect(await composer.evaluate(element => element === document.querySelector('[aria-label="消息输入框"]'))).toBe(true);
+    await expect(page.getByRole('separator', { name: '调整助手宽度', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '会话', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '会话', exact: true })).toBeVisible();
     await page.locator(`.chat-directory-row[data-session-id="${sessionId}"] .chat-directory-open`).click();
-    await expect(page.getByRole('main', { name: 'Assistant', exact: true })).toBeVisible();
+    await expect(page.getByRole('main', { name: '助手', exact: true })).toBeVisible();
     await expect(input).toHaveValue('Keep this conversation draft.');
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await expect(page.getByRole('tab', { name: 'General', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '设置', exact: true }).click();
+    await expect(page.getByRole('tab', { name: '常规', exact: true })).toBeVisible();
     await page.screenshot({ path: test.info().outputPath('settings.png') });
     await page.locator(`.sidebar-chat[data-session-id="${sessionId}"]`).click();
     await page.setViewportSize({ width: 1380, height: 720 });
-    await expect(page.locator('.rail').getByRole('button', { name: 'Settings', exact: true })).toBeInViewport();
+    await expect(page.locator('.rail').getByRole('button', { name: '设置', exact: true })).toBeInViewport();
     await page.setViewportSize({ width: 980, height: 720 });
-    const main = page.getByRole('main', { name: 'Assistant', exact: true });
+    const main = page.getByRole('main', { name: '助手', exact: true });
     await expect(main).toBeVisible();
     expect(await main.evaluate(element => getComputedStyle(element).position)).not.toBe('fixed');
     await expect(input).toBeVisible(); await expect(input).toHaveValue('Keep this conversation draft.');
-    expect(await composer.evaluate(element => element === document.querySelector('[aria-label="Message to model"]'))).toBe(true);
+    expect(await composer.evaluate(element => element === document.querySelector('[aria-label="消息输入框"]'))).toBe(true);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-    await expect(page.getByRole('separator', { name: 'Resize Assistant', exact: true })).toHaveCount(0);
-    const navigation = page.getByRole('button', { name: 'Open navigation', exact: true });
+    await expect(page.getByRole('separator', { name: '调整助手宽度', exact: true })).toBeVisible();
+    const navigation = page.getByRole('button', { name: '展开导航', exact: true });
     await navigation.click(); await expect(page.locator('.rail-toggle')).toHaveAttribute('aria-expanded', 'true');
     await page.keyboard.press('Escape'); await expect(navigation).toBeFocused();
     await expect(page.locator('.rail-toggle')).toHaveAttribute('aria-expanded', 'false');
@@ -120,65 +125,66 @@ test('keeps directory and settings usable while hiding technical composer contro
   page.setDefaultTimeout(10_000);
   let checkpoint = 'directory and hidden controls';
   try {
-    await page.getByRole('button', { name: 'Chats', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Choose directory', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '会话', exact: true }).click();
+    await page.locator('.run-tools-panel > summary').click();
+    await expect(page.getByRole('button', { name: '选择目录', exact: true })).toBeVisible();
     await expect(page.getByText('Tools on this device', { exact: true })).toHaveCount(0);
     await expect(page.getByText('General conversation', { exact: true })).toHaveCount(0);
     await expect(page.getByLabel('Required Skill for next input', { exact: true })).toHaveCount(0);
     await expect(page.getByText('Next Run limits', { exact: true })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    for (const name of ['General', 'LLM', 'Connections', 'Skills', 'Performance'])
+    await page.getByRole('button', { name: '设置', exact: true }).click();
+    for (const name of ['常规', '模型', '连接', '技能', '性能'])
       await expect(page.getByRole('tab', { name, exact: true })).toBeVisible();
-    await page.getByRole('tab', { name: 'General', exact: true }).focus();
+    await page.getByRole('tab', { name: '常规', exact: true }).focus();
     await page.keyboard.press('End');
-    await expect(page.getByRole('tab', { name: 'Performance', exact: true })).toBeFocused();
-    await expect(page.getByRole('tab', { name: 'Performance', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: '性能', exact: true })).toBeFocused();
+    await expect(page.getByRole('tab', { name: '性能', exact: true })).toHaveAttribute('aria-selected', 'true');
     await page.keyboard.press('Home');
-    await expect(page.getByRole('tab', { name: 'General', exact: true })).toBeFocused();
-    await page.getByRole('tab', { name: 'LLM', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Test connection', exact: true })).toBeVisible();
-    await page.locator('summary').filter({ hasText: /^Business instructions$/ }).click();
-    await expect(page.getByRole('button', { name: 'Use invoice v1', exact: true })).toBeVisible();
-    await page.getByRole('tab', { name: 'Performance', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Runtime status', exact: true })).toBeVisible();
-    await page.getByLabel('Default model requests', { exact: true }).fill('9');
-    await page.getByRole('button', { name: 'Save Run limits', exact: true }).click();
+    await expect(page.getByRole('tab', { name: '常规', exact: true })).toBeFocused();
+    await page.getByRole('tab', { name: '模型', exact: true }).click();
+    await expect(page.getByRole('button', { name: '检查连接', exact: true })).toBeVisible();
+    await page.locator('summary').filter({ hasText: /^业务指令$/ }).click();
+    await expect(page.getByRole('button', { name: '选用 invoice v1', exact: true })).toBeVisible();
+    await page.getByRole('tab', { name: '性能', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '运行状态', exact: true })).toBeVisible();
+    await page.getByLabel('默认 模型请求数', { exact: true }).fill('9');
+    await page.getByRole('button', { name: '保存运行限制', exact: true }).click();
     await expect.poll(() => page.evaluate(() => window.flowmate.getState())).toMatchObject({ ok: true,
       data: { settings: { runtime: { budget: { maxModelCalls: 9 } } } } });
     const savedLimits = await page.evaluate(() => window.flowmate.getState());
-    await page.getByLabel('Default model requests', { exact: true }).fill('65');
-    await page.getByRole('button', { name: 'Save Run limits', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Run limits must be whole numbers within the displayed ranges.' })).toBeVisible();
+    await page.getByLabel('默认 模型请求数', { exact: true }).fill('65');
+    await page.getByRole('button', { name: '保存运行限制', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: '请在所示范围内输入整数。' })).toBeVisible();
     expect(await page.evaluate(() => window.flowmate.getState())).toEqual(savedLimits);
-    await page.getByLabel('Default model requests', { exact: true }).fill('9');
-    await page.getByText('Diagnostics', { exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Refresh tools', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Prompts', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Optimize', exact: true })).toBeDisabled();
-    await page.getByLabel('Original prompt', { exact: true }).fill('Keep this original prompt');
-    await page.getByRole('button', { name: 'Skills', exact: true }).click();
-    for (const name of ['All', 'Ready', 'Partial', 'Disabled']) await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Extensions', exact: true }).click();
-    await expect(page.getByRole('switch', { name: 'Enable invoice-assist v1', exact: true })).toBeVisible();
+    await page.getByLabel('默认 模型请求数', { exact: true }).fill('9');
+    await page.getByText('诊断工具', { exact: true }).click();
+    await expect(page.getByRole('button', { name: '收集诊断', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Refresh tools', exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: '提示词', exact: true }).click();
+    await expect(page.getByRole('button', { name: '优化', exact: true })).toBeDisabled();
+    await page.getByLabel('原提示词', { exact: true }).fill('Keep this original prompt');
+    await page.getByRole('button', { name: '技能', exact: true }).click();
+    for (const name of ['全部', '已启用且可用', '缺少依赖', '已禁用']) await expect(page.getByRole('button', { name, exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '扩展', exact: true }).click();
+    await expect(page.getByRole('switch', { name: '启用发票核对', exact: true })).toBeVisible();
     for (const hooks of await page.getByText('Hooks:', { exact: false }).all()) await expect(hooks).toBeHidden();
-    await page.getByRole('button', { name: 'Prompts', exact: true }).click();
-    await expect(page.getByLabel('Original prompt', { exact: true })).toHaveValue('Keep this original prompt');
+    await page.getByRole('button', { name: '提示词', exact: true }).click();
+    await expect(page.getByLabel('原提示词', { exact: true })).toHaveValue('Keep this original prompt');
     expect(await page.evaluate(() => window.flowmate.listSessions())).toMatchObject({ ok: true, data: { items: [] } });
     for (const theme of ['light', 'dark']) {
       checkpoint = `${theme} appearance`;
       await page.setViewportSize({ width: 1440, height: 900 });
-      await page.getByRole('button', { name: 'Settings', exact: true }).click();
-      await page.getByRole('tab', { name: 'General', exact: true }).click();
-      await page.getByLabel('Theme').selectOption(theme);
-      await page.getByRole('button', { name: 'Save appearance', exact: true }).click();
-      await page.getByRole('button', { name: 'Prompts', exact: true }).click();
+      await page.getByRole('button', { name: '设置', exact: true }).click();
+      await page.getByRole('tab', { name: '常规', exact: true }).click();
+      await page.getByLabel('主题').selectOption(theme);
+      await page.getByRole('button', { name: '保存外观', exact: true }).click();
+      await page.getByRole('button', { name: '提示词', exact: true }).click();
       await expect(page.locator('.desktop-shell')).toHaveClass(new RegExp(`theme-${theme}`));
       await page.screenshot({ path: test.info().outputPath(`prompts-${theme}.png`) });
       checkpoint = `${theme} narrow layout`;
-      await page.setViewportSize({ width: 720, height: 860 });
-      await expect(page.locator('.desktop-shell')).toHaveClass(/chat-is-collapsed/);
-      await expect(page.getByRole('button', { name: 'Open Assistant', exact: true })).toBeVisible();
-      await expect(page.getByLabel('Original prompt', { exact: true })).toBeVisible();
+      await page.setViewportSize({ width: 980, height: 720 });
+      await expect(page.getByRole('complementary', { name: '助手', exact: true })).toBeVisible();
+      await expect(page.getByLabel('原提示词', { exact: true })).toBeVisible();
       expect(await page.locator('main').evaluate(node => node.scrollWidth <= node.clientWidth)).toBe(true);
       await page.screenshot({ path: test.info().outputPath(`prompts-narrow-${theme}.png`) });
     }
@@ -200,35 +206,39 @@ test('optimizes through a real Provider run and copies or appends only to the ch
         model: 'optimizer', api: 'openai-completions', contextWindow: 64000, maxTokens: 16384, reasoning: false }] },
         { modelId: 'optimizer', apiKey: 'synthetic-optimizer-key' });
     }, `http://127.0.0.1:${provider.port}/v1`)).toMatchObject({ ok: true });
-    await page.getByRole('textbox', { name: 'Message to model', exact: true }).fill('Existing draft');
-    await page.getByRole('button', { name: 'Prompts', exact: true }).click();
-    await page.getByLabel('Original prompt', { exact: true }).fill('请核对发票，不能猜测缺失值。');
-    await page.getByLabel('Optimization requirements', { exact: true }).fill('更清楚地说明输出格式');
+    await page.getByRole('textbox', { name: '消息输入框', exact: true }).fill('Existing draft');
+    await page.getByRole('button', { name: '提示词', exact: true }).click();
+    await page.getByLabel('原提示词', { exact: true }).fill('请核对发票，不能猜测缺失值。');
+    await page.getByLabel('优化要求', { exact: true }).fill('更清楚地说明输出格式');
     expect(payloads).toHaveLength(0);
-    await page.getByRole('button', { name: 'Optimize', exact: true }).click();
-    await expect(page.getByLabel('Optimized prompt', { exact: true })).toHaveValue('优化后的提示词：保留约束。', { timeout: 20_000 });
+    await page.getByRole('button', { name: '优化', exact: true }).click();
+    await expect(page.getByLabel('优化结果', { exact: true })).toHaveValue('优化后的提示词：保留约束。', { timeout: 20_000 });
     await expect.poll(() => page.evaluate(() => window.flowmate.queryRuntimeState())).toMatchObject({ ok: true, data: { active: null } });
     expect(payloads).toHaveLength(1);
     expect(JSON.stringify(payloads[0])).toContain('请核对发票');
-    await page.getByLabel('Optimized prompt', { exact: true }).fill('Edited optimized prompt');
-    await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.focus());
-    await expect.poll(() => page.evaluate(() => document.hasFocus())).toBe(true);
-    await page.getByRole('button', { name: 'Copy', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Copied optimized prompt.' })).toBeVisible();
-    await expect.poll(() => app.evaluate(async ({ clipboard }) => await clipboard.readText())).toBe('Edited optimized prompt');
-    await page.getByRole('button', { name: 'Use in chat', exact: true }).click();
-    await expect(page.getByRole('textbox', { name: 'Message to model', exact: true })).toHaveValue('Existing draft\n\nEdited optimized prompt');
-    await page.getByRole('textbox', { name: 'Message to model', exact: true }).fill('');
-    await page.getByRole('button', { name: 'Use in chat', exact: true }).click();
-    await expect(page.getByRole('textbox', { name: 'Message to model', exact: true })).toHaveValue('Edited optimized prompt');
+    await page.getByLabel('优化结果', { exact: true }).fill('Edited optimized prompt');
+    // Verify the selected text at the write boundary without using the shared system clipboard.
+    await page.evaluate(() => {
+      Object.defineProperty(navigator.clipboard, 'writeText', { value: async (text: string) => {
+        Reflect.set(window, 'copiedPrompt', text);
+      } });
+    });
+    await page.getByRole('button', { name: '复制', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: '已复制优化结果。' })).toBeVisible();
+    expect(await page.evaluate(() => Reflect.get(window, 'copiedPrompt'))).toBe('Edited optimized prompt');
+    await page.getByRole('button', { name: '加入对话草稿', exact: true }).click();
+    await expect(page.getByRole('textbox', { name: '消息输入框', exact: true })).toHaveValue('Existing draft\n\nEdited optimized prompt');
+    await page.getByRole('textbox', { name: '消息输入框', exact: true }).fill('');
+    await page.getByRole('button', { name: '加入对话草稿', exact: true }).click();
+    await expect(page.getByRole('textbox', { name: '消息输入框', exact: true })).toHaveValue('Edited optimized prompt');
     await expect(page.locator('.chat-transcript')).not.toContainText('优化后的提示词');
     expect(await page.evaluate(() => window.flowmate.listSessions())).toMatchObject({ ok: true, data: { items: [] } });
-    await page.getByRole('button', { name: 'Models', exact: true }).click();
-    await expect(page.getByText('Connection succeeded. Your model is ready.', { exact: true })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Prompts', exact: true }).click();
-    await expect(page.getByLabel('Optimized prompt', { exact: true })).toHaveValue('Edited optimized prompt');
-    await page.getByLabel('Original prompt', { exact: true }).fill('中'.repeat(22000));
-    await expect(page.getByRole('button', { name: 'Optimize', exact: true })).toBeDisabled();
+    await page.getByRole('button', { name: '模型', exact: true }).click();
+    await expect(page.getByText('连接通过，模型已就绪。', { exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: '提示词', exact: true }).click();
+    await expect(page.getByLabel('优化结果', { exact: true })).toHaveValue('Edited optimized prompt');
+    await page.getByLabel('原提示词', { exact: true }).fill('中'.repeat(22000));
+    await expect(page.getByRole('button', { name: '优化', exact: true })).toBeDisabled();
     expect(payloads).toHaveLength(1);
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
   finally { await closeDesktopFixture(app, userData, failure); await provider.stop(); }
@@ -253,46 +263,172 @@ test('handles early completion, failure, stop and late results without losing pr
         model: 'optimizer', api: 'openai-completions', contextWindow: 64000, maxTokens: 16384, reasoning: false }] },
         { modelId: 'optimizer', apiKey: 'synthetic-optimizer-key' });
     }, `http://127.0.0.1:${provider.port}/v1`)).toMatchObject({ ok: true });
-    await page.getByRole('button', { name: 'Prompts', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Optimize', exact: true })).toBeDisabled();
-    await page.getByLabel('Original prompt', { exact: true }).fill('Preserve my task and constraints');
-    await page.getByLabel('Optimization requirements', { exact: true }).fill('Keep the language');
+    await page.getByRole('button', { name: '提示词', exact: true }).click();
+    await expect(page.getByRole('button', { name: '优化', exact: true })).toBeDisabled();
+    await page.getByLabel('原提示词', { exact: true }).fill('Preserve my task and constraints');
+    await page.getByLabel('优化要求', { exact: true }).fill('Keep the language');
     await installReadGate(app, userData);
     // Delay only the accepted receipt from the actual Host, allowing completion to arrive first.
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').hold(1, 'call_provider'));
-    await page.getByRole('button', { name: 'Optimize', exact: true }).click();
+    await page.getByRole('button', { name: '优化', exact: true }).click();
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(1);
     await expect.poll(() => page.evaluate(() => window.flowmate.queryRuntimeState())).toMatchObject({ ok: true, data: { active: null } });
     const accepted = await app.evaluate(() => JSON.parse(Reflect.get(globalThis, 'contextReadGate').held[0].toString()).value);
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').release(0));
-    await expect(page.getByLabel('Optimized prompt', { exact: true })).toHaveValue('Saved optimization');
+    await expect(page.getByLabel('优化结果', { exact: true })).toHaveValue('Saved optimization');
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').restore());
     mode = 'failure';
-    await page.getByRole('button', { name: 'Optimize', exact: true }).click();
-    await expect(page.locator('.optimizer-feedback')).toContainText('Provider 未返回完整文本。');
-    await expect(page.getByRole('button', { name: 'Optimize', exact: true })).toBeEnabled();
-    await expect(page.getByLabel('Optimized prompt', { exact: true })).toHaveValue('Saved optimization');
+    await page.getByRole('button', { name: '优化', exact: true }).click();
+    await expect(page.locator('.optimizer-feedback')).toContainText('优化失败，草稿已保留。请检查模型连接后重试。');
+    await expect(page.getByRole('button', { name: '优化', exact: true })).toBeEnabled();
+    await expect(page.getByLabel('优化结果', { exact: true })).toHaveValue('Saved optimization');
     mode = 'hold';
     await installReadGate(app, userData);
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').hold(1, 'call_provider'));
-    await page.getByRole('button', { name: 'Optimize', exact: true }).click();
+    await page.getByRole('button', { name: '优化', exact: true }).click();
     await expect.poll(() => calls).toBe(3);
     await app.evaluate(({ BrowserWindow }, accepted) => BrowserWindow.getAllWindows()[0]?.webContents.send('flowmate:event', {
       type: 'provider_finished', requestId: accepted.data.requestId, runId: accepted.data.runId,
       result: { ok: true, data: { runId: accepted.data.runId, status: 'completed', text: 'STALE result', error: null, stopped: true, cleanupErrors: [] } },
     }), accepted);
     // The Main receipt expires after 15s; correlated Host admission must recover Stop without resubmission.
-    await expect(page.getByRole('button', { name: 'Stop', exact: true })).toBeEnabled({ timeout: 25_000 });
-    await page.getByRole('button', { name: 'Stop', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Optimize', exact: true })).toBeEnabled({ timeout: 20_000 });
+    await expect(page.getByRole('button', { name: '停止', exact: true })).toBeEnabled({ timeout: 25_000 });
+    await page.getByRole('button', { name: '停止', exact: true }).click();
+    await expect(page.getByRole('button', { name: '优化', exact: true })).toBeEnabled({ timeout: 20_000 });
     release();
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').restore());
-    await expect(page.getByLabel('Original prompt', { exact: true })).toHaveValue('Preserve my task and constraints');
-    await expect(page.getByLabel('Optimization requirements', { exact: true })).toHaveValue('Keep the language');
-    await expect(page.getByLabel('Optimized prompt', { exact: true })).toHaveValue('Saved optimization');
+    await expect(page.getByLabel('原提示词', { exact: true })).toHaveValue('Preserve my task and constraints');
+    await expect(page.getByLabel('优化要求', { exact: true })).toHaveValue('Keep the language');
+    await expect(page.getByLabel('优化结果', { exact: true })).toHaveValue('Saved optimization');
     await expect.poll(() => page.evaluate(() => window.flowmate.queryRuntimeState())).toMatchObject({ ok: true, data: { active: null } });
     expect(calls).toBe(3);
     expect(await page.evaluate(() => window.flowmate.listSessions())).toMatchObject({ ok: true, data: { items: [] } });
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
   finally { release(); await closeDesktopFixture(app, userData, failure); await provider.stop(); }
+});
+
+test('the assistant header sends the chosen model and thinking level while keeping the active request fixed', async () => {
+  test.setTimeout(60_000);
+  const requests: Array<{ model: string; reasoning_effort?: string }> = [];
+  let release!: () => void;
+  const providerResponse = new Promise<void>(resolve => { release = resolve; });
+  const provider = await createHttpProvider(async (request) => {
+    requests.push(await request.json() as (typeof requests)[number]);
+    await providerResponse;
+    return stream('已完成受控回复。');
+  });
+  const { app, page, userData } = await launch();
+  let failure: Error | undefined;
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.getByTestId('assistant-start-actions').getByRole('button', { name: '发票', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '发票', exact: true })).toBeVisible();
+    expect(requests).toEqual([]);
+    expect(await page.evaluate(async (baseUrl) => {
+      const state = await window.flowmate.getState(); if (!state.ok) return state;
+      const normal = { id: 'ordinary', credentialRef: '00000000000000000000000000000081', name: '标准测试模型',
+        kind: 'custom' as const, providerId: null, baseUrl, model: 'ordinary-model', api: 'openai-completions',
+        contextWindow: 64000, maxTokens: 4096, reasoning: false };
+      const reasoning = { ...normal, id: 'reasoning', credentialRef: '00000000000000000000000000000082',
+        name: '推理测试模型', model: 'isolated-reasoning-model', reasoning: true };
+      const first = await window.flowmate.saveSettings({ ...state.data.settings, models: [normal], defaultModelId: normal.id },
+        { modelId: normal.id, apiKey: 'synthetic-normal-key' });
+      if (!first.ok) return first;
+      const current = await window.flowmate.getState(); if (!current.ok) return current;
+      return window.flowmate.saveSettings({ ...current.data.settings, models: [...current.data.settings.models, reasoning] },
+        { modelId: reasoning.id, apiKey: 'synthetic-reasoning-key' });
+    }, `http://127.0.0.1:${provider.port}/v1`)).toMatchObject({ ok: true });
+    const header = page.getByTestId('agent-chat-panel').locator('header');
+    const model = header.getByRole('combobox', { name: '模型', exact: true });
+    const thinking = header.getByRole('combobox', { name: '思考强度', exact: true });
+    await expect(model).toHaveValue('ordinary');
+    await expect(thinking).toBeDisabled();
+    await model.selectOption('reasoning');
+    await thinking.selectOption('high');
+    const composer = page.getByRole('textbox', { name: '消息输入框', exact: true });
+    await composer.fill('使用当前模型和思考强度回答。');
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '设置', exact: true }).click();
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click();
+    await expect(composer).toHaveValue('使用当前模型和思考强度回答。');
+    await expect(thinking).toHaveValue('high');
+    await page.screenshot({ path: test.info().outputPath('assistant-model-and-thinking.png') });
+    await page.getByRole('button', { name: '发送', exact: true }).click();
+    await expect.poll(() => requests).toEqual([expect.objectContaining({ model: 'isolated-reasoning-model', reasoning_effort: 'high' })]);
+    await expect(model).toBeDisabled();
+    await expect(thinking).toBeDisabled();
+    await expect(page.getByRole('button', { name: '停止', exact: true })).toBeEnabled();
+    await page.setViewportSize({ width: 980, height: 720 });
+    await expect(model).toBeDisabled();
+    await expect(thinking).toBeDisabled();
+    await expect(page.getByRole('button', { name: '停止', exact: true })).toBeEnabled();
+    release();
+    await expect(page.getByText('已完成受控回复。', { exact: true })).toBeVisible();
+    await expect(model).toBeEnabled();
+    await model.selectOption('ordinary');
+    await expect(thinking).toBeDisabled();
+    await expect(thinking).toHaveValue('');
+    expect(await page.evaluate(() => window.flowmate.getState())).toMatchObject({ ok: true, data: { settings: { defaultModelId: 'ordinary' } } });
+    expect(requests).toHaveLength(1);
+  } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
+  finally { release(); try { await closeDesktopFixture(app, userData, failure); } finally { await provider.stop(); } }
+});
+
+test('each desktop route fits its content at all acceptance sizes and restores the last opened page', async () => {
+  test.setTimeout(90_000);
+  const { app, page, userData } = await launch();
+  let failure: Error | undefined;
+  try {
+    const destinations = ['发票事项', '发票', '工作区', '处理历史', '会话', '深度研究', '活动记录', '模型', '评测', '提示词', '技能', '扩展', '设置'];
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
+    const nav = page.getByTestId('workspace-sidebar');
+    const assistant = page.getByRole('complementary', { name: '助手', exact: true });
+    async function expectThreeColumns() {
+      const [left, center, right] = await Promise.all([nav.boundingBox(), page.getByRole('main').boundingBox(), assistant.boundingBox()]);
+      expect(left && center && right).toBeTruthy();
+      expect(left!.x + left!.width).toBeCloseTo(center!.x, 0);
+      expect(center!.x + center!.width).toBeCloseTo(right!.x, 0);
+      expect(center!.y).toBeCloseTo(right!.y, 0);
+      expect(right!.width).toBeGreaterThanOrEqual(300);
+    }
+    const main = page.getByTestId('main-content');
+    const composer = page.getByRole('textbox', { name: '消息输入框', exact: true });
+    const shortcuts = page.getByTestId('assistant-start-actions');
+    const sizes = [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 980, height: 720 }];
+    const shortcutTargets = [{ label: '发票事项', page: 'personal' }, { label: '发票', page: 'workspace' }, { label: '深度研究', page: 'research' }];
+    for (const [index, size] of sizes.entries()) {
+      await page.setViewportSize(size);
+      await expect(shortcuts).toBeVisible();
+      await expectThreeColumns();
+      await composer.focus();
+      await expect(composer).toBeFocused();
+      await page.screenshot({ path: test.info().outputPath(`${size.width}-00.png`) });
+      const target = shortcutTargets[index]!;
+      await shortcuts.getByRole('button', { name: target.label, exact: true }).press('Enter');
+      await expect(main.getByRole('heading', { name: target.label, exact: true, level: 1 })).toBeVisible();
+      await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('flowmate.workspace-focus.v1') ?? '{}').page)).toBe(target.page);
+      await page.evaluate(() => localStorage.removeItem('flowmate.workspace-focus.v1'));
+      await page.reload();
+    }
+    const expand = nav.getByRole('button', { name: '展开导航', exact: true });
+    for (const size of sizes) {
+      await page.setViewportSize(size);
+      for (const [index, name] of destinations.entries()) {
+        if (size.width < 1200) { await expand.press('Enter'); await expectThreeColumns(); }
+        const target = nav.getByRole('button', { name, exact: true });
+        await target.focus();
+        await expect(target).toBeFocused();
+        await target.press('Enter');
+        await expect(target).toHaveAttribute('aria-current', 'page');
+        await expect(main.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
+        await expectThreeColumns();
+        if (name === '发票') await expect(main.getByText('发票列表', { exact: true })).toBeVisible();
+        expect(await main.evaluate(el => el.scrollWidth <= el.clientWidth + 1), `${name} at ${size.width}px`).toBe(true);
+        await page.screenshot({ path: test.info().outputPath(`${size.width}-${String(index + 1).padStart(2, '0')}.png`) });
+      }
+    }
+    await page.reload();
+    await expect(nav.getByRole('button', { name: '设置', exact: true })).toHaveAttribute('aria-current', 'page');
+    expect(await page.evaluate(() => window.flowmate.listSessions())).toMatchObject({ ok: true, data: { items: [] } });
+  } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
+  finally { await closeDesktopFixture(app, userData, failure); }
 });

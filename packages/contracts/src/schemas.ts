@@ -12,7 +12,7 @@ import type {
   Result,
 } from './runtime.ts';
 import { WorkspaceContextSchema, WorkspaceFocusSchema } from './workspace.ts';
-import { RuntimeRequestOverridesSchema } from './runtime.ts';
+import { AssistantThinkingLevelSchema, RuntimeRequestOverridesSchema } from './runtime.ts';
 import { RUNTIME_CONFIG } from './runtime-config.ts';
 import { ResearchIntentSchema } from './research.ts';
 import { ResourceRefSchema } from './resources.ts';
@@ -105,6 +105,7 @@ const agentRunRequestSchema = z.object({
   workspace: WorkspaceContextSchema.omit({ formatVersion: true, activeView: true, selection: true }).optional(),
   goalMode: z.enum(['answer', 'save-candidate']).default('answer'),
   workingDirectory: WorkingDirectorySchema.optional(),
+  thinkingLevel: AssistantThinkingLevelSchema.optional(),
   ...RuntimeRequestOverridesSchema.shape,
 }).strict();
 

@@ -1,6 +1,6 @@
 export { isInputDefinitionHostCommand, parseInputDefinitionHostResult, matchesInputDefinitionResponse, inputDefinitionHostFailure } from '../../packages/contracts/src/input-commands.ts';
 import { InputDefinitionCommandSchema } from '@flowmate/contracts';
-import { ResearchIntentSchema, WorkspaceFocusSchema, PreparedInvoiceMaterialSchema, InvoiceSaveReplayRequestSchema, InvoiceSaveReplayReceiptSchema } from '@flowmate/contracts';
+import { AssistantThinkingLevelSchema, ResearchIntentSchema, WorkspaceFocusSchema, PreparedInvoiceMaterialSchema, InvoiceSaveReplayRequestSchema, InvoiceSaveReplayReceiptSchema } from '@flowmate/contracts';
 import { researchOperations } from '../../packages/contracts/src/research-commands.ts';
 import { personalAgentHostCommandSchemas, isPersonalAgentHostCommand } from '../../packages/contracts/src/personal-agent-commands.ts';
 import { memoryHostCommandSchemas } from '../../packages/contracts/src/openviking-commands.ts';
@@ -53,7 +53,7 @@ export const DesktopSessionInputRequestSchema = z.discriminatedUnion('mode', [
   z.object({ sessionId: dbId, clientSequence: dbId, mode: z.literal('prompt'), text: inputText, modelId, requiredSkill,
     focus: WorkspaceFocusSchema.optional(),
     research: ResearchIntentSchema.optional(), goalMode: z.enum(['answer', 'save-candidate']).default('answer'), workspace: WorkspaceExpectationSchema.optional(),
-    workingDirectory: WorkingDirectorySchema.optional(), ...RuntimeRequestOverridesSchema.shape,
+    workingDirectory: WorkingDirectorySchema.optional(), thinkingLevel: AssistantThinkingLevelSchema.optional(), ...RuntimeRequestOverridesSchema.shape,
   }).strict(),
   z.object({ sessionId: dbId, clientSequence: dbId, mode: z.literal('steer'), runId: dbId, text: inputText, requiredSkill,
     focus: WorkspaceFocusSchema.optional(),

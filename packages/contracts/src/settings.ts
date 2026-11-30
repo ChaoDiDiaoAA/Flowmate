@@ -52,6 +52,7 @@ export type DesktopState = {
   ready: boolean;
   host: 'starting' | 'ready' | 'closing' | 'error';
   modelCredentials: Readonly<Record<string, 'missing' | 'configured' | 'unavailable'>>;
+  modelThinkingLevels?: Readonly<Partial<Record<string, readonly import('./runtime.ts').AssistantThinkingLevel[]>>>;
   evaluationCredentials?: import('./evaluation.ts').EvaluationConfigurationSnapshot['credentials'];
   evaluationControl?: import('./evaluation.ts').EvaluationControlState | null;
   backgroundService?: import('./background-service.ts').BackgroundServiceState;
@@ -139,6 +140,7 @@ export function serializeDesktopPromptRequest(input: Extract<DesktopSessionInput
       jobId: workspace.jobId, candidateRef: workspace.candidateRef === null ? null : { id: workspace.candidateRef.id, sequence: workspace.candidateRef.sequence },
       sessionId: workspace.sessionId } }),
     ...(input.workingDirectory === undefined ? {} : { workingDirectory: input.workingDirectory }),
+    ...(input.thinkingLevel === undefined ? {} : { thinkingLevel: input.thinkingLevel }),
     ...(identityVersion === 1 ? { requestIdentityVersion: 1, originalBudgetOverrides: {
       ...(budget === undefined ? {} : { budget }),
       ...(input.timeoutMs === undefined ? {} : { timeoutMs: input.timeoutMs }),

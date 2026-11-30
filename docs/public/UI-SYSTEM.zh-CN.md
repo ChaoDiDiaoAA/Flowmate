@@ -4,31 +4,33 @@
 
 ## 工作台结构
 
-React Renderer 使用共享 CSS 变量和普通表单元素，启动后显示导航及可用的有效保存页面焦点；没有焦点时显示对话主区。多数业务和设置页面显示各自工作区及右侧 Assistant；Personal Agent 使用独立主工作区，没有该侧栏。对话主区与侧栏复用同一个对话组件。实现位于 [app.tsx](../../apps/desktop/renderer/src/app.tsx)、[styles.css](../../apps/desktop/renderer/src/styles.css) 及同目录专题组件。
+桌面工作台启动时恢复上次打开的有效页面。首次启动进入对话主区，显示「发票事项」「发票」「深度研究」三个快捷入口。所有页面显示左侧导航、中间主区和右侧助手。对话页将消息和输入框放在中间，右侧显示模型、思考强度和当前资料。其他页面在右侧使用同一个输入组件和草稿。[工作台实现](../../apps/desktop/renderer/src/app.tsx) · [样式](../../apps/desktop/renderer/src/styles.css)
 
 | 区域 | 用途 |
 |---|---|
 | 对话主区 | 默认视图，用于输入消息与阅读当前会话 |
-| Personal Agent | 本地与云端 Work、Assistant 配置、逐票 Todo 和审批、尝试、历史与时间线 |
-| Invoices / Workspace | 原件、解析、结果复核与资料、候选上下文 |
-| Processing History | 保存的处理 Run 和业务结果 |
-| Chats / 最近会话 | 列出、管理已保存 Session，或在对话主区打开会话 |
-| Deep Research | Plan、Research steps、Evidence、Report 与关联 Assistant |
-| Activity | 运行事件与实际工具证据 |
-| Models | 模型、供应商配置与显式连接检查 |
-| Evaluation | 专用配置、执行与保存质量结果 |
-| Prompts / Skills / Extensions | 资源选择、就绪与受控能力 |
-| Settings | 用户、主题、模型、运行偏好、研究偏好及 Connections 中的 Long-term memory |
+| 发票事项 | 查看本地或云端事项、逐票待办、审批和处置 |
+| 发票 / 工作区 | 查看原件、解析内容和结果，选择助手可使用的资料 |
+| 处理历史 | 按发票查看已保存的处理结果和历史操作 |
+| 会话 / 最近会话 | 管理已保存的会话，在对话主区继续讨论 |
+| 深度研究 | 确认研究计划，查看报告、证据和来源 |
+| 活动记录 | 按时间查看业务操作、结果和待确认状态 |
+| 模型 | 配置模型、服务商和凭据，检查连接 |
+| 评测 | 查看和比较已保存结果，发起或停止评测 |
+| 提示词 / 技能 / 扩展 | 优化提示词，启用和管理技能及扩展 |
+| 设置 | 调整外观、模型、连接、记忆和运行偏好 |
 
-**New chat** 创建 Session 并进入对话主区；打开最近会话或 **Chats** 中的条目也会回到主区。全局 **Evaluation** 入口在对话和业务视图中均可使用。
+「新建对话」创建会话并进入对话主区。打开最近会话或会话列表中的条目也会回到主区。评测运行时，可以从对话和业务页面停止评测。
+
+在右侧助手顶部选择模型和思考强度。选择用于下一条新请求。请求执行期间锁定选择器，仍可停止回复。左侧功能栏保留入口和顺序，界面使用简体中文。
 
 ## 布局与主题
 
-对话主区和 Personal Agent 工作区使用导航以外的空间，没有独立右侧 Assistant 栏或其分隔线；对话主区不能收起。带侧栏的宽屏业务页默认偏好为导航 240 px、Assistant 380 px，下限为 200/300 px，中心下限为 360 px；此时右侧 Assistant 可以收起。
+工作台始终使用三栏。导航和助手的默认宽度分别为 240 px 和 380 px，主区至少保留 360 px。
 
-宽度小于 1200 px 时，导航变为 64 px 栏并支持展开抽屉；小于 1080 px 时，展开的右侧 Assistant 浮在业务页面上方，对话主区仍保留在页面布局内。
+宽度小于 1200 px 时，导航先显示 64 px 图标栏。点击「展开导航」时，导航在原列内展开，三栏仍同时可见。右侧助手最小宽度为 300 px。
 
-导航分隔线仅在宽度至少 1200 px 时显示，Assistant 分隔线仅在右侧栏展开且宽度至少 1080 px 时显示。可见分隔线使用 Pointer Capture，支持拖动、双击重置、左右键 10 px、Shift 50 px、Home 重置。`flowmate.panel-widths` 为可选 UI 偏好，localStorage 无效或不可用时回退默认；显式调整保持另一可见栏稳定，切换布局或收起栏位保留其展开宽度偏好。见 [panel-layout.tsx](../../apps/desktop/renderer/src/panel-layout.tsx)。
+助手分隔线始终可用，导航分隔线在宽度至少 1200 px 时可用。可拖动分隔线，也可用左右键调整 10 px，按住 Shift 调整 50 px。双击或按 Home 恢复默认宽度。缩窄窗口只临时限制栏宽。存储不可用时使用默认宽度。[栏宽实现](../../apps/desktop/renderer/src/panel-layout.tsx)
 
 Light、dark、system 主题复用背景、表面、正文、边框、强调、成功、警告和失败变量。正文与标题共用系统字体栈，数值使用等宽字体栈。复用既有变量，不逐页另造颜色。主题、栏宽不是业务执行状态。
 
@@ -36,19 +38,17 @@ Light、dark、system 主题复用背景、表面、正文、边框、强调、�
 
 - 切页、查历史、刷新工具只观察，不等于 Send 或模型执行。
 - 仅打开默认对话视图不会创建 Session 或启动 Run。**New chat** 创建 Session，发送输入是独立操作。
-- 草稿归属具体 Session，在当前窗口内切换对话主区与侧栏、收起并重新展开 Assistant，均保留当前草稿。
+- 草稿归属具体会话。在当前窗口内切换对话主区与业务页面时，草稿随对应会话保留。
 - 输入属于具体 Session/Context，迟到回复不能把旧工作区或结果附到新选择。
 - Host 就绪后可恢复有效保存的研究页面与任务。任务不可用时显示提示；迟到的恢复不会覆盖用户后来的选择或草稿，也不会启动研究。
-- **New research** 中的 **Web search** 默认关闭。已有任务也有开关，任务的 Run 和工具确认停止后 Host 才接受切换。开启联网需要 Host 配置 Tavily，关闭不需要。切换保留任务、Assistant 会话、本地资料选择和历史。在 Assistant 发送问题重新生成计划，确认后才能调查。**Plan → Web requests to Tavily** 列出搜索词、日期范围、排名和指定网址。确认前请检查搜索词和网址是否含有私密信息。
-- 在 **Report** 中，不同 Claim 证据条目按先摘要、后章节的首次出现顺序编号，重复引用复用原号；Markdown 与 PDF 使用相同编号。选择已保存版本后，点击正文引用编号可查看引文、来源快照和采集记录。**View saved passage** 在 **Evidence** 中定位原文，**Open Claim** 查看对应 Claim 及其证据。网页来源还提供 **Open webpage**。
-- 在 **Report** 展开 **Semantic review** 中的句子，查看判定和证据。v2 审核记录逐条引用的贡献及已审阅的快照上下文范围。v1 保留原判定，并标注未执行 v2 检查。空正文部分报告显示未调用审核模型；格式 2 没有独立审核。通过 **Export format → Save report** 导出 Markdown 或 PDF，格式 2 和 3 支持 PDF。关闭联网后仍可查看已保存报告和引用。
-- **Research steps** 展示已保存步骤状态、错误和来源入口。已确认计划存在 pending、failed 或 interrupted 步骤时显示 **Continue research**；选定研究 Session、模型与运行时就绪，没有活跃 Run 且页面未在加载或保存时才能启用。详见 [Deep Research](workflows.zh-CN.md#deep-research)。
-- **Saved report** 列出已提交的报告版本。引用校验或语义审核拒绝保存时，在 Assistant 查看保存工具的错误。重新打开已保存报告展示原审核记录。
+- 「新建研究」默认关闭网页搜索。研究停止后可在「计划」更改联网设置。开启网页搜索需要配置 Tavily。更改联网后，请在助手中重新生成并确认计划。「将发送给 Tavily 的网页请求」会列出搜索词、日期范围、结果排名和网址。
+- 「报告」按结论、章节的阅读顺序分配引用编号。Markdown 与 PDF 使用同一编号。点击引用可以查看来源、日期和引文。「查看保存的原文」打开证据页，「查看依据」显示对应结论的证据。
+- 报告先显示结论，再列出重要限制、证据冲突和未解决的问题。「已保存的报告」可切换版本。带句级引用的报告可导出 PDF。关闭联网后仍可查看已保存报告和引用。
+- 已确认的计划有未完成的步骤时，可在研究就绪后选择「继续研究」。已取得的来源可从「研究进度」打开。[深度研究](workflows.zh-CN.md#deep-research)
 - Send、Stop、Fill with Agent、Save、Accept、Export 含义不同，字段可见值不证明候选提交。
 - 加载、错误、缺证据、历史不可用、停止未确认分别保留；回复丢失不等于成功，也不授权新执行。
 - 未保存发票编辑仅在内存，离开时显式 Save/Discard。
-- 长任务展示父 Run、真实子卡片、工具与保存身份，助手文字不充当执行回执。
-- Personal Agent 区分 **Stop current attempt**、**Continue work** 和 **Cancel entire work**。**Invoices** 展示逐票审批和处置，**Tasks** 展示尝试，**History** 展示原生记录，**Timeline** 分别标记观测和已保存回执。本地候选事件可展示反馈，核实关联后可定位原执行。见 [Personal Agent](personal-agent.zh-CN.md)。
+- 发票事项首页显示每张发票的进度、待办和处置。「停止本次执行」「继续处理」「取消整个事项」分别操作当前执行和整项工作。「执行记录」「历史」「时间线」提供已保存结果、对话及业务操作。[发票事项](personal-agent.zh-CN.md)
 
 子卡片展示真实生命周期和单子 Stop，详细规则见 [Subagent](subagents.zh-CN.md)，交付状态见[业务流程](workflows.zh-CN.md)。
 

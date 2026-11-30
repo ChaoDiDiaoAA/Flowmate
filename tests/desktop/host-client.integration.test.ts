@@ -735,6 +735,84 @@ it('rejects Pi requests without a local API key even when environment or OAuth c
   }
 });
 
+it('applies the selected thinking level to one desktop prompt and associates its retry with the original Run', async () => {
+  const repoRoot = resolve(import.meta.dir, '../..');
+  const userDataRoot = await mkdtemp(join(tmpdir(), 'flowmate-host-chat-thinking-'));
+  const requests: Array<{ model: string; reasoning_effort?: string }> = [];
+  const server = Bun.serve({ hostname: '127.0.0.1', port: 0, async fetch(request) {
+    requests.push(await request.json());
+    const chunk = (delta: Record<string, unknown>, finish: string | null) => `data: ${JSON.stringify({
+      id: 'chat-thinking', object: 'chat.completion.chunk', created: 1, model: 'chat-thinking-model',
+      choices: [{ index: 0, delta, finish_reason: finish }],
+    })}\n\n`;
+    return new Response(`${chunk({ role: 'assistant', content: 'Controlled response.' }, null)}${chunk({}, 'stop')}data: [DONE]\n\n`,
+      { headers: { 'content-type': 'text/event-stream' } });
+  } });
+  const client = new HostClient();
+  const finished = new Map<number, unknown>();
+  client.setCredentialHandler(async () => ({ ok: true, credential: { type: 'api_key', key: 'synthetic-thinking-key' } }));
+  client.subscribe(event => {
+    if (event.type === 'agent_run_event' && event.value.type === 'run_finished') finished.set(event.value.runId, event.value.result);
+  });
+  try {
+    expect(await client.start(userDataRoot, '0.1.0', repoRoot)).toMatchObject({ ok: true });
+    const profile = { id: 'chat-thinking', credentialRef: '00000000000000000000000000000024', name: 'Thinking fixture',
+      kind: 'custom' as const, providerId: null, baseUrl: `http://127.0.0.1:${server.port}/v1`, model: 'chat-thinking-model',
+      api: 'openai-completions', contextWindow: 64_000, maxTokens: 16_384, reasoning: true };
+    const catalogProfile = { ...profile, id: 'chat-catalog', credentialRef: '00000000000000000000000000000025',
+      kind: 'catalog' as const, providerId: 'deepseek', model: 'deepseek-flash', baseUrl: '', api: '', contextWindow: null, maxTokens: null };
+    const customCatalogProfile = { ...profile, id: 'chat-catalog-custom', credentialRef: '00000000000000000000000000000026',
+      model: 'deepseek-flash', baseUrl: 'https://api.deepseek.com' };
+    const plainProfile = { ...profile, id: 'chat-no-thinking', credentialRef: '00000000000000000000000000000027', reasoning: false };
+    const models = [profile, catalogProfile, customCatalogProfile, plainProfile];
+    expect(await client.request({ type: 'save_settings', settings: { ...defaultProductSettings(), models, defaultModelId: profile.id } }))
+      .toMatchObject({ ok: true, data: { revision: 1 } });
+    const state = await client.request({ type: 'get_state' }) as Result<{ modelThinkingLevels: Record<string, unknown> }>;
+    expect(state).toMatchObject({ ok: true, data: { modelThinkingLevels: { 'chat-catalog': ['off', 'low', 'high', 'max'],
+      'chat-catalog-custom': ['off', 'low', 'high', 'max'], 'chat-no-thinking': ['off'] } } });
+    if (!state.ok) throw Error(state.error.message);
+    expect(state.data.modelThinkingLevels['chat-thinking']).toEqual(['off', 'minimal', 'low', 'medium', 'high']);
+    const created = await client.request({ type: 'create_session', input: { title: 'Thinking test' } }) as Result<{ sessionId: number }>;
+    if (!created.ok) throw Error(created.error.message);
+    const input = { sessionId: created.data.sessionId, clientSequence: 1, mode: 'prompt' as const, goalMode: 'answer' as const,
+      modelId: profile.id, text: 'Use high thinking.' };
+    const submit = (value: typeof input & { thinkingLevel?: 'low' | 'high' | 'max' }) => client.request({
+      type: 'submit_session_input', input: value, expectedSettingsRevision: 1, expectedCredentialRef: profile.credentialRef,
+    }) as Promise<Result<RunAccepted>>;
+
+    const selected = await submit({ ...input, thinkingLevel: 'high' });
+    expect(selected).toMatchObject({ ok: true });
+    if (!selected.ok) throw Error(selected.error.message);
+    await waitFor(() => finished.has(selected.data.runId));
+    expect(finished.get(selected.data.runId)).toMatchObject({ ok: true, data: { status: 'completed' } });
+    expect(requests).toEqual([expect.objectContaining({ model: profile.model, reasoning_effort: 'high' })]);
+    expect(await client.request({ type: 'query_run', runId: selected.data.runId }))
+      .toMatchObject({ ok: true, data: { config: { agent: { thinkingLevel: 'high' } } } });
+    expect(await submit({ ...input, thinkingLevel: 'high' })).toMatchObject({ ok: true, data: {
+      inputId: selected.data.inputId, runId: selected.data.runId, sessionId: selected.data.sessionId,
+    } });
+    expect(await submit({ ...input, thinkingLevel: 'low' })).toMatchObject({ ok: false, error: { code: 'state_conflict' } });
+    expect(requests).toHaveLength(1);
+
+    const defaultRequest = await submit({ ...input, clientSequence: 2, text: 'Use the existing default.' });
+    if (!defaultRequest.ok) throw Error(defaultRequest.error.message);
+    await waitFor(() => finished.has(defaultRequest.data.runId));
+    expect(finished.get(defaultRequest.data.runId)).toMatchObject({ ok: true, data: { status: 'completed' } });
+    expect(requests).toHaveLength(2);
+    expect(requests[1]?.reasoning_effort).toBeUndefined();
+
+    const unsupported = await submit({ ...input, clientSequence: 3, thinkingLevel: 'max' });
+    if (!unsupported.ok) throw Error(unsupported.error.message);
+    await waitFor(() => finished.has(unsupported.data.runId));
+    expect(finished.get(unsupported.data.runId)).toMatchObject({ ok: true,
+      data: { status: 'failed', error: { code: 'agent_thinking_level_unsupported' } } });
+    expect(requests).toHaveLength(2);
+  } finally {
+    await client.close();
+    server.stop(true);
+  }
+}, 30_000);
+
 it('wires the real Host Agent path, rejects stale model state after credential lookup and continues native history per Session', async () => {
   const repoRoot = resolve(import.meta.dir, '../..');
   const userDataRoot = await mkdtemp(join(tmpdir(), 'flowmate-host-agent-'));

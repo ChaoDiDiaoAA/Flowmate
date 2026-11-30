@@ -1221,12 +1221,13 @@ export class RuntimeService {
     const { resources, extensions, inputDefinitions, resourceBinding, skillNames, activeToolNames } = preparedResources.data;
     const preferences = request.research ? this.dependencies.researchPreferences?.() : undefined;
     if (preferences && !preferences.ok) return preferences;
+    const thinkingLevel = request.thinkingLevel ?? this.dependencies.thinkingLevelOverride;
     const freezeConfig = (config: ReturnType<typeof initialAgentSnapshot>) => ({ ...config,
       ...(preferences?.ok ? { researchPreferences: preferences.data } : {}),
       ...(resources ? { resources } : {}), ...(extensions ? { extensions } : {}), ...(inputDefinitions ? { inputDefinitions } : {}),
       agent: { ...config.agent, ...(resources ? { resourcePolicy: 'p11-resources-v1' as const } : {}),
         ...(this.dependencies.systemPromptOverride === undefined ? {} : { systemPrompt: this.dependencies.systemPromptOverride }),
-        ...(this.dependencies.thinkingLevelOverride === undefined ? {} : { thinkingLevel: this.dependencies.thinkingLevelOverride }),
+        ...(thinkingLevel === undefined ? {} : { thinkingLevel }),
         ...(extensions ? { extensionPolicy: extensions.included.length ? extensions.policyVersion : 'none' as const } : {}) } });
     const createdAt = this.dependencies.now();
     const input: InputRecord = { version: 1, goal: researchGoal ?? INVOICE_CHAT_GOAL,
@@ -2071,6 +2072,7 @@ export class RuntimeService {
 
     const extensionPreparation = context.extensions ? { extensions: context.extensions,
       verifyExtensions: () => this.dependencies.extensions?.validateSelection({ enabledExtensions: context.extensions!.selected }) ?? ok(undefined) } : {};
+    const thinkingPreparation = request.thinkingLevel === undefined ? {} : { thinkingLevel: request.thinkingLevel };
     const preparation = Promise.resolve().then(() => agent.prepare(
       session.nativeSessionId,
       request.config,
@@ -2081,12 +2083,12 @@ export class RuntimeService {
           ? { inputCommandOwner: { runId: active.runId, sessionId: request.sessionId, inputId: context.inputId } } : {}),
         ...(!context.admission && context.scope.allowedTools.every(name => name === 'Agent') ? { chatDelegation: true } : {}), activeToolNames: context.scope.allowedTools, goalMode: request.goalMode ?? 'answer', runtimeBudget: request.budget,
         ...(context.resources ? { resources: context.resources } : {}),
-        ...extensionPreparation,
+        ...extensionPreparation, ...thinkingPreparation,
         ...(frozenCompactionPolicy ? { compactionPolicy: frozenCompactionPolicy } : {}),
         sessionInputs: true, ...(context.workingDirectory ? { workingDirectory: context.workingDirectory } : {}) }
         : { resourceContents: savedRun.data.resourceContents, ...(context.inputDefinitions ? { inputDefinitions: context.inputDefinitions } : {}), sessionInputs: true, runtimeBudget: request.budget,
           ...(context.resources ? { resources: context.resources } : {}),
-        ...extensionPreparation,
+        ...extensionPreparation, ...thinkingPreparation,
           ...(frozenCompactionPolicy ? { compactionPolicy: frozenCompactionPolicy } : {}) },
     )).then(
       (result) => ({ ok: true as const, result }),
@@ -2165,6 +2167,7 @@ export class RuntimeService {
         maxToolCalls: 'maxToolCalls' in actualAgent ? actualAgent.maxToolCalls : 0,
         toolTimeoutMs: 'toolTimeoutMs' in actualAgent ? actualAgent.toolTimeoutMs : 10_000 };
       if (actualAgent.nativeSessionId !== frozenFacts.nativeSessionId || !compatiblePolicy
+        || request.thinkingLevel !== undefined && actualAgent.thinkingLevel !== frozenFacts.thinkingLevel
         || context.resources && !actualAgent.systemPrompt.startsWith(`${frozenFacts.systemPrompt}\n`)
         || actualAgent.maxContextBytes !== frozenFacts.maxContextBytes
         || actualBudget.maxModelCalls !== request.budget.maxModelCalls || actualBudget.maxToolCalls !== request.budget.maxToolCalls

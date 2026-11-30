@@ -1,4 +1,4 @@
-import { browserTabGroup, type BrowserReadView, type BrowserTarget } from '@flowmate/contracts';
+import { type BrowserReadView, type BrowserTarget } from '@flowmate/contracts';
 import { useEffect, useRef, useState } from 'react';
 
 export function PersonalBrowserWindow({ workId, itemId, disabled, hostEpoch, workspaceId, onBound }: {
@@ -14,16 +14,16 @@ export function PersonalBrowserWindow({ workId, itemId, disabled, hostEpoch, wor
       const result = await window.flowmate.selectBrowserPage({ workId, itemId, url, ...(workspaceId ? { workspaceId } : {}) });
       if (token === generation.current) {
         if (result.ok) onBound(result.data);
-        setMessage(result.ok ? `Dedicated tab bound to ${result.data.origin}. Group: ${browserTabGroup({ workId, itemId, cloud: !!workspaceId })}.` : result.error.message);
+        setMessage(result.ok ? `已为这张发票选用 ${result.data.origin} 的标签页。` : result.error.message);
       }
-    } catch { if (token === generation.current) setMessage('The browser tab could not be selected.'); }
+    } catch { if (token === generation.current) setMessage('无法选用浏览器标签页。'); }
     finally { if (token === generation.current) setBusy(false); }
   }
-  return <section aria-label="Browser tab selection"><h4>Read a browser page</h4>
-    <p>Open a dedicated Chrome tab for this invoice, then choose Continue work. Reading requires a separate approval each time.</p>
-    <label className="field"><span>Page URL for this invoice</span><input type="url" maxLength={2048} value={url} disabled={disabled || busy}
+  return <section aria-label="选择浏览器标签页"><h4>读取网页</h4>
+    <p>为这张发票打开专用 Chrome 标签页，然后选择继续处理。每次读取需要单独批准。</p>
+    <label className="field"><span>用于这张发票的网址</span><input type="url" maxLength={2048} value={url} disabled={disabled || busy}
       onChange={event => setUrl(event.target.value)} /></label>
-    <button type="button" disabled={disabled || busy || !url.trim()} onClick={() => void bind()}>Open dedicated tab</button>
+    <button type="button" disabled={disabled || busy || !url.trim()} onClick={() => void bind()}>打开专用标签页</button>
     {message && <p role="status">{message}</p>}
   </section>;
 }
@@ -35,28 +35,26 @@ export function PersonalBrowserReads({ reads, cloud, disabled, selectedTarget, r
   onRebind: (read: BrowserReadView, resume: boolean) => void;
 }) {
   if (!reads.length) return null;
-  return <section aria-label="Browser read approvals"><h4>Browser reads</h4>{reads.map(read =>
+  return <section aria-label="网页读取审批"><h4>网页读取</h4>{reads.map(read =>
     <article className="personal-todo" key={read.proposalId}>
-      <p>Work {read.workId} · item {read.itemId} · dedicated tab {read.target.bindingId}</p>
-      <p>Chrome tab group: {browserTabGroup({ workId: read.workId, itemId: read.itemId, cloud })}</p>
-      <p>Allowed origin: {read.target.origin}. Other paths on this origin are included.</p>
-      <p>The page address is shared without its query or fragment. The path, title and page text may contain sensitive information and may be saved in {cloud ? 'cloud Work history' : 'local Work history'} and sent to the selected model service.</p>
-      <p>Read state: {read.status}</p>
+      <p>允许访问：{read.target.origin}。包含同一站点的其他路径。</p>
+      <p>共享的网址会去掉查询参数和片段。路径、标题和正文可能含有敏感信息，可能保存在{cloud ? '云端事项历史' : '本地事项历史'}并发送给所选模型服务。</p>
+      <p>状态：{{ waiting: '待批准', approved: '已批准', rejected: '已拒绝', claimed: '正在读取', completed: '已读取', unknown: '结果待确认', invalidated: '已失效', revoked: '已撤销' }[read.status]}</p>
       {read.status === 'approved' && read.resumeOriginal && read.executionToolCallId === null && <>
-        {!selectedTarget && <p role="status">The device or connection is unavailable or has not been confirmed in this view.</p>}
-        <p>If the connection changed, open the same origin above and confirm the current tab. Confirming alone does not start the read.</p>
+        {!selectedTarget && <p role="status">设备或连接不可用，或尚未在此页确认。</p>}
+        <p>连接变化后，请重新打开上方同一站点并确认当前标签页。仅确认不会开始读取。</p>
         <button type="button" disabled={disabled || !selectedTarget || selectedTarget.origin !== read.target.origin}
-          onClick={() => onRebind(read, false)}>Confirm current tab for original approval</button>
+          onClick={() => onRebind(read, false)}>为原审批确认当前标签页</button>
         {reboundProposalId === read.proposalId && <button type="button" disabled={disabled || !selectedTarget || selectedTarget.origin !== read.target.origin}
-          onClick={() => onRebind(read, true)}>Resume original approved read</button>}
+          onClick={() => onRebind(read, true)}>恢复原已批准的读取</button>}
       </>}
-      {read.status === 'unknown' && <p>The read outcome is unknown. Bind the tab and request a new approval before reading again.</p>}
-      {read.status === 'waiting' && !read.canReject && <p>Waiting for the original phase to finish.</p>}
-      {read.canReject && !read.canDecide && <p>The invoice or request changed. Reject it and request a new read.</p>}
+      {read.status === 'unknown' && <p>读取结果待确认。如需再次读取，请绑定标签页并重新申请批准。</p>}
+      {read.status === 'waiting' && !read.canReject && <p>正在等待之前的处理结束。</p>}
+      {read.canReject && !read.canDecide && <p>发票或请求已变化，请拒绝此请求后重新发起。</p>}
       {(read.canDecide || read.canReject) && <div className="button-row">
-        {read.canDecide && <button type="button" disabled={disabled} onClick={() => onDecision(read, 'approve')}>Approve one read and continue</button>}
-        {read.canReject && <button type="button" disabled={disabled} onClick={() => onDecision(read, 'reject')}>Reject read</button>}
+        {read.canDecide && <button type="button" disabled={disabled} onClick={() => onDecision(read, 'approve')}>批准读取一次并继续</button>}
+        {read.canReject && <button type="button" disabled={disabled} onClick={() => onDecision(read, 'reject')}>拒绝读取</button>}
       </div>}
-      {read.canRevoke && <button type="button" disabled={disabled} onClick={() => onRevoke(read)}>Revoke read</button>}
+      {read.canRevoke && <button type="button" disabled={disabled} onClick={() => onRevoke(read)}>撤销读取授权</button>}
     </article>)}</section>;
 }

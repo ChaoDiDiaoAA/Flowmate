@@ -84,13 +84,13 @@ const publicRequest = { binding: { runId: 31, sessionId: 5, nativeSessionId: 'na
   inputId: 100, snapshotId: 51, includedBindings: [{ originRunId: 31, inputId: 100, nativeEntryId: 'e100', snapshotId: 51 }],
   includedToolResults: [], includedNativeContexts: null }, api: 'openai-completions', boundAt: at, sdkPayload: null, transport: 'observed-fetch', attempts: [] };
 describe('P8 public facts rendering only', () => {
-  it('P9 T08 keeps legacy native-source NULL distinct from collected empty and original native provenance', () => {
+  it('keeps native provenance out of the simplified desktop view', () => {
     const render = (includedNativeContexts: unknown) => renderPublicFacts('ContextRequestFacts', {
       request: PublicContextRequestEvidenceSchema.parse({ ...publicRequest, binding: { ...publicRequest.binding, includedNativeContexts } }), onSnapshot() {}, onRequestBasis() {} });
-    expect(render(null)).toContain('Native context sources were not collected.');
-    expect(render([])).not.toContain('Native context sources were not collected.');
+    expect(render(null)).toContain('查看本次使用的资料');
+    expect(render([])).toContain('查看本次使用的资料');
     const html = render([{ nativeEntryId: 'inherited-summary', originSessionId: 4, entryType: 'branch_summary', messageRole: 'branchSummary', contextMessageIndex: 0, referenceEntryIds: ['original-user'] }]);
-    expect(html).toContain('Native context branch_summary'); expect(html).toContain('Source Session 4'); expect(html).toContain('inherited-summary');
+    expect(html).not.toContain('branch_summary'); expect(html).not.toContain('Source Session 4'); expect(html).not.toContain('inherited-summary');
   });
   it('retains original Run and full request reference for primary and tool sources while user entry has no invented request', () => {
     const request = PublicContextRequestEvidenceSchema.parse({ ...publicRequest, binding: { ...publicRequest.binding,
@@ -113,23 +113,19 @@ describe('P8 public facts rendering only', () => {
     const request = PublicContextRequestEvidenceSchema.parse({ ...publicRequest, attempts: [{ attempt: 1, preparedAt: at, enteredAt: null,
       responseAt: null, responseStatus: null, transportErrorCode: null, nativeRequestId: null, wireInclusion: 'confirmed', wireReason: null }] });
     const html = renderPublicFacts('ContextRequestFacts', { request, onSnapshot() {}, onRequestBasis() {} });
-    expect(html).toContain('Request context observed'); expect(html).toContain('Attempt 1 prepared');
-    expect(html).toContain('<dt>Payload</dt><dd>Not observed</dd>');
-    expect(html).toContain('<dt>Transport call</dt><dd>Not observed</dd>');
-    expect(html).toContain('<dt>Response</dt><dd>Not observed</dd>');
-    expect(html).toContain('<dt>Native request ID</dt><dd>Not observed</dd>');
-    expect(html).not.toContain('Payload observed'); expect(html).not.toContain('Transport call observed'); expect(html).not.toContain('Response observed');
+    expect(html).toContain('查看本次使用的资料');
+    for (const text of ['Payload', 'Transport', 'Attempt 1', 'Native request ID', 'openai-completions']) expect(html).not.toContain(text);
   });
   it('shows explicit unavailable and legacy collection gaps without inventing an unobserved attempt', () => {
     const request = PublicContextRequestEvidenceSchema.parse({ ...publicRequest, transport: 'not-observable',
       sdkPayload: { observedAt: null, inclusion: 'unavailable', reason: 'payload_codec_unavailable' } });
     const html = renderPublicFacts('ContextRequestFacts', { request, onSnapshot() {}, onRequestBasis() {} });
-    expect(html).toContain('Evidence unavailable'); expect(html).toContain('payload_codec_unavailable'); expect(html).not.toContain('Attempt 1');
+    expect(html).toContain('查看本次使用的资料'); expect(html).not.toContain('payload_codec_unavailable'); expect(html).not.toContain('Attempt 1');
     for (const collection of ['not-collected', 'collected']) {
       const page = ContextRequestsPageSchema.parse({ sessionId: 5, runId: 31, collection, items: [], nextBeforeRequestSequence: null });
       const content = renderPublicFacts('ContextCollectionNotice', { page });
-      expect(content).toContain(collection === 'not-collected' ? 'Legacy request evidence was not collected' : 'No request bindings recorded');
-      expect(content).not.toContain(collection === 'not-collected' ? 'No request bindings recorded' : 'Legacy request evidence');
+      expect(content).toContain(collection === 'not-collected' ? '早期处理没有保留资料记录' : '暂无资料记录');
+      expect(content).not.toContain(collection === 'not-collected' ? '暂无资料记录' : '早期处理没有保留资料记录');
     }
   });
   it('renders Fill as its saved reference and keeps omissions conflicts and safe Input error facts visible', () => {
@@ -144,8 +140,7 @@ describe('P8 public facts rendering only', () => {
       input: { inputId: 100, sessionId: 5, runId: 31, clientSequence: 1, mode: 'prompt', goalMode: 'fill-form', status: 'failed', processingStatus: 'failed',
         nativeEntryId: null, resultEntryId: null, dispatchedAt: at, createdAt: at, updatedAt: at, error: { code: 'internal_error', category: 'internal', retryable: false } } });
     const html = renderPublicFacts('ContextSnapshotFacts', { detail, pendingCandidate: false, canQueryCandidate: true, onInspectCandidate() {} });
-    for (const text of ['Saved', 'Not consumed', 'Fill reference', 'Saved candidate 42', 'sequence 3', 'Tax conflicts with total.', 'Omissions', 'issues_omitted',
-      'internal_error', 'Not retryable', '7 / vA']) expect(html).toContain(text);
-    expect(html).not.toContain('Input consumed'); expect(html).not.toContain('Transport call observed'); expect(html).not.toContain('model has adopted');
+    for (const text of ['Fill the original form.', 'Original goal', '查看原发票结果', 'Tax conflicts with total.', '部分材料未用于此请求']) expect(html).toContain(text);
+    for (const text of ['issues_omitted', 'internal_error', 'Not retryable', '7 / vA', 'Saved candidate 42']) expect(html).not.toContain(text);
   });
 });

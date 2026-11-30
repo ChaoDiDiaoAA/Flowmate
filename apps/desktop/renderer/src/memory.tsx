@@ -1,23 +1,32 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { createCloudPersonalBridge } from './cloud-personal-bridge.ts';
 import { OpenVikingManagementPanel } from './openviking-management.tsx';
 import { z } from 'zod';
 import { MemoryEntriesPageSchema, MemoryEntryDetailSchema, MemoryForgetResultSchema, MemoryOperationsPageSchema, MemoryRecallResultSchema, MemorySearchRequestSchema,
   MemoryRememberRecoveryResultSchema, MemoryRememberRequestSchema, MemoryRememberResultSchema, MemorySettingsViewSchema,
-  appError, fail, ok, type CloudDesktopUserCommand, type MemoryApi, type Result, type SessionInputSnapshot } from '@flowmate/contracts';
+  appError, fail, ok, type CloudDesktopUserCommand, type MemoryApi, type Result, type SessionInputSnapshot, type InvoiceWorkListResult, type InvoiceWorkTimelinePage } from '@flowmate/contracts';
 
 type View = z.infer<typeof MemorySettingsViewSchema>;
 type Entry = z.infer<typeof MemoryEntryDetailSchema>;
 type Entries = z.infer<typeof MemoryEntriesPageSchema>;
 type Operations = z.infer<typeof MemoryOperationsPageSchema>;
 const kinds = ['sync', 'remember', 'forget'] as const;
-function need<T>(result: Result<T>): T { if (!result.ok) throw Error(result.error.message); return result.data; }
+const memoryOperationNames = { sync: '同步', remember: '保存', forget: '删除' };
+const memoryStatuses: Record<string, string> = { completed: '已完成', complete: '已完成', pending: '等待确认', unknown: '结果待确认', failed: '失败',
+  active: '可用', disabled: '已禁用', forgotten: '已删除', deleted: '已删除', skipped: '已跳过', unavailable: '不可用',
+  ready: '已找到相关记忆', conflict: '与原请求不一致', empty: '没有匹配的记忆', no_match: '没有匹配的记忆' };
+const memoryStatus = (state: string) => memoryStatuses[state] ?? '状态待确认';
+function need<T>(result: Result<T>): T {
+  if (!result.ok) throw Error(/[\u4e00-\u9fff]/u.test(result.error.message) ? result.error.message : '暂无法确认记忆操作，请先检查连接和原操作。');
+  return result.data;
+}
 
 function cloudMemory(workspaceId: string): MemoryApi {
   async function call<T>(command: CloudDesktopUserCommand, schema: z.ZodType<T>): Promise<Result<T>> {
     const result = await window.flowmate.cloudDesktop.request({ workspaceId, command });
     if (!result.ok) return result;
     const parsed = schema.safeParse(result.data);
-    return parsed.success ? ok(parsed.data) : fail(appError('memory_unavailable', 'runtime', 'The memory response could not be verified.', true));
+    return parsed.success ? ok(parsed.data) : fail(appError('memory_unavailable', 'runtime', '无法确认记忆服务的响应。', true));
   }
   return {
     getSettings: () => call({ type: 'cloud_memory_get_settings', input: {} }, MemorySettingsViewSchema),
@@ -30,7 +39,7 @@ function cloudMemory(workspaceId: string): MemoryApi {
     reconcileRemember: input => call({ type: 'cloud_memory_reconcile_remember', input }, MemoryRememberResultSchema),
     reconcileRememberById: input => call({ type: 'cloud_memory_reconcile_remember_by_id', input }, MemoryRememberRecoveryResultSchema),
     forget: input => call({ type: 'cloud_memory_forget', input }, MemoryForgetResultSchema),
-    reconcileSync: async () => fail(appError('memory_unavailable', 'runtime', 'Cloud Work capture is not enabled.', true)),
+    reconcileSync: async () => fail(appError('memory_unavailable', 'runtime', '云端发票事项未启用自动记忆。', true)),
   };
 }
 
@@ -42,6 +51,10 @@ export function MemorySettingsPanel(props: { hostEpoch: number; ready: boolean; 
   const [capture, setCapture] = useState<'off' | 'explicit' | 'auto'>('off');
   const [source, setSource] = useState<'session' | 'work'>('session'), [inputId, setInputId] = useState('');
   const [workId, setWorkId] = useState(''), [itemId, setItemId] = useState(''), [phaseId, setPhaseId] = useState('');
+  const [works, setWorks] = useState<InvoiceWorkListResult | null>(null);
+  const [timeline, setTimeline] = useState<InvoiceWorkTimelinePage | null>(null);
+  const [workError, setWorkError] = useState('');
+  const workSourceGeneration = useRef(0);
   const [scope, setScope] = useState<'personal' | 'source'>('source'), [content, setContent] = useState('');
   const [searchQuery, setSearchQuery] = useState(''), [searchResult, setSearchResult] = useState<z.infer<typeof MemoryRecallResultSchema> | null>(null);
   const [chatInputs, setChatInputs] = useState<readonly SessionInputSnapshot[]>([]), [inputCursor, setInputCursor] = useState<number | null>(null);
@@ -50,6 +63,34 @@ export function MemorySettingsPanel(props: { hostEpoch: number; ready: boolean; 
   const generation = useRef(0);
   const inputGeneration = useRef(0);
   const client = useMemo(() => target === 'local' ? window.flowmate.memory : workspace ? cloudMemory(workspace) : null, [target, workspace]);
+
+  const personal = useMemo(() => target === 'local' ? window.flowmate : workspace ? createCloudPersonalBridge(window.flowmate.cloudDesktop, workspace) : null, [target, workspace]);
+  async function loadWorks(ticket: number, beforeId?: number) {
+    if (!personal) return;
+    const assistant = need(await personal.personalAgent.get());
+    const page = need(await personal.invoiceWorks.list({ personalAgentId: assistant.personalAgentId, limit: 30, ...(beforeId ? { beforeId } : {}) }));
+    if (workSourceGeneration.current === ticket) setWorks(previous => ({ ...page, items: beforeId && previous ? [...previous.items, ...page.items] : page.items }));
+  }
+  async function loadPhases(ticket: number, before?: InvoiceWorkTimelinePage['nextBefore']) {
+    if (!personal || !workId) return;
+    const page = need(await personal.invoiceWorks.timeline({ workId: Number(workId), limit: 50, ...(before ? { before } : {}) }));
+    if (workSourceGeneration.current === ticket && page.workId === Number(workId))
+      setTimeline(previous => ({ ...page, entries: before && previous ? [...previous.entries, ...page.entries] : page.entries }));
+  }
+  useEffect(() => {
+    workSourceGeneration.current++;
+    setWorks(null); setTimeline(null); setWorkId(''); setItemId(''); setPhaseId(''); setWorkError('');
+  }, [personal, props.hostEpoch]);
+  useEffect(() => {
+    if (source !== 'work' || !personal || target === 'local' && !props.ready) return;
+    const ticket = workSourceGeneration.current;
+    void loadWorks(ticket).catch(() => { if (workSourceGeneration.current === ticket) setWorkError('暂无法读取发票事项。'); });
+  }, [source, personal, props.hostEpoch, props.ready]);
+  useEffect(() => {
+    if (source !== 'work' || !workId) return;
+    const ticket = workSourceGeneration.current;
+    void loadPhases(ticket).catch(() => { if (workSourceGeneration.current === ticket) setWorkError('暂无法读取发票处理阶段。'); });
+  }, [source, personal, workId]);
 
   useEffect(() => { let live = true; void window.flowmate.cloudDesktop.state().then(result => {
     if (live) setWorkspace(result.ok ? result.data.workspaceId : null);
@@ -64,7 +105,7 @@ export function MemorySettingsPanel(props: { hostEpoch: number; ready: boolean; 
   }
   useEffect(() => {
     const token = ++generation.current; setBusy(false); setView(null); setEntries(null); setOperations({}); setDetail(null); setError(null); setMessage(null);
-    void load(token).catch(cause => { if (generation.current === token) setError(cause instanceof Error ? cause.message : 'Memory is unavailable.'); });
+    void load(token).catch(cause => { if (generation.current === token) setError(cause instanceof Error ? cause.message : '记忆服务暂不可用。'); });
     return () => { generation.current++; };
   }, [client, props.hostEpoch, props.ready]);
   useEffect(() => { setSearchResult(null); }, [target, source, inputId, workId, itemId, phaseId, searchQuery, props.sessionId]);
@@ -73,7 +114,7 @@ export function MemorySettingsPanel(props: { hostEpoch: number; ready: boolean; 
     if (page.items.some((input, index) => input.sessionId !== sessionId
       || input.inputId >= (index ? page.items[index - 1]!.inputId : beforeInputId ?? Infinity))
       || page.nextBeforeInputId !== null && (page.items.length !== 50 || page.nextBeforeInputId !== page.items.at(-1)?.inputId))
-      throw Error('Saved inputs do not match this chat.');
+      throw Error('已保存的消息与当前会话不符。');
     return page;
   }
   useEffect(() => {
@@ -82,7 +123,7 @@ export function MemorySettingsPanel(props: { hostEpoch: number; ready: boolean; 
     if (!props.ready || target !== 'local' || sessionId === null) return;
     void readChatInputs(sessionId).then(page => {
       if (inputGeneration.current === token) { setChatInputs(page.items); setInputCursor(page.nextBeforeInputId); }
-    }).catch(() => { if (inputGeneration.current === token) setInputError('Saved chat inputs are unavailable.'); });
+    }).catch(() => { if (inputGeneration.current === token) setInputError('暂无法读取已保存的消息。'); });
     return () => { inputGeneration.current++; };
   }, [props.sessionId, props.hostEpoch, props.ready, target]);
   async function olderInputs(token: number) {
@@ -103,7 +144,7 @@ export function MemorySettingsPanel(props: { hostEpoch: number; ready: boolean; 
     if (busy || !client) return;
     const token = ++generation.current; setBusy(true); setError(null); setMessage(null);
     try { await action(token); }
-    catch (cause) { if (generation.current === token) setError(cause instanceof Error ? cause.message : 'The memory operation could not be completed.'); }
+    catch (cause) { if (generation.current === token) setError(cause instanceof Error ? cause.message : '记忆操作未完成。'); }
     finally { if (generation.current === token) setBusy(false); }
   }
   const completedInputs = chatInputs.filter(item => item.processingStatus === 'completed');
@@ -114,14 +155,14 @@ export function MemorySettingsPanel(props: { hostEpoch: number; ready: boolean; 
     const requestedScope = scope === 'personal' ? { kind: 'personal' as const } : originalSource.kind === 'session'
       ? { kind: 'session' as const, sessionId: originalSource.sessionId } : { kind: 'work' as const, workId: originalSource.workId };
     const parsed = MemoryRememberRequestSchema.safeParse({ requestId: crypto.randomUUID(), source: originalSource, content, scope: requestedScope, confirmed: true });
-    if (!parsed.success) throw Error('Choose an original input or Work phase and enter memory text.');
-    const runtimeScope = originalSource.kind === 'session' ? 'authorized AgentSession chats' : 'authorized Personal Agent Works';
-    const sourceScope = originalSource.kind === 'session' ? 'this chat' : 'this Work';
+    if (!parsed.success) throw Error('请选择原消息或发票处理记录，并输入要保存的内容。');
+    const runtimeScope = originalSource.kind === 'session' ? '已授权的会话' : '已授权的发票事项';
+    const sourceScope = originalSource.kind === 'session' ? '当前会话' : '当前事项';
     const scopeText = requestedScope.kind === 'personal' ? runtimeScope : sourceScope;
-    if (!window.confirm(`Save the displayed text to ${target === 'local' ? 'this device’s' : 'this cloud workspace’s'} OpenViking memory for ${scopeText}?`)) return;
+    if (!window.confirm(`确认将显示的文本保存到${target === 'local' ? '本机' : '当前云端工作区'}的 OpenViking，并授权给${scopeText}使用？`)) return;
     const result = need(await client!.remember(parsed.data));
     if (generation.current !== token) return;
-    setMessage(result.state === 'completed' ? 'The memory was saved.' : `The original request is ${result.state}; check its operation before trying again.`);
+    setMessage(result.state === 'completed' ? '记忆已保存。' : `保存${memoryStatus(result.state)}。请核对原操作再重试。`);
     if (result.state === 'completed') setContent('');
     await load(token);
   }
@@ -130,27 +171,41 @@ export function MemorySettingsPanel(props: { hostEpoch: number; ready: boolean; 
       ? { kind: 'session' as const, sessionId: props.sessionId, inputId: Number(inputId) }
       : { kind: 'work' as const, workId: Number(workId), itemId: Number(itemId), phaseId: Number(phaseId) };
     const parsed = MemorySearchRequestSchema.safeParse({ query: searchQuery, source: originalSource });
-    if (!parsed.success) throw Error('Choose an original input or Work phase and enter a search.');
+    if (!parsed.success) throw Error('请选择原消息或发票处理记录，并输入搜索内容。');
     const result = need(await client!.search(parsed.data));
     if (generation.current === token) setSearchResult(result);
   }
-  return <section className="panel memory-panel" aria-label="Long-term memory">
-    <div className="panel-head"><div><h2>Long-term memory</h2><p>Local and cloud memories are separate.</p></div>
+  const phases = timeline?.entries.filter(entry => entry.kind === 'phase_input_consumed' && entry.itemId !== null && entry.refs.phaseId !== undefined) ?? [];
+  const workSource = <div className="memory-source-fields">
+    <label>事项 <select value={workId} disabled={busy} onChange={event => {
+      workSourceGeneration.current++; setWorkId(event.target.value); setItemId(''); setPhaseId(''); setTimeline(null); setWorkError('');
+    }}><option value="">选择发票事项</option>{works?.items.map(item => <option key={item.workId} value={item.workId}>{item.goal}</option>)}</select></label>
+    {works?.nextBeforeId && <button type="button" disabled={busy} onClick={() => void run(() => loadWorks(workSourceGeneration.current, works.nextBeforeId!))}>更多事项</button>}
+    <label>处理记录 <select value={phaseId} disabled={busy || !workId} onChange={event => {
+      const phase = phases.find(entry => String(entry.refs.phaseId) === event.target.value);
+      setItemId(phase?.itemId?.toString() ?? ''); setPhaseId(event.target.value);
+    }}><option value="">选择处理记录</option>{phases.map((entry, index) => <option key={entry.key} value={entry.refs.phaseId}>
+      {new Date(entry.occurredAt).toLocaleString('zh-CN')} · 处理记录 {index + 1}</option>)}</select></label>
+    {timeline?.nextBefore && <button type="button" disabled={busy} onClick={() => void run(() => loadPhases(workSourceGeneration.current, timeline.nextBefore))}>更早的处理记录</button>}
+    {workError && <p role="alert">{workError}</p>}
+  </div>;
+  return <section className="panel memory-panel" aria-label="长期记忆">
+    <div className="panel-head"><div><h2>长期记忆</h2><p>本机和云端分别保存记忆。</p></div>
       <button type="button" disabled={busy || !client} onClick={() => void run(async token => {
         await load(token); if (target === 'local' && props.ready && props.sessionId !== null) await refreshInputs(token);
-      })}>Refresh memory</button></div>
-    <label>Memory location <select value={target} disabled={busy} onChange={event => { const next = event.target.value as 'local' | 'cloud';
+      })}>刷新记忆</button></div>
+    <label>记忆位置 <select value={target} disabled={busy} onChange={event => { const next = event.target.value as 'local' | 'cloud';
       setTarget(next); setSource(next === 'cloud' ? 'work' : 'session'); }}>
-      <option value="local">This device</option><option value="cloud" disabled={!workspace}>Connected cloud workspace</option>
+      <option value="local">本机</option><option value="cloud" disabled={!workspace}>已连接的云端工作区</option>
     </select></label>
     <OpenVikingManagementPanel />
     {target === 'local' && <p><button type="button" disabled={busy || !props.ready} onClick={() => void run(async token => {
       const result = need(await window.flowmate.memory.configureFromFile());
       if (generation.current !== token || result.cancelled) return;
-      setMessage('The local connection was saved.'); await load(token);
-    })}>Connect OpenViking from file</button></p>}
-    {target === 'local' && <><p>The selected connection file remains on disk; its user key is copied into Windows secure storage. Use an ordinary user key; administrator and Root keys are rejected.</p>
-      <details><summary>Connection file format</summary><pre>{`{
+      setMessage('已保存本机连接。'); await load(token);
+    })}>从文件连接 OpenViking</button></p>}
+    {target === 'local' && <><p>连接文件保留在磁盘上。请使用普通用户密钥，密钥将保存到 Windows 安全存储。</p>
+      <details><summary>连接文件格式</summary><pre>{`{
   "endpoint": "http://127.0.0.1:19338",
   "accountId": "your-account",
   "userId": "your-user",
@@ -162,89 +217,85 @@ export function MemorySettingsPanel(props: { hostEpoch: number; ready: boolean; 
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
     {inputError && <p role="alert">{inputError}</p>}
     {view && <>
-      <p>Current backend: {view.settings.provider}; {view.identity ? `account ${view.identity.accountId}, user ${view.identity.userId}` : 'no external identity configured'}.</p>
-      <div className="memory-policy"><label>Backend for new conversations <select value={provider} disabled={busy} onChange={event => setProvider(event.target.value as 'native' | 'openviking')}>
-        <option value="native">Native</option><option value="openviking" disabled={!view.identity}>OpenViking</option></select></label>
-      <label className="memory-checkbox"><input type="checkbox" checked={recall} disabled={busy || !view.identity} onChange={event => setRecall(event.target.checked)} /> Recall authorized memories</label>
-      <label>Capture <select value={capture} disabled={busy || !view.identity} onChange={event => setCapture(event.target.value as typeof capture)}>
-        <option value="off">Off</option><option value="explicit">Only when I confirm</option><option value="auto">Completed chats</option></select></label></div>
-      <p>Automatic capture sends completed chat turns to OpenViking. Extracted memories may be recalled across authorized conversations in this location. Invoice Work capture requires separate authorization and is currently off.</p>
+      <p>当前记忆服务：{view.settings.provider === 'native' ? '本机' : 'OpenViking'}; {view.identity ? '已连接' : '尚未配置外部连接'}.</p>
+      <div className="memory-policy"><label>新会话使用的记忆服务 <select value={provider} disabled={busy} onChange={event => setProvider(event.target.value as 'native' | 'openviking')}>
+        <option value="native">本机</option><option value="openviking" disabled={!view.identity}>OpenViking</option></select></label>
+      <label className="memory-checkbox"><input type="checkbox" checked={recall} disabled={busy || !view.identity} onChange={event => setRecall(event.target.checked)} /> 检索已授权记忆</label>
+      <label>保存方式 <select value={capture} disabled={busy || !view.identity} onChange={event => setCapture(event.target.value as typeof capture)}>
+        <option value="off">关闭</option><option value="explicit">每次确认</option><option value="auto">自动保存已完成对话</option></select></label></div>
+      <p>自动保存会把已完成对话发往 OpenViking。提取的记忆可供此位置中已授权的会话使用。发票事项目前未启用自动保存。</p>
       <button type="button" disabled={busy} onClick={() => void run(async token => {
-        if (capture === 'auto' && view.settings.captureMode !== 'auto' && !window.confirm('Allow completed chats to be sent to OpenViking for extraction? Extracted memories may be recalled across authorized conversations in this location.')) return;
+        if (capture === 'auto' && view.settings.captureMode !== 'auto' && !window.confirm('允许把已完成对话发给 OpenViking 提取记忆？此位置中已授权的会话可以使用提取的记忆。')) return;
         need(await client!.updatePolicy({ expectedRevision: view.settings.revision, provider, recallEnabled: recall, captureMode: capture }));
-        if (generation.current === token) { setMessage('Memory settings were saved.'); await load(token); }
-      })}>Save memory settings</button>
-      <details><summary>Save a memory</summary>
-        <p>Confirm the text and its original input or invoice phase. Long-term memory follows the source runtime in this location. A fork inherits the original chat's memory authorization.</p>
-        {target === 'local' && <label>Source <select value={source} disabled={busy} onChange={event => setSource(event.target.value as typeof source)}>
-          <option value="session">Current chat</option><option value="work">Invoice Work phase</option></select></label>}
-        {source === 'session' && target === 'local' ? <label>Completed input <select value={inputId} disabled={busy} onChange={event => setInputId(event.target.value)}>
-          <option value="">Choose an input</option>{completedInputs.map(input => <option key={input.inputId} value={input.inputId}>{input.content.text.slice(0, 100)}</option>)}</select></label>
-          : <div className="memory-source-fields"><label>Work ID <input value={workId} inputMode="numeric" onChange={event => setWorkId(event.target.value)} /></label>
-            <label>Invoice item ID <input value={itemId} inputMode="numeric" onChange={event => setItemId(event.target.value)} /></label>
-            <label>Phase ID <input value={phaseId} inputMode="numeric" onChange={event => setPhaseId(event.target.value)} /></label></div>}
-        {source === 'session' && target === 'local' && inputCursor !== null && <button type="button" disabled={busy} onClick={() => void run(olderInputs)}>Older chat inputs</button>}
-        <label>Scope <select value={scope} onChange={event => setScope(event.target.value as typeof scope)}><option value="source">This chat or Work</option><option value="personal">Across {source === 'session' ? 'AgentSession chats' : 'Personal Agent Works'}</option></select></label>
-        <label className="memory-text">Memory text <textarea value={content} maxLength={65000} onChange={event => setContent(event.target.value)} /></label>
-        <button type="button" disabled={busy || !view.identity || !content.trim()} onClick={() => void run(remember)}>Confirm and save memory</button>
+        if (generation.current === token) { setMessage('记忆设置已保存。'); await load(token); }
+      })}>保存记忆设置</button>
+      <details><summary>保存记忆</summary>
+        <p>请核对内容和来源。会话分支沿用原会话的记忆授权。</p>
+        {target === 'local' && <label>来源 <select value={source} disabled={busy} onChange={event => setSource(event.target.value as typeof source)}>
+          <option value="session">当前会话</option><option value="work">发票处理记录</option></select></label>}
+        {source === 'session' && target === 'local' ? <label>已完成的消息 <select value={inputId} disabled={busy} onChange={event => setInputId(event.target.value)}>
+          <option value="">选择原消息</option>{completedInputs.map(input => <option key={input.inputId} value={input.inputId}>{input.content.text.slice(0, 100)}</option>)}</select></label>
+          : workSource}
+        {source === 'session' && target === 'local' && inputCursor !== null && <button type="button" disabled={busy} onClick={() => void run(olderInputs)}>更早的消息</button>}
+        <label>授权范围 <select value={scope} onChange={event => setScope(event.target.value as typeof scope)}><option value="source">当前会话或事项</option><option value="personal">{source === 'session' ? '已授权的会话' : '已授权的发票事项'}</option></select></label>
+        <label className="memory-text">记忆内容 <textarea value={content} maxLength={65000} onChange={event => setContent(event.target.value)} /></label>
+        <button type="button" disabled={busy || !view.identity || !content.trim()} onClick={() => void run(remember)}>确认并保存记忆</button>
       </details>
-      <details><summary>Search authorized memories</summary>
-        <p>Manual search uses the selected chat input or Work phase. It does not enable automatic recall.</p>
-        {target === 'local' && <label>Search source <select value={source} disabled={busy} onChange={event => setSource(event.target.value as typeof source)}>
-          <option value="session">Current chat</option><option value="work">Invoice Work phase</option></select></label>}
-        {source === 'session' && target === 'local' ? <label>Search input <select value={inputId} disabled={busy} onChange={event => setInputId(event.target.value)}>
-          <option value="">Choose an input</option>{completedInputs.map(input => <option key={input.inputId} value={input.inputId}>{input.content.text.slice(0, 100)}</option>)}</select></label>
-          : <div className="memory-source-fields"><label>Search Work ID <input value={workId} inputMode="numeric" onChange={event => setWorkId(event.target.value)} /></label>
-            <label>Search invoice item ID <input value={itemId} inputMode="numeric" onChange={event => setItemId(event.target.value)} /></label>
-            <label>Search phase ID <input value={phaseId} inputMode="numeric" onChange={event => setPhaseId(event.target.value)} /></label></div>}
-        {source === 'session' && target === 'local' && inputCursor !== null && <button type="button" disabled={busy} onClick={() => void run(olderInputs)}>Older chat inputs</button>}
-        <label>Search text <input value={searchQuery} maxLength={500} onChange={event => setSearchQuery(event.target.value)} /></label>
-        <button type="button" disabled={busy || !view.identity || !searchQuery.trim()} onClick={() => void run(search)}>Search memory</button>
-        {searchResult && <div role="status"><p>Search: {searchResult.status}.</p>{searchResult.items.map(item => <article key={item.uri}>
-          <p>{item.uri}{item.truncated ? ' · truncated' : ''}</p><pre style={{ whiteSpace: 'pre-wrap' }}>{item.content}</pre></article>)}</div>}
+      <details><summary>搜索已授权的记忆</summary>
+        <p>搜索以所选消息或发票处理记录的授权范围为准。</p>
+        {target === 'local' && <label>搜索来源 <select value={source} disabled={busy} onChange={event => setSource(event.target.value as typeof source)}>
+          <option value="session">当前会话</option><option value="work">发票处理记录</option></select></label>}
+        {source === 'session' && target === 'local' ? <label>原消息 <select value={inputId} disabled={busy} onChange={event => setInputId(event.target.value)}>
+          <option value="">选择原消息</option>{completedInputs.map(input => <option key={input.inputId} value={input.inputId}>{input.content.text.slice(0, 100)}</option>)}</select></label>
+          : workSource}
+        {source === 'session' && target === 'local' && inputCursor !== null && <button type="button" disabled={busy} onClick={() => void run(olderInputs)}>更早的消息</button>}
+        <label>搜索内容 <input value={searchQuery} maxLength={500} onChange={event => setSearchQuery(event.target.value)} /></label>
+        <button type="button" disabled={busy || !view.identity || !searchQuery.trim()} onClick={() => void run(search)}>搜索记忆</button>
+        {searchResult && <div role="status"><p>搜索结果：{memoryStatus(searchResult.status)}</p>{searchResult.items.map(item => <article key={item.uri}>
+          {item.truncated && <p>以下为内容摘录。</p>}<pre style={{ whiteSpace: 'pre-wrap' }}>{item.content}</pre></article>)}</div>}
       </details>
-      <details><summary>Saved memories</summary>
-        {entries?.items.map(item => <article key={item.entryId}><p>{item.uri} · {item.endpoint} · revision {item.revision} · {item.state}{item.identityActive ? '' : ' · identity inactive'}</p>
+      <details><summary>已保存的记忆</summary>
+        {entries?.items.map((item, index) => <article key={item.entryId}><p>记忆 {index + 1} · {memoryStatus(item.state)}{item.identityActive ? '' : ' · 原连接已失效'}</p>
           <button type="button" disabled={busy} onClick={() => void run(async token => { const value = need(await client!.readEntry({ entryId: item.entryId }));
-            if (generation.current === token) setDetail(value); })}>View memory {item.entryId}</button>{' '}
+            if (generation.current === token) setDetail(value); })}>查看记忆</button>{' '}
           {item.state === 'active' && <button type="button" disabled={busy} onClick={() => void run(async token => {
-            if (!window.confirm('Forget this memory and request its removal from the original OpenViking service?')) return;
+            if (!window.confirm('确认从原 OpenViking 服务中删除这条记忆？')) return;
             const requestId = crypto.randomUUID(), result = await client!.forget({ entryId: item.entryId, expectedRevision: item.revision, requestId, confirmed: true });
-            if (!result.ok) throw Error(`${result.error.message} Original request: ${requestId}`);
-            if (generation.current === token) { setMessage(`Forget request ${requestId}: ${result.data.state}.`); await load(token); }
-          })}>Forget memory {item.entryId}</button>}</article>)}
+            if (!result.ok) throw Error('删除结果待确认，请在记忆操作中检查原请求。');
+            if (generation.current === token) { setMessage(`删除${memoryStatus(result.data.state)}。`); await load(token); }
+          })}>删除记忆</button>}</article>)}
         {entries?.nextAfterId && <button type="button" disabled={busy} onClick={() => void run(async token => {
           const next = need(await client!.listEntries({ afterId: entries.nextAfterId!, limit: 30 }));
           if (generation.current === token) setEntries({ items: [...entries.items, ...next.items], nextAfterId: next.nextAfterId });
-        })}>More memories</button>}
-        {detail && <article><h3>Memory {detail.entryId}</h3><p>{detail.uri}</p><pre style={{ whiteSpace: 'pre-wrap' }}>{detail.content ?? 'Content is no longer available.'}</pre>
-          {detail.origin && <p>Original {detail.origin.inputId !== null ? `input ${detail.origin.inputId}` : `phase ${detail.origin.phaseId}`}.</p>}
-          <p>Authorized scopes: {detail.grants.map(grant => `${grant.kind} ${grant.scopeId}`).join(', ') || 'none'}.</p></article>}
+        })}>更多记忆</button>}
+        {detail && <article><h3>记忆内容</h3><pre style={{ whiteSpace: 'pre-wrap' }}>{detail.content ?? '内容已不可用。'}</pre>
+          {detail.origin && <p>来源：{detail.origin.inputId !== null ? '对话消息' : '发票处理记录'}</p>}
+          <p>授权范围：{detail.grants.map(grant => grant.kind === 'personal' ? '已授权的工作' : grant.kind === 'session' ? '原会话' : '原发票事项').join('、') || '无'}</p></article>}
       </details>
-      <details><summary>Memory operations</summary>
-        {kinds.map(kind => <div key={kind}><h3>{kind}</h3>{operations[kind]?.items.map(operation => <p key={operation.operationId}>
-          Operation {operation.operationId} · {operation.state}{operation.requestId ? ` · ${operation.requestId}` : ''}{' '}
+      <details><summary>记忆操作</summary>
+        {kinds.map(kind => <div key={kind}><h3>{memoryOperationNames[kind]}</h3>{operations[kind]?.items.map(operation => <p key={operation.operationId}>
+          {memoryStatus(operation.state)}{' '}
           {kind === 'remember' && operation.requestId && ['pending', 'unknown'].includes(operation.state) && <button type="button" disabled={busy}
             onClick={() => void run(async token => { const result = need(await client!.reconcileRememberById({ operationId: operation.operationId, requestId: operation.requestId! }));
-              if (generation.current === token) { setMessage(`Original remember request: ${result.result.state}.`); await load(token); } })}>Check original request</button>}
+              if (generation.current === token) { setMessage(`原保存请求：${memoryStatus(result.result.state)}。`); await load(token); } })}>检查原请求</button>}
           {kind === 'sync' && target === 'local' && operation.state === 'unknown' && <button type="button" disabled={busy}
             onClick={() => void run(async token => { const result = need(await client!.reconcileSync(operation.operationId));
-              if (generation.current === token) { setMessage(`Original synchronization: ${result.state}.`); await load(token); } })}>Check original synchronization</button>}
+              if (generation.current === token) { setMessage(`原同步：${memoryStatus(result.state)}。`); await load(token); } })}>检查原同步</button>}
           {kind === 'sync' && target === 'local' && operation.state === 'unknown' && <button type="button" disabled={busy}
             onClick={() => void run(async token => {
-              if (!window.confirm('Abandon this synchronization? Its remote outcome may remain unknown, and the original remote session will stop receiving later batches.')) return;
+              if (!window.confirm('确认放弃本次同步？远端结果可能仍未知，后续批次将停止发送到原会话。')) return;
               const result = need(await client!.reconcileSync(operation.operationId, true));
-              if (generation.current === token) { setMessage(`Original synchronization: ${result.state}.`); await load(token); }
-            })}>Abandon synchronization</button>}
+              if (generation.current === token) { setMessage(`原同步：${memoryStatus(result.state)}。`); await load(token); }
+            })}>放弃同步</button>}
           {kind === 'forget' && operation.entryId && operation.requestId && ['pending', 'unknown'].includes(operation.state) &&
             <button type="button" disabled={busy} onClick={() => void run(async token => {
               const result = need(await client!.forget({ entryId: operation.entryId!, operationId: operation.operationId, requestId: operation.requestId! }));
-              if (generation.current === token) { setMessage(`Original forget request: ${result.state}.`); await load(token); }
-            })}>Check original forget request</button>}
+              if (generation.current === token) { setMessage(`原删除请求：${memoryStatus(result.state)}。`); await load(token); }
+            })}>检查原删除请求</button>}
         </p>)}{operations[kind]?.nextAfterId && <button type="button" disabled={busy} onClick={() => void run(async token => {
           const previous = operations[kind]!, next = need(await client!.listOperations({ kind, afterId: previous.nextAfterId!, limit: 30 }));
           if (generation.current === token) setOperations(current => ({ ...current, [kind]: { items: [...previous.items, ...next.items], nextAfterId: next.nextAfterId } }));
-        })}>More {kind} operations</button>}</div>)}
+        })}>更多{memoryOperationNames[kind]}记录</button>}</div>)}
       </details>
     </>}
   </section>;

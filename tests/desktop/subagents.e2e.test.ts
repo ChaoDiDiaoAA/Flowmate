@@ -75,7 +75,7 @@ test(`[F13-10/16/18/19/23/24/25] genuine child ${scenario}, saved facts and cold
     app.process().stderr?.on('data', value => console.error(String(value)));
     let page = await app.firstWindow(); page.on('pageerror', error => console.error(error.stack));
     page.on('console', message => { if (message.type() === 'error') console.error(message.text()); });
-    await page.reload(); await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor({ timeout: 20000 });
+    await page.reload(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20000 });
     expect(await page.evaluate(async baseUrl => {
       const state = await window.flowmate.getState(); if (!state.ok) throw new Error(state.error.code);
       const saved = await window.flowmate.saveSettings({ ...state.data.settings, models: [{ id: 'p13-ui', credentialRef: '00000000000000000000000000000035', name: 'P13 UI',
@@ -85,12 +85,12 @@ test(`[F13-10/16/18/19/23/24/25] genuine child ${scenario}, saved facts and cold
       const catalog = await window.flowmate.listExtensions(); if (!catalog.ok) return catalog;
       return window.flowmate.updateExtensionSelection({ expectedRevision: saved.data.revision, selection: { enabledExtensions: catalog.data.items.map(item => item.ref) } });
     }, `http://127.0.0.1:${provider.port}/v1`)).toMatchObject({ ok: true });
-    await page.reload(); await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor();
-    await expect(page.getByRole('button', { name: 'Refresh history', exact: true })).toBeEnabled();
-    await page.getByRole('textbox', { name: 'Message to model', exact: true }).fill('Verify invoice total');
-    await expect(page.getByRole('textbox', { name: 'Message to model', exact: true })).toHaveValue('Verify invoice total');
-    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled().catch(async error => { console.error(await page.locator('body').innerText()); throw error; });
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await page.reload(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await expect(page.getByRole('button', { name: '刷新历史', exact: true })).toBeEnabled();
+    await page.getByRole('textbox', { name: '消息输入框', exact: true }).fill('Verify invoice total');
+    await expect(page.getByRole('textbox', { name: '消息输入框', exact: true })).toHaveValue('Verify invoice total');
+    await expect(page.getByRole('button', { name: '发送', exact: true })).toBeEnabled().catch(async error => { console.error(await page.locator('body').innerText()); throw error; });
+    await page.getByRole('button', { name: '发送', exact: true }).click();
     await expect.poll(() => payloads.length).toBe(3);
     const roots = await page.evaluate(sessionId => window.flowmate.listSessionRuns({ sessionId }), seed.sessionId);
     if (!roots.ok || !roots.data.items[0]) throw new Error('Root missing'); const rootId = roots.data.items[0].runId;
@@ -123,7 +123,7 @@ test(`[F13-10/16/18/19/23/24/25] genuine child ${scenario}, saved facts and cold
       // As in the existing process-loss history fixture, wait for the actual controller lease to expire.
       await expect.poll(async () => { try { return Date.now() - (await stat(join(userData, 'data/app.sqlite.lock'))).mtimeMs > 15_000; } catch { return true; } }, { timeout: 20_000 }).toBe(true);
       app = await launch(userData, sourceRoot); page = await app.firstWindow();
-      await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor({ timeout: 20000 });
+      await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20000 });
       await expect.poll(() => page.evaluate(() => window.flowmate.getState())).toMatchObject({ ok: true, data: { ready: true, host: 'ready' } });
       const after = await page.evaluate(input => window.flowmate.querySubagent(input), { parentRunId: rootId, parentSessionId: seed.sessionId, childRunId: child.childRunId });
       if (!after.ok) { console.error(JSON.stringify({ after, run: await page.evaluate(id => window.flowmate.queryRun(id), child.childRunId),
@@ -135,42 +135,39 @@ test(`[F13-10/16/18/19/23/24/25] genuine child ${scenario}, saved facts and cold
       expect(await page.evaluate(() => window.flowmate.queryRuntimeState())).toMatchObject({ ok: true, data: { active: null, blocked: true } });
       const history = await page.evaluate(sessionId => window.flowmate.querySessionHistory({ sessionId }), child.childSessionId);
       expect(history.ok).toBe(true); expect(payloads).toHaveLength(3);
-      await page.getByRole('button', { name: 'Activity', exact: true }).click(); await page.getByLabel('Conversation', { exact: true }).selectOption(String(seed.sessionId));
-      await page.getByLabel('Processing request', { exact: true }).selectOption(String(rootId));
+      await page.getByRole('button', { name: '活动记录', exact: true }).click(); await page.getByTestId('activity-page').getByRole('combobox', { name: /会话/ }).first().selectOption(String(seed.sessionId));
+      await page.getByLabel('处理请求', { exact: true }).selectOption(String(rootId));
       const panel = page.getByTestId('activity-page').getByTestId('subagents-panel');
       await panel.getByRole('button', { name: 'Check invoice total', exact: false }).click();
-      await expect(panel.getByTestId('subagent-detail')).toContainText(scenario === 'parent-result' ? 'completed' : 'failed');
-      await expect(panel.getByTestId('subagent-detail')).toContainText('Parent receipt not confirmed');
+      await expect(panel.getByTestId('subagent-detail')).toContainText(scenario === 'parent-result' ? '已完成' : '失败');
+      await expect(panel.getByTestId('subagent-detail')).toContainText('送达待确认');
       expect(payloads).toHaveLength(3); return;
     }
-    await page.getByRole('button', { name: 'Activity', exact: true }).click();
-    await page.getByLabel('Conversation', { exact: true }).selectOption(String(seed.sessionId));
-    await page.getByLabel('Processing request', { exact: true }).selectOption(String(rootId));
+    await page.getByRole('button', { name: '活动记录', exact: true }).click();
+    await page.getByTestId('activity-page').getByRole('combobox', { name: /会话/ }).first().selectOption(String(seed.sessionId));
+    await page.getByLabel('处理请求', { exact: true }).selectOption(String(rootId));
     const panel = page.getByTestId('activity-page').getByTestId('subagents-panel'); await expect(panel).toBeVisible();
-    await expect(panel.getByTestId('subagent-total')).toContainText('Partial');
-    await expect(panel.getByTestId('subagent-total')).toContainText('Unknown');
+    await expect(panel.getByTestId('subagent-total')).toHaveCount(0);
     await panel.getByRole('button', { name: 'Check invoice total', exact: false }).click();
-    await expect(panel.getByTestId('subagent-detail')).toContainText('read_invoice_document');
-    await expect(panel.getByTestId('subagent-detail')).toContainText('Read-only');
-    await panel.getByRole('button', { name: 'View child events', exact: true }).click();
-    await expect(page.getByTestId('processing-details')).toContainText('Read invoice document');
+    await expect(panel.getByTestId('subagent-detail')).not.toContainText('read_invoice_document');
+    await panel.getByRole('button', { name: '查看分工活动', exact: true }).click();
+    await expect(page.getByTestId('processing-details')).not.toContainText('read_invoice_document');
     const stopping = await page.evaluate(owner => window.flowmate.listSubagents(owner), { parentRunId: rootId, parentSessionId: seed.sessionId });
     if (!stopping.ok || !stopping.data.items[0]) throw new Error('Stopping child missing');
-    await panel.getByRole('button', { name: 'Stop child', exact: true }).click();
+    await panel.getByRole('button', { name: '停止分工', exact: true }).click();
     await expect.poll(() => page.evaluate(owner => window.flowmate.querySubagent(owner), {
       parentRunId: rootId, parentSessionId: seed.sessionId, childRunId: stopping.data.items[0].childRunId,
     })).toMatchObject({ ok: true, data: { cancelRequestedAt: expect.any(String) } });
     release();
     await expect.poll(() => page.evaluate(() => window.flowmate.queryRuntimeState())).toMatchObject({ ok: true, data: { active: null } });
-    await panel.getByRole('button', { name: 'Refresh subagents', exact: true }).click();
-    await expect(panel.getByTestId('subagent-detail')).toContainText('cancelled');
-    await expect(panel.getByTestId('subagent-detail')).toContainText('Confirmed');
-    await panel.getByRole('button', { name: 'View parent events', exact: true }).click();
-    await expect(page.getByTestId('processing-details')).toContainText('completed');
+    await panel.getByRole('button', { name: '刷新分工', exact: true }).click();
+    await expect(panel.getByTestId('subagent-detail')).toContainText('已停止');
+    await expect(panel.getByTestId('subagent-detail')).toContainText('已确认停止');
+    await panel.getByRole('button', { name: '查看原请求活动', exact: true }).click();
+    await expect(page.getByTestId('processing-details')).toContainText('已完成');
     expect(payloads).toHaveLength(4); expect(payloads.at(-1).messages.some((message: any) => message.role === 'tool' && message.tool_call_id === 'p13-parent')).toBe(true);
-    await panel.getByRole('button', { name: 'Browse child history', exact: true }).click();
-    await expect(panel.getByTestId('subagent-history')).toContainText('Total 113.00');
-    await expect(panel.getByTestId('subagent-history')).toContainText('Model use is blocked');
+    await panel.getByRole('button', { name: '查看分工历史', exact: true }).click();
+    await expect(panel.getByTestId('subagent-history')).toContainText('模型使用受限');
     const childPage = await page.evaluate(async owner => {
       const listed = await window.flowmate.listSubagents(owner); if (!listed.ok || !listed.data.items[0]) throw new Error('Child missing');
       const saved = await window.flowmate.querySessionHistory({ sessionId: listed.data.items[0].childSessionId }); if (!saved.ok) throw new Error(saved.error.code);
@@ -178,23 +175,28 @@ test(`[F13-10/16/18/19/23/24/25] genuine child ${scenario}, saved facts and cold
     }, { parentRunId: rootId, parentSessionId: seed.sessionId });
     const resultEntry = childPage.items.find(item => item.preview.startsWith('{"documentRef"')); expect(resultEntry).toBeDefined();
     await panel.getByTestId(`history-entry-${resultEntry!.entryId}`).click();
-    await expect(panel.getByRole('region', { name: 'History entry', exact: true })).toContainText('read_invoice_document');
-    await expect(panel.getByTestId('history-text')).toContainText('Total 113.00');
-    await expect(panel.getByRole('button', { name: 'Continue here', exact: true })).toHaveCount(0);
-    await expect(panel.getByRole('button', { name: 'Fork chat', exact: true })).toHaveCount(0);
+    await expect(panel.getByRole('region', { name: '历史记录', exact: true })).not.toContainText('read_invoice_document');
+    await expect(panel.getByRole('region', { name: '历史记录', exact: true })).toContainText('没有可显示的会话正文');
+    const persisted = await page.evaluate(input => window.flowmate.querySessionHistoryEntry(input), {
+      sessionId: childPage.session.sessionId, entryId: resultEntry!.entryId, expectedCommitRevision: childPage.commit.commitRevision,
+    });
+    expect(persisted.ok).toBe(true);
+    if (persisted.ok) expect(persisted.data.part?.text).toContain('Total 113.00');
+    await expect(panel.getByRole('button', { name: '从此处继续', exact: true })).toHaveCount(0);
+    await expect(panel.getByRole('button', { name: '创建会话分支', exact: true })).toHaveCount(0);
     await installReadGate(app, userData); await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').hold(1, 'query_subagent'));
-    await panel.getByRole('button', { name: 'Refresh subagents', exact: true }).click();
+    await panel.getByRole('button', { name: '刷新分工', exact: true }).click();
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(1);
-    await page.getByLabel('Conversation', { exact: true }).selectOption(String(seed.otherSessionId));
+    await page.getByTestId('activity-page').getByRole('combobox', { name: /会话/ }).first().selectOption(String(seed.otherSessionId));
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').release(0));
     await expect(panel).toHaveCount(0); await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').restore());
     await closeDesktopFixture(app, userData); app = await launch(userData, sourceRoot); page = await app.firstWindow();
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor({ timeout: 20000 }); await page.getByRole('button', { name: 'Activity', exact: true }).click();
-    await page.getByLabel('Conversation', { exact: true }).selectOption(String(seed.sessionId)); await page.getByLabel('Processing request', { exact: true }).selectOption(String(rootId));
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20000 }); await page.getByRole('button', { name: '活动记录', exact: true }).click();
+    await page.getByTestId('activity-page').getByRole('combobox', { name: /会话/ }).first().selectOption(String(seed.sessionId)); await page.getByLabel('处理请求', { exact: true }).selectOption(String(rootId));
     const restoredPanel = page.getByTestId('activity-page').getByTestId('subagents-panel');
     await restoredPanel.getByRole('button', { name: 'Check invoice total', exact: false }).click();
-    await expect(restoredPanel.getByTestId('subagent-detail')).toContainText('cancelled');
-    await restoredPanel.getByRole('button', { name: 'Browse child history', exact: true }).click(); await expect(restoredPanel.getByTestId('subagent-history')).toContainText('Total 113.00');
+    await expect(restoredPanel.getByTestId('subagent-detail')).toContainText('已停止');
+    await restoredPanel.getByRole('button', { name: '查看分工历史', exact: true }).click(); await expect(restoredPanel.getByTestId('subagent-history')).toContainText('模型使用受限');
     expect(payloads).toHaveLength(4);
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
   finally {

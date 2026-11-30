@@ -4,9 +4,9 @@ import type { ResearchReference, ResearchReportDocument, ResearchSentence } from
 import type { DocumentSnapshot, ResearchTask, ResearchPlan, ResearchReport, ResearchMaterial, SourceSnapshot,
   Claim, ResearchIntent, ResearchPlanBody, Result } from '@flowmate/contracts';
 
-type Props = { ready: boolean; canRun: boolean; selectedId: number | null; refreshToken: string;
+type Props = { ready: boolean; canRun: boolean; selectedId: number | null; refreshToken: string; restoreError: string | null;
   documents: DocumentSnapshot[]; onSelect(task: ResearchTask, draft?: string): void; onUpdated(task: ResearchTask): void;
-  onAssistant(collapsed: boolean): void; running: boolean; stopping: boolean; onStop(): void;
+  onFocusAssistant(): void; running: boolean; stopping: boolean; onStop(): void;
   onRun(text: string, intent: ResearchIntent, execution?: ResearchPlanBody['execution']): void };
 function need<T>(result: Result<T>): T { if (!result.ok) throw new Error(result.error.message); return result.data; }
 
@@ -65,7 +65,7 @@ export function ResearchPage(props: Props) {
         initializedTask.current = selected.researchId;
         setView(reportPage.items.length ? 'Report' : 'Plan');
       }
-    } catch (cause) { if (token === generation.current) setError(cause instanceof Error ? cause.message : 'Research could not be read.'); }
+    } catch (cause) { if (token === generation.current) setError(cause instanceof Error ? cause.message : '无法读取研究任务。'); }
     finally { if (token === generation.current) setLoading(false); }
   }
   useEffect(() => { if (props.ready) void refresh(); return () => { generation.current++; evidenceGeneration.current++; }; }, [props.ready, props.selectedId, props.refreshToken]);
@@ -82,7 +82,7 @@ export function ResearchPage(props: Props) {
 
   async function operate(action: () => Promise<void>) {
     if (operation.current) return; operation.current = true; setSaving(true); setError(null); setMessage(null);
-    try { await action(); } catch (cause) { setError(cause instanceof Error ? cause.message : 'The research operation failed. Refresh before retrying.'); }
+    try { await action(); } catch (cause) { setError(cause instanceof Error ? cause.message : '操作未成功，请刷新后重试。'); }
     finally { operation.current = false; setSaving(false); }
   }
   async function create() {
@@ -91,18 +91,18 @@ export function ResearchPage(props: Props) {
       const session = need(await window.flowmate.createSession({ title: [...question.trim()].slice(0, 80).join('') }));
       const created = need(await window.flowmate.createResearchTask({ sessionId: session.sessionId, title: [...question.trim()].slice(0, 120).join(''),
         sourcePolicy: { web: webEnabled, domains: [], artifactIds, documentIds } }));
-      setCreating(false); props.onSelect(created, `${question.trim()}${scope.trim() ? `\n\nResearch scope: ${scope.trim()}` : ''}`);
-      setMessage('Research created. Press Send in Assistant to generate a plan. Investigation starts only after you confirm it.');
+      setCreating(false); props.onSelect(created, `${question.trim()}${scope.trim() ? `\n\n研究范围： ${scope.trim()}` : ''}`);
+      setMessage('已创建研究。请在助手中发送问题以生成计划，确认计划后开始研究。');
     });
   }
   const webRunBusy = props.running || props.stopping || (task !== null && task.currentRunId !== null && !currentRunStopped);
   const webChangeBlocked = !props.ready || loading || saving || webRunBusy;
-  const regeneratePlan = props.canRun ? 'Generate a new plan in Assistant and confirm it before continuing.'
-    : 'When Assistant is ready, generate a new plan there and confirm it before continuing.';
+  const regeneratePlan = props.canRun ? '请在助手中生成并确认新计划后继续。'
+    : '助手就绪后，请生成并确认新计划。';
   let webStatus = '';
-  if (webRunBusy) webStatus = 'Wait for the current Run to stop before changing web search.';
-  else if (webConfigured === null) webStatus = 'Checking Tavily configuration…';
-  else if (!webConfigured) webStatus = 'Set FLOWMATE_TAVILY_API_KEY in the research Host environment to enable web search.';
+  if (webRunBusy) webStatus = '请等当前研究停止后再更改联网设置。';
+  else if (webConfigured === null) webStatus = '正在检查网页搜索设置…';
+  else if (!webConfigured) webStatus = '网页搜索尚未配置。配置 Tavily 连接后即可使用。';
   async function updateWebAccess(web: boolean) {
     if (!task || task.researchId !== props.selectedId || webChangeBlocked || web && webConfigured !== true) return;
     await operate(async () => {
@@ -110,7 +110,7 @@ export function ResearchPage(props: Props) {
       setTask(updated); props.onUpdated(updated);
       setPlan(current => current?.planId === updated.currentPlanId ? current : null);
       await refresh();
-      setMessage('Web search updated. ' + regeneratePlan);
+      setMessage('已更新联网设置。' + regeneratePlan);
     });
   }
   const citedReportId = report?.cited ? report.reportId : undefined;
@@ -124,7 +124,7 @@ export function ResearchPage(props: Props) {
         if (!current) return;
         if (result.ok) setDocument(result.data);
         else setDocumentError(result.error.message);
-      }).catch(() => { if (current) setDocumentError('Saved references could not be loaded.'); });
+      }).catch(() => { if (current) setDocumentError('无法读取报告中的引用。'); });
     return () => { current = false; };
   }, [view, props.ready, props.refreshToken, citedReportId, citedResearchId]);
 
@@ -132,83 +132,28 @@ export function ResearchPage(props: Props) {
   const reference = activeDocument?.references.find(item => item.number === referenceNumber);
   useEffect(() => { if (reference) referencePanel.current?.focus(); }, [reference]);
   const referenceByCitation = new Map(activeDocument?.references.map(item => [researchCitationKey(item), item]));
-  function renderCitation(citation: ResearchSentence['citations'][number], showClaim = false) {
+  function renderCitation(citation: ResearchSentence['citations'][number]) {
     const key = researchCitationKey(citation);
     const item = referenceByCitation.get(key);
-    if (!item) return showClaim ? <span key={key}> · Claim {citation.claimId}, evidence index {citation.evidenceIndex}</span> : null;
+    if (!item) return null;
     return <button key={key} type="button" className="text-button"
-      aria-label={`Reference ${item.number}`} aria-expanded={referenceNumber === item.number}
+      aria-label={`引用 ${item.number}`} aria-expanded={referenceNumber === item.number}
       onClick={() => setReferenceNumber(item.number)}>[{item.number}]</button>;
   }
   function renderSentences(sentences: ResearchSentence[]) {
     return sentences.map((sentence, index) => <span key={index}>{sentence.text.trim()}{sentence.citations.map(citation => renderCitation(citation))}{' '}</span>);
   }
-  function renderSemanticReview(report: ResearchReport) {
-    const review = report.semanticReview;
-    if (!review) return <p className="research-help">No independent semantic review for this report.</p>;
-    const v2 = review.policyVersion === 'research-semantic-v2' ? review : undefined;
-    return <section aria-label="Semantic review">
-      <h3>Semantic review</h3>
-      <p className="research-help">{statusLabel(review.status)} · Policy {review.policyVersion} · Run {review.runId} / ToolCall {review.toolCallId}
-        {review.status !== 'no_findings' && <> · Model {review.model.provider} / {review.model.model}</>} · {new Date(review.reviewedAt).toLocaleString()}</p>
-      {review.status === 'no_findings' && <p>No findings to review. No review model was called.</p>}
-      {review.policyVersion === 'research-semantic-v1' && <p className="research-help">This v1 receipt does not include saved source context or citation contribution checks.</p>}
-      {review.sentences.map(row => <details className="research-execution" key={row.sentenceIndex}>
-        <summary>Sentence {row.sentenceIndex + 1} · {statusLabel(row.verdict)} · {row.complete ? 'complete' : 'incomplete'}</summary>
-        <p className="research-prose">{row.text}</p>
-        <ul>{row.facts.map((fact, index) => <li key={index}>
-          <p className="research-prose">Fact {index + 1}: <strong>{fact.text}</strong> · {statusLabel(fact.verdict)} · UTF-16 offsets [{fact.start}, {fact.end})</p>
-          <p>{fact.reason}{fact.citations.map(citation => renderCitation(citation, true))}</p>
-        </li>)}</ul>
-        {v2 && !!row.citationReviews?.length && <><p><strong>Citation contributions</strong></p>
-          <ul>{row.citationReviews.map(check => <li key={researchCitationKey(check)}>
-            Claim {check.claimId}, evidence index {check.evidenceIndex}{renderCitation(check)} · {check.verdict}: {check.reason}
-            <ul>{check.contributions.map(item => <li key={item.factIndex}>
-              Fact {item.factIndex + 1} · {statusLabel(item.role)}: {item.reason}
-            </li>)}</ul>
-          </li>)}</ul>
-        </>}
-      </details>)}
-      {v2?.context && v2.status !== 'no_findings' && <details className="research-execution">
-        <summary>Source context · {v2.context.mode}</summary>
-        {v2.context.segments.map(({ sourceSnapshotId, start, end, readStart, readEnd, findings }) => <section key={`${sourceSnapshotId}:${start}`}>
-          <p className="research-help">Source snapshot {sourceSnapshotId} · segment [{start}, {end}) · read [{readStart}, {readEnd}) · complete</p>
-          <button type="button" className="text-button"
-            onClick={() => void readEvidence(sourceSnapshotId, start, Math.min(4000, end - start))}>View reviewed segment from source {sourceSnapshotId}</button>
-          {findings.length ? <ul>{findings.map(({ sentenceIndex, kind, locator }, index) => <li key={index}>
-            <p>Sentence {sentenceIndex + 1} · {kind} · UTF-16 offsets [{locator.start}, {locator.end})</p>
-            <pre className="research-prose">{locator.quote}</pre>
-            <button type="button" className="text-button"
-              onClick={() => void readEvidence(sourceSnapshotId, locator.start, Math.min(4000, locator.end - locator.start))}>View context passage from source {sourceSnapshotId}</button>
-          </li>)}</ul> : <p className="research-help">No context findings recorded.</p>}
-        </section>)}
-      </details>}
-      {!!v2?.evidenceBindings?.length && <details className="research-execution">
-        <summary>Reviewed evidence bindings</summary>
-        <ul>{v2.evidenceBindings.map(({ claimId, evidenceIndex, ref, source }) => <li key={researchCitationKey({ claimId, evidenceIndex })}>
-          Claim {claimId}, evidence index {evidenceIndex} · {source.title} · Source snapshot {source.sourceSnapshotId} · Run {source.runId} / ToolCall {source.toolCallId} · UTF-16 offsets [{ref.locator.start}, {ref.locator.end})
-          <button type="button" className="text-button" onClick={() => void readEvidence(source.sourceSnapshotId, ref.locator.start, Math.min(4000, ref.locator.end - ref.locator.start))}>View bound passage</button>
-        </li>)}</ul>
-      </details>}
-      {!!v2?.stages?.length && <details className="research-execution">
-        <summary>Review stages</summary>
-        <ul>{v2.stages.map(({ stage, model, responseId, usage, tokens }, index) => <li key={index}>
-          {stage} · {model.provider} / {model.model} · Response {responseId ?? 'unknown'} · Usage {usage.source} ({usage.attempts ?? 'unknown'} attempts) · Tokens (input / output / total) {tokens.inputTokens ?? 'unknown'} / {tokens.outputTokens ?? 'unknown'} / {tokens.totalTokens ?? 'unknown'} · {tokens.usageComplete ? 'complete' : 'incomplete'} · Cost {tokens.cost ?? 'unknown'}
-        </li>)}</ul>
-      </details>}
-    </section>;
-  }
   function renderReference(item: ResearchReference) {
     const { source, locator } = item;
-    return <section ref={referencePanel} tabIndex={-1} className="research-source" aria-label="Selected reference">
-      <h3>Reference [{item.number}]</h3>
-      <p><strong>{source.title}</strong> · {source.address}</p>
-      <p className="research-help">Source snapshot {source.sourceSnapshotId} · Run {source.runId} / ToolCall {source.toolCallId} · UTF-16 offsets [{locator.start}, {locator.end})</p>
-      <p className="research-help">Fetched {new Date(source.fetchedAt).toLocaleString()} · {item.relation}</p>
+    return <section ref={referencePanel} tabIndex={-1} className="research-source" aria-label="选中的引用">
+      <h3>引用 [{item.number}]</h3>
+      <p><strong>{source.title}</strong>{source.kind === 'web' && ` · ${source.address}`}</p>
+      {source.kind === 'web' && <p className="research-help">{source.publishedAt ? `发布日期：${source.publishedAt}` : '发布日期未知'}</p>}
+      <p className="research-help">收录于 {new Date(source.fetchedAt).toLocaleString('zh-CN')} · {statusLabel(item.relation)}</p>
       <pre className="research-prose">{locator.quote}</pre>
-      <button type="button" className="text-button" onClick={() => void readEvidence(source.sourceSnapshotId, locator.start, Math.min(4000, locator.end - locator.start))}>View saved passage</button>
-      <button type="button" className="text-button" onClick={() => void readClaim(item.claimId)}>Open Claim {item.claimId}</button>
-      {source.kind === 'web' && <button type="button" className="text-button" onClick={() => void openWebSource(source)}>Open webpage</button>}
+      <button type="button" className="text-button" onClick={() => void readEvidence(source.sourceSnapshotId, locator.start, Math.min(4000, locator.end - locator.start))}>查看保存的原文</button>
+      <button type="button" className="text-button" onClick={() => void readClaim(item.claimId)}>查看依据</button>
+      {source.kind === 'web' && <button type="button" className="text-button" onClick={() => void openWebSource(source)}>打开网页</button>}
     </section>;
   }
 
@@ -219,46 +164,44 @@ export function ResearchPage(props: Props) {
     if (!task) return; const token = ++evidenceGeneration.current;
     try { const result = need(await window.flowmate.queryResearchEvidence({ researchId: task.researchId, sourceSnapshotId, offset, limit }));
       if (token === evidenceGeneration.current) { setEvidence(result); setView('Evidence'); } }
-    catch (cause) { if (token === evidenceGeneration.current) setError(cause instanceof Error ? cause.message : 'Evidence could not be read.'); }
+    catch (cause) { if (token === evidenceGeneration.current) setError(cause instanceof Error ? cause.message : '无法读取来源。'); }
   }
   async function readClaim(claimId: number) {
     if (!task) return; const token = ++evidenceGeneration.current;
     try { const claim = need(await window.flowmate.queryResearchClaim({ researchId: task.researchId, claimId }));
       if (token === evidenceGeneration.current) { setClaims([claim]); setClaimCursor(null); setEvidence(null); setView('Evidence'); } }
-    catch (cause) { if (token === evidenceGeneration.current) setError(cause instanceof Error ? cause.message : 'Claim could not be read.'); }
+    catch (cause) { if (token === evidenceGeneration.current) setError(cause instanceof Error ? cause.message : '无法读取结论依据。'); }
   }
   const toggle = (ids: number[], id: number) => ids.includes(id) ? ids.filter(item => item !== id) : [...ids, id];
-  const statusLabel = (value: string) => value.replaceAll('_', ' ');
+  const labels: Record<string, string> = { planning: '准备计划', awaiting_confirmation: '待确认计划', researching: '研究中', completed: '已完成', partial: '部分完成', failed: '未成功', cancelled: '已停止', interrupted: '已中断', pending: '待处理', running: '处理中', succeeded: '已取得', unverified: '尚未核对', supported: '有证据支持', refuted: '有反证', conflicted: '证据冲突', insufficient: '证据不足', error: '核对失败', covered: '已覆盖', gap: '有缺口', conflict: '存在冲突', supports: '支持', refutes: '反驳', full: '完整报告', Plan: '计划', Evidence: '证据', Report: '报告' };
+  const statusLabel = (value: string) => labels[value] ?? '尚未确认';
+  const questionText = (id: string) => plan?.body.dimensions.flatMap(dimension => dimension.questions).find(item => item.id === id)?.question;
+  const dateRange = { day: '一天', week: '一周', month: '一个月', year: '一年' } as const;
   const reportFeedback = !creating && view === 'Report' && report !== null && task?.researchId === props.selectedId;
-  return <section className="page-content research-page" aria-label="Deep Research workspace">
+  return <section className="page-content research-page" aria-label="深度研究工作区">
     <header className="page-heading research-heading">
-      <div><h1>Deep Research</h1><p>Build a report you can trace to local materials and optional web sources.</p></div>
+      <div><h1>深度研究</h1><p>用所选资料研究问题，并查看结论依据。</p></div>
       <div className="button-row">
-        <button type="button" className="text-button" disabled={!props.ready || loading || saving} onClick={() => void refresh()}>Refresh research</button>
-        <button ref={newResearchButton} type="button" className="primary-button" disabled={!props.ready || saving || creating} onClick={() => { setWebEnabled(false); setWebConfigured(null); setCreating(true); setError(null); setMessage(null); props.onAssistant(true); }}>New research</button>
+        <button type="button" className="text-button" disabled={!props.ready || loading || saving} onClick={() => void refresh()}>刷新研究</button>
+        <button ref={newResearchButton} type="button" className="primary-button" disabled={!props.ready || saving || creating} onClick={() => { setWebEnabled(false); setWebConfigured(null); setCreating(true); setError(null); setMessage(null); }}>新建研究</button>
       </div>
     </header>
-    <ol className="research-steps" aria-label="Research workflow"><li>Question &amp; materials</li><li>Confirm plan</li><li>Research report</li></ol>
+    <ol className="research-steps" aria-label="研究流程"><li>问题与资料</li><li>确认计划</li><li>研究报告</li></ol>
+    {props.restoreError && <p role="alert" className="notice bad research-error">{props.restoreError}</p>}
     {error && !reportFeedback && <p role="alert" className="notice bad research-error">{error}</p>}
     {message && !reportFeedback && <p role="status" className="notice research-feedback">{message}</p>}
-    {loading && <p role="status" className="research-loading">Loading saved research…</p>}
+    {loading && <p role="status" className="research-loading">正在读取研究…</p>}
     {creating ? <form className="research-create panel" onSubmit={event => { event.preventDefault(); void create(); }}>
-      <div className="research-form-head"><div><h2>New research</h2><p>Start with a question and choose the materials to investigate.</p></div></div>
+      <div className="research-form-head"><div><h2>新建研究</h2><p>写下问题，再选择研究资料。</p></div></div>
       <div className="research-form-body">
-        <label className="field"><span>Research question</span><textarea ref={questionInput} required maxLength={16000} placeholder="Compare three Agent deployment options using our team policy. What are the trade-offs?" value={question} onChange={event => setQuestion(event.target.value)} /></label>
-        <details className="research-scope"><summary>Scope and constraints <span>Optional</span></summary><label className="field"><span>Research scope and constraints</span><textarea maxLength={16000} placeholder="For example: deployment environment, cost limits, required capabilities…" value={scope} onChange={event => setScope(event.target.value)} /></label></details>
-        <label className="research-material"><input type="checkbox" role="switch" aria-label="Web search" aria-describedby="research-web-status"
-          checked={webEnabled} disabled={webConfigured !== true || !props.ready || saving} onChange={event => setWebEnabled(event.target.checked)} />
-          <span><strong>Web search</strong><small id="research-web-status">{webConfigured === null ? 'Checking Tavily configuration…'
-            : webConfigured ? 'Confirmed search queries and public page URLs are sent to Tavily.'
-              : 'Set FLOWMATE_TAVILY_API_KEY in the research Host environment to enable web search.'}</small></span>
-        </label>
-        <section className="research-materials" aria-label="Research materials">
-          <div className="research-materials-head"><div><h3>Research materials</h3><p>Text, Markdown and parsed documents</p></div><span className="research-badge">{artifactIds.length + documentIds.length} selected</span></div>
-          <label className="secondary-button research-import"><span aria-hidden="true">＋</span> Import text or Markdown
-            <input type="file" aria-label="Import text or Markdown" accept=".txt,.md,.markdown,text/plain,text/markdown" disabled={saving} onChange={event => {
+        <label className="field"><span>研究问题</span><textarea ref={questionInput} required maxLength={16000} placeholder="例如：根据团队政策，比较三种部署方案。" value={question} onChange={event => setQuestion(event.target.value)} /></label>
+        <details className="research-scope"><summary>范围与限制 <span>可选</span></summary><label className="field"><span>研究范围与限制</span><textarea maxLength={16000} placeholder="例如：部署环境、费用限制、必需能力…" value={scope} onChange={event => setScope(event.target.value)} /></label></details>
+        <section className="research-materials" aria-label="研究资料">
+          <div className="research-materials-head"><div><h3>研究资料</h3><p>文本、Markdown 和已解析文档</p></div><span className="research-badge">{artifactIds.length + documentIds.length} 份已选</span></div>
+          <label className="secondary-button research-import"><span aria-hidden="true">＋</span> 导入文本或 Markdown
+            <input type="file" aria-label="导入文本或 Markdown" accept=".txt,.md,.markdown,text/plain,text/markdown" disabled={saving} onChange={event => {
               const file = event.target.files?.[0]; event.target.value = ''; if (!file) return;
-              void operate(async () => { if (file.size > 2_000_000) throw new Error('Choose a UTF-8 text file no larger than 2 MB.');
+              void operate(async () => { if (file.size > 2_000_000) throw new Error('请选择不超过 2 MB 的 UTF-8 文本文件。');
                 const text = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(await file.arrayBuffer());
                 const material = need(await window.flowmate.importResearchMaterial({ title: file.name, format: /\.(md|markdown)$/i.test(file.name) ? 'markdown' : 'text', text }));
                 setMaterials(items => [material, ...items.filter(item => item.artifactId !== material.artifactId)]); setArtifactIds(ids => [...new Set([...ids, material.artifactId])]);
@@ -266,115 +209,130 @@ export function ResearchPage(props: Props) {
             }} />
           </label>
           <div className="research-material-list">
-            {!materials.length && !props.documents.length && <p className="research-material-empty">Import a file to add the first source for this research.</p>}
-            {materials.map(item => <label className="research-material" key={item.artifactId}><input type="checkbox" disabled={!!item.verificationGap} checked={artifactIds.includes(item.artifactId)} onChange={() => setArtifactIds(toggle(artifactIds, item.artifactId))} /><span><strong>{item.title}</strong><small>{item.format === 'markdown' ? 'Markdown' : 'Text'} · {item.bytes.toLocaleString()} bytes{item.verificationGap ? ' · Original bytes unavailable; import this material again.' : ''}</small></span></label>)}
-            {materialCursor && <button type="button" className="text-button" onClick={() => void operate(async () => { const page = need(await window.flowmate.listResearchMaterials({ beforeId: materialCursor, limit: 30 })); setMaterials(items => [...items, ...page.items]); setMaterialCursor(page.nextBeforeId); })}>More materials</button>}
-            {props.documents.map(item => <label className="research-material" key={item.documentRef.id}><input type="checkbox" checked={documentIds.includes(item.documentRef.id)} onChange={() => setDocumentIds(toggle(documentIds, item.documentRef.id))} /><span><strong>{item.displayName}</strong><small>Parsed document</small></span></label>)}
+            {!materials.length && !props.documents.length && <p className="research-material-empty">导入文件以添加研究资料。</p>}
+            {materials.map(item => <label className="research-material" key={item.artifactId}><input type="checkbox" disabled={!!item.verificationGap} checked={artifactIds.includes(item.artifactId)} onChange={() => setArtifactIds(toggle(artifactIds, item.artifactId))} /><span><strong>{item.title}</strong><small>{item.format === 'markdown' ? 'Markdown' : '文本'}{item.verificationGap ? ' · 原始资料不可用，请重新导入。' : ''}</small></span></label>)}
+            {materialCursor && <button type="button" className="text-button" onClick={() => void operate(async () => { const page = need(await window.flowmate.listResearchMaterials({ beforeId: materialCursor, limit: 30 })); setMaterials(items => [...items, ...page.items]); setMaterialCursor(page.nextBeforeId); })}>更多资料</button>}
+            {props.documents.map(item => <label className="research-material" key={item.documentRef.id}><input type="checkbox" checked={documentIds.includes(item.documentRef.id)} onChange={() => setDocumentIds(toggle(documentIds, item.documentRef.id))} /><span><strong>{item.displayName}</strong><small>已解析文档</small></span></label>)}
           </div>
-          <p className="research-help">Only selected materials are included. Your current invoice is not added automatically.</p>
+          <p className="research-help">只使用所选资料，当前发票需手动勾选。</p>
         </section>
+        <label className="research-material"><input type="checkbox" role="switch" aria-label="网页搜索" aria-describedby="research-web-status"
+          checked={webEnabled} disabled={webConfigured !== true || !props.ready || saving} onChange={event => setWebEnabled(event.target.checked)} />
+          <span><strong>网页搜索</strong><small id="research-web-status">{webConfigured === null ? '正在检查网页搜索设置…'
+            : webConfigured ? '确认后的搜索词和公开网址会发给 Tavily。'
+              : '网页搜索尚未配置。配置 Tavily 连接后即可使用。'}</small></span>
+        </label>
       </div>
-      <footer className="research-form-actions"><span>Create the task, then send your question in Assistant to generate a plan.</span><div className="button-row"><button type="button" className="text-button" disabled={saving} onClick={() => { setCreating(false); requestAnimationFrame(() => newResearchButton.current?.focus()); }}>Cancel</button><button className="primary-button" type="submit" disabled={!props.ready || !question.trim() || saving || webEnabled && webConfigured !== true}>Create research</button></div></footer>
+      <footer className="research-form-actions"><span>创建后，前往助手发送问题以生成计划。</span><div className="button-row"><button type="button" className="text-button" disabled={saving} onClick={() => { setCreating(false); requestAnimationFrame(() => newResearchButton.current?.focus()); }}>取消</button><button className="primary-button" type="submit" disabled={!props.ready || !question.trim() || saving || webEnabled && webConfigured !== true}>创建研究</button></div></footer>
     </form> : <div className="research-columns">
-      <aside className="research-list" aria-label="Research list">
-        <details className="research-task-picker"><summary>{task?.title ?? 'Choose research'}<span>{tasks.length} tasks</span></summary><div>
+      <aside className="research-list" aria-label="研究列表">
+        <details className="research-task-picker"><summary>{task?.title ?? '选择研究'}<span>{tasks.length} 项研究</span></summary><div>
           {tasks.map(item => <button key={item.researchId} type="button" className="research-task" aria-pressed={props.selectedId === item.researchId} disabled={saving} onClick={event => { event.currentTarget.closest('details')?.removeAttribute('open'); props.onSelect(item); }}><strong>{item.title}</strong><span>{statusLabel(item.status)}</span></button>)}
         </div></details>
-        <div className="research-task-index"><h2>Research tasks</h2>
-          {!tasks.length && !loading && <p>No research yet. Create a question to begin.</p>}
-          {tasks.map(item => <button key={item.researchId} type="button" className="research-task" aria-pressed={props.selectedId === item.researchId} disabled={saving} onClick={() => props.onSelect(item)}><strong>{item.title}</strong><span className="research-task-state">{statusLabel(item.status)}</span><time dateTime={item.updatedAt}>{new Date(item.updatedAt).toLocaleDateString()}</time></button>)}
+        <div className="research-task-index"><h2>研究任务</h2>
+          {!tasks.length && !loading && <p>还没有研究。写下一个问题即可开始。</p>}
+          {tasks.map(item => <button key={item.researchId} type="button" className="research-task" aria-pressed={props.selectedId === item.researchId} disabled={saving} onClick={() => props.onSelect(item)}><strong>{item.title}</strong><span className="research-task-state">{statusLabel(item.status)}</span><time dateTime={item.updatedAt}>{new Date(item.updatedAt).toLocaleDateString('zh-CN')}</time></button>)}
         </div>
-        {taskCursor && <button type="button" className="text-button" disabled={saving} onClick={() => void operate(async () => { const page = need(await window.flowmate.listResearchTasks({ beforeId: taskCursor, limit: 30 })); setTasks(items => [...items, ...page.items]); setTaskCursor(page.nextBeforeId); })}>More research</button>}
+        {taskCursor && <button type="button" className="text-button" disabled={saving} onClick={() => void operate(async () => { const page = need(await window.flowmate.listResearchTasks({ beforeId: taskCursor, limit: 30 })); setTasks(items => [...items, ...page.items]); setTaskCursor(page.nextBeforeId); })}>更多研究</button>}
       </aside>
       <div className="research-detail" aria-busy={loading} inert={loading || task?.researchId !== props.selectedId}>
         {task ? <>
-          <header className="research-detail-heading"><div><span className="research-badge">{statusLabel(task.status)}</span><h2>{task.title}</h2><details className="research-execution"><summary>Task details</summary><p>Research {task.researchId} · Assistant session {task.sessionId}</p></details></div>
-            <div className="button-row"><button type="button" className="secondary-button" onClick={() => props.onAssistant(false)}>Open research Assistant</button>{props.running && <button type="button" className="secondary-button" disabled={props.stopping} onClick={props.onStop}>{props.stopping ? 'Stopping…' : 'Stop research'}</button>}</div>
+          <header className="research-detail-heading"><div><span className="research-badge">{statusLabel(task.status)}</span><h2>{task.title}</h2></div>
+            <div className="button-row">{task.planConfirmed && plan && task.workflow?.steps.some(step => ['pending', 'failed', 'interrupted'].includes(step.status)) &&
+              <button type="button" className="secondary-button" disabled={!props.canRun || props.running || loading || saving}
+                onClick={() => props.onRun('继续已确认的研究计划，复用已取得的资料，并完成剩余步骤。',
+                  { researchId: task.researchId, phase: 'researching', plan: { planId: plan.planId, revision: plan.revision }, continuation: true }, plan.body.execution)}>继续研究</button>}<button type="button" className="secondary-button" onClick={props.onFocusAssistant}>在助手中提问</button>{props.running && <button type="button" className="secondary-button" disabled={props.stopping} onClick={props.onStop}>{props.stopping ? '正在停止…' : '停止研究'}</button>}</div>
           </header>
-          <label className="research-material"><input type="checkbox" role="switch" aria-label="Web search" aria-describedby="research-task-web-status"
+          {view === 'Plan' && <label className="research-material"><input type="checkbox" role="switch" aria-label="网页搜索" aria-describedby="research-task-web-status"
             checked={task.sourcePolicy.web} disabled={webChangeBlocked || !task.sourcePolicy.web && webConfigured !== true}
             onChange={event => void updateWebAccess(event.target.checked)} />
-            <span><strong>Web search</strong><small id="research-task-web-status">
+            <span><strong>网页搜索</strong><small id="research-task-web-status">
               {webStatus}{' '}
-              Changing web search keeps your selected materials and history. {regeneratePlan}
+              更改联网设置会保留所选资料和历史。 {regeneratePlan}
             </small></span>
-          </label>
-          <div className="research-tabs" role="group" aria-label="Research views">{(['Plan', 'Evidence', 'Report'] as const).map(name => <button type="button" key={name} aria-pressed={view === name} onClick={() => { setView(name); if (name === 'Report') props.onAssistant(true); }}>{name}</button>)}</div>
-          {task.workflow && <section className="research-source" aria-label="Research steps"><h3>Research steps</h3>
-            <p>{task.workflow.steps.filter(step => step.status === 'succeeded').length} / {task.workflow.steps.length} sources acquired</p>
-            <ol>{task.workflow.steps.map((step, index) => <li key={step.id}><strong>Step {index + 1} · {step.status}</strong>
-              <p>{step.questionIds.map(id => plan?.body.dimensions.flatMap(dimension => dimension.questions).find(question => question.id === id)?.question ?? id).join(' · ')}</p>
+          </label>}
+          <div className="research-tabs" role="group" aria-label="研究视图">{(['Plan', 'Evidence', 'Report'] as const).map(name => <button type="button" key={name} aria-pressed={view === name} onClick={() => setView(name)}>{statusLabel(name)}</button>)}</div>
+          {view === 'Plan' && task.workflow && <section className="research-source" aria-label="研究进度"><h3>研究进度</h3>
+            <p>已取得 {task.workflow.steps.filter(step => step.status === 'succeeded').length} 项资料，共 {task.workflow.steps.length} 项</p>
+            <ol>{task.workflow.steps.map((step, index) => <li key={step.id}><strong>第 {index + 1} 项 · {statusLabel(step.status)}</strong>
+              <p>{step.questionIds.map(questionText).filter(Boolean).join(' · ')}</p>
               {step.error && <p>{step.error.message}</p>}
               {step.sourceSnapshotId !== null && <button type="button" className="text-button" disabled={saving || !props.ready}
-                onClick={() => { setView('Evidence'); void readEvidence(step.sourceSnapshotId!); }}>View saved source for step {index + 1}</button>}
+                onClick={() => { setView('Evidence'); void readEvidence(step.sourceSnapshotId!); }}>查看该项来源</button>}
             </li>)}</ol>
-            {task.planConfirmed && plan && task.workflow.steps.some(step => ['pending', 'failed', 'interrupted'].includes(step.status)) &&
-              <button type="button" className="secondary-button" disabled={!props.canRun || props.running || loading || saving}
-                onClick={() => props.onRun('Continue the confirmed research plan. Reuse successful sources and acquire the remaining steps.',
-                  { researchId: task.researchId, phase: 'researching', plan: { planId: plan.planId, revision: plan.revision }, continuation: true }, plan.body.execution)}>Continue research</button>}
+
           </section>}
           {view === 'Plan' && (plan ? <div className="research-plan">
-            <div className="research-section-heading"><h3>Plan version {plan.revision}</h3><span className="research-badge">{plan.body.dimensions.length} dimensions</span></div>
+            <div className="research-section-heading"><h3>研究计划</h3></div>
             <p className="research-prose">{plan.body.question}</p><p className="research-prose research-help">{plan.body.scope}</p>
             {plan.body.dimensions.map(dimension => <section className="research-dimension" key={dimension.id}><h4>{dimension.title}</h4>{dimension.questions.map(item => <div key={item.id}><p>{item.question}</p><ul>{item.evidenceNeeded.map((text, index) => <li key={index}>{text}</li>)}</ul></div>)}</section>)}
-            <details className="research-execution"><summary>Source scope, budget and stop conditions</summary>
-              <h4>Source scope</h4><p>Local materials: {plan.body.sourcePolicy.artifactIds.length}; parsed documents: {plan.body.sourcePolicy.documentIds.length}. Web search: {plan.body.sourcePolicy.web ? 'on' : 'off'}.</p>
-              <h4>Execution budget</h4><p>{plan.body.execution.budget.maxModelCalls} model calls; {plan.body.execution.budget.maxToolCalls} tool calls; {plan.body.execution.timeoutMs / 1000} seconds.</p>
-              <h4>Stop conditions</h4><ul>{plan.body.stopConditions.map((text, index) => <li key={index}>{text}</li>)}</ul>
-            </details>
+            <section className="research-source"><h4>授权范围</h4><p>本地资料 {plan.body.sourcePolicy.artifactIds.length} 份，已解析文档 {plan.body.sourcePolicy.documentIds.length} 份。{plan.body.sourcePolicy.web ? '允许联网。' : '仅使用选定资料。'}</p></section>
             {plan.body.steps?.some(step => step.tool !== 'read_research_local') && <section className="research-source">
-              <h4>Web requests to Tavily</h4><ul>{plan.body.steps.filter(step => step.tool !== 'read_research_local').map(step =>
+              <h4>将发送给 Tavily 的网页请求</h4><ul>{plan.body.steps.filter(step => step.tool !== 'read_research_local').map(step =>
                 <li key={step.id} className="research-prose">{step.tool === 'search_research_web'
-                  ? <>Search “{step.input.query}” · {step.input.timeRange ? 'past ' + step.input.timeRange : 'any publication date'} · result {step.input.rank ?? 1}</>
-                  : <>Read {step.input.url}</>}</li>)}</ul>
+                  ? <>搜索「{step.input.query}」 · {step.input.timeRange ? `最近${dateRange[step.input.timeRange]}` : '不限发布日期'} · 第 {step.input.rank ?? 1} 条结果</>
+                  : <>读取 {step.input.url}</>}</li>)}</ul>
             </section>}
-            <div className="research-plan-confirm"><p className="research-help">{plan.body.sourcePolicy.artifactIds.length + plan.body.sourcePolicy.documentIds.length} authorized materials · {plan.body.execution.budget.maxModelCalls} model calls · {plan.body.execution.budget.maxToolCalls} tool calls · {plan.body.execution.timeoutMs / 1000} seconds</p><button type="button" className="primary-button" disabled={!props.canRun || task.status !== 'awaiting_confirmation' || loading || saving} onClick={() => props.onRun('I confirm research plan version ' + plan.revision + '. Investigate within its source scope and budget.',
-              { researchId: task.researchId, phase: 'researching', plan: { planId: plan.planId, revision: plan.revision } }, plan.body.execution)}>Confirm plan version {plan.revision}</button><p className="research-help">Investigation starts after you confirm this version.</p></div>
-            <label className="field"><span>Plan changes</span><textarea maxLength={16000} placeholder="Describe the changes you want before confirming…" value={planChanges} onChange={event => setPlanChanges(event.target.value)} /></label>
-            <button type="button" className="secondary-button" disabled={!props.canRun || !planChanges.trim() || loading || saving} onClick={() => props.onRun(planChanges, { researchId: task.researchId, phase: 'planning', plan: null })}>Revise plan</button>
-            <p className="research-help">Changing authorized materials requires a new research task.</p>
-          </div> : <div className="research-empty"><h3>Start with a research plan</h3><p>Send your question in Assistant. Review the saved plan here before confirming the investigation.</p><button type="button" className="secondary-button" onClick={() => props.onAssistant(false)}>Open research Assistant</button></div>)}
-          {view === 'Evidence' && <div className="research-evidence"><div className="research-section-heading"><h3>Saved sources</h3><span className="research-badge">{sources.length} loaded</span></div>
-            {!sources.length && <p className="research-help">No source snapshots saved yet.</p>}
-            {sources.map(source => <section key={source.sourceSnapshotId} className="research-source"><div className="research-section-heading"><strong>{source.title}</strong><button type="button" className="text-button" onClick={() => void readEvidence(source.sourceSnapshotId)}>View source {source.sourceSnapshotId}</button></div><p className="research-help">{source.address}{source.kind === 'web' && <> · Source date: {source.publishedAt ?? 'unknown'} · <button type="button" className="text-button" onClick={() => void openWebSource(source)}>Open webpage</button></>}{source.verificationGap ? ' · Legacy source bytes cannot be verified. Historical references are retained.' : ''}</p><details className="research-execution"><summary>Execution details</summary><p>Run {source.runId} / ToolCall {source.toolCallId} · {source.fetchedAt}{source.truncated ? ' · truncated' : ''}</p></details></section>)}
-            {sourceCursor && <button type="button" className="text-button" disabled={saving} onClick={() => void operate(async () => { const page = need(await window.flowmate.listResearchSources({ researchId: task.researchId, beforeId: sourceCursor, limit: 30 })); setSources(items => [...items, ...page.items]); setSourceCursor(page.nextBeforeId); })}>More sources</button>}
-            {evidence && <section className="research-source-passage" aria-label="Saved source text"><h4>{evidence.source.title}</h4><details className="research-execution"><summary>Passage details</summary><p>Offsets {evidence.excerpt.start}–{evidence.excerpt.end}</p></details><pre className="research-prose">{evidence.excerpt.quote}</pre>{evidence.nextOffset !== null && <button type="button" className="text-button" onClick={() => void readEvidence(evidence.source.sourceSnapshotId, evidence.nextOffset!)}>Next source passage</button>}</section>}
-            <h3>Claim verification</h3>{claims.map(claim => <section className="research-source" key={claim.claimId}><h4>Claim {claim.claimId} · {claim.verification.status}</h4><p className="research-prose">{claim.text}</p><ul>{claim.verification.reasons.map((text, index) => <li key={index}>{text}</li>)}</ul><details className="research-execution"><summary>Dependencies</summary>{claim.dependencies.length ? claim.dependencies.map(id => <button type="button" className="text-button" key={id} onClick={() => void readClaim(id)}>Inspect dependency {id}</button>) : <p>None</p>}</details>{claim.evidence.map((item, index) => <div className="research-claim-evidence" key={index}><p>{item.relation}: {item.ref.locator.quote}</p><button type="button" className="text-button" onClick={() => void readEvidence(item.ref.sourceSnapshotId, item.ref.locator.start)}>Inspect evidence for claim {claim.claimId} / source {item.ref.sourceSnapshotId}</button></div>)}</section>)}
-            {claimCursor && plan && <button type="button" className="text-button" disabled={saving} onClick={() => void operate(async () => { const page = need(await window.flowmate.listResearchClaims({ researchId: task.researchId, planId: plan.planId, beforeId: claimCursor, limit: 30 })); setClaims(items => [...items, ...page.items]); setClaimCursor(page.nextBeforeId); })}>More claims</button>}
+            <div className="research-plan-confirm"><p className="research-help">{plan.body.sourcePolicy.artifactIds.length + plan.body.sourcePolicy.documentIds.length} 份已授权资料</p><button type="button" className="primary-button" disabled={!props.canRun || task.status !== 'awaiting_confirmation' || loading || saving} onClick={() => props.onRun('我确认此研究计划。请在已授权的资料范围和执行限制内开展研究。',
+              { researchId: task.researchId, phase: 'researching', plan: { planId: plan.planId, revision: plan.revision } }, plan.body.execution)}>确认研究计划</button><p className="research-help">确认后开始研究。</p></div>
+            <label className="field"><span>计划修改</span><textarea maxLength={16000} placeholder="说明确认前需要调整什么…" value={planChanges} onChange={event => setPlanChanges(event.target.value)} /></label>
+            <button type="button" className="secondary-button" disabled={!props.canRun || !planChanges.trim() || loading || saving} onClick={() => props.onRun(planChanges, { researchId: task.researchId, phase: 'planning', plan: null })}>修改计划</button>
+            <p className="research-help">如需更改授权资料，请新建研究。</p>
+          </div> : <div className="research-empty"><h3>先生成研究计划</h3><p>在助手中发送问题，回来核对并确认计划。</p><button type="button" className="secondary-button" onClick={props.onFocusAssistant}>在助手中提问</button></div>)}
+          {view === 'Evidence' && <div className="research-evidence"><div className="research-section-heading"><h3>已保存的来源</h3></div>
+            {!sources.length && <p className="research-help">还没有保存来源。</p>}
+            {sources.map(source => <section key={source.sourceSnapshotId} className="research-source">
+              <div className="research-section-heading"><strong>{source.title}</strong><button type="button" className="text-button" onClick={() => void readEvidence(source.sourceSnapshotId)}>查看来源</button></div>
+              {source.kind === 'web' && <p className="research-help">{source.address} · {source.publishedAt ? `发布日期：${source.publishedAt}` : '发布日期未知'} · <button type="button" className="text-button" onClick={() => void openWebSource(source)}>打开网页</button></p>}
+              {(source.verificationGap || source.truncated) && <p className="research-help">{source.verificationGap ? '旧版来源无法验证，历史引用仍可阅读。' : '只保存了来源的部分内容。'}</p>}
+            </section>)}
+            {sourceCursor && <button type="button" className="text-button" disabled={saving} onClick={() => void operate(async () => { const page = need(await window.flowmate.listResearchSources({ researchId: task.researchId, beforeId: sourceCursor, limit: 30 })); setSources(items => [...items, ...page.items]); setSourceCursor(page.nextBeforeId); })}>更多来源</button>}
+            {evidence && <section className="research-source-passage" aria-label="保存的原文"><h4>{evidence.source.title}</h4><pre className="research-prose">{evidence.excerpt.quote}</pre>
+              {evidence.nextOffset !== null && <button type="button" className="text-button" onClick={() => void readEvidence(evidence.source.sourceSnapshotId, evidence.nextOffset!)}>查看下一段</button>}
+            </section>}
+            {claims.length > 0 && <h3>结论依据</h3>}{claims.map(claim => <section className="research-source" key={claim.claimId}>
+              <h4>{statusLabel(claim.verification.status)}</h4><p className="research-prose">{claim.text}</p>
+              {claim.verification.reasons.length > 0 && <ul>{claim.verification.reasons.map((text, index) => <li key={index}>{text}</li>)}</ul>}
+              {claim.evidence.map((item, index) => <div className="research-claim-evidence" key={index}><p>{statusLabel(item.relation)}：{item.ref.locator.quote}</p>
+                <button type="button" className="text-button" onClick={() => void readEvidence(item.ref.sourceSnapshotId, item.ref.locator.start)}>查看原文</button></div>)}
+            </section>)}
+            {claimCursor && plan && <button type="button" className="text-button" disabled={saving} onClick={() => void operate(async () => { const page = need(await window.flowmate.listResearchClaims({ researchId: task.researchId, planId: plan.planId, beforeId: claimCursor, limit: 30 })); setClaims(items => [...items, ...page.items]); setClaimCursor(page.nextBeforeId); })}>更多结论依据</button>}
           </div>}
           {view === 'Report' && (report ? <div className="research-report">
-            <div className="research-report-toolbar" aria-label="Report actions">
-              <label className="field"><span>Saved report</span><select aria-label="Saved report" disabled={saving} value={report.reportId} onChange={event => { const next = reports.find(item => item.reportId === Number(event.target.value)); if (next) { setReport(next); setMessage(null); setError(null); } }}>{reports.map(item => <option key={item.reportId} value={item.reportId}>Report {item.reportId} · plan {item.revision} · {item.completeness}</option>)}</select></label>
-              <div className="research-export-action"><label className="field"><span>Export format</span><select value={format}
+            <div className="research-report-toolbar" aria-label="报告操作">
+              <label className="field"><span>已保存的报告</span><select aria-label="已保存的报告" disabled={saving} value={report.reportId} onChange={event => { const next = reports.find(item => item.reportId === Number(event.target.value)); if (next) { setReport(next); setMessage(null); setError(null); } }}>{reports.map(item => <option key={item.reportId} value={item.reportId}>{new Date(item.createdAt).toLocaleString('zh-CN')} · 计划第 {item.revision} 版 · {statusLabel(item.completeness)}</option>)}</select></label>
+              <div className="research-export-action"><label className="field"><span>导出格式</span><select value={format}
                 onChange={event => setFormat(event.target.value === 'pdf' ? 'pdf' : 'markdown')}>
                 <option value="markdown">Markdown</option><option value="pdf" disabled={!report.cited}>PDF</option>
-              </select></label><span className="research-badge">{report.completeness === 'full' ? 'Complete report' : 'Partial report'}</span><button type="button" className="primary-button" disabled={saving || !props.ready} onClick={() => void operate(async () => {
+              </select></label><span className="research-badge">{report.completeness === 'full' ? '完整报告' : '部分报告'}</span><button type="button" className="primary-button" disabled={saving || !props.ready} onClick={() => void operate(async () => {
                 const result = need(await window.flowmate.saveResearchExport({ researchId: task.researchId, reportId: report.reportId, format }));
-                setMessage(result.cancelled ? 'Save cancelled. Your report is still available here.' : 'Report saved' + (result.destinationPath ? ' to ' + result.destinationPath : '.'));
-              })}>Save report</button><small>{format === 'pdf' ? 'PDF .pdf' : 'Markdown .md'} · choose a location</small></div>
+                setMessage(result.cancelled ? '已取消导出，报告仍保留在这里。' : '已导出报告' + (result.destinationPath ? '：' + result.destinationPath : '。'));
+              })}>导出报告</button></div>
               {error && <p role="alert" className="notice bad research-error">{error}</p>}
               {message && <p role="status" className="notice research-feedback">{message}</p>}
             </div>
-            {reportCursor && <button type="button" className="text-button" disabled={saving} onClick={() => void operate(async () => { const page = need(await window.flowmate.listResearchReports({ researchId: task.researchId, beforeId: reportCursor, limit: 100 })); setReports(items => [...items, ...page.items.filter(next => !items.some(item => item.reportId === next.reportId))]); setReportCursor(page.nextBeforeId); })}>More reports</button>}
+            {reportCursor && <button type="button" className="text-button" disabled={saving} onClick={() => void operate(async () => { const page = need(await window.flowmate.listResearchReports({ researchId: task.researchId, beforeId: reportCursor, limit: 100 })); setReports(items => [...items, ...page.items.filter(next => !items.some(item => item.reportId === next.reportId))]); setReportCursor(page.nextBeforeId); })}>更多报告</button>}
+            {reference && renderReference(reference)}
             <article className="research-report-body">
-              <p className="research-help">Report {report.reportId} · Plan version {report.revision} · Saved {new Date(report.createdAt).toLocaleString()}</p>
-              {report.cited && !activeDocument ? <p role={documentError ? 'alert' : 'status'}>{documentError ?? 'Loading saved references…'}</p> : <>
-                {report.answer && <><h3>Research answer</h3><p className="research-prose research-answer">
+              <p className="research-help">保存于 {new Date(report.createdAt).toLocaleString('zh-CN')}</p>
+              {report.cited && !activeDocument ? <p role={documentError ? 'alert' : 'status'}>{documentError ?? '正在读取引用…'}</p> : <>
+                {report.answer && <><h3>研究结论</h3><p className="research-prose research-answer">
                   {report.cited ? renderSentences(report.cited.answer) : report.answer}</p></>}
+                {([['证据冲突', report.conflicts], ['重要限制', report.limitations], ['尚未解决的问题', report.unresolvedQuestions]] as const)
+                  .filter(([, items]) => items.length > 0).map(([title, items]) => <section className="research-report-limit" key={title}><h3>{title}</h3><ul>{items.map((text, index) => <li key={index}>{text}</li>)}</ul></section>)}
                 {report.sections.map((section, index) => <section key={index}><h3>{section.title}</h3><p className="research-prose">
                   {report.cited ? renderSentences(report.cited.sections[index]!.sentences) : section.text}</p><div className="research-citations">
-                  {section.claimIds.map(id => <button type="button" className="secondary-button" key={id} onClick={() => void readClaim(id)}>Inspect claim {id}</button>)}</div></section>)}
-                {report.cited && !report.answer && !report.sections.length && <p className="research-help">No citable findings</p>}
-                {renderSemanticReview(activeDocument?.report ?? report)}
-                {reference && renderReference(reference)}
+                  {section.claimIds.map(id => <button type="button" className="secondary-button" key={id} onClick={() => void readClaim(id)}>查看依据</button>)}</div></section>)}
+                {report.cited && !report.answer && !report.sections.length && <p className="research-help">暂无有来源支持的结论</p>}
               </>}
-              <section><h3>Coverage</h3><ul className="research-coverage">{report.coverage.map(row => <li key={row.questionId}><strong>{row.questionId}</strong><span className="research-badge">{row.status}</span><p>{row.reason}</p><small>Claims: {row.claimIds.join(', ') || 'none'}</small></li>)}</ul></section>
-              {([['Conflicts', report.conflicts], ['Limitations', report.limitations], ['Unresolved questions', report.unresolvedQuestions]] as const).map(([title, items]) => <section key={title}><h3>{title}</h3>{items.length ? <ul>{items.map((text, index) => <li key={index}>{text}</li>)}</ul> : <p className="research-help">None recorded.</p>}</section>)}
-              {!report.cited && <p className="research-help">Historical report with section-level citations. Generate a new report to export PDF.</p>}
-              <footer className="research-report-footer"><p>Continue with this research in Assistant.</p><button type="button" className="secondary-button" onClick={() => props.onAssistant(false)}>Ask follow-up</button></footer>
+              {report.coverage.length > 0 && <section><h3>研究范围</h3><ul className="research-coverage">{report.coverage.map((row, index) => <li key={row.questionId}>
+                <strong>{(plan?.revision === report.revision && questionText(row.questionId)) || `第 ${index + 1} 个问题`}</strong>
+                <span className="research-badge">{statusLabel(row.status)}</span><p>{row.reason}</p></li>)}</ul></section>}
+              {!report.cited && <p className="research-help">此旧报告使用章节引用。重新生成报告后可导出 PDF。</p>}
+              <footer className="research-report-footer"><p>可在助手中继续讨论本次研究。</p><button type="button" className="secondary-button" onClick={props.onFocusAssistant}>继续提问</button></footer>
             </article>
-          </div> : <div className="research-empty"><h3>No saved report yet</h3><p>Reports appear here after the investigation saves its findings. Partial evidence and failed source calls remain available in Evidence and Assistant.</p><button type="button" className="primary-button" disabled>Save report</button></div>)}
-        </> : <div className="research-empty"><h2>A report starts with a question</h2><p>Select a saved research task or create a new one.</p></div>}
+          </div> : <div className="research-empty"><h3>暂无报告</h3><p>研究结果保存后会显示在这里。已有资料可在「证据」查看。</p></div>)}
+        </> : <div className="research-empty"><h2>从一个问题开始</h2><p>选择已有研究，或创建新的研究。</p></div>}
       </div>
     </div>}
   </section>;

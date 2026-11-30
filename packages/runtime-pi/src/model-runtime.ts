@@ -154,6 +154,17 @@ export async function refreshModelRuntimeAuth(
   }
 }
 
+export function findCustomCatalogModel(runtime: ModelRuntime, modelRef: ProviderConfig['modelRef'], connection: NonNullable<ProviderConfig['connection']>) {
+  const candidates = runtime.getModels().filter((item) => item.id === modelRef.model && item.api === connection.api
+    && safeUrl(item.baseUrl)?.replace(/\/$/, '') === safeUrl(connection.baseUrl)?.replace(/\/$/, ''));
+  if (candidates.length <= 1 || !runtime.getRegisteredProviderConfig(modelRef.provider)) {
+    return candidates.length === 1 ? candidates[0] : undefined;
+  }
+  // A reused runtime can also contain the synthetic provider registered for this custom connection.
+  const catalog = candidates.filter(item => item.provider !== modelRef.provider);
+  return catalog.length === 1 ? catalog[0] : undefined;
+}
+
 export async function prepareModelRuntime(
   config: ProviderConfig,
   limits: { timeoutMs: number; stopGraceMs: number },
@@ -196,11 +207,8 @@ export async function prepareModelRuntime(
   if (signal.aborted) return fail(appError('agent_cancelled', 'runtime', 'Agent 准备已取消。'));
   if (runtime.getError()) return fail(appError('provider_runtime_init_failed', 'provider', 'Provider Runtime 配置失败。', true));
 
-  const candidates = config.connection ? runtime.getModels().filter((item) =>
-    item.id === config.modelRef.model && item.api === config.connection!.api
-    && safeUrl(item.baseUrl)?.replace(/\/$/, '') === safeUrl(config.connection!.baseUrl)?.replace(/\/$/, '')) : [];
   const catalogModel = config.connection
-    ? (candidates.length === 1 ? candidates[0] : undefined)
+    ? findCustomCatalogModel(runtime, config.modelRef, config.connection)
     : runtime.getModel(config.modelRef.provider, config.modelRef.model);
   const modelMaxTokens = catalogModel && Number.isSafeInteger(catalogModel.maxTokens) && catalogModel.maxTokens > 0
     ? catalogModel.maxTokens : null;

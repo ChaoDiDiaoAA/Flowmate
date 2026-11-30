@@ -52,16 +52,16 @@ export async function configure(page: Page, baseUrl: string) {
       api: 'openai-completions', contextWindow: 64000, maxTokens: 8192, reasoning: false }], defaultModelId: 'personal-ui' },
     { modelId: 'personal-ui', apiKey: 'synthetic-personal-ui-key' });
   }, baseUrl)).toMatchObject({ ok: true });
-  await page.getByRole('button', { name: 'Personal Agent', exact: true }).click(); await page.getByRole('button', { name: 'Local workspace', exact: true }).click();
-  await expect(page.getByRole('heading', { name: 'Personal Agent', exact: true })).toBeVisible();
+  await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '发票事项', exact: true })).toBeVisible();
   const personal = await page.evaluate(() => window.flowmate.personalAgent.get());
   expect(personal, JSON.stringify(personal)).toMatchObject({ ok: true });
   await page.locator('.personal-configuration > summary').click();
-  await expect(page.getByLabel('Personal Agent model', { exact: true })).toBeVisible({ timeout: 5000 }).catch(async cause => {
+  await expect(page.getByLabel('事项模型', { exact: true })).toBeVisible({ timeout: 5000 }).catch(async cause => {
     throw Error(String(cause) + '\nPersonal page: ' + await page.locator('.personal-agent-page').innerText());
   });
-  await page.getByLabel('Personal Agent model', { exact: true }).selectOption('personal-ui');
-  await page.getByRole('button', { name: 'Save assistant configuration', exact: true }).click();
-  await expect(page.getByRole('status')).toContainText('Assistant configuration saved');
+  await page.getByLabel('事项模型', { exact: true }).selectOption('personal-ui');
+  await page.getByRole('button', { name: '保存助手设置', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: '已保存助手设置' })).toBeVisible();
   await page.locator('.personal-configuration > summary').click();
 }

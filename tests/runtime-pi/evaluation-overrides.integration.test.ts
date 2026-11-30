@@ -61,4 +61,9 @@ test('explicit connections preserve thinking levels from their exact matching ca
     { timeoutMs: 5000, stopGraceMs: 1000 }, new AbortController().signal, { credentials, runtimeApiKey: 'synthetic-key' }, runtime);
   expect(result.ok).toBe(true); if (!result.ok) throw Error(result.error.message);
   expect(getSupportedThinkingLevels(result.data.model)).toContain('max');
+  const reused = await prepareModelRuntime({ ...config, modelRef: { provider: 'evaluation-custom', model: 'declared-model' },
+    connection: { api: 'openai-completions', baseUrl: 'https://declared.invalid/v1' } },
+    { timeoutMs: 5000, stopGraceMs: 1000 }, new AbortController().signal, { credentials, runtimeApiKey: 'synthetic-key' }, runtime);
+  expect(reused.ok).toBe(true); if (!reused.ok) throw Error(reused.error.message);
+  expect(getSupportedThinkingLevels(reused.data.model)).toContain('max');
 });

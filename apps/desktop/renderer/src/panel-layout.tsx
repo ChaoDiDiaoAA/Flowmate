@@ -3,7 +3,6 @@ import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } fr
 export const DEFAULT_PANEL_WIDTHS = { sidebar: 240, assistant: 380 };
 const MINIMUM = { sidebar: 200, assistant: 300 };
 const CENTER_MINIMUM = 360, STORAGE_KEY = 'flowmate.panel-widths';
-export type PanelPresentation = 'main' | 'sidebar';
 
 type Widths = typeof DEFAULT_PANEL_WIDTHS;
 type Side = keyof Widths;
@@ -18,16 +17,15 @@ export function parsePanelWidths(text: string | null): Widths {
   return { ...DEFAULT_PANEL_WIDTHS };
 }
 
-export function fitPanelWidths(preferred: Widths, width: number, collapsed: boolean, presentation: PanelPresentation = 'sidebar'): Widths {
-  if (presentation === 'main') return { sidebar: width < 1200 ? 64 : Math.min(preferred.sidebar, width - CENTER_MINIMUM), assistant: 0 };
-  if (width < 1080) return { sidebar: 64, assistant: Math.min(380, Math.max(0, width - 64)) };
-  let sidebar = width < 1200 ? 64 : preferred.sidebar;
-  const assistant = collapsed ? 44 : Math.max(MINIMUM.assistant, Math.min(preferred.assistant, width - sidebar - CENTER_MINIMUM));
+export function fitPanelWidths(preferred: Widths, width: number, navigationExpanded = false): Widths {
+  let sidebar = preferred.sidebar;
+  if (width < 1200) sidebar = navigationExpanded ? DEFAULT_PANEL_WIDTHS.sidebar : 64;
+  const assistant = Math.max(MINIMUM.assistant, Math.min(preferred.assistant, width - sidebar - CENTER_MINIMUM));
   sidebar = Math.min(sidebar, width - assistant - CENTER_MINIMUM);
   return { sidebar, assistant };
 }
 
-export function usePanelLayout(collapsed: boolean, presentation: PanelPresentation = 'sidebar') {
+export function usePanelLayout(navigationExpanded: boolean) {
   const shellRef = useRef<HTMLDivElement>(null);
   const [preferred, setPreferred] = useState(() => {
     try { return parsePanelWidths(localStorage.getItem(STORAGE_KEY)); }
@@ -36,7 +34,7 @@ export function usePanelLayout(collapsed: boolean, presentation: PanelPresentati
   const [width, setWidth] = useState(() => window.innerWidth), [dragging, setDragging] = useState(false);
   const latest = useRef(preferred);
   const drag = useRef<{ side: Side; x: number; initial: number; pointerId: number; element: HTMLDivElement } | null>(null);
-  const fitted = fitPanelWidths(preferred, width, collapsed, presentation);
+  const fitted = fitPanelWidths(preferred, width, navigationExpanded);
   function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(latest.current)); } catch { /* Keep the current layout when storage is unavailable. */ } }
   function release() {
     const current = drag.current; drag.current = null;
@@ -50,12 +48,12 @@ export function usePanelLayout(collapsed: boolean, presentation: PanelPresentati
     return () => { observer.disconnect(); release(); };
   }, []);
   useEffect(() => {
-    if (drag.current && (width < 1080 || drag.current.side === 'sidebar' && width < 1200 || drag.current.side === 'assistant' && (collapsed || presentation === 'main'))) finish();
-  }, [width, collapsed, presentation]);
+    if (drag.current?.side === 'sidebar' && width < 1200) finish();
+  }, [width]);
   function change(side: Side, value: number, persist: boolean) {
     const maximum = Math.max(MINIMUM[side], width - CENTER_MINIMUM - fitted[side === 'sidebar' ? 'assistant' : 'sidebar']);
-    // An explicit resize keeps the other visible pane still; hidden widths remain preferences.
-    const next = { ...latest.current, ...(side === 'sidebar' && !collapsed && presentation === 'sidebar' ? { assistant: fitted.assistant } : {}),
+    // Keep the other pane still when resizing. The narrow navigation width is temporary.
+    const next = { ...latest.current, ...(side === 'sidebar' ? { assistant: fitted.assistant } : {}),
       ...(side === 'assistant' && width >= 1200 ? { sidebar: fitted.sidebar } : {}),
       [side]: Math.round(Math.max(MINIMUM[side], Math.min(value, maximum))) };
     latest.current = next; setPreferred(next); if (persist) save();
@@ -67,9 +65,9 @@ export function usePanelLayout(collapsed: boolean, presentation: PanelPresentati
     setDragging(true);
   }
   function separator(side: Side) {
-    return <div key={side} role="separator" tabIndex={0} aria-label={side === 'sidebar' ? 'Resize navigation' : 'Resize Assistant'}
+    return <div key={side} role="separator" tabIndex={0} aria-label={side === 'sidebar' ? '调整导航栏宽度' : '调整助手宽度'}
       aria-orientation="vertical" aria-valuemin={MINIMUM[side]} aria-valuemax={width - CENTER_MINIMUM - fitted[side === 'sidebar' ? 'assistant' : 'sidebar']}
-      aria-valuenow={fitted[side]} aria-valuetext={`${fitted[side]} pixels`} className={`panel-resizer ${side}`}
+      aria-valuenow={fitted[side]} aria-valuetext={`${fitted[side]} 像素`} className={`panel-resizer ${side}`}
       onPointerDown={event => start(side, event)} onPointerMove={event => {
         const current = drag.current;
         if (current?.pointerId === event.pointerId) change(current.side, current.initial + (event.clientX - current.x) * (current.side === 'sidebar' ? 1 : -1), false);
@@ -82,5 +80,5 @@ export function usePanelLayout(collapsed: boolean, presentation: PanelPresentati
       }} />;
   }
   return { shellRef, dragging, style: { '--sidebar-width': `${fitted.sidebar}px`, '--assistant-width': `${fitted.assistant}px` } as CSSProperties,
-    separators: <>{width >= 1200 && separator('sidebar')}{presentation === 'sidebar' && width >= 1080 && !collapsed && separator('assistant')}</> };
+    separators: <>{width >= 1200 && separator('sidebar')}{separator('assistant')}</> };
 }

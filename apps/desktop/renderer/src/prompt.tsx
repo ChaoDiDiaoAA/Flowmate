@@ -6,7 +6,18 @@ import { useRead, type ContextIdentity } from './context-state.ts';
 
 type Item = ResourceCatalog['items'][number];
 const label = (ref: ResourceRef) => `${ref.id} ${ref.version}`;
-const introduction = (item: Item) => item.ref.kind === 'skill' ? skillIntroduction(item.description) : item.description;
+const bundledSkillNames: Record<string, string> = {
+  invoice: '发票整理', 'deep-research': '深度研究', 'invoice-amount-reconciliation': '发票金额核对',
+  'invoice-candidate-comparison': '候选结果对比', 'invoice-candidate-issue-triage': '候选问题归类',
+  'invoice-candidate-save': '保存候选结果', 'invoice-conflict-review': '发票冲突复核',
+  'invoice-date-currency-review': '发票日期与币种核对', 'invoice-evidence-discovery': '查找发票依据',
+  'invoice-form-readiness-review': '检查表单资料', 'invoice-header-extraction': '提取发票基本信息',
+  'invoice-line-calculation-review': '发票明细金额核对', 'invoice-line-item-extraction': '提取发票明细',
+  'invoice-missing-info-review': '核对发票缺失信息', 'invoice-party-role-review': '核对发票买卖方',
+  'invoice-review-handoff': '交接发票复核', 'invoice-source-audit': '发票来源核对',
+};
+const skillName = (item: Item) => item.name === item.ref.id ? bundledSkillNames[item.ref.id] ?? item.name : item.name;
+const skillFilters = { all: '全部', ready: '已启用且可用', partial: '缺少依赖', disabled: '已禁用' };
 export function ResourceFile({ identity, ref: resource, path, run, enabled = true }: {
   identity: ContextIdentity; ref: ResourceRef; path: string; run?: { sessionId: number; runId: number }; enabled?: boolean;
 }) {
@@ -19,15 +30,15 @@ export function ResourceFile({ identity, ref: resource, path, run, enabled = tru
       offset === 0 ? undefined : (previous, next) => ({ ...next, text: (previous?.text ?? '') + next.text }));
   }
   useEffect(() => { if (enabled) void load(); }, [identity.hostEpoch, identity.selectionToken, resourceRefKey(resource), path, enabled]);
-  return <section aria-label="Resource file"><h4>{path}</h4>
-    {!enabled && <p>Enable this Skill to read its files.</p>}
-    {file.state.error && <p role="alert">{file.state.error}</p>}
-    {file.state.pending && <p>Loading resource…</p>}
-    {enabled && file.state.data && <><p>{file.state.data.totalBytes} bytes</p>
+  return <section aria-label="资源文件">
+    {!enabled && <p>启用此技能后可查看文件。</p>}
+    {file.state.error && <p role="alert">无法读取文件，请重试。</p>}
+    {file.state.pending && <p>正在加载资源…</p>}
+    {enabled && file.state.data && <>
       <pre data-testid="resource-file" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{file.state.data.text}</pre>
       {file.state.data.nextOffset !== null && <button className="secondary-button" disabled={file.state.pending}
-        onClick={() => void load(file.state.data!.nextOffset!)}>Read more</button>}</>}
-    {enabled && <button className="text-button" disabled={file.state.pending} onClick={() => void load()}>Reload file</button>}
+        onClick={() => void load(file.state.data!.nextOffset!)}>继续阅读</button>}</>}
+    {enabled && <button className="text-button" disabled={file.state.pending} onClick={() => void load()}>重新加载文件</button>}
   </section>;
 }
 
@@ -55,74 +66,75 @@ export function ResourcePage({ kind, hostEpoch, ready, revision, onSaved, embedd
       value => value.revision === expectedRevision + 1 && JSON.stringify(value.selection) === JSON.stringify(selection));
     if (!alive.current) return;
     if (!result) { setRefreshRequired(true); return; }
-    setNotice('Saved. Changes apply to later Runs.'); await onSaved(); if (alive.current) await refresh();
+    setNotice('已保存，将用于后续请求。'); await onSaved(); if (alive.current) await refresh();
   }
   const data = catalog.state.data;
   const blocked = !ready || !data || data.settingsRevision < revision || catalog.state.pending || saving.state.pending || refreshRequired;
   const visible = data?.items.filter(item => item.ref.kind === kind && (filter === 'all' || filter === 'ready' && item.enabled && item.available || filter === 'disabled' && !item.enabled
-    || filter === 'partial' && item.enabled && !item.available)
-    && `${item.name} ${item.ref.id} ${item.ref.version} ${item.description} ${introduction(item)} ${item.keywords.join(' ')}`.toLowerCase().includes(search.toLowerCase())) ?? [];
-  const title = kind === 'prompt' ? 'Business instructions' : 'Skills';
+    || filter === 'partial' && !item.available && item.dependencyChecks.some(check => !check.available))
+    && `${skillName(item)} ${item.name} ${item.ref.id} ${item.ref.version} ${skillIntroduction(item.description)} ${item.keywords.join(' ')}`.toLowerCase().includes(search.toLowerCase())) ?? [];
+  const title = kind === 'prompt' ? '业务指令' : '技能';
   return <section className={embedded ? 'embedded-resources' : 'page-content'}>{kind === 'prompt' ? <div className="page-heading"><div>{embedded ? <h2>{title}</h2> : <h1>{title}</h1>}
-    <p>Choose the business instructions for future conversations.</p></div>
-    <button className="secondary-button" disabled={!ready || catalog.state.pending || saving.state.pending} onClick={() => void refresh()}>Refresh resources</button></div>
-    : embedded ? <h2 className="sr-only">Skills</h2> : <h1 className="sr-only">Skills</h1>}
-    {notice && <p role="status">{notice}</p>}{!ready && <p role="alert">The Host is unavailable.</p>}
-    {catalog.state.error && <p role="alert">{catalog.state.error}</p>}{saving.state.error && <p role="alert">{saving.state.error}</p>}
-    {refreshRequired && <p role="alert">Refresh resources to confirm the saved selection before trying again.</p>}
-    {kind === 'skill' && <div className="skill-controls"><div className="skill-search"><label className="field"><span className="sr-only">Search skills</span>
+    <p>为后续对话选择业务指令。</p></div>
+    <button className="secondary-button" disabled={!ready || catalog.state.pending || saving.state.pending} onClick={() => void refresh()}>刷新资源</button></div>
+    : embedded ? <h2 className="sr-only">技能</h2> : <div className="page-heading"><h1>技能</h1></div>}
+    {notice && <p role="status">{notice}</p>}{!ready && <p role="alert">工作台暂不可用。</p>}
+    {catalog.state.error && <p role="alert">无法加载资源，请刷新后重试。</p>}{saving.state.error && <p role="alert">保存结果待确认，请刷新资源。</p>}
+    {refreshRequired && <p role="alert">请先刷新并确认原选择，再重试。</p>}
+    {kind === 'skill' && <div className="skill-controls"><div className="skill-search"><label className="field"><span className="sr-only">搜索技能</span>
       <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6" /><path d="m15 15 5 5" /></svg>
-      <input aria-label="Search skills" placeholder="Search skills…" value={search} onChange={event => setSearch(event.target.value)} /></label>
-      <button className="skill-refresh text-button" aria-label="Refresh resources" title="Refresh resources" disabled={!ready || catalog.state.pending || saving.state.pending} onClick={() => void refresh()}>
+      <input aria-label="搜索技能" placeholder="搜索技能…" value={search} onChange={event => setSearch(event.target.value)} /></label>
+      <button className="skill-refresh text-button" aria-label="刷新资源" title="刷新资源" disabled={!ready || catalog.state.pending || saving.state.pending} onClick={() => void refresh()}>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5M6 7a7 7 0 0 1 12-2l2 2M18 17a7 7 0 0 1-12 2l-2-2" /></svg></button></div>
-      <div className="skill-filters" aria-label="Skill status">{['all', 'ready', 'partial', 'disabled'].map(status =>
-        <button key={status} className="secondary-button" aria-pressed={filter === status} onClick={() => setFilter(status)}>{status[0]!.toUpperCase() + status.slice(1)}</button>)}</div></div>}
+      <div className="skill-filters" aria-label="技能状态">{Object.entries(skillFilters).map(([status, name]) =>
+        <button key={status} className="secondary-button" aria-pressed={filter === status} onClick={() => setFilter(status)}>{name}</button>)}</div></div>}
     {kind === 'prompt' && <button className="text-button" disabled={!ready || catalog.state.pending || saving.state.pending || refreshRequired}
-      onClick={() => void save(EMPTY_RESOURCE_SELECTION)}>Clear all resource selections</button>}
-    {kind === 'prompt' && <p>Selected: {data?.selection.prompt ? label(data.selection.prompt) : 'None'} <button className="text-button" disabled={blocked || !data?.selection.prompt}
-      onClick={() => data && void save({ ...data.selection, prompt: null })}>Use no business Prompt</button></p>}
-    {data?.diagnostics.map((item, index) => <p key={index} role="alert">{item.resourceId ?? 'Resource'} {item.version} · {item.code} · {item.message}</p>)}
+      onClick={() => void save(EMPTY_RESOURCE_SELECTION)}>清除资源选择</button>}
+    {kind === 'prompt' && <p>已选： {data?.selection.prompt ? label(data.selection.prompt) : '无'} <button className="text-button" disabled={blocked || !data?.selection.prompt}
+      onClick={() => data && void save({ ...data.selection, prompt: null })}>停用业务指令</button></p>}
+    {!!data?.diagnostics.length && <p role="alert">部分资源无法读取，请刷新后核对。</p>}
     {data?.selection.enabledSkills.filter(ref => !data.items.some(item => resourceRefKey(item.ref) === resourceRefKey(ref))).map(ref => <p key={resourceRefKey(ref)}>
-      Missing enabled version: {label(ref)} <button disabled={blocked} onClick={() => void save({ ...data.selection,
-        enabledSkills: data.selection.enabledSkills.filter(item => resourceRefKey(item) !== resourceRefKey(ref)) })}>Disable missing {label(ref)}</button></p>)}
+      已启用的资源不可用： {label(ref)} <button disabled={blocked} onClick={() => void save({ ...data.selection,
+        enabledSkills: data.selection.enabledSkills.filter(item => resourceRefKey(item) !== resourceRefKey(ref)) })}>停用 {label(ref)}</button></p>)}
     <div className={kind === 'skill' ? 'skill-list' : 'model-list'}>{visible.map(item => {
-      const matched = item.dependencyChecks.filter(check => check.available).length, total = item.dependencyChecks.length;
-      return <article className={kind === 'skill' ? 'skill-row' : 'panel'} key={resourceRefKey(item.ref)}>
+      const missingDependencies = item.dependencyChecks.some(check => !check.available);
+      const open = () => { setSelected(item); setPath(item.bodyFile); };
+      return <article className={kind === 'skill' ? 'skill-row' : 'panel'} key={resourceRefKey(item.ref)} data-skill={kind === 'skill' ? item.ref.id : undefined} data-resource-version={kind === 'skill' ? item.ref.version : undefined}>
       {kind === 'skill' ? <><div className="skill-row-main"><div className="skill-row-copy"><h3>
-        <button className="skill-name" aria-label={`View ${item.name === item.ref.id ? label(item.ref) : `${item.name} (${label(item.ref)})`}`} title={item.name} onClick={() => { setSelected(item); setPath(item.bodyFile); }}>{item.name}</button></h3>
-        <p title={introduction(item)}>{introduction(item)}</p></div>
-        <div className="skill-readiness"><span className={`skill-capability-mark ${total && matched === 0 ? 'empty' : matched < total ? 'partial' : item.available ? 'ready' : 'unavailable'}`} aria-hidden="true" />
-          <span className="skill-capability-count">{total ? `${matched}/${total} capabilities` : 'No requirements'}</span>
-          <span className="sr-only">{!item.enabled ? 'Disabled' : item.available ? 'Ready' : 'Partial'}</span>
-          {item.dependencyChecks.some(check => !check.available) && <div className="skill-missing">{item.dependencyChecks.filter(check => !check.available).map((check, index) =>
-            <button key={index} title={check.reason ?? undefined} onClick={() => { setSelected(item); setPath(item.bodyFile); }}>{check.dependency.kind === 'tool' ? check.dependency.name : check.dependency.id}</button>)}</div>}
-          {!item.available && matched === total && <span className="skill-unavailable" role="alert">Unavailable</span>}</div>
-        <button type="button" role="switch" aria-checked={item.enabled} aria-label={`${item.enabled ? 'Disable' : 'Enable'} ${label(item.ref)}`}
+        <button className="skill-name" title={skillName(item)} onClick={open}>{skillName(item)}</button></h3>
+        <p title={skillIntroduction(item.description)}>{skillIntroduction(item.description)}</p></div>
+        <div className="skill-readiness"><span className={`skill-capability-mark ${missingDependencies ? 'partial' : item.available ? 'ready' : 'unavailable'}`} aria-hidden="true" />
+          <span className="skill-capability-count">{missingDependencies ? '缺少依赖' : !item.available ? '不可用' : item.enabled ? '可用' : '已禁用'}</span>
+          {missingDependencies && <button type="button" className="text-button" onClick={open}>查看缺项</button>}</div>
+        <button type="button" role="switch" aria-checked={item.enabled} aria-label={`${item.enabled ? '禁用' : '启用'}${skillName(item)}`}
           className="resource-switch" disabled={blocked || !item.enabled && !item.available} onClick={() => data && void save({ ...data.selection,
             enabledSkills: item.enabled ? data.selection.enabledSkills.filter(ref => resourceRefKey(ref) !== resourceRefKey(item.ref))
               : [...data.selection.enabledSkills.filter(ref => ref.id !== item.ref.id), item.ref] })}><span /></button></div>
       </> : <><h3>{label(item.ref)}</h3><p>{item.description}</p>
-      <p>{item.enabled ? 'Selected / enabled' : 'Disabled'} · {item.available ? 'Verified discovery' : 'Unavailable'}{item.disableModelInvocation && ' · Explicit invocation only'}</p>
-      <button className="text-button" onClick={() => { setSelected(item); setPath(item.bodyFile); }}>View {label(item.ref)}</button>{' '}
+      <p>{item.enabled ? '已启用' : '已禁用'} · {item.available ? '可用' : '不可用'}{item.disableModelInvocation && ' · 仅可手动调用'}</p>
+      <button className="text-button" onClick={() => { setSelected(item); setPath(item.bodyFile); }}>查看 {label(item.ref)}</button>{' '}
       <button className="secondary-button" disabled={blocked || !item.enabled && !item.available} onClick={() => data && void save(kind === 'prompt'
         ? { ...data.selection, prompt: item.ref } : { ...data.selection, enabledSkills: item.enabled
           ? data.selection.enabledSkills.filter(ref => resourceRefKey(ref) !== resourceRefKey(item.ref))
-          : [...data.selection.enabledSkills.filter(ref => ref.id !== item.ref.id), item.ref] })}>{kind === 'prompt' ? 'Use' : item.enabled ? 'Disable' : 'Enable'} {label(item.ref)}</button>
-      {item.diagnostics.map((diagnostic, index) => <p key={index} role="alert">{diagnostic.code} · {diagnostic.message}</p>)}</>}</article>;
+          : [...data.selection.enabledSkills.filter(ref => ref.id !== item.ref.id), item.ref] })}>{kind === 'prompt' ? '选用' : item.enabled ? '禁用' : '启用'} {label(item.ref)}</button>
+      {!!item.diagnostics.length && <p role="alert">此资源存在读取问题，请刷新后核对。</p>}</>}</article>;
     })}</div>
-    {data && visible.length === 0 && <p>No matching resources.</p>}
-    {kind === 'skill' && <details className="skill-recovery"><summary>Resource recovery</summary>
+    {data && visible.length === 0 && <p>找不到符合条件的资源。</p>}
+    {kind === 'skill' && <details className="skill-recovery"><summary>恢复资源设置</summary>
       <button className="text-button" disabled={!ready || catalog.state.pending || saving.state.pending || refreshRequired}
-        onClick={() => void save(EMPTY_RESOURCE_SELECTION)}>Clear all resource selections</button></details>}
-    {selected && <section className="panel" aria-label="Resource details"><h3>{label(selected.ref)}</h3>
-      {kind === 'skill' && <><p>{selected.name} · {introduction(selected)}</p>{selected.diagnostics.map((diagnostic, index) => <p key={index} role="alert">{diagnostic.code} · {diagnostic.message}</p>)}</>}
-      <p>Keywords: {selected.keywords.join(', ') || 'None'}</p><h4>Dependencies</h4>
-      {selected.dependencyChecks.length ? <ul>{selected.dependencyChecks.map((check, index) => <li key={index}>{check.dependency.kind} · {'name' in check.dependency ? check.dependency.name : check.dependency.id}
-        {'version' in check.dependency ? ` ${check.dependency.version}` : ''} · {check.available ? 'Ready' : check.reason}</li>)}</ul> : <p>No requirements</p>}
-      {kind === 'skill' && <p>{selected.disableModelInvocation ? 'Explicit invocation only.' : 'Available for automatic discovery when enabled and ready.'}</p>}
-      <label>Resource file<select aria-label="Resource file" value={path} onChange={event => setPath(event.target.value)}>{selected.files.map(file => <option key={file.path} value={file.path}>{file.path}</option>)}</select></label>
+        onClick={() => void save(EMPTY_RESOURCE_SELECTION)}>清除资源选择</button></details>}
+    {selected && <section className="panel" aria-label="资源内容"><h3>{skillName(selected)}</h3>
+      <p>{selected.ref.kind === 'skill' ? skillIntroduction(selected.description) : selected.description}</p>
+      {!!selected.diagnostics.length && <p role="alert">此资源存在读取问题，请刷新后核对。</p>}
+      {selected.dependencyChecks.some(check => !check.available) && <><h4>需要补齐的依赖</h4><ul>
+        {selected.dependencyChecks.filter(check => !check.available).map((check, index) => <li key={index}>
+          {check.dependency.kind === 'tool' ? '所需工具不可用，请核对工具配置。' : `请启用所需${check.dependency.kind === 'skill' ? '技能' : '扩展'} ${check.dependency.kind === 'skill' ? bundledSkillNames[check.dependency.id] ?? check.dependency.id : check.dependency.id === 'invoice-assist' ? '发票核对' : check.dependency.id === 'subagents' ? '子助手' : check.dependency.id}。`}
+        </li>)}</ul></>}
+      {kind === 'skill' && selected.disableModelInvocation && <p>此技能需要手动调用。</p>}
+      <label>查看文件<select aria-label="查看资源文件" value={path} onChange={event => setPath(event.target.value)}>{selected.files.map(file => <option key={file.path} value={file.path}>{file.path}</option>)}</select></label>
       <ResourceFile key={`${resourceRefKey(selected.ref)}:${path}`} identity={identity} ref={selected.ref} path={path} enabled={ready && (kind === 'prompt' || selected.enabled)} />
-      <p>Reading references, assets or scripts does not execute scripts or install dependencies.</p></section>}
+    </section>}
+
   </section>;
 }
 
@@ -133,22 +145,14 @@ export function RunResources({ identity, ready, refreshToken }: { identity: Cont
   useEffect(() => { setSelected(null); if (ready) void refresh(); }, [identity.hostEpoch, identity.sessionId, identity.runId, identity.selectionToken, ready]);
   useEffect(() => { if (ready) void refresh(); }, [refreshToken]);
   const data = facts.state.data;
-  return <section aria-label="Run resources"><h3>Run resources</h3><button className="text-button" disabled={!ready || identity.runId === null || facts.state.pending} onClick={() => void refresh()}>Refresh Run resources</button>
-    {facts.state.error && <p role="alert">{facts.state.error}</p>}{facts.state.pending && <p>Loading resources…</p>}
-    {data && <>{data.gap && <p>Evidence unavailable · {data.gap}</p>}
-      <p>Prompt: {data.frozen?.prompt ? label(data.frozen.prompt) : 'None recorded'} · Bundle: {data.frozen?.bundleId ?? 'None recorded'}</p>
-      <p>Selected Skills: {data.frozen?.selectedSkills.map(label).join(', ') || 'None recorded'}</p>
-      <p>Discovered Skills: {data.frozen?.discoveredSkills.map(label).join(', ') || 'None recorded'}</p>
-      {data.frozen?.excludedSkills.map(item => <p key={resourceRefKey(item.ref)}>Excluded {label(item.ref)} · {item.code}</p>)}
-      {data.evidence?.expansions.map(item => <p key={item.inputId}>Expanded {label(item.skill)} · Input {item.inputId} · Native entry {item.nativeEntryId}</p>)}
-      {data.evidence?.reads.map(item => <p key={`${item.toolCallId}:${item.operation}:${item.path}`}>Read {label(item.ref)} / {item.path} · {item.operation} · Tool {item.toolCallId} · {item.operation === 'list_skill_resources' ? 'Listed'
-        : item.fullBody === true ? item.path === data.frozen?.manifests.find(pack => resourceRefKey(pack.ref) === resourceRefKey(item.ref))?.manifest.bodyFile ? 'Skill body · Full file' : 'Full file' : 'Partial file or search result'}</p>)}
-      {data.evidence?.requests.map(item => <article key={`${item.purpose}:${item.callSequence}:${item.compactionOperationId}`}><h4>{item.purpose} request {item.callSequence}</h4>
-        {item.contentChecks.map((check, index) => <p key={index}>{label(check.ref)} · {check.scope} · SDK {check.sdkInclusion} · HTTP {check.wireInclusion}{check.reason && ` · ${check.reason}`}</p>)}</article>)}
-      <p>Discovery, reading and request inclusion do not prove that the model followed the resource.</p>
+  return <section aria-label="请求使用的资源"><h3>请求使用的资源</h3><button className="text-button" disabled={!ready || identity.runId === null || facts.state.pending} onClick={() => void refresh()}>刷新资源记录</button>
+    {facts.state.error && <p role="alert">无法读取已使用的资源。</p>}{facts.state.pending && <p>正在加载资源…</p>}
+    {data && <>{data.gap && <p>此请求的资源记录不可用。</p>}
+      {data.frozen?.prompt && <p>业务指令：{label(data.frozen.prompt)}</p>}
+      {!!data.frozen?.selectedSkills.length && <p>所选技能：{data.frozen.selectedSkills.map(label).join('、')}</p>}
       {[...(data.frozen?.prompt ? [data.frozen.prompt] : []), ...(data.frozen?.discoveredSkills ?? [])].map(ref => <button className="text-button" key={resourceRefKey(ref)} disabled={!ready || data.gap !== null}
-        onClick={() => setSelected({ ref, path: ref.kind === 'prompt' ? 'prompt.md' : 'SKILL.md' })}>View fixed {label(ref)}</button>)}
-      {selected && <><label>Fixed file path<input aria-label="Fixed file path" value={selected.path} onChange={event => setSelected({ ...selected, path: event.target.value })} /></label>
+        onClick={() => setSelected({ ref, path: ref.kind === 'prompt' ? 'prompt.md' : 'SKILL.md' })}>查看 {label(ref)}</button>)}
+      {selected && <><label>资源文件路径<input aria-label="资源文件路径" value={selected.path} onChange={event => setSelected({ ...selected, path: event.target.value })} /></label>
         <ResourceFile key={`${identity.runId}:${resourceRefKey(selected.ref)}:${selected.path}`} identity={identity} ref={selected.ref} path={selected.path}
           run={{ sessionId: identity.sessionId, runId: identity.runId! }} enabled={ready} /></>}
     </>}

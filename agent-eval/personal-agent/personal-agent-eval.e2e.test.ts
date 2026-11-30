@@ -9,7 +9,7 @@ import { scenarios } from './scenarios.ts';
 
 test.afterEach(cleanupResources);
 
-test('Personal Agent shows committed progress, timing and the execution behind candidate feedback', scenario('desktop-progress', async ({ check, refs }) => {
+test('Personal Agent shows committed progress and connects candidate feedback to its original execution', scenario('desktop-progress', async ({ check, refs }) => {
   test.setTimeout(scenarios['desktop-progress'].timeoutMs);
   const userData = await seed();
   let document!: DocumentSnapshot;
@@ -31,35 +31,40 @@ test('Personal Agent shows committed progress, timing and the execution behind c
     const materials = await page.evaluate(() => window.flowmate.listDocuments({ limit: 10 }));
     if (!materials.ok || !materials.data.items[0]) throw Error('Synthetic invoice unavailable');
     document = materials.data.items[0];
-    await page.getByRole('button', { name: 'New invoice work', exact: true }).click();
-    await page.getByLabel('Invoice work goal', { exact: true }).fill('Save the synthetic invoice candidate.');
+    await page.getByRole('button', { name: '新建事项', exact: true }).click();
+    await page.getByLabel('事项目标', { exact: true }).fill('Save the synthetic invoice candidate.');
     await page.locator('.personal-create input[type=checkbox]').first().check();
-    await page.getByRole('button', { name: 'Submit invoice work', exact: true }).click();
+    await page.getByRole('button', { name: '提交事项', exact: true }).click();
     await expect.poll(() => calls).toBe(1);
     await page.reload();
-    await page.getByRole('button', { name: 'Personal Agent', exact: true }).click();
-    await page.getByRole('button', { name: 'Local workspace', exact: true }).click();
-    await expect(page.getByText(/Attempt 1 · running/)).toBeVisible();
-    await page.getByRole('tab', { name: 'Tasks' }).click();
-    await expect(page.getByText(/Attempt 1: running/)).toBeVisible();
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click();
+    await page.getByRole('button', { name: '本地工作区', exact: true }).click();
+    await expect(page.getByText('执行状态：处理中', { exact: true })).toBeVisible();
+    await page.getByRole('tab', { name: '处理记录' }).click();
+    await expect(page.getByRole('region', { name: '执行记录' }).getByText('处理中', { exact: true })).toBeVisible();
     check('calls-after-reload', 1, calls);
     gate.resolve();
-    await expect(page.locator('.personal-work-detail > p').filter({ hasText: /Attempt 1 · completed/ })).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText(/Attempt 1: completed · stop confirmed/)).toBeVisible();
-    await page.getByRole('tab', { name: 'Timeline' }).click();
-    const candidate = page.getByRole('article').filter({ has: page.getByRole('heading', { name: 'candidate generated', exact: true }) });
-    await candidate.getByText('Candidate feedback', { exact: true }).click();
-    await candidate.getByRole('button', { name: 'Helpful', exact: true }).click();
-    await candidate.getByRole('button', { name: 'View original execution' }).click();
-    await expect(page.getByText(/Original execution: Attempt 1 · Phase \d+ · ToolCall \d+/)).toBeVisible();
-    await expect(page.getByText('save_invoice_candidate · succeeded', { exact: false })).toBeVisible();
-    const original = await page.getByText(/Original execution: Attempt 1 · Phase \d+ · ToolCall \d+/).innerText();
-    const toolCall = /ToolCall (\d+)/.exec(original);
-    if (toolCall) refs.toolCallId = Number(toolCall[1]);
+    await expect(page.locator('.personal-work-detail > p').filter({ hasText: /执行状态：已完成/ })).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByRole('region', { name: '执行记录' }).getByText(/已确认停止/)).toBeVisible();
+    await page.getByRole('tab', { name: '时间线' }).click();
+    const candidate = page.getByRole('article').filter({ has: page.getByRole('heading', { name: '已生成发票结果', exact: true }) });
+    await candidate.getByText('结果反馈', { exact: true }).click();
+    await candidate.getByRole('button', { name: '有帮助', exact: true }).click();
+    await candidate.getByRole('button', { name: '查看原处理记录' }).click();
+    const execution = page.getByRole('region', { name: '执行记录', exact: true });
+    await expect(execution).toBeVisible();
+    await expect(execution).not.toContainText(/ToolCall|save_invoice_candidate/);
+    const originalToolCall = await page.evaluate(async () => {
+      const work = await window.flowmate.invoiceWorks.get({ view: 'work', workId: 1, limit: 10 });
+      if (!work.ok || work.data.view !== 'work') return null;
+      const item = work.data.items[0];
+      if (!item?.candidateRef) return null;
+      const feedback = await window.flowmate.invoiceWorkFeedback.get({ workId: 1, itemId: item.itemId,
+        candidateId: item.candidateRef.id, candidateSequence: item.candidateRef.sequence });
+      return feedback.ok && feedback.data?.association.status === 'associated' ? feedback.data.association.toolCallId : null;
+    });
+    if (originalToolCall !== null) refs.toolCallId = originalToolCall;
     check('original-tool-call', true, refs.toolCallId > 0);
-    await page.getByText('Model request diagnostics', { exact: true }).click();
-    await expect(page.getByText(/HTTP 1: 200/).first()).toBeVisible();
-    await expect(page.getByText(/First visible text:/).first()).toBeVisible();
     check('provider-calls', 2, calls);
   } finally {
     gate.resolve();

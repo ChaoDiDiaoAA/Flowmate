@@ -8,7 +8,7 @@ import { appError, fail, ok } from '@flowmate/contracts';
 import { createCredentialStore } from '../../../packages/shared/src/secure-credential-store.ts';
 import { systemSecureStorage } from './secure-storage.ts';
 import {
-  isOpenVikingManagementWrite, OpenVikingManagementConnectionSchema, OpenVikingManagementRequestSchema,
+  isOpenVikingManagementWrite, openVikingManagement, OpenVikingManagementConnectionSchema, OpenVikingManagementRequestSchema,
   OpenVikingManagementReceiptSchema, OpenVikingManagementReceiptActionSchema, OpenVikingManagementTaskIdSchema,
   type OpenVikingManagementConnection, type OpenVikingManagementView, type OpenVikingManagementReceipt,
 } from '../../../packages/contracts/src/openviking-management.ts';
@@ -32,7 +32,7 @@ async function selectedJson(path: string, limit: number): Promise<unknown> {
 
 async function chooseOutput(window: BrowserWindow, name: string): Promise<string | null> {
   const selection = await dialog.showSaveDialog(window, {
-    title: name.endsWith('-key.json') ? 'Save the issued key to a private JSON file' : 'Save OpenViking output',
+    title: name.endsWith('-key.json') ? '将签发的密钥保存到私有文件' : '保存 OpenViking 结果',
     defaultPath: name, properties: ['dontAddToRecent'],
   });
   const path = selection.filePath;
@@ -46,7 +46,7 @@ async function chooseOutput(window: BrowserWindow, name: string): Promise<string
 function nativeFiles(window: BrowserWindow): OpenVikingManagementFiles {
   return {
     async selectUpload() {
-      const selection = await dialog.showOpenDialog(window, { title: 'Choose a file to upload to OpenViking',
+      const selection = await dialog.showOpenDialog(window, { title: '选择要上传到 OpenViking 的文件',
         properties: ['openFile', 'dontAddToRecent'] });
       const path = selection.filePaths[0];
       if (selection.canceled || !path) return null;
@@ -92,7 +92,7 @@ function nativeFiles(window: BrowserWindow): OpenVikingManagementFiles {
       };
     },
     async selectPrivateOptions() {
-      const selection = await dialog.showOpenDialog(window, { title: 'Select private OpenViking options',
+      const selection = await dialog.showOpenDialog(window, { title: '选择 OpenViking 私有选项文件',
         properties: ['openFile', 'dontAddToRecent'], filters: [{ name: 'JSON', extensions: ['json'] }] });
       return selection.canceled || !selection.filePaths[0] ? null : selectedJson(selection.filePaths[0], 65000);
     },
@@ -108,6 +108,117 @@ type CloudLink = Extract<Awaited<ReturnType<typeof connectCloudOpenVikingManagem
 type CloudConnection = CloudLink & CloudLink['identity'] & { endpoint: string };
 type Connection = OpenVikingManagementConnection | CloudConnection;
 const isCloud = (connection: Connection): connection is CloudConnection => 'target' in connection;
+const managementRoleLabels = { P: '用户', A: '账户管理员', S: '系统管理员' };
+const changeLabels: Partial<Record<Request['method'], string>> = {
+  AddResource: '增加资源', Compile: '编译资源', Mkdir: '新建目录', Remove: '删除资源', Move: '移动资源',
+  Write: '写入内容', BatchWrite: '批量写入内容', SetTags: '设置标签', Reindex: '重建索引',
+  CreateSession: '创建会话', GetSession: '查看会话，如不存在则创建', UpdateSessionConfig: '更新会话设置',
+  DeleteSession: '删除会话', AddMessage: '添加消息', BatchAddMessages: '批量添加消息', CommitSession: '保存会话',
+  CancelTask: '取消任务', AddSkill: '安装技能', UpdateSkill: '更新技能', DeleteSkill: '删除技能',
+  UpdateWatch: '更新监控', DeleteWatch: '删除监控', TriggerWatch: '触发监控',
+  ImportOVPack: '导入资源包', RestoreOVPack: '恢复资源包', SetACL: '设置访问权限', SetACLMode: '设置权限模式',
+  GrantACL: '授予访问权限', RevokeACL: '撤销访问权限', DeleteACL: '删除权限设置',
+  AdminCreateAccount: '创建账户', AdminCreateAccountWithOptions: '创建账户并应用选项', AdminDeleteAccount: '删除账户',
+  AdminRegisterUser: '注册用户', AdminRegisterUserWithOptions: '注册用户并应用选项', AdminRemoveUser: '删除用户',
+  AdminSetRole: '设置角色', AdminRegenerateKey: '重新签发密钥', AdminRegenerateKeyWithOptions: '按选项重新签发密钥',
+  AdminMigrate: '迁移数据', AdminCreateGroup: '创建用户组', AdminDeleteGroup: '删除用户组',
+  AdminAddGroupMember: '添加组成员', AdminRemoveGroupMember: '移除组成员', AdminSetAgentEvolution: '设置助手演进',
+  AdminSetAccountAgentEvolution: '设置账户的助手演进',
+};
+const changeFieldLabels: Readonly<Record<string, string>> = {
+  uri: '目标资源', from: '来源', to: '目标路径', to_uri: '目标路径', parent: '父目录', target_uri: '目标目录',
+  sourceUrl: '来源网址', create_parent: '创建父目录', add_type: '资源类型', reason: '原因', instruction: '指令',
+  wait: '等待完成', timeout: '等待时限（秒）', strict: '严格检查', directly_upload_media: '直接上传媒体',
+  watch_interval: '监控间隔', ignore_dirs: '忽略目录', include: '包含范围', exclude: '排除范围',
+  preserve_structure: '保留目录结构', processing_mode: '处理方式', telemetry: '观测设置', args: '附加参数',
+  acl: '权限设置', acl_mode: '权限模式', entries: '权限条目', principal: '权限主体', level: '权限级别',
+  tags: '标签', tag_mode: '标签处理方式', privateOptionsFromFile: '从文件读取私有选项', extra: '补充选项',
+  internal_task: '内部处理方式', is_active: '启用', source_name: '来源名称', skill: '技能', skillName: '技能名称',
+  description: '说明', recursive: '包含下级资源', content: '正文', content_base64: '编码后的文件内容',
+  mode: '处理方式', operations: '批量操作', force: '强制执行', sessionId: '会话', auto_create: '不存在时创建',
+  disableAutoCommit: '关闭自动保存', memory_policy: '记忆策略', auto_commit_policy: '自动保存策略',
+  memory_extraction_config: '记忆提取设置', role: '角色', parts: '消息段落', created_at: '时间', peer_id: '来源身份',
+  turn_id: '所属轮次', message_kind: '消息类型', source_message_ids: '原消息', messages: '消息',
+  keep_recent_count: '保留的最近消息数', retention_mode: '保留方式', keep_recent_turn_count: '保留的最近对话轮次',
+  retained_message_token_budget: '消息保留上限', min_raw_tail_steps: '最少保留的原始步骤', eventTags: '事件标签',
+  reset_context: '重置上下文', extraction_metadata: '提取选项', event: '事件', taskId: '任务', data: '技能内容',
+  list_only: '仅列出', source_metadata: '来源信息', skills: '所选技能', from_source: '按原来源更新',
+  on_conflict: '冲突处理方式', vector_mode: '索引处理方式', accountId: '目标账户', adminUserId: '管理员用户',
+  userId: '目标用户', groupId: '用户组', cleanup: '清理迁移数据', enabled: '启用',
+};
+const structuredChangeFields = new Set(['acl', 'entries', 'extra', 'operations', 'messages', 'extraction_metadata', 'event']);
+const privateChangeFields = new Set(['reason', 'instruction', 'description', 'content', 'content_base64', 'telemetry', 'args',
+  'memory_policy', 'auto_commit_policy', 'memory_extraction_config', 'parts', 'data', 'source_metadata']);
+const uriChangeFields = new Set(['uri', 'to', 'to_uri', 'parent', 'target_uri', 'sourceUrl', 'from', 'skill']);
+const changeOptionLabels: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  mode: { create: '新建', replace: '替换', append: '追加', upsert: '更新或新建', clear: '清除', vectors_only: '仅重建向量索引' },
+  tag_mode: { replace: '替换', append: '追加', clear: '清除' },
+  role: { user: '用户', admin: '管理员', assistant: '助手' },
+  acl_mode: { inherit: '继承权限', restricted: '限制访问' },
+  level: { read: '读取', write: '写入', manage: '管理' },
+  on_conflict: { fail: '停止', overwrite: '覆盖', skip: '跳过' },
+  vector_mode: { auto: '自动', recompute: '重建索引', require: '要求包含现有索引' },
+};
+
+function displayChangeText(field: string, value: string): string {
+  if (uriChangeFields.has(field)) {
+    try {
+      const url = new URL(value);
+      const hasHiddenParts = url.username || url.password || url.search || url.hash;
+      if (hasHiddenParts) return `${url.protocol}//${url.host}${url.pathname}（部分网址信息不显示）`;
+    } catch { /* 技能名称等字段也允许普通文本。 */ }
+  }
+  return changeOptionLabels[field]?.[value] ?? value.replace(/[\p{Cc}\p{Cf}]/gu, ' ');
+}
+
+// 只展开已声明的结构。任意内容和私有选项可能含有密钥，仍由用户在原输入处核对。
+function describeChangeFields(fields: Record<string, unknown>, indent = ''): string[] {
+  const parameterLines: string[] = [];
+  for (const [field, value] of Object.entries(fields)) {
+    if (value === undefined || value === '') continue;
+    const label = changeFieldLabels[field];
+    if (!label) continue;
+    const prefix = `${indent}${label}：`;
+    if (value === null) parameterLines.push(`${prefix}无`);
+    else if (privateChangeFields.has(field)) parameterLines.push(`${prefix}使用已填写的内容，请在原输入处核对。`);
+    else if (structuredChangeFields.has(field) && typeof value === 'object') {
+      const entries = Array.isArray(value) ? value : [value];
+      parameterLines.push(`${prefix}${entries.length ? '' : '无'}`);
+      for (const [index, entry] of entries.entries()) {
+        if (!entry || typeof entry !== 'object') continue;
+        if (Array.isArray(value)) parameterLines.push(`${indent}  第 ${index + 1} 项`);
+        parameterLines.push(...describeChangeFields(entry as Record<string, unknown>, `${indent}    `));
+      }
+    } else if (typeof value === 'string') parameterLines.push(`${prefix}${displayChangeText(field, value)}`);
+    else if (typeof value === 'number') parameterLines.push(`${prefix}${value}`);
+    else if (typeof value === 'boolean') parameterLines.push(`${prefix}${value ? '是' : '否'}`);
+    else if (Array.isArray(value)) parameterLines.push(`${prefix}${value.map(item => typeof item === 'string' ? displayChangeText(field, item) : String(item)).join('、') || '无'}`);
+  }
+  return parameterLines;
+}
+
+// 只补足会影响写入结果或作用范围的运行默认值。实际请求仍由 OpenViking 执行链处理。
+function approvalChangeFields(method: Request['method'], fields: Record<string, unknown>): Record<string, unknown> {
+  const approvalFields = { ...fields };
+  if (method === 'Write' || method === 'SetTags') approvalFields.mode ??= 'replace';
+  if (method === 'SetTags') approvalFields.tags ??= [];
+  if (method === 'Remove' || method === 'SetTags') approvalFields.recursive ??= false;
+  if (method === 'Reindex') {
+    approvalFields.mode ??= 'vectors_only';
+    approvalFields.recursive ??= true;
+  }
+  if ((method === 'Write' || method === 'Reindex') && approvalFields.tags !== undefined) approvalFields.tag_mode ??= 'replace';
+  if (method === 'SetACL') approvalFields.entries ??= [];
+  if (method === 'AdminRegisterUser' || method === 'AdminRegisterUserWithOptions') approvalFields.role ??= 'user';
+  return approvalFields;
+}
+
+function managementIdentityDescription(identity: Pick<Connection, 'role'> & { accountId?: string | null; userId?: string | null }): string {
+  const identityLines = [`管理身份：${managementRoleLabels[identity.role]}`];
+  if (identity.accountId) identityLines.push(`当前账户：${identity.accountId}`);
+  if (identity.userId) identityLines.push(`当前用户：${identity.userId}`);
+  return identityLines.join('\n');
+}
 const outputNames: Partial<Record<Request['method'], string>> = {
   DownloadBytes: 'openviking-content.bin', ExportOVPack: 'openviking-export.ovpack', BackupOVPack: 'openviking-backup.ovpack',
   AdminCreateAccount: 'openviking-user-key.json', AdminCreateAccountWithOptions: 'openviking-user-key.json',
@@ -180,7 +291,7 @@ export function createDesktopOpenVikingManagement(owner: () => BrowserWindow | n
       if (!window || busy) return unavailable();
       busy = true;
       try {
-        const selection = await dialog.showOpenDialog(window, { title: 'Select an OpenViking management identity',
+        const selection = await dialog.showOpenDialog(window, { title: '选择 OpenViking 管理身份',
           properties: ['openFile', 'dontAddToRecent'], filters: [{ name: 'JSON', extensions: ['json'] }] });
         if (selection.canceled || !selection.filePaths[0]) return ok(null);
         let raw: unknown;
@@ -194,10 +305,10 @@ export function createDesktopOpenVikingManagement(owner: () => BrowserWindow | n
         if (!identity) return fail(appError('input_invalid', 'input', 'The OpenViking identity file is invalid.'));
         const endpoint = 'kind' in identity
           ? `ssh://${identity.target.username}@${identity.target.host}:${identity.target.port}` : identity.endpoint;
-        const confirm = await dialog.showMessageBox(window, { type: 'question', title: 'Connect OpenViking management',
-          message: `Verify the ${identity.role} identity with ${endpoint}?`,
-          detail: 'kind' in identity || identity.role === 'S' ? 'Dedicated management identity' : `Account ${identity.accountId}, user ${identity.userId}`,
-          buttons: ['Cancel', 'Connect'], cancelId: 0, defaultId: 0 });
+        const confirm = await dialog.showMessageBox(window, { type: 'question', title: '连接 OpenViking 管理服务',
+          message: `确认连接到 ${endpoint}？`,
+          detail: managementIdentityDescription(identity),
+          buttons: ['取消', '连接'], cancelId: 0, defaultId: 0 });
         if (confirm.response !== 1) return ok(null);
         let connection: Connection;
         if ('kind' in identity) {
@@ -235,8 +346,8 @@ export function createDesktopOpenVikingManagement(owner: () => BrowserWindow | n
       busy = true;
       try {
         const request = checked.data;
-        if (request.method === 'CreateSession' && request.input.sessionId === undefined)
-          request.input = { ...request.input, sessionId: `flowmate-management-${randomUUID()}` };
+        const generatedSession = request.method === 'CreateSession' && request.input.sessionId === undefined;
+        if (generatedSession) request.input = { ...request.input, sessionId: `flowmate-management-${randomUUID()}` };
         const connection = original.connection, mutates = isOpenVikingManagementWrite(request.method, request.input);
         const outputName = isCloud(connection) ? outputNames[request.method] : undefined;
         if (mutates || outputName) {
@@ -246,13 +357,20 @@ export function createDesktopOpenVikingManagement(owner: () => BrowserWindow | n
         }
         let receipt: Receipt | undefined, failedToRecord = false;
         const sameWindow = () => !window.isDestroyed() && owner() === window && current === original;
+        const approvalInput = mutates ? openVikingManagement[request.method].input.safeParse(request.input) : null;
+        const changeLabel = request.method === 'AdminMigrate' && request.input.cleanup === true ? '清理迁移数据' : changeLabels[request.method];
+        if (mutates && (!approvalInput?.success || !changeLabel))
+          return fail(appError('input_invalid', 'input', '无法核对本次更改的参数。'));
         const approve = async () => {
-          const identity = connection.role === 'S' ? 'System administrator'
-            : `Account ${connection.accountId}, user ${connection.userId}`;
-          const confirm = await dialog.showMessageBox(window, { type: 'warning', title: 'Confirm OpenViking change',
-            message: `Run ${request.method} on ${connection.endpoint}?`,
-            detail: identity + '\n\n' + JSON.stringify(request.input, null, 2),
-            buttons: ['Cancel', 'Apply change'], defaultId: 0, cancelId: 0 });
+          if (!approvalInput?.success || !changeLabel) return false;
+          const fields = approvalChangeFields(request.method, approvalInput.data);
+          if (generatedSession) fields.sessionId = '自动生成';
+          const parameterLines = describeChangeFields(fields);
+          if (needsUpload(request)) parameterLines.push('来源：将在确认后选择本地文件。');
+          const confirm = await dialog.showMessageBox(window, { type: 'warning', title: '确认 OpenViking 更改',
+            message: `确认执行「${changeLabel}」？`,
+            detail: [`服务位置：${connection.endpoint}`, managementIdentityDescription(connection), ...parameterLines].join('\n'),
+            buttons: ['取消', '应用更改'], defaultId: 0, cancelId: 0 });
           return confirm.response === 1 && sameWindow();
         };
         const record = async (proposed: Receipt) => {
@@ -347,8 +465,8 @@ export function createDesktopOpenVikingManagement(owner: () => BrowserWindow | n
         if (request.data.action === 'check') {
           if (isCloud(connection)) {
             if (receipt.cloudOutputPath) {
-              const confirm = await dialog.showMessageBox(window, { type: 'question', title: 'Resume saving OpenViking output',
-                message: `Save the original output to ${receipt.cloudOutputPath}?`, buttons: ['Cancel', 'Resume'], defaultId: 0, cancelId: 0 });
+              const confirm = await dialog.showMessageBox(window, { type: 'question', title: '继续保存 OpenViking 结果',
+                message: `确认将原结果保存到 ${receipt.cloudOutputPath}？`, buttons: ['取消', '继续'], defaultId: 0, cancelId: 0 });
               if (confirm.response !== 1 || window.isDestroyed() || owner() !== window) return ok(summary(receipt));
               const downloaded = await downloadCloudOpenVikingFile(connection.request, receipt.operationId, receipt.cloudOutputPath);
               if (downloaded.ok) receipt.state = 'confirmed';
@@ -367,10 +485,10 @@ export function createDesktopOpenVikingManagement(owner: () => BrowserWindow | n
             if (status) receipt.state = status;
           } else if (await verifyManagementOutcome(connection, receipt.request)) receipt.state = 'verified';
         } else {
-          const confirm = await dialog.showMessageBox(window, { type: 'warning', title: 'Stop checking this operation',
-            message: `Abandon reconciliation for ${receipt.request.method}?`,
-            detail: 'The remote outcome may remain unknown. This closes the local receipt.',
-            buttons: ['Cancel', 'Abandon'], defaultId: 0, cancelId: 0 });
+          const confirm = await dialog.showMessageBox(window, { type: 'warning', title: '停止检查原操作',
+            message: '确认停止检查本次操作？',
+            detail: '远端结果可能仍待确认。停止后将关闭本地回执。',
+            buttons: ['取消', '停止检查'], defaultId: 0, cancelId: 0 });
           if (confirm.response === 1) receipt.state = 'abandoned';
         }
         const settled = !unresolved(receipt);

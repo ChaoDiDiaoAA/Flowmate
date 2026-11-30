@@ -7,6 +7,19 @@ import { RuntimeEventsQuerySchema, RuntimeEventsSubscriptionRequestSchema, Runti
   RuntimeEventsWakeSchema, RuntimeSubscriptionResultSchema, RuntimeToolPageResultSchema, RuntimeToolResultSchema,
   RunToolCallsRequestSchema, RunToolCallRequestSchema } from '@flowmate/contracts';
 
+it('accepts a model thinking choice only on a new desktop prompt', () => {
+  const envelope = { version: 1, requestId: 'desktop-thinking', type: 'submit_session_input' };
+  const target = { sessionId: 1, clientSequence: 1, text: 'Review the evidence.' };
+  const input = { ...target, mode: 'prompt', modelId: 'configured-model' };
+  expect(parseHostCommand({ ...envelope, input: { ...input, thinkingLevel: 'high' } }))
+    .toMatchObject({ input: { thinkingLevel: 'high' } });
+  expect(parseHostCommand({ ...envelope, input })).not.toBeNull();
+  expect(parseHostCommand({ ...envelope, input: { ...input, thinkingLevel: 'extreme' } })).toBeNull();
+  for (const mode of ['steer', 'followUp']) {
+    expect(parseHostCommand({ ...envelope, input: { ...target, mode, runId: 1, thinkingLevel: 'high' } })).toBeNull();
+  }
+});
+
 it('prepared invoice import accepts only a bounded frozen source and sequential uniquely identified pages', () => {
   const input: PreparedInvoiceMaterial = { contract: 'flowmate-prepared-invoice/v1', sample: 'synthetic-text',
     original: { name: 'source.md', base64: Buffer.from('Synthetic invoice').toString('base64') },

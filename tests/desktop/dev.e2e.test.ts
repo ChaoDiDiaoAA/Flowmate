@@ -71,14 +71,14 @@ it('dev rebuilds Main and Preload only after stopping the real Host, and SIGINT 
   const connect = async () => {
     browserRef.current = await chromium.connectOverCDP(`http://127.0.0.1:${address.port}`);
     const page = browserRef.current.contexts()[0]!.pages()[0]!;
-    await page.getByRole('button', { name: 'New chat', exact: true }).click();
-    await expect(page.getByRole('main', { name: 'Assistant', exact: true })).toBeVisible();
-    const input = page.getByRole('textbox', { name: 'Message to model', exact: true });
+    await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await expect(page.getByRole('main', { name: '助手', exact: true })).toBeVisible();
+    const input = page.getByRole('textbox', { name: '消息输入框', exact: true });
     await input.click(); await expect(input).toBeFocused();
     await input.press('ControlOrMeta+A'); await input.press('Backspace');
     await input.pressSequentially('Dev home keyboard draft.');
     await expect(input).toHaveValue('Dev home keyboard draft.');
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor({ state: 'visible', timeout: 15_000 });
+    await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ state: 'visible', timeout: 15_000 });
     rendererUrl = new URL(page.url()).origin;
     return page;
   };
@@ -108,17 +108,17 @@ it('dev rebuilds Main and Preload only after stopping the real Host, and SIGINT 
     await waitFor(() => output.includes('[Flowmate test window]'));
     expect(output).toContain('[Flowmate test window] {"visible":true}');
     expect(requests).toBe(0);
-    await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click();
-    const theme = page.getByLabel('Theme');
+    await page.locator('.rail').getByRole('button', { name: '设置', exact: true }).click();
+    const theme = page.getByLabel('主题');
     await theme.click();
     await page.waitForFunction(() => document.querySelector('.settings-appearance select')?.matches(':open'), undefined, { timeout: 3000 });
-    await theme.getByRole('option', { name: 'Dark', exact: true }).click({ timeout: 3000 });
+    await theme.getByRole('option', { name: '深色', exact: true }).click({ timeout: 3000 });
     expect(await theme.inputValue()).toBe('dark');
-    await page.getByRole('button', { name: 'Save appearance' }).click();
-    await page.getByText('Profile preferences saved.', { exact: true }).waitFor();
+    await page.getByRole('button', { name: '保存外观' }).click();
+    await page.getByText('已保存外观偏好。', { exact: true }).waitFor();
     await theme.click();
     await page.waitForFunction(() => document.querySelector('.settings-appearance select')?.matches(':open'), undefined, { timeout: 3000 });
-    expect(await theme.getByRole('option', { name: 'Light', exact: true }).isVisible()).toBe(true);
+    expect(await theme.getByRole('option', { name: '浅色', exact: true }).isVisible()).toBe(true);
     await page.keyboard.press('Escape');
     expect(await page.evaluate(async (port) => {
       const state = await window.flowmate.getState();

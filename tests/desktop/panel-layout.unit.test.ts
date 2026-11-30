@@ -5,11 +5,11 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseFrontmatter } from '@earendil-works/pi-coding-agent';
 
-test('all seventeen builtin introductions are English while an unknown or changed description keeps its meaning', () => {
+test('all seventeen builtin introductions are Simplified Chinese and changed descriptions remain intact', () => {
   const root = resolve(import.meta.dirname, '../../resources/skills');
   const descriptions = readdirSync(root).map(id => parseFrontmatter<{ description: string }>(readFileSync(join(root, id, 'SKILL.md'), 'utf8')).frontmatter.description);
   expect(descriptions).toHaveLength(17);
-  for (const description of descriptions) expect(skillIntroduction(description)).not.toMatch(/[\u3400-\u9fff]/u);
+  for (const description of descriptions) expect(skillIntroduction(description)).toMatch(/[\u3400-\u9fff]/u);
   const changed = '同一名称的新介绍不应套用旧译文。';
   expect(skillIntroduction(changed)).toBe(changed);
 });
@@ -21,33 +21,15 @@ test('panel preferences reject malformed and invalid widths without interpreting
   expect(parsePanelWidths('{"sidebar":300,"assistant":560}')).toEqual({ sidebar: 300, assistant: 560 });
 });
 
-test('fitting shrinks Assistant first, preserves center and original preferences, and respects responsive modes', () => {
+test('fitting shrinks Assistant first while retaining three columns and the original preferences', () => {
   const preferred = Object.freeze({ sidebar: 500, assistant: 600 });
   expect(fitPanelWidths(preferred, 1500, false)).toEqual(preferred);
   expect(fitPanelWidths(preferred, 1200, false)).toEqual({ sidebar: 500, assistant: 340 });
   expect(fitPanelWidths({ sidebar: 900, assistant: 900 }, 1200, false)).toEqual({ sidebar: 540, assistant: 300 });
   expect(fitPanelWidths({ sidebar: 500, assistant: 900 }, 1100, false)).toEqual({ sidebar: 64, assistant: 676 });
-  expect(fitPanelWidths(preferred, 1199, true)).toEqual({ sidebar: 64, assistant: 44 });
-  expect(fitPanelWidths(preferred, 1200, true)).toEqual({ sidebar: 500, assistant: 44 });
-  expect(fitPanelWidths(preferred, 980, false)).toEqual({ sidebar: 64, assistant: 380 });
+  expect(fitPanelWidths(preferred, 1199, true)).toEqual({ sidebar: 240, assistant: 599 });
+  expect(fitPanelWidths(preferred, 980, true)).toEqual({ sidebar: 240, assistant: 380 });
+  expect(fitPanelWidths(preferred, 980, false)).toEqual({ sidebar: 64, assistant: 556 });
   expect(preferred).toEqual({ sidebar: 500, assistant: 600 });
   expect(fitPanelWidths(preferred, 1500, false)).toEqual(preferred);
-});
-
-test('main conversation uses the center canvas without reserving an Assistant pane', () => {
-  const preferred = Object.freeze({ sidebar: 500, assistant: 600 });
-  expect(fitPanelWidths(preferred, 1500, false, 'main')).toEqual({ sidebar: 500, assistant: 0 });
-  expect(fitPanelWidths(preferred, 1500, true, 'main')).toEqual({ sidebar: 500, assistant: 0 });
-  expect(fitPanelWidths({ sidebar: 900, assistant: 900 }, 1200, false, 'main')).toEqual({ sidebar: 840, assistant: 0 });
-  expect(preferred).toEqual({ sidebar: 500, assistant: 600 });
-  expect(fitPanelWidths(preferred, 1500, false, 'sidebar')).toEqual({ sidebar: 500, assistant: 600 });
-});
-
-test('main conversation preserves responsive navigation without changing saved widths', () => {
-  const preferred = Object.freeze({ sidebar: 500, assistant: 600 });
-  for (const width of [1199, 1080, 1079, 980])
-    expect(fitPanelWidths(preferred, width, false, 'main')).toEqual({ sidebar: 64, assistant: 0 });
-  expect(fitPanelWidths(preferred, 1200, false, 'main')).toEqual({ sidebar: 500, assistant: 0 });
-  expect(preferred).toEqual({ sidebar: 500, assistant: 600 });
-  expect(fitPanelWidths(preferred, 1200, false)).toEqual({ sidebar: 500, assistant: 340 });
 });

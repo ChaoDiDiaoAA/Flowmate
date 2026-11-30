@@ -38,6 +38,7 @@ async function fixture(mode = 'valid') {
       if(line==='stopped')for(const[id,report]of drainReports)drainReports.set(id,{...report,stopped:true,pendingAdmissions:[],pending:[]})});
     const state={version:1,ready:true,host:'ready',appVersion:'0.1.0',userDataPath:installation.dataRoot};
     if(mode==='wrong-root')state.userDataPath=installation.dataRoot+'-other';
+    if(mode==='thinking-capabilities')state.modelThinkingLevels={'configured-model':['off','high']};
     const send=(socket,value)=>{if(!socket.destroyed)socket.write(JSON.stringify(value)+'\\n')};
     const server=createServer(socket=>{
       let connectionId='',drains=0;
@@ -307,8 +308,9 @@ if (process.versions.bun) {
   afterEach(cleanupResources);
 
   it('handshakes before actual Host state and disconnects without stopping the owner', async () => {
-    const f = await fixture(), connected = await f.client.connect(f.installation);
+    const f = await fixture('thinking-capabilities'), connected = await f.client.connect(f.installation);
     assert.equal(connected.ok, true); assert.equal(f.client.state?.ready, true); assert.equal(f.client.state?.host, 'ready');
+    assert.deepEqual(f.client.state?.modelThinkingLevels, { 'configured-model': ['off', 'high'] });
     assert.deepEqual(f.packets().slice(0, 2).map(packet => packet.type), ['service_connect', 'get_state']);
     assert.deepEqual(f.packets()[0], { version: 1, type: 'service_connect', installationId: f.installation.installationId,
       releaseId: f.installation.releaseId, protocolVersion: 1, dataVersion: 21 });

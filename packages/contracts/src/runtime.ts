@@ -7,6 +7,9 @@ import type { PersonalAgentApi, InvoiceWorksApi, PersonalTasksApi, InvoiceWorkFe
 
 export type DbId = number;
 
+export const AssistantThinkingLevelSchema = z.enum(['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']);
+export type AssistantThinkingLevel = z.infer<typeof AssistantThinkingLevelSchema>;
+
 export const SessionRuntimeKindSchema = z.enum(['agent_session', 'durable']);
 export type SessionRuntimeKind = z.infer<typeof SessionRuntimeKindSchema>;
 export const RunStatusSchema = z.enum(['created', 'running', 'completed', 'failed', 'cancelled']);
@@ -453,6 +456,7 @@ export type AgentRunRequest = {
   workspace?: import('./workspace.ts').WorkspaceExpectation;
   goalMode?: import('./workspace.ts').GoalMode;
   workingDirectory?: string;
+  thinkingLevel?: AssistantThinkingLevel;
   budget?: RuntimeBudgetOverrides;
   timeoutMs?: number;
   stopGraceMs?: number;

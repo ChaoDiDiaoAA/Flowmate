@@ -16,7 +16,7 @@ async function open(root: string) {
   const app = await electron.launch({ executablePath: join(repository, 'node_modules/electron/dist/electron.exe'),
     args: [join(repository, 'out/main/index.js')], env: environment(root), timeout: 30_000 });
   const page = await app.firstWindow();
-  await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor();
+  await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
   await expect.poll(() => page.evaluate(async () => { const s = await window.flowmate.getState(); return s.ok && s.data.ready; })).toBe(true);
   return { app, page };
 }
@@ -79,23 +79,23 @@ for (const mode of ['manual', 'threshold', 'overflow', 'cancel', 'auto-cancel'] 
     }
     if (mode === 'auto-cancel') await enteredSummary;
     if (mode === 'overflow') lastRun = await run(page, sessionId, 5, 'Explicit overflow question');
-    await page.reload(); await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Session details', exact: true }).click();
+    await page.reload(); await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await page.getByRole('button', { name: '会话详情', exact: true }).click();
     const panel = page.getByTestId('session-compaction');
-    await expect(panel.getByRole('button', { name: 'Refresh compaction', exact: true })).toBeEnabled();
-    let operationId: string, cancellationGenerated = false;
+    await expect(panel.getByRole('button', { name: '刷新整理状态', exact: true })).toBeEnabled();
+    let operationId: string;
     if (mode === 'manual' || mode === 'cancel') {
-      await expect(panel.getByRole('button', { name: 'Compact context', exact: true })).toBeEnabled();
+      await expect(panel.getByRole('button', { name: '整理上下文', exact: true })).toBeEnabled();
       const before = await page.evaluate(id => window.flowmate.listSessionRuns({ sessionId: id, limit: 50 }), sessionId);
-      await panel.getByRole('button', { name: 'Compact context', exact: true }).click();
+      await panel.getByRole('button', { name: '整理上下文', exact: true }).click();
       if (mode === 'cancel') {
         await enteredSummary;
-        await expect(panel.getByRole('button', { name: 'Cancel compaction', exact: true })).toBeEnabled();
+        await expect(panel.getByRole('button', { name: '停止整理', exact: true })).toBeEnabled();
         // Exercise the real Host's 10-second request boundary once. Acceptance already returned.
         await new Promise(resolve => setTimeout(resolve, 10_200));
         expect(await page.evaluate(id => window.flowmate.querySessionCompaction({ sessionId: id }), sessionId))
           .toMatchObject({ ok: true, data: { operation: { phase: 'compacting', stopped: false } } });
-        await panel.getByRole('button', { name: 'Cancel compaction', exact: true }).click();
+        await panel.getByRole('button', { name: '停止整理', exact: true }).click();
         await expect.poll(() => page.evaluate(async id => { const f = await window.flowmate.querySessionCompaction({ sessionId: id });
           return f.ok && f.data.operation?.stopRequested; }, sessionId)).toBe(true);
         release();
@@ -105,13 +105,12 @@ for (const mode of ['manual', 'threshold', 'overflow', 'cancel', 'auto-cancel'] 
       const facts = await page.evaluate(id => window.flowmate.querySessionCompaction({ sessionId: id }), sessionId);
       expect(facts.ok).toBe(true); if (!facts.ok || !facts.data.operation) throw new Error('Missing operation');
       operationId = facts.data.operation.operationId;
-      cancellationGenerated = facts.data.operation.generated;
       expect(facts.data.operation).toMatchObject({ reason: 'manual', stopped: true, runId: null,
         mayContinue: mode === 'manual', ...(mode === 'manual' ? { generated: true } : { saved: null }), stopRequested: mode === 'cancel' });
       expect(await page.evaluate(id => window.flowmate.listSessionRuns({ sessionId: id, limit: 50 }), sessionId)).toEqual(before);
     } else if (mode === 'auto-cancel') {
-      await expect(panel.getByRole('button', { name: 'Cancel compaction', exact: true })).toBeEnabled();
-      await panel.getByRole('button', { name: 'Cancel compaction', exact: true }).click();
+      await expect(panel.getByRole('button', { name: '停止整理', exact: true })).toBeEnabled();
+      await panel.getByRole('button', { name: '停止整理', exact: true }).click();
       await expect.poll(() => page.evaluate(async input => { const f = await window.flowmate.querySessionCompaction(input);
         return f.ok && f.data.operation?.stopRequested; }, { sessionId, runId: lastRun })).toBe(true);
       release();
@@ -120,7 +119,6 @@ for (const mode of ['manual', 'threshold', 'overflow', 'cancel', 'auto-cancel'] 
       const facts = await page.evaluate(input => window.flowmate.querySessionCompaction(input), { sessionId, runId: lastRun });
       expect(facts.ok).toBe(true); if (!facts.ok || !facts.data.operation) throw new Error('Missing cancelled automatic operation');
       operationId = facts.data.operation.operationId;
-      cancellationGenerated = facts.data.operation.generated;
       expect(facts.data.operation).toMatchObject({ reason: 'threshold', runId: lastRun, stopped: true, stopRequested: true,
         saved: null, mayContinue: false });
       expect(payloads).toHaveLength(5);
@@ -131,18 +129,17 @@ for (const mode of ['manual', 'threshold', 'overflow', 'cancel', 'auto-cancel'] 
       expect(facts.data.operation).toMatchObject({ reason: mode, stopped: true, generated: true, nativeOutcome: 'succeeded',
         runId: lastRun, mayContinue: false });
     }
-    await panel.getByRole('button', { name: 'Refresh compaction', exact: true }).click();
-    await expect(panel.getByTestId('compaction-operation')).toContainText('Execution ended');
+    await panel.getByRole('button', { name: '刷新整理状态', exact: true }).click();
     await expect(panel.getByTestId('compaction-operation')).toContainText(mode === 'cancel' || mode === 'auto-cancel'
-      ? cancellationGenerated ? 'No confirmed commit' : 'No new summary generated' : 'History saved');
+      ? '没有新的对话摘要' : '对话摘要已保存');
     const count = payloads.length;
-    await panel.getByRole('button', { name: 'Refresh compaction', exact: true }).click();
+    await panel.getByRole('button', { name: '刷新整理状态', exact: true }).click();
     expect(payloads).toHaveLength(count);
-    await page.getByRole('button', { name: 'Close details', exact: true }).click();
+    await page.getByRole('button', { name: '关闭详情', exact: true }).click();
     if (mode !== 'cancel' && mode !== 'auto-cancel' && mode !== 'overflow') {
       if (mode === 'manual') {
-        await page.getByRole('textbox', { name: 'Message to model' }).fill('Explicit question after compaction');
-        await page.getByRole('button', { name: 'Send', exact: true }).click();
+        await page.getByRole('textbox', { name: '消息输入框' }).fill('Explicit question after compaction');
+        await page.getByRole('button', { name: '发送', exact: true }).click();
         await expect(page.locator('.chat-transcript')).toContainText('P10 explicit answer', { timeout: 20_000 });
       } else await run(page, sessionId, 5, 'Explicit question after compaction');
       expect(JSON.stringify(payloads.at(-1))).toContain('P10 desktop native checkpoint');
@@ -193,21 +190,22 @@ test('P10 readonly UI lease discards a late query after switching Session', asyn
         const gate = Reflect.get(globalThis, 'p10Lease'); gate.calls++;
         if (input.sessionId === value.a) await held;
         return { ok: true, data: { ...value.facts.data, sessionId: input.sessionId,
-          lastSaved: input.sessionId === value.a ? { entryId: 'A-late-checkpoint', firstKeptEntryId: 'A-first', tokensBefore: 1,
-            usage: null, originSessionId: value.a } : null } };
+          operationAvailability: input.sessionId === value.a ? 'unknown' : 'none' } };
       });
     }, ids);
-    await page.reload(); await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Session details', exact: true }).click();
+    await page.reload(); await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await page.getByRole('button', { name: '会话详情', exact: true }).click();
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'p10Lease').calls)).toBeGreaterThan(0);
-    await page.getByRole('button', { name: 'Close details', exact: true }).click();
+    await page.getByRole('button', { name: '关闭详情', exact: true }).click();
     await page.locator(`.sidebar-chat[data-session-id="${ids.b}"]`).click();
-    await page.getByRole('button', { name: 'Session details', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: 'Session details', exact: true })).toContainText(`Session ${ids.b} · Recorded facts`);
-    await expect(page.getByTestId('session-compaction')).toContainText('None observed');
+    await page.getByRole('button', { name: '会话详情', exact: true }).click();
+    await expect(page.locator(`.sidebar-chat[data-session-id="${ids.b}"]`)).toHaveAttribute('aria-current', 'true');
+    const panel = page.getByTestId('session-compaction');
+    await expect(panel.getByRole('button', { name: '刷新整理状态', exact: true })).toBeEnabled();
     await app.evaluate(() => Reflect.get(globalThis, 'p10Lease').release());
-    await page.getByTestId('session-compaction').getByRole('button', { name: 'Refresh compaction', exact: true }).click();
-    await expect(page.getByTestId('session-compaction')).not.toContainText('A-late-checkpoint');
+    await panel.getByRole('button', { name: '刷新整理状态', exact: true }).click();
+    await expect(panel.getByRole('button', { name: '刷新整理状态', exact: true })).toBeEnabled();
+    await expect(panel).not.toContainText('整理结果待确认，已保存的历史仍可查看。');
   } catch (error) { failure = error as Error; throw error; }
   finally { await app.evaluate(() => Reflect.get(globalThis, 'p10Lease')?.release()).catch(() => {}); await closeDesktopFixture(app, root, failure); }
 });

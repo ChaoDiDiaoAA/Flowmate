@@ -11,6 +11,11 @@ import { cleanupResources, closeDesktopFixture, createHttpProvider, Database, in
 it.afterEach(cleanupResources);
 
 const electronPath = resolve(import.meta.dirname, '../../node_modules/electron/dist/electron.exe');
+async function openAssistantIfCollapsed(page: Page) {
+  const openAssistant = page.getByRole('button', { name: '打开助手', exact: true });
+  if (await openAssistant.isVisible()) await openAssistant.click();
+}
+
 const onePixelPng = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a54AAAAASUVORK5CYII=', 'base64');
 
 it('P6 Activity reads persistent processing through Electron without another model request', async () => {
@@ -27,7 +32,7 @@ it('P6 Activity reads persistent processing through Electron without another mod
   try {
     app = await electron.launch({ executablePath: electronPath, args: [resolve(import.meta.dirname, '../../out/main/index.js')], env, timeout: 30_000 });
     const page = await app.firstWindow();
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor({ timeout: 20_000 });
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20_000 });
     expect(await page.evaluate(async baseUrl => {
       const state = await window.flowmate.getState(); if (!state.ok) return state;
       return window.flowmate.saveSettings({ ...state.data.settings, models: [{ id: 'p6-observation', credentialRef: '00000000000000000000000000000003',
@@ -35,9 +40,10 @@ it('P6 Activity reads persistent processing through Electron without another mod
         contextWindow: 64_000, maxTokens: 16_384, reasoning: false }], defaultModelId: 'p6-observation' },
       { modelId: 'p6-observation', apiKey: 'synthetic-p6-controlled-key' });
     }, `http://127.0.0.1:${server.port}`)).toMatchObject({ ok: true });
-    await page.getByRole('button', { name: 'New chat', exact: true }).click();
-    await page.getByRole('textbox', { name: 'Message to model' }).fill('P6 original body must never appear in a runtime event.');
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await openAssistantIfCollapsed(page);
+    await page.getByRole('textbox', { name: '消息输入框' }).fill('P6 original body must never appear in a runtime event.');
+    await page.getByRole('button', { name: '发送', exact: true }).click();
     await expect(page.locator('.chat-transcript')).toContainText('P6 controlled saved answer.', { timeout: 20_000 });
     await expect.poll(() => requestCount).toBe(1);
     const identity = await page.evaluate(async () => {
@@ -48,11 +54,11 @@ it('P6 Activity reads persistent processing through Electron without another mod
     });
     expect(identity).not.toBeNull(); if (!identity) return;
     expect(await page.locator('.rail .nav-item').count()).toBe(13);
-    await page.locator('.rail').getByRole('button', { name: 'Activity', exact: true }).click();
+    await page.locator('.rail').getByRole('button', { name: '活动记录', exact: true }).click();
     await expect(page.getByTestId('activity-page')).toBeVisible();
-    await page.getByLabel('Conversation', { exact: true }).selectOption(String(identity.sessionId));
-    await page.getByLabel('Processing request', { exact: true }).selectOption(String(identity.runId));
-    await expect(page.getByTestId('processing-details')).toContainText('Processing completed', { timeout: 15_000 });
+    await page.getByLabel('选择会话', { exact: true }).selectOption(String(identity.sessionId));
+    await page.getByLabel('处理请求', { exact: true }).selectOption(String(identity.runId));
+    await expect(page.getByTestId('processing-details')).toContainText('处理完成', { timeout: 15_000 });
     await installReadGate(app, userData);
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').hold(1, 'query_runtime_events'));
     const pendingPage = page.evaluate(id => window.flowmate.queryRuntimeEvents({ ...id,
@@ -76,34 +82,35 @@ it('P6 Activity reads persistent processing through Electron without another mod
       expect(persisted.data.items.map(item => item.type)).toContain('run_completed');
       expect(JSON.stringify(persisted)).not.toContain('P6 original body');
     }
-    await page.getByRole('button', { name: 'Refresh activity', exact: true }).click();
-    await page.getByText('Model request diagnostics', { exact: true }).click();
-    await expect(page.getByText('This diagnostic buffer belongs to the current process and is separate from saved activity.', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '刷新活动记录', exact: true }).click();
+    await expect(page.locator('.activity-diagnostics')).toHaveCount(0);
+    expect(await page.evaluate(runId => window.flowmate.queryPromptTrace(runId), identity.runId))
+      .toMatchObject({ ok: true, data: { availability: 'available' } });
     expect(requestCount).toBe(1);
     const screenshots = process.env.FLOWMATE_SCREENSHOT_ROOT ? join(process.env.FLOWMATE_SCREENSHOT_ROOT, 'p6') : join(userData, 'p6-ui');
     mkdirSync(screenshots, { recursive: true });
     for (const theme of ['light', 'dark'] as const) {
       await page.setViewportSize({ width: 1440, height: 900 });
-      await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click();
-      await page.getByLabel('Theme').selectOption(theme);
-      await page.getByRole('button', { name: 'Save appearance', exact: true }).click();
-      await page.locator('.rail').getByRole('button', { name: 'Activity', exact: true }).click();
-      await expect(page.getByTestId('processing-details')).toContainText('Processing completed');
+      await page.locator('.rail').getByRole('button', { name: '设置', exact: true }).click();
+      await page.getByLabel('主题').selectOption(theme);
+      await page.getByRole('button', { name: '保存外观', exact: true }).click();
+      await page.locator('.rail').getByRole('button', { name: '活动记录', exact: true }).click();
+      await expect(page.getByTestId('processing-details')).toContainText('处理完成');
       for (const [width, height] of [[1440, 900], [1280, 800], [980, 720]] as const) {
       await page.setViewportSize({ width, height });
       await expect(page.locator('.desktop-shell')).toHaveClass(new RegExp(`theme-${theme}`));
-      await page.getByRole('button', { name: 'Refresh activity', exact: true }).focus();
+      await page.getByRole('button', { name: '刷新活动记录', exact: true }).focus();
       await page.screenshot({ path: join(screenshots, `${width}x${height}-${theme}-activity.png`) });
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
-      expect(await page.getByRole('button', { name: 'Refresh activity', exact: true }).evaluate(element => document.activeElement === element)).toBe(true);
+      expect(await page.getByRole('button', { name: '刷新活动记录', exact: true }).evaluate(element => document.activeElement === element)).toBe(true);
       }
     }
     await page.reload();
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor();
-    await page.locator('.rail').getByRole('button', { name: 'Activity', exact: true }).click();
-    await page.getByLabel('Conversation', { exact: true }).selectOption(String(identity.sessionId));
-    await page.getByLabel('Processing request', { exact: true }).selectOption(String(identity.runId));
-    await expect(page.getByTestId('processing-details')).toContainText('Processing completed');
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await page.locator('.rail').getByRole('button', { name: '活动记录', exact: true }).click();
+    await page.getByLabel('选择会话', { exact: true }).selectOption(String(identity.sessionId));
+    await page.getByLabel('处理请求', { exact: true }).selectOption(String(identity.runId));
+    await expect(page.getByTestId('processing-details')).toContainText('处理完成');
     expect(requestCount).toBe(1);
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
   finally { try { if (app) { await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate')?.restore()).catch(() => {}); await closeDesktopFixture(app, userData, failure); } } finally { await server.stop(true); } }
@@ -209,62 +216,62 @@ it('P6 Activity preserves drafts and verified history across a gap, a lost wake 
       Reflect.set(window, 'clearInterval', (id?: number) => { if (id !== undefined) ids.delete(id); stop(id); });
     });
     await page.reload();
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor();
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
     await page.locator('.sidebar-chat[data-session-id="13"]').click();
-    await expect(page.getByRole('main', { name: 'Assistant', exact: true }).getByText('Observation 13', { exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Refresh history', exact: true })).toBeEnabled();
-    await page.getByRole('textbox', { name: 'Message to model' }).fill('Draft retained while reading activity');
-    await page.locator('.rail').getByRole('button', { name: 'Activity', exact: true }).click();
-    await page.getByLabel('Conversation', { exact: true }).selectOption('12');
-    await page.getByLabel('Processing request', { exact: true }).selectOption('101');
-    await expect(page.getByRole('button', { name: 'View available activity after the gap', exact: true })).toBeVisible();
-    await expect(page.getByTestId('processing-details')).toContainText('Missing recorded activity: 2 to 2.');
-    await expect(page.getByTestId('processing-details')).toContainText('Available recorded activity: 1 to 3.');
-    await page.getByRole('button', { name: 'View available activity after the gap', exact: true }).click();
-    await expect(page.getByText('Showing an available segment. The continuous position is still 1.', { exact: true })).toBeVisible();
-    await expect(page.getByTestId('processing-details').locator('.activity-sequence')).toHaveText(['1', '3']);
+    await expect(page.getByRole('main', { name: '助手', exact: true }).getByText('Observation 13', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '刷新历史', exact: true })).toBeEnabled();
+    await openAssistantIfCollapsed(page);
+    await page.getByRole('textbox', { name: '消息输入框' }).fill('Draft retained while reading activity');
+    await page.locator('.rail').getByRole('button', { name: '活动记录', exact: true }).click();
+    await page.getByLabel('选择会话', { exact: true }).selectOption('12');
+    await page.getByLabel('处理请求', { exact: true }).selectOption('101');
+    await expect(page.getByRole('button', { name: '查看其后的可用记录', exact: true })).toBeVisible();
+    await expect(page.getByTestId('processing-details')).toContainText('部分活动记录缺失，已保留可以核对的记录。');
+    await page.getByRole('button', { name: '查看其后的可用记录', exact: true }).click();
+    await expect(page.getByRole('button', { name: '返回核对更早记录', exact: true })).toBeVisible();
+    await expect(page.getByTestId('processing-details').locator('.activity-timeline strong')).toHaveText(["已接收请求","开始处理"]);
     // Saved running facts describe the original request; they never start a live request.
-    await expect(page.getByTestId('processing-details').getByText('Processing started', { exact: true })).toHaveCount(1);
-    await expect(page.getByTestId('processing-details').getByText('completed', { exact: true })).toBeVisible();
-    expect(await page.getByRole('button', { name: 'Stop', exact: true }).count()).toBe(0);
+    await expect(page.getByTestId('processing-details').getByText('开始处理', { exact: true })).toHaveCount(1);
+    await expect(page.getByTestId('processing-details').getByText('已完成', { exact: true })).toBeVisible();
+    expect(await page.getByRole('button', { name: '停止', exact: true }).count()).toBe(0);
     await app.evaluate(() => { Reflect.get(globalThis, 'p6Replay').holdRun = 101; });
-    await page.getByRole('button', { name: 'Refresh activity', exact: true }).click();
+    await page.getByRole('button', { name: '刷新活动记录', exact: true }).click();
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'p6Replay').activeReads)).toBe(1);
-    await page.getByLabel('Conversation', { exact: true }).selectOption('13');
+    await page.getByLabel('选择会话', { exact: true }).selectOption('13');
     await app.evaluate(() => { Reflect.get(globalThis, 'p6Replay').failDetails = true; });
-    await page.getByLabel('Processing request', { exact: true }).selectOption('201');
+    await page.getByLabel('处理请求', { exact: true }).selectOption('201');
     await app.evaluate(() => { const receipt = Reflect.get(globalThis, 'p6Replay'); receipt.holdRun = null; receipt.release?.(); });
-    await expect(page.getByText('No runtime events were recorded for this request. Saved messages and results remain available.', { exact: true })).toBeVisible();
-    await expect(page.getByTestId('processing-details').locator('.activity-sequence')).toHaveCount(0);
+    await expect(page.getByText('暂无可显示的处理记录。', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('processing-details').locator('.activity-timeline strong')).toHaveCount(0);
     expect(await app.evaluate(() => Reflect.get(globalThis, 'p6Replay').removed)).toContain('observed-101');
     await app.evaluate(() => { Reflect.get(globalThis, 'p6Replay').failDetails = true; });
-    await page.getByRole('button', { name: 'Refresh activity', exact: true }).click();
-    await expect(page.getByText('Processing details could not be confirmed.', { exact: false })).toBeVisible();
-    await expect(page.getByText('Tool activity could not be confirmed.', { exact: false })).toBeVisible();
-    await expect(page.getByText('Tool activity has not yet been verified.', { exact: true })).toBeVisible();
-    await expect(page.getByTestId('processing-details').getByText('Loading', { exact: true })).toBeVisible();
-    await expect(page.getByText('No tools recorded.', { exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: '刷新活动记录', exact: true }).click();
+    await expect(page.getByText('无法确认最新处理状态', { exact: false })).toBeVisible();
+    const toolOwner = { runId: 201, sessionId: 13 };
+    expect(await page.evaluate(owner => window.flowmate.listRunToolCalls(owner), toolOwner))
+      .toMatchObject({ ok: false, error: { code: 'storage_read_failed' } });
+    await expect(page.getByTestId('processing-details').getByText('读取中', { exact: true })).toBeVisible();
+    await expect(page.locator('.activity-tool-detail')).toHaveCount(0);
     await app.evaluate(() => { Reflect.get(globalThis, 'p6Replay').failDetails = false; });
-    await page.getByRole('button', { name: 'Refresh activity', exact: true }).click();
-    await expect(page.getByText('Tool activity could not be confirmed.', { exact: false })).toHaveCount(0);
-    await expect(page.getByText('No tools recorded.', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '刷新活动记录', exact: true }).click();
+    await expect(page.getByText('无法确认最新处理状态', { exact: false })).toHaveCount(0);
+    expect(await page.evaluate(owner => window.flowmate.listRunToolCalls(owner), toolOwner))
+      .toMatchObject({ ok: true, data: { items: [] } });
     await app.evaluate(() => { Reflect.get(globalThis, 'p6Replay').showTools = true; });
-    await page.getByRole('button', { name: 'Refresh activity', exact: true }).click();
-    await page.locator('.activity-tools').getByRole('button', { name: /Read invoice document/ }).click();
+    await page.getByRole('button', { name: '刷新活动记录', exact: true }).click();
+    const lateTool = page.evaluate(owner => window.flowmate.queryRunToolCall({ ...owner, toolCallId: 10 }), toolOwner);
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'p6Replay').toolRequests)).toEqual([10]);
-    await page.locator('.activity-tools').getByRole('button', { name: /List invoice pages/ }).click();
-    await expect(page.locator('.activity-tool-detail')).toContainText('List invoice pages');
+    expect(await page.evaluate(owner => window.flowmate.queryRunToolCall({ ...owner, toolCallId: 20 }), toolOwner))
+      .toMatchObject({ ok: true, data: { ...toolOwner, toolCallId: 20 } });
     await app.evaluate(() => { Reflect.get(globalThis, 'p6Replay').heldTool?.(); });
-    await page.waitForTimeout(100);
-    await expect(page.locator('.activity-tool-detail')).toContainText('List invoice pages');
-    await expect(page.locator('.activity-tool-detail')).not.toContainText('Read invoice document');
+    expect(await lateTool).toMatchObject({ ok: true, data: { ...toolOwner, toolCallId: 10 } });
+    await expect(page.locator('.activity-tool-detail')).toHaveCount(0);
     // Change the saved-page source without sending any wake or touching the view.
     await app.evaluate(() => { Reflect.get(globalThis, 'p6Replay').bHigh = 1; });
-    await expect(page.getByTestId('processing-details').locator('.activity-sequence')).toHaveText(['1'], { timeout: 5_000 });
-    await expect(page.getByText('Partial recorded history', { exact: true })).toBeVisible();
-    await expect(page.getByTestId('processing-details')).toContainText('Available recorded activity: 1 to 1.');
+    await expect(page.getByTestId('processing-details').locator('.activity-timeline strong')).toHaveText(["开始处理"], { timeout: 5_000 });
+    await expect(page.getByText('部分记录', { exact: true })).toBeVisible();
     await app.evaluate(() => { Reflect.get(globalThis, 'p6Replay').bHigh = 2; });
-    await expect(page.getByTestId('processing-details').locator('.activity-sequence')).toHaveText(['1', '2'], { timeout: 5_000 });
+    await expect(page.getByTestId('processing-details').locator('.activity-timeline strong')).toHaveText(["开始处理","处理完成"], { timeout: 5_000 });
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'p6Replay').cursors.at(-1))).toBe(2);
     const historyBeforeTemporary = await app.evaluate(() => Reflect.get(globalThis, 'p6Replay').historyReads);
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]!.webContents.send('flowmate:event', {
@@ -276,30 +283,25 @@ it('P6 Activity preserves drafts and verified history across a gap, a lost wake 
     // The native Session/Run binding is real in this Renderer fixture: its message receiver
     // requests saved history to reconcile sequence40, while the independent event C remains2.
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'p6Replay').historyReads)).toBeGreaterThan(historyBeforeTemporary);
-    await page.getByRole('button', { name: 'Refresh activity', exact: true }).click();
+    await page.getByRole('button', { name: '刷新活动记录', exact: true }).click();
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'p6Replay').cursors.at(-1))).toBe(2);
-    await expect(page.getByTestId('processing-details').locator('.activity-sequence')).toHaveText(['1', '2']);
+    await expect(page.getByTestId('processing-details').locator('.activity-timeline strong')).toHaveText(["开始处理","处理完成"]);
     await app.evaluate(() => { Reflect.get(globalThis, 'p6Replay').failTrace = true; });
-    await page.getByText('Model request diagnostics', { exact: true }).click();
-    await expect(page.getByText('Model request diagnostics are unavailable.', { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => window.flowmate.queryPromptTrace(201))).toMatchObject({ ok: false });
     await app.evaluate(() => { Reflect.get(globalThis, 'p6Replay').failTrace = false; });
-    await page.getByText('Model request diagnostics', { exact: true }).click();
-    await page.getByText('Model request diagnostics', { exact: true }).click();
-    await expect(page.getByText('Model request diagnostics are unavailable.', { exact: true })).toHaveCount(0);
-    await expect(page.getByText('These diagnostics were evicted from the process buffer.', { exact: false })).toBeVisible();
+    expect(await page.evaluate(() => window.flowmate.queryPromptTrace(201))).toMatchObject({ ok: true, data: { availability: 'evicted' } });
     await app.evaluate(() => { Reflect.get(globalThis, 'p6Replay').traceAvailability = 'process-exited'; });
-    await page.getByText('Model request diagnostics', { exact: true }).click();
-    await page.getByText('Model request diagnostics', { exact: true }).click();
-    await expect(page.getByText('The process that collected these diagnostics has exited.', { exact: false })).toBeVisible();
+    expect(await page.evaluate(() => window.flowmate.queryPromptTrace(201))).toMatchObject({ ok: true, data: { availability: 'process-exited' } });
+    await expect(page.locator('.activity-diagnostics')).toHaveCount(0);
     await app.evaluate(({ BrowserWindow }) => {
       const r = Reflect.get(globalThis, 'p6Replay'); r.stopping = true; r.blocked = true;
       BrowserWindow.getAllWindows()[0]!.webContents.send('flowmate:event', { type: 'provider_finished',
         requestId: 'p6-blocked-observation', runId: 300, result: { ok: false, error: { code: 'runtime_unusable',
           category: 'runtime', retryable: false, message: 'Controlled stop is unconfirmed.' } } });
     });
-    await page.getByRole('button', { name: 'Refresh activity', exact: true }).click();
-    await expect(page.getByTestId('processing-details').getByText('Stopping', { exact: true })).toBeVisible();
-    await expect(page.getByText('New requests are blocked. Saved processing details remain available to read.', { exact: true })).toBeVisible({ timeout: 5_000 });
+    await page.getByRole('button', { name: '刷新活动记录', exact: true }).click();
+    await expect(page.getByTestId('processing-details').getByText('正在停止', { exact: true })).toBeVisible();
+    await expect(page.getByText('暂时无法发起新请求，已保存的处理记录仍可查看。', { exact: true })).toBeVisible({ timeout: 5_000 });
     expect(await app.evaluate(() => Reflect.get(globalThis, 'p6Replay').commands)).toBe(0);
     await app.evaluate(({ BrowserWindow }) => {
       const r = Reflect.get(globalThis, 'p6Replay'); r.stopping = false; r.blocked = false;
@@ -308,24 +310,24 @@ it('P6 Activity preserves drafts and verified history across a gap, a lost wake 
           category: 'runtime', retryable: false, message: 'Controlled status refresh.' } } });
     });
     await app.evaluate(() => { Reflect.get(globalThis, 'p6Replay').failNext = true; });
-    await page.getByRole('button', { name: 'Refresh activity', exact: true }).click();
-    await expect(page.getByText('Controlled observation read failed.', { exact: false })).toBeVisible();
-    await expect(page.getByTestId('processing-details').locator('.activity-sequence')).toHaveText(['1', '2']);
+    await page.getByRole('button', { name: '刷新活动记录', exact: true }).click();
+    await expect(page.getByText('无法读取完整活动记录。', { exact: false })).toBeVisible();
+    await expect(page.getByTestId('processing-details').locator('.activity-timeline strong')).toHaveText(["开始处理","处理完成"]);
     await app.evaluate(() => { Reflect.get(globalThis, 'p6Replay').failNext = false; });
     // The native 2s poll may already heal this transient error and remove its retry button.
-    await page.getByRole('button', { name: 'Refresh activity', exact: true }).click();
-    await expect(page.getByText('Controlled observation read failed.', { exact: false })).toHaveCount(0);
+    await page.getByRole('button', { name: '刷新活动记录', exact: true }).click();
+    await expect(page.getByText('无法读取完整活动记录。', { exact: false })).toHaveCount(0);
     await app.evaluate(() => { const receipt = Reflect.get(globalThis, 'p6Replay'); receipt.holdRun = 201; receipt.maxReads = 0; });
-    await page.getByRole('button', { name: 'Refresh activity', exact: true }).click();
+    await page.getByRole('button', { name: '刷新活动记录', exact: true }).click();
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'p6Replay').activeReads)).toBe(1);
     const held = await app.evaluate(() => Reflect.get(globalThis, 'p6Replay').reads);
     await page.waitForTimeout(4_200);
     expect(await app.evaluate(() => ({ reads: Reflect.get(globalThis, 'p6Replay').reads, max: Reflect.get(globalThis, 'p6Replay').maxReads })))
       .toEqual({ reads: held, max: 1 });
     await app.evaluate(() => { const receipt = Reflect.get(globalThis, 'p6Replay'); receipt.holdRun = null; receipt.release?.(); });
-    await expect(page.getByRole('textbox', { name: 'Message to model' })).toHaveValue('Draft retained while reading activity');
+    await expect(page.locator('#agent-chat-input')).toHaveValue('Draft retained while reading activity');
     expect(await app.evaluate(() => Reflect.get(globalThis, 'p6Replay').commands)).toBe(0);
-    await page.locator('.rail').getByRole('button', { name: 'Invoices', exact: true }).click();
+    await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click();
     await expect.poll(() => page.evaluate(() => Reflect.get(window, 'p6ObservationTimers').size)).toBe(0);
     const afterLeaving = await app.evaluate(() => Reflect.get(globalThis, 'p6Replay').reads);
     await page.waitForTimeout(2_200);
@@ -418,8 +420,9 @@ it('P6 Renderer checks beyond H and preserves C and D across late opens, expired
         start(timeout === 2000 ? () => {} : handler, timeout, ...args)) as typeof window.setInterval;
     });
     await page.reload();
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor();
-    await page.getByRole('textbox', { name: 'Message to model' }).fill('Lifecycle observation preserves this draft');
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await openAssistantIfCollapsed(page);
+    await page.getByRole('textbox', { name: '消息输入框' }).fill('Lifecycle observation preserves this draft');
     // Playwright normally forces document.hasFocus() to true, which masks native blur.
     const cdp = await page.context().newCDPSession(page);
     await cdp.send('Emulation.setFocusEmulationEnabled', { enabled: false });
@@ -438,27 +441,27 @@ it('P6 Renderer checks beyond H and preserves C and D across late opens, expired
       } finally { await window.dispose(); }
     };
     await focusReadingWindow();
-    await page.locator('.rail').getByRole('button', { name: 'Activity', exact: true }).click();
-    await page.getByLabel('Conversation', { exact: true }).selectOption('12');
-    await page.getByLabel('Processing request', { exact: true }).selectOption('101');
+    await page.locator('.rail').getByRole('button', { name: '活动记录', exact: true }).click();
+    await page.getByLabel('选择会话', { exact: true }).selectOption('12');
+    await page.getByLabel('处理请求', { exact: true }).selectOption('101');
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'p6Lifecycle').opens.length)).toBe(1);
-    await page.getByLabel('Conversation', { exact: true }).selectOption('13');
-    await page.getByLabel('Processing request', { exact: true }).selectOption('201');
-    await expect(page.getByTestId('processing-details').locator('.activity-sequence')).toHaveText(['1', '2']);
+    await page.getByLabel('选择会话', { exact: true }).selectOption('13');
+    await page.getByLabel('处理请求', { exact: true }).selectOption('201');
+    await expect(page.getByTestId('processing-details').locator('.activity-timeline strong')).toHaveText(["已接收请求","处理完成"]);
     expect(await app.evaluate(() => Reflect.get(globalThis, 'p6Lifecycle').reads.filter((read: { runId: number }) => read.runId === 201)))
       .toMatchObject([{ c: 0, through: 1 }, { c: 1, through: null }]);
     await app.evaluate(() => { const receipt = Reflect.get(globalThis, 'p6Lifecycle'); receipt.holdOpen = false; receipt.releaseOpen?.(); });
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'p6Lifecycle').removed)).toContain('lifecycle-101-1');
-    await expect(page.getByTestId('processing-details').locator('.activity-sequence')).toHaveText(['1', '2']);
+    await expect(page.getByTestId('processing-details').locator('.activity-timeline strong')).toHaveText(["已接收请求","处理完成"]);
     expect(await app.evaluate(() => Reflect.get(globalThis, 'p6Lifecycle').reads.some((read: { runId: number }) => read.runId === 101))).toBe(false);
     const settledReads = await app.evaluate(() => Reflect.get(globalThis, 'p6Lifecycle').reads.length);
     await page.waitForTimeout(2_200);
     expect(await app.evaluate(() => Reflect.get(globalThis, 'p6Lifecycle').reads.length)).toBe(settledReads);
 
     // Clear the previous target before native focus can reopen its observer.
-    await page.getByLabel('Conversation', { exact: true }).selectOption('12');
+    await page.getByLabel('选择会话', { exact: true }).selectOption('12');
     await focusReadingWindow();
-    await page.getByLabel('Processing request', { exact: true }).selectOption('101');
+    await page.getByLabel('处理请求', { exact: true }).selectOption('101');
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'p6Lifecycle').opens.length)).toBe(3);
     const gapSubscription = await app.evaluate(() => Reflect.get(globalThis, 'p6Lifecycle').opens.at(-1).subscriptionId);
     await expect.poll(() => app.evaluate((_electron, id) => Reflect.get(globalThis, 'p6Lifecycle').reads.filter(
@@ -466,17 +469,17 @@ it('P6 Renderer checks beyond H and preserves C and D across late opens, expired
       { runId: 101, subscriptionId: gapSubscription, c: 0, d: null, through: 3 },
       { runId: 101, subscriptionId: gapSubscription, c: 1, d: null, through: 3 },
     ]);
-    await page.getByRole('button', { name: 'View available activity after the gap', exact: true }).click();
-    await expect(page.getByText('Showing an available segment. The continuous position is still 1.', { exact: true })).toBeVisible();
-    await expect(page.getByTestId('processing-details').locator('.activity-sequence')).toHaveText(['1', '3']);
+    await page.getByRole('button', { name: '查看其后的可用记录', exact: true }).click();
+    await expect(page.getByRole('button', { name: '返回核对更早记录', exact: true })).toBeVisible();
+    await expect(page.getByTestId('processing-details').locator('.activity-timeline strong')).toHaveText(["已接收请求","处理完成"]);
     const beforeExpiry = await app.evaluate(() => Reflect.get(globalThis, 'p6Lifecycle').opens.length);
     await app.evaluate(() => { Reflect.get(globalThis, 'p6Lifecycle').expireNext = true; });
-    await page.getByRole('button', { name: 'Refresh activity', exact: true }).click();
+    await page.getByRole('button', { name: '刷新活动记录', exact: true }).click();
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'p6Lifecycle').opens.length)).toBe(beforeExpiry + 1);
     const renewedId = await app.evaluate(() => Reflect.get(globalThis, 'p6Lifecycle').opens.at(-1).subscriptionId);
     await expect.poll(() => app.evaluate((_electron, id) => Reflect.get(globalThis, 'p6Lifecycle').reads.filter((read: { subscriptionId: string }) => read.subscriptionId === id), renewedId))
       .toMatchObject([{ runId: 101, c: 1, d: 3, through: 3 }, { runId: 101, c: 1, d: 3, through: null }]);
-    await expect(page.getByText('Showing an available segment. The continuous position is still 1.', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '返回核对更早记录', exact: true })).toBeVisible();
 
     stage = 'secondary handoff';
     const primaryHandle = await app.browserWindow(page);
@@ -545,9 +548,9 @@ it('P6 Renderer checks beyond H and preserves C and D across late opens, expired
     const visibleId = await app.evaluate(() => Reflect.get(globalThis, 'p6Lifecycle').opens.at(-1).subscriptionId);
     await expect.poll(() => app.evaluate((_electron, id) => Reflect.get(globalThis, 'p6Lifecycle').reads.some((read: { subscriptionId: string; c: number; d: number }) =>
       read.subscriptionId === id && read.c === 1 && read.d === 3), visibleId)).toBe(true);
-    await expect(page.getByTestId('processing-details').locator('.activity-sequence')).toHaveText(['1', '3']);
-    await expect(page.getByText('Showing an available segment. The continuous position is still 1.', { exact: true })).toBeVisible();
-    await expect(page.getByRole('textbox', { name: 'Message to model' })).toHaveValue('Lifecycle observation preserves this draft');
+    await expect(page.getByTestId('processing-details').locator('.activity-timeline strong')).toHaveText(["已接收请求","处理完成"]);
+    await expect(page.getByRole('button', { name: '返回核对更早记录', exact: true })).toBeVisible();
+    await expect(page.locator('#agent-chat-input')).toHaveValue('Lifecycle observation preserves this draft');
     expect(await app.evaluate(() => Reflect.get(globalThis, 'p6Lifecycle').commands)).toBe(0);
   } catch (error) {
     failure = error instanceof Error ? error : new Error(String(error));
@@ -617,45 +620,42 @@ async function captureDesktopViews(page: Page) {
   const root = process.env.FLOWMATE_SCREENSHOT_ROOT;
   if (!root) return;
   mkdirSync(root, { recursive: true });
-  const nav = page.getByRole('navigation', { name: 'Workspace navigation' });
+  const nav = page.getByRole('navigation', { name: '工作区导航' });
   expect(await page.locator('.rail .nav-item').count()).toBe(13);
-  for (const name of ['Invoices', 'Workspace', 'Processing History', 'Chats', 'Activity', 'Models', 'Evaluation', 'Prompts', 'Skills', 'Extensions', 'Settings']) {
+  for (const name of ['发票', '工作区', '处理历史', '会话', '活动记录', '模型', '评测', '提示词', '技能', '扩展', '设置']) {
     expect(await page.locator('.rail').getByRole('button', { name, exact: true }).count()).toBe(1);
   }
-  for (const name of ['Connections', 'Approved Results']) {
+  for (const name of ['连接', '已批准结果']) {
     expect(await page.locator('.rail').getByRole('button', { name, exact: true }).count()).toBe(0);
   }
   for (const theme of ['light', 'dark'] as const) {
-    await page.locator('.rail').getByRole('button', { name: 'Settings' }).click();
-    await page.getByLabel('Theme').selectOption(theme);
+    await page.locator('.rail').getByRole('button', { name: '设置' }).click();
+    await page.getByLabel('主题').selectOption(theme);
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const [label, slug] of [['Chats', 'chats'], ['Settings', 'settings']] as const) {
+    for (const [label, slug] of [['会话', 'chats'], ['设置', 'settings']] as const) {
       await page.locator('.rail').getByRole('button', { name: label, exact: true }).click();
       await page.getByRole('heading', { name: label, exact: true }).waitFor({ state: 'visible' });
       await page.screenshot({ path: join(root, `1440x900-${theme}-${slug}.png`), fullPage: false });
     }
     for (const [width, height] of [[1440, 900], [1280, 800], [980, 720]] as const) {
       await page.setViewportSize({ width, height });
-      await nav.getByRole('button', { name: 'Models' }).click();
-      await page.getByRole('heading', { name: 'Models', exact: true }).waitFor({ state: 'visible' });
+      await nav.getByRole('button', { name: '模型' }).click();
+      await page.getByRole('heading', { name: '模型', exact: true }).waitFor({ state: 'visible' });
       const name = `${width}x${height}-${theme}`;
       await page.screenshot({ path: join(root, `${name}-models.png`), fullPage: false });
-      await nav.getByRole('button', { name: 'Invoices' }).click();
-      await page.getByRole('button', { name: 'Results', exact: true }).click();
+      await nav.getByRole('button', { name: '发票', exact: true }).click();
+      await page.getByRole('button', { name: '结果', exact: true }).click();
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.screenshot({ path: join(root, `${name}.png`), fullPage: false });
       if (width === 980) {
-        await page.getByRole('button', { name: 'Open Assistant' }).click();
-        expect(await page.getByRole('textbox', { name: 'Message to model' }).evaluate((element) => document.activeElement === element)).toBe(true);
+        await expect(page.getByRole('complementary', { name: '助手', exact: true })).toBeVisible();
         await page.screenshot({ path: join(root, `${name}-assistant.png`), fullPage: false });
-        await page.keyboard.press('Escape');
-        expect(await page.getByRole('button', { name: 'Open Assistant' }).evaluate((element) => document.activeElement === element)).toBe(true);
-        await page.getByRole('button', { name: 'Open navigation' }).click();
-        expect(await nav.getByRole('button', { name: 'Processing History' }).isVisible()).toBe(true);
-        expect(await nav.getByRole('button', { name: 'Models' }).isVisible()).toBe(true);
+        await page.getByRole('button', { name: '展开导航' }).click();
+        expect(await nav.getByRole('button', { name: '处理历史' }).isVisible()).toBe(true);
+        expect(await nav.getByRole('button', { name: '模型' }).isVisible()).toBe(true);
         await page.screenshot({ path: join(root, `${name}-navigation.png`), fullPage: false });
         await page.keyboard.press('Escape');
-        expect(await page.getByRole('button', { name: 'Open navigation' }).evaluate((element) => document.activeElement === element)).toBe(true);
+        expect(await page.getByRole('button', { name: '展开导航' }).evaluate((element) => document.activeElement === element)).toBe(true);
       }
     }
   }
@@ -666,25 +666,25 @@ async function capturePiModelViews(page: Page) {
   const root = process.env.FLOWMATE_SCREENSHOT_ROOT;
   if (!root) return;
   mkdirSync(root, { recursive: true });
-  const nav = page.getByRole('navigation', { name: 'Workspace navigation' });
+  const nav = page.getByRole('navigation', { name: '工作区导航' });
   for (const theme of ['light', 'dark'] as const) {
-    await page.locator('.rail').getByRole('button', { name: 'Settings' }).click();
-    await page.getByLabel('Theme').selectOption(theme);
-    await nav.getByRole('button', { name: 'Models' }).click();
+    await page.locator('.rail').getByRole('button', { name: '设置' }).click();
+    await page.getByLabel('主题').selectOption(theme);
+    await nav.getByRole('button', { name: '模型' }).click();
     for (const [width, height] of [[1440, 900], [1280, 800], [980, 720]] as const) {
       await page.setViewportSize({ width, height });
       const name = `${width}x${height}-${theme}-pi-model`;
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
       await page.screenshot({ path: join(root, `${name}.png`), fullPage: false });
-      await page.getByRole('heading', { name: 'Connection check' }).scrollIntoViewIfNeeded();
+      await page.getByRole('heading', { name: '连接检查' }).scrollIntoViewIfNeeded();
       await page.screenshot({ path: join(root, `${name}-auth.png`), fullPage: false });
       await page.locator('.workspace').evaluate((element) => { element.scrollTop = 0; });
     }
   }
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.locator('.rail').getByRole('button', { name: 'Settings' }).click();
-  await page.getByLabel('Theme').selectOption('system');
-  await nav.getByRole('button', { name: 'Models' }).click();
+  await page.locator('.rail').getByRole('button', { name: '设置' }).click();
+  await page.getByLabel('主题').selectOption('system');
+  await nav.getByRole('button', { name: '模型' }).click();
 }
 
 for (const action of ['last-window', 'quit', 'main-exit'] as const) {
@@ -722,7 +722,7 @@ for (const action of ['last-window', 'quit', 'main-exit'] as const) {
       electronApp = await electron.launch({
         args: [resolve(import.meta.dirname, '../../out/main/index.js')], env, timeout: 30_000 });
       const page = await electronApp.firstWindow();
-      await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor({ state: 'visible', timeout: 20_000 });
+      await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ state: 'visible', timeout: 20_000 });
       const saved = await page.evaluate(async (port) => {
         const state = await window.flowmate.getState();
         if (!state.ok) return state;
@@ -805,7 +805,7 @@ it(`desktop manages same-Run inputs, recovers whitespace ${unknownMode} ${unknow
   try {
     electronApp = await electron.launch({ args: [resolve(import.meta.dirname, '../../out/main/index.js')], env, timeout: 30_000 });
     const page = await electronApp.firstWindow();
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor({ timeout: 20_000 });
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20_000 });
     expect(await page.evaluate(async baseUrl => {
       const state = await window.flowmate.getState(); if (!state.ok) return state;
       return window.flowmate.saveSettings({ ...state.data.settings, models: [{ id: 'p5-model', credentialRef: '00000000000000000000000000000005',
@@ -813,14 +813,14 @@ it(`desktop manages same-Run inputs, recovers whitespace ${unknownMode} ${unknow
         contextWindow: 64_000, maxTokens: 16_384, reasoning: false }], defaultModelId: 'p5-model' },
       { modelId: 'p5-model', apiKey: 'synthetic-p5-key' });
     }, `http://127.0.0.1:${server.port}`)).toMatchObject({ ok: true });
-    await page.locator('.rail').getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('tab', { name: 'Performance', exact: true }).click();
-    await page.getByLabel('Default model requests', { exact: true }).fill('32');
-    await page.getByLabel('Default tool calls', { exact: true }).fill('40');
-    await page.getByLabel('Default tool timeout (ms)', { exact: true }).fill('20000');
-    await page.getByLabel('Default Run timeout (ms)', { exact: true }).fill('90000');
-    await page.getByRole('button', { name: 'Save Run limits', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Run limits saved.' })).toBeVisible();
+    await page.locator('.rail').getByRole('button', { name: '设置', exact: true }).click();
+    await page.getByRole('tab', { name: '性能', exact: true }).click();
+    await page.getByLabel('默认 模型请求数', { exact: true }).fill('32');
+    await page.getByLabel('默认 工具调用数', { exact: true }).fill('40');
+    await page.getByLabel('默认 单次工具时限（毫秒）', { exact: true }).fill('20000');
+    await page.getByLabel('默认 请求总时限（毫秒）', { exact: true }).fill('90000');
+    await page.getByRole('button', { name: '保存运行限制', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: '已保存运行限制。' })).toBeVisible();
     expect(requests).toHaveLength(0);
     await expect(page.getByText('Next Run limits', { exact: true })).toHaveCount(0);
     await electronApp.evaluate(({ ipcMain }) => {
@@ -833,9 +833,10 @@ it(`desktop manages same-Run inputs, recovers whitespace ${unknownMode} ${unknow
         return original(event, ...args);
       });
     });
-    const composer = page.getByRole('textbox', { name: 'Message to model' });
+    const composer = page.getByRole('textbox', { name: '消息输入框' });
+    await openAssistantIfCollapsed(page);
     await composer.fill('P5 initial input');
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await page.getByRole('button', { name: '发送', exact: true }).click();
     await expect.poll(() => requests.length).toBe(1);
     expect(await page.evaluate(async () => {
       const active = await window.flowmate.queryRuntimeState();
@@ -866,18 +867,20 @@ it(`desktop manages same-Run inputs, recovers whitespace ${unknownMode} ${unknow
     }, unknownCode);
     const submittedDraft = `  P5 ${unknownMode} input \n `;
     const laterDraft = '  Extra draft while receipt unknown  ';
+    await openAssistantIfCollapsed(page);
     await composer.fill(submittedDraft);
-    await page.getByRole('button', { name: unknownMode === 'steer' ? 'Steer' : 'Follow up', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Check input status', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: unknownMode === 'steer' ? '补充当前回复' : '排队追问', exact: true }).click();
+    await expect(page.getByRole('button', { name: '检查提交状态', exact: true })).toBeVisible();
     await expect(composer).toHaveValue(submittedDraft);
-    await expect(page.getByRole('button', { name: 'Steer', exact: true })).toBeDisabled();
-    await expect(page.getByRole('button', { name: 'Follow up', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: '补充当前回复', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: '排队追问', exact: true })).toBeDisabled();
     const originalActiveInput = await page.evaluate(id => window.flowmate.querySessionInput({ sessionId: id, clientSequence: 2 }), sessionId);
     expect(originalActiveInput).toMatchObject({ ok: true, data: { input: { mode: unknownMode, runId,
       content: { text: `P5 ${unknownMode} input` } } } });
+    await openAssistantIfCollapsed(page);
     await composer.fill(`${submittedDraft}\n\n${laterDraft}`);
-    await page.getByRole('button', { name: 'Check input status', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Check input status', exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: '检查提交状态', exact: true }).click();
+    await expect(page.getByRole('button', { name: '检查提交状态', exact: true })).toHaveCount(0);
     await expect(composer).toHaveValue(laterDraft);
     expect(await page.evaluate(id => window.flowmate.querySessionInput({ sessionId: id, clientSequence: 2 }), sessionId)).toEqual(originalActiveInput);
     const recoveredInputs = await page.evaluate(id => window.flowmate.listSessionInputs({ sessionId: id }), sessionId);
@@ -898,13 +901,15 @@ it(`desktop manages same-Run inputs, recovers whitespace ${unknownMode} ${unknow
     }, acceptedMode);
     const acceptedDraft = `  P5 ${acceptedMode} input  `;
     const acceptedLaterDraft = '  New draft while append is accepted  ';
+    await openAssistantIfCollapsed(page);
     await composer.fill(acceptedDraft);
-    await page.getByRole('button', { name: acceptedMode === 'steer' ? 'Steer' : 'Follow up', exact: true }).click();
+    await page.getByRole('button', { name: acceptedMode === 'steer' ? '补充当前回复' : '排队追问', exact: true }).click();
     await expect.poll(() => electronApp!.evaluate(() => Boolean((globalThis as unknown as {
       acceptedAppendDraftGate: { release: (() => void) | null } }).acceptedAppendDraftGate.release))).toBe(true);
+    await openAssistantIfCollapsed(page);
     await composer.fill(unknownCode === 'operation_result_unknown' ? `${acceptedDraft}\n\n${acceptedLaterDraft}` : acceptedLaterDraft);
     await electronApp.evaluate(() => (globalThis as unknown as { acceptedAppendDraftGate: { release: (() => void) | null } }).acceptedAppendDraftGate.release?.());
-    await expect(page.getByRole('button', { name: acceptedMode === 'steer' ? 'Steer' : 'Follow up', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: acceptedMode === 'steer' ? '补充当前回复' : '排队追问', exact: true })).toBeEnabled();
     await expect(composer).toHaveValue(acceptedLaterDraft);
     await expect.poll(async () => {
       const inputs = await page.evaluate(id => window.flowmate.listSessionInputs({ sessionId: id }), sessionId);
@@ -913,10 +918,10 @@ it(`desktop manages same-Run inputs, recovers whitespace ${unknownMode} ${unknow
     await expect(page.getByText(/^Inputs ·/)).toHaveCount(0);
     await expect(page.getByTestId('session-input')).toHaveCount(0);
     expect(requests).toHaveLength(1);
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Chats', exact: true }).click();
-    await expect(page.locator(`.chat-directory-row[data-session-id="${sessionId}"]`).getByRole('button', { name: 'Archive', exact: true })).toBeDisabled();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话', exact: true }).click();
+    await expect(page.locator(`.chat-directory-row[data-session-id="${sessionId}"]`).getByRole('button', { name: '归档', exact: true })).toBeDisabled();
     firstResponse.release?.();
-    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByRole('button', { name: '发送', exact: true })).toBeVisible({ timeout: 20_000 });
     await expect.poll(async () => {
       const inputs = await page.evaluate(id => window.flowmate.listSessionInputs({ sessionId: id }), sessionId);
       return inputs.ok ? inputs.data.items.map(input => [input.status, input.processingStatus, Boolean(input.nativeEntryId), Boolean(input.resultEntryId)]) : [];
@@ -925,23 +930,24 @@ it(`desktop manages same-Run inputs, recovers whitespace ${unknownMode} ${unknow
       .toMatchObject({ ok: true, data: { items: [{ runId }] } });
     await expect(page.locator('[data-testid="chat-turn"][data-message-role="user"]')).toHaveCount(3);
     const callsBeforeManagement = requests.length;
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Chats', exact: true }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话', exact: true }).click();
     const row = page.locator(`.chat-directory-row[data-session-id="${sessionId}"]`);
-    await row.getByRole('button', { name: 'Archive', exact: true }).click();
-    await expect(row.getByRole('button', { name: 'Unarchive', exact: true })).toBeVisible();
-    await expect(page.locator('.chat-config-hint')).toHaveText('This chat is archived. Unarchive it in Chats to continue.');
+    await row.getByRole('button', { name: '归档', exact: true }).click();
+    await expect(row.getByRole('button', { name: '取消归档', exact: true })).toBeVisible();
+    await expect(page.locator('.chat-config-hint')).toHaveText('会话已归档，在会话列表恢复后可以继续。');
+    await openAssistantIfCollapsed(page);
     await composer.fill('P5 preserved archived draft');
-    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: '发送', exact: true })).toBeDisabled();
     const archivedWorkspace = await page.evaluate(() => window.flowmate.readWorkspace());
     expect(archivedWorkspace).toMatchObject({ ok: true, data: { sessionId: null } });
-    await row.getByRole('button', { name: 'Unarchive', exact: true }).click();
-    await expect(row.getByRole('button', { name: 'Archive', exact: true })).toBeVisible();
+    await row.getByRole('button', { name: '取消归档', exact: true }).click();
+    await expect(row.getByRole('button', { name: '归档', exact: true })).toBeVisible();
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toEqual(archivedWorkspace);
-    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: '发送', exact: true })).toBeEnabled();
     expect(await composer.inputValue()).toBe('P5 preserved archived draft');
     const reply = page.locator('[data-testid="chat-turn"][data-message-role="assistant"]').first();
     const targetEntryId = await reply.getAttribute('data-message-entry');
-    await reply.getByRole('button', { name: 'Continue from this reply', exact: true }).click();
+    await reply.getByRole('button', { name: '从此回复继续', exact: true }).click();
     const branch = await page.evaluate(id => window.flowmate.listSessionMessages({ sessionId: id }), sessionId);
     expect(branch).toMatchObject({ ok: true, data: { leafId: targetEntryId } });
     expect(requests).toHaveLength(callsBeforeManagement);
@@ -957,22 +963,23 @@ it(`desktop manages same-Run inputs, recovers whitespace ${unknownMode} ${unknow
         return result;
       });
     }, unknownCode);
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('tab', { name: 'Performance', exact: true }).click();
-    await page.getByLabel('Default model requests', { exact: true }).fill('31');
-    await page.getByRole('button', { name: 'Save Run limits', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Run limits saved.' })).toBeVisible();
-    await page.getByRole('button', { name: 'Chats', exact: true }).click();
+    await page.getByRole('button', { name: '设置', exact: true }).click();
+    await page.getByRole('tab', { name: '性能', exact: true }).click();
+    await page.getByLabel('默认 模型请求数', { exact: true }).fill('31');
+    await page.getByRole('button', { name: '保存运行限制', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: '已保存运行限制。' })).toBeVisible();
+    await page.getByRole('button', { name: '会话', exact: true }).click();
+    await openAssistantIfCollapsed(page);
     await composer.fill('P5 unknown receipt input');
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Check input status', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '发送', exact: true }).click();
+    await expect(page.getByRole('button', { name: '检查提交状态', exact: true })).toBeVisible();
     const actualPromptReceipt = await electronApp.evaluate(() => (globalThis as typeof globalThis & { p5PromptLostReceiptResult?: unknown }).p5PromptLostReceiptResult);
     expect(actualPromptReceipt, JSON.stringify({ actualPromptReceipt, workspace: await page.evaluate(() => window.flowmate.readWorkspace()) })).toMatchObject({ ok: true });
     await expect(composer).toHaveValue('P5 unknown receipt input');
-    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: '发送', exact: true })).toBeDisabled();
     expect(await page.evaluate(() => window.flowmate.getState())).toMatchObject({ ok: true, data: { settings: { runtime: { budget: { maxModelCalls: 31 } } } } });
-    await page.getByRole('button', { name: 'Check input status', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Check input status', exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: '检查提交状态', exact: true }).click();
+    await expect(page.getByRole('button', { name: '检查提交状态', exact: true })).toHaveCount(0);
     await expect(composer).toHaveValue('');
     expect(await page.evaluate(() => window.flowmate.getState())).toMatchObject({ ok: true, data: { settings: { runtime: { budget: { maxModelCalls: 31 } } } } });
     await expect.poll(async () => {
@@ -981,14 +988,16 @@ it(`desktop manages same-Run inputs, recovers whitespace ${unknownMode} ${unknow
     }).toBe(4);
     await waitFor(() => page.evaluate(async () => { const runtime = await window.flowmate.queryRuntimeState();
       return runtime.ok && runtime.data.active === null && !runtime.data.blocked; }));
+    await openAssistantIfCollapsed(page);
     await composer.fill('P5 stop input');
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await page.getByRole('button', { name: '发送', exact: true }).click();
     await expect.poll(async () => JSON.stringify(requests.at(-1)).includes('P5 stop input')).toBe(true);
-    for (const button of await page.getByRole('button', { name: 'Continue from this reply', exact: true }).all())
+    for (const button of await page.getByRole('button', { name: '从此回复继续', exact: true }).all())
       await expect(button).toBeDisabled();
+    await openAssistantIfCollapsed(page);
     await composer.fill('Draft typed while stopping');
-    await page.getByRole('button', { name: 'Stop', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible({ timeout: 20_000 });
+    await page.getByRole('button', { name: '停止', exact: true }).click();
+    await expect(page.getByRole('button', { name: '发送', exact: true })).toBeVisible({ timeout: 20_000 });
     await waitFor(() => page.evaluate(async () => { const runtime = await window.flowmate.queryRuntimeState();
       return runtime.ok && runtime.data.active === null && !runtime.data.blocked; }));
     await expect(composer).toHaveValue('Draft typed while stopping');
@@ -997,10 +1006,10 @@ it(`desktop manages same-Run inputs, recovers whitespace ${unknownMode} ${unknow
       return inputs.ok ? inputs.data.items[0]?.processingStatus : null;
     }).toBe('cancelled');
     const callsAfterStop = requests.length;
-    await row.getByRole('button', { name: 'Archive', exact: true }).click();
-    await row.getByRole('button', { name: 'Unarchive', exact: true }).click();
-    await expect(row.getByRole('button', { name: 'Archive', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
+    await row.getByRole('button', { name: '归档', exact: true }).click();
+    await row.getByRole('button', { name: '取消归档', exact: true }).click();
+    await expect(row.getByRole('button', { name: '归档', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '发送', exact: true })).toBeDisabled();
     await expect(composer).toHaveValue('Draft typed while stopping');
     expect(requests).toHaveLength(callsAfterStop);
     const originalPrompt = await electronApp.evaluate(() =>
@@ -1081,7 +1090,7 @@ it('desktop discloses the active Run and frozen invoice after the viewed invoice
   try {
     app = await electron.launch({ args: [resolve(import.meta.dirname, '../../out/main/index.js')], env, timeout: 30_000 });
     const page = await app.firstWindow();
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor({ timeout: 20_000 });
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20_000 });
     expect(await page.evaluate(async port => {
       const state = await window.flowmate.getState(); if (!state.ok) return state;
       return window.flowmate.saveSettings({ ...state.data.settings, models: [{ id: 'active-context-model', credentialRef: '00000000000000000000000000000006',
@@ -1090,20 +1099,21 @@ it('desktop discloses the active Run and frozen invoice after the viewed invoice
       { modelId: 'active-context-model', apiKey: 'synthetic-active-context-key' });
     }, server.port)).toMatchObject({ ok: true });
     await page.reload();
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click();
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click();
     for (const source of sources) {
       await app.evaluate(({ dialog }, selectedDirectory) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [selectedDirectory] }); }, source);
-      await page.getByRole('button', { name: /Import invoice/ }).click();
+      await page.getByRole('button', { name: '导入发票', exact: true }).click();
       await page.getByRole('heading', { name: source.endsWith('000001') ? 'Invoice 000001' : 'Invoice 000002', exact: true }).waitFor();
     }
-    await page.getByRole('button', { name: 'New chat', exact: true }).click();
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Invoices', exact: true }).click();
+    await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '发票', exact: true }).click();
     await page.locator('.invoice-context .processing-open').filter({ hasText: 'Invoice 000001' }).click();
-    await expect(page.locator('.chat-context')).toContainText('Working with Invoice 000001');
-    const composer = page.getByRole('textbox', { name: 'Message to model' });
+    await openAssistantIfCollapsed(page);
+    await expect(page.locator('.chat-object-context')).toContainText('Invoice 000001');
+    const composer = page.getByRole('textbox', { name: '消息输入框' });
     await composer.fill('Explain the original invoice.');
-    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await expect(page.getByRole('button', { name: '发送', exact: true })).toBeEnabled();
+    await page.getByRole('button', { name: '发送', exact: true }).click();
     await expect.poll(() => requests.length).toBe(1);
     const original = await page.evaluate(async () => {
       const state = await window.flowmate.queryRuntimeState();
@@ -1115,25 +1125,26 @@ it('desktop discloses the active Run and frozen invoice after the viewed invoice
     await page.locator('.invoice-context .processing-open').filter({ hasText: 'Invoice 000002' }).click();
     await page.getByRole('heading', { name: 'Invoice 000002', exact: true }).waitFor();
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({ ok: true, data: { documentRef: { id: 2 } } });
-    await expect(page.locator('.chat-context')).toContainText('Responding to Invoice 000001');
+    await expect(page.locator('.chat-context')).toContainText('正在使用：Invoice 000001');
     await expect(page.locator('.chat-context')).toContainText('Invoice 000001');
     await expect(page.locator('.chat-context')).not.toContainText('Invoice 000002');
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Models', exact: true }).click();
-    await page.getByRole('button', { name: '＋ Add', exact: true }).click();
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Invoices', exact: true }).click();
-    await expect(page.locator('.chat-context')).toContainText('Responding to Invoice 000001');
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '模型', exact: true }).click();
+    await page.getByRole('button', { name: '添加模型', exact: true }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '发票', exact: true }).click();
+    await expect(page.locator('.chat-context')).toContainText('正在使用：Invoice 000001');
     await expect(page.locator('.chat-context')).toContainText('Invoice 000001');
-    await page.getByRole('button', { name: 'New chat', exact: true }).click();
-    await expect(page.locator('.chat-context')).not.toContainText('Responding to Invoice 000001');
+    await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await expect(page.locator('.chat-context')).not.toContainText('正在使用：Invoice 000001');
     await page.locator(`.sidebar-chat[data-session-id="${original.sessionId}"]`).click();
-    await expect(page.locator('.chat-context')).toContainText('Responding to Invoice 000001');
+    await expect(page.locator('.chat-context')).toContainText('正在使用：Invoice 000001');
     await expect(page.locator('.chat-context')).toContainText('Invoice 000001');
+    await openAssistantIfCollapsed(page);
     await composer.fill('Keep this later draft.');
     expect(requests).toHaveLength(1);
     expect(await page.evaluate(id => window.flowmate.queryRun(id), original.runId)).toMatchObject({ ok: true,
       data: { sessionId: original.sessionId, config: { workspaceContext: { documentRef: { id: 1 } } } } });
-    await page.getByRole('button', { name: 'Stop', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Stop', exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: '停止', exact: true }).click();
+    await expect(page.getByRole('button', { name: '停止', exact: true })).toHaveCount(0);
     await expect(composer).toHaveValue('Keep this later draft.');
     await expect.poll(() => page.evaluate(id => window.flowmate.queryRun(id), original.runId)).toMatchObject({ ok: true, data: { status: 'cancelled' } });
     expect(requests).toHaveLength(1);
@@ -1156,7 +1167,7 @@ it(`desktop preserves a newer draft during Send preparation and ${outcome} admis
   try {
     app = await electron.launch({ args: [resolve(import.meta.dirname, '../../out/main/index.js')], env, timeout: 30_000 });
     const page = await app.firstWindow();
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor({ timeout: 20_000 });
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20_000 });
     expect(await page.evaluate(async baseUrl => {
       const state = await window.flowmate.getState(); if (!state.ok) return state;
       return window.flowmate.saveSettings({ ...state.data.settings, models: [{ id: 'preparation-model', credentialRef: '00000000000000000000000000000007',
@@ -1164,11 +1175,12 @@ it(`desktop preserves a newer draft during Send preparation and ${outcome} admis
         contextWindow: 64_000, maxTokens: 16_384, reasoning: false }], defaultModelId: 'preparation-model' },
       { modelId: 'preparation-model', apiKey: 'synthetic-preparation-key' });
     }, `http://127.0.0.1:${server.port}`)).toMatchObject({ ok: true });
-    await page.getByRole('button', { name: 'New chat', exact: true }).click();
-    const composer = page.getByRole('textbox', { name: 'Message to model' });
+    await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    const composer = page.getByRole('textbox', { name: '消息输入框' });
     const originalDraft = outcome.startsWith('unknown-whitespace') ? '  Original preparation input  ' : 'Original preparation input';
+    await openAssistantIfCollapsed(page);
     await composer.fill(originalDraft);
-    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: '发送', exact: true })).toBeEnabled();
     await app.evaluate(({ ipcMain }, result) => {
       const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, (...args: unknown[]) => unknown> })._invokeHandlers;
       const query = handlers.get('flowmate:query-session-input'), submit = handlers.get('flowmate:submit-input');
@@ -1191,7 +1203,7 @@ it(`desktop preserves a newer draft during Send preparation and ${outcome} admis
         return result.startsWith('unknown') ? { ok: false, error: { code: 'operation_result_unknown', category: 'runtime', message: 'Controlled receipt loss', retryable: true } } : accepted;
       });
     }, outcome);
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await page.getByRole('button', { name: '发送', exact: true }).click();
     await expect.poll(() => app!.evaluate(() => (globalThis as unknown as { preparationDraftGate: { held: boolean } }).preparationDraftGate.held)).toBe(true);
     const draftDuringPreparation = outcome === 'unknown-whitespace' ? originalDraft
       : outcome.endsWith('-appended') ? `${originalDraft}\n\nNew draft typed while preparing` : 'New draft typed while preparing';
@@ -1200,16 +1212,16 @@ it(`desktop preserves a newer draft during Send preparation and ${outcome} admis
     await expect.poll(() => app!.evaluate(() => (globalThis as unknown as { preparationDraftGate: { submitted: string | null } }).preparationDraftGate.submitted))
       .toBe('Original preparation input');
     if (outcome.startsWith('unknown')) {
-      await page.getByRole('button', { name: 'Check input status', exact: true }).waitFor();
+      await page.getByRole('button', { name: '检查提交状态', exact: true }).waitFor();
       await expect(composer).toHaveValue(draftDuringPreparation);
-      await page.getByRole('button', { name: 'Check input status', exact: true }).click();
-      await expect(page.getByRole('button', { name: 'Check input status', exact: true })).toHaveCount(0);
-    } else await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeVisible();
+      await page.getByRole('button', { name: '检查提交状态', exact: true }).click();
+      await expect(page.getByRole('button', { name: '检查提交状态', exact: true })).toHaveCount(0);
+    } else await expect(page.getByRole('button', { name: '发送', exact: true })).toBeVisible();
     await expect(composer).toHaveValue(outcome === 'unknown-whitespace' ? '' : 'New draft typed while preparing');
     await expect.poll(() => requests.length).toBe(outcome === 'rejected' ? 0 : 1);
     if (outcome.startsWith('unknown')) {
       if (outcome === 'unknown-whitespace') await composer.fill('Next unsent preparation draft');
-      await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled();
+      await expect(page.getByRole('button', { name: '发送', exact: true })).toBeEnabled();
       const inputs = await page.evaluate(async () => {
         const sessions = await window.flowmate.listSessions(); if (!sessions.ok || !sessions.data.items[0]) throw new Error('Missing preparation Session');
         return window.flowmate.listSessionInputs({ sessionId: sessions.data.items[0].sessionId });
@@ -1227,7 +1239,7 @@ it(`desktop preserves a newer draft during Send preparation and ${outcome} admis
 }
 
 for (const limit of ['model', 'tool'] as const) {
-it(`desktop shows the actual frozen ${limit} allowance after budget exhaustion`, async () => {
+it(`desktop reports ${limit} exhaustion and preserves the frozen allowance`, async () => {
   it.setTimeout(60_000);
   const userData = await mkdtemp(join(tmpdir(), 'flowmate-desktop-frozen-budget-'));
   const calls: unknown[] = [];
@@ -1244,7 +1256,7 @@ it(`desktop shows the actual frozen ${limit} allowance after budget exhaustion`,
   try {
     app = await electron.launch({ args: [resolve(import.meta.dirname, '../../out/main/index.js')], env, timeout: 30_000 });
     const page = await app.firstWindow();
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor({ timeout: 20_000 });
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20_000 });
     expect(await page.evaluate(async baseUrl => {
       const state = await window.flowmate.getState(); if (!state.ok) return state;
       return window.flowmate.saveSettings({ ...state.data.settings, models: [{ id: 'frozen-budget-model', credentialRef: '00000000000000000000000000000008',
@@ -1253,19 +1265,20 @@ it(`desktop shows the actual frozen ${limit} allowance after budget exhaustion`,
       { modelId: 'frozen-budget-model', apiKey: 'synthetic-frozen-budget-key' });
     }, `http://127.0.0.1:${server.port}`)).toMatchObject({ ok: true });
     await page.reload();
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor({ timeout: 20_000 });
-    await page.getByRole('button', { name: 'New chat', exact: true }).click();
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('tab', { name: 'Performance', exact: true }).click();
-    await page.getByLabel('Default model requests', { exact: true }).fill(limit === 'model' ? '1' : '4');
-    await page.getByLabel('Default tool calls', { exact: true }).fill(limit === 'tool' ? '1' : '3');
-    await page.getByRole('button', { name: 'Save Run limits', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: 'Run limits saved.' })).toBeVisible();
-    await page.getByRole('textbox', { name: 'Message to model' }).fill(`Exhaust the frozen ${limit} allowance`);
-    await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeEnabled({ timeout: 15_000 });
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
-    const cause = limit === 'model' ? 'request' : 'tool';
-    await page.getByRole('log').getByText(`The assistant reached the ${cause} limit before finishing. Check Processing History for any saved result.`, { exact: true })
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20_000 });
+    await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await page.getByRole('button', { name: '设置', exact: true }).click();
+    await page.getByRole('tab', { name: '性能', exact: true }).click();
+    await page.getByLabel('默认 模型请求数', { exact: true }).fill(limit === 'model' ? '1' : '4');
+    await page.getByLabel('默认 工具调用数', { exact: true }).fill(limit === 'tool' ? '1' : '3');
+    await page.getByRole('button', { name: '保存运行限制', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: '已保存运行限制。' })).toBeVisible();
+    await openAssistantIfCollapsed(page);
+    await page.getByRole('textbox', { name: '消息输入框' }).fill(`Exhaust the frozen ${limit} allowance`);
+    await expect(page.getByRole('button', { name: '发送', exact: true })).toBeEnabled({ timeout: 15_000 });
+    await page.getByRole('button', { name: '发送', exact: true }).click();
+    const visibleCause = limit === 'model' ? '助手达到请求上限，可到处理历史查看已有结果。' : '助手达到操作上限，可到处理历史查看已有结果。';
+    await page.getByRole('log').getByText(visibleCause, { exact: true })
       .waitFor({ timeout: 15_000 }).catch(async error => {
         console.error('[T08-BUDGET-FACTS]', JSON.stringify({ limit, calls: calls.length, facts: await page.evaluate(async () => {
           const sessions = await window.flowmate.listSessions(); return { runtime: await window.flowmate.queryRuntimeState(), sessions,
@@ -1281,9 +1294,8 @@ it(`desktop shows the actual frozen ${limit} allowance after budget exhaustion`,
     });
     expect(current).toMatchObject({ ok: true, data: { items: [{ status: 'failed', error: { code: limit === 'model' ? 'agent_model_call_budget' : 'tool_budget_exceeded' },
       config: { runtimeBudget: { maxModelCalls: limit === 'model' ? 1 : 4, maxToolCalls: limit === 'tool' ? 1 : 3 } } }] } });
-    await expect(page.getByRole('log')).toContainText(limit === 'model' ? '1 model request · 3 tool calls' : '4 model requests · 1 tool call');
-    await expect(page.locator('.chat-composer')).not.toContainText('Runtime is');
-    await expect(page.getByText('This chat cannot continue safely. Start a new chat.', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('log')).not.toContainText(limit === 'model' ? '1 model request · 3 tool calls' : '4 model requests · 1 tool call');
+    await expect(page.locator('.chat-composer').getByTestId('runtime-feedback')).toHaveCount(0);
     expect(calls).toHaveLength(limit === 'model' ? 1 : 2);
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
   finally { try { if (app) await closeDesktopFixture(app, userData, failure); } finally { await server.stop(true); } }
@@ -1310,7 +1322,7 @@ it(`desktop unknown input recovery preserves its draft for ${recovery}`, async (
   try {
     electronApp = await electron.launch({ args: [resolve(import.meta.dirname, '../../out/main/index.js')], env, timeout: 30_000 });
     const page = await electronApp.firstWindow();
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor({ timeout: 20_000 });
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20_000 });
     expect(await page.evaluate(async baseUrl => {
       const state = await window.flowmate.getState(); if (!state.ok) return state;
       return window.flowmate.saveSettings({ ...state.data.settings, models: [{ id: 'collision-model', credentialRef: '00000000000000000000000000000009',
@@ -1318,9 +1330,10 @@ it(`desktop unknown input recovery preserves its draft for ${recovery}`, async (
         contextWindow: 64_000, maxTokens: 16_384, reasoning: false }], defaultModelId: 'collision-model' },
       { modelId: 'collision-model', apiKey: 'synthetic-collision-key' });
     }, `http://127.0.0.1:${server.port}`)).toMatchObject({ ok: true });
-    const composer = page.getByRole('textbox', { name: 'Message to model' });
+    const composer = page.getByRole('textbox', { name: '消息输入框' });
     if (recovery === 'active-collision') {
-      await composer.fill('Initial held input'); await page.getByRole('button', { name: 'Send', exact: true }).click();
+      await openAssistantIfCollapsed(page);
+      await composer.fill('Initial held input'); await page.getByRole('button', { name: '发送', exact: true }).click();
       await expect.poll(() => requests.length).toBe(1);
     }
     await electronApp.evaluate(({ ipcMain }, kind) => {
@@ -1345,18 +1358,19 @@ it(`desktop unknown input recovery preserves its draft for ${recovery}`, async (
         });
       }
     }, recovery);
+    await openAssistantIfCollapsed(page);
     await composer.fill('My retained input draft');
-    await page.getByRole('button', { name: recovery === 'active-collision' ? 'Steer' : 'Send', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Check input status', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Check input status', exact: true }).click();
+    await page.getByRole('button', { name: recovery === 'active-collision' ? '补充当前回复' : '发送', exact: true }).click();
+    await expect(page.getByRole('button', { name: '检查提交状态', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '检查提交状态', exact: true }).click();
     await expect(composer).toHaveValue('My retained input draft');
     if (recovery === 'missing-prompt-identity') {
-      await expect(page.getByRole('button', { name: 'Check input status', exact: true })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
+      await expect(page.getByRole('button', { name: '检查提交状态', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: '发送', exact: true })).toBeDisabled();
     } else {
-      await expect(page.getByRole('button', { name: 'Check input status', exact: true })).toHaveCount(0);
-      await expect(page.getByText('This input sequence belongs to another request. Your draft is preserved. Review it and send again.', { exact: true })).toBeVisible();
-      await expect(page.getByRole('button', { name: recovery === 'active-collision' ? 'Steer' : 'Send', exact: true })).toBeEnabled();
+      await expect(page.getByRole('button', { name: '检查提交状态', exact: true })).toHaveCount(0);
+      await expect(page.getByText('原提交与另一条消息冲突。请核对草稿后重新发送。', { exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: recovery === 'active-collision' ? '补充当前回复' : '发送', exact: true })).toBeEnabled();
     }
     expect(requests).toHaveLength(1);
     release();
@@ -1413,33 +1427,34 @@ it('desktop sends directly, keeps drafts editable and restores native history af
   try {
     electronApp = await launch();
     let page = await electronApp.firstWindow();
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices' }).waitFor({ state: 'visible', timeout: 20_000 });
-    const composer = page.getByRole('textbox', { name: 'Message to model' });
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票' }).waitFor({ state: 'visible', timeout: 20_000 });
+    await openAssistantIfCollapsed(page);
+    const composer = page.getByRole('textbox', { name: '消息输入框' });
     expect(await composer.isDisabled()).toBe(false);
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Models' }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '模型' }).click();
     const piKey = page.locator('.config-panel input[type="password"]');
     await piKey.fill('synthetic-before-provider');
-    await page.getByLabel('Pi provider').selectOption('deepseek');
+    await page.getByLabel('目录模型').selectOption('deepseek');
     expect(await piKey.inputValue()).toBe('synthetic-before-provider');
     const catalogModel = page.locator('.config-panel .form-grid select').nth(1);
     await catalogModel.selectOption('deepseek-flash');
     await piKey.fill('');
     expect(await catalogModel.locator('option:checked').textContent()).toBe('DeepSeek V4.1 Flash');
-    expect(await page.locator('.model-limit').allTextContents()).toEqual(['1,000,000 tokens', '384,000 tokens']);
-    expect(await page.getByText('Context window', { exact: true }).count()).toBe(1);
-    expect(await page.getByText('Maximum output', { exact: true }).count()).toBe(1);
-    await page.getByRole('button', { name: 'Refresh models' }).click();
+    expect(await page.locator('.model-limit').allTextContents()).toEqual(['1,000,000 词元', '384,000 词元']);
+    expect(await page.getByText('上下文窗口', { exact: true }).count()).toBe(1);
+    expect(await page.getByText('最大输出', { exact: true }).count()).toBe(1);
+    await page.getByRole('button', { name: '刷新模型' }).click();
     expect(await catalogModel.inputValue()).toBe('deepseek-flash');
     expect(await page.getByLabel('Find provider').count()).toBe(0);
     expect(await page.getByLabel('Find model').count()).toBe(0);
-    expect(await page.getByLabel('Service URL').count()).toBe(0);
-    await page.getByRole('heading', { name: 'Authentication' }).waitFor({ state: 'visible' });
+    expect(await page.locator('.model-layout').getByLabel('服务地址').count()).toBe(0);
+    await page.getByRole('heading', { name: '凭据' }).waitFor({ state: 'visible' });
     expect(await piKey.isEnabled()).toBe(true);
-    expect(await page.getByRole('button', { name: 'Test connection' }).isDisabled()).toBe(true);
-    await page.getByRole('button', { name: 'Save changes' }).click();
-    await page.getByText(/Configuration saved/).waitFor({ state: 'visible', timeout: 10_000 });
-    await page.getByText('API key required before testing or sending.').waitFor({ state: 'visible' });
-    expect(await page.getByRole('button', { name: 'Test connection' }).isDisabled()).toBe(true);
+    expect(await page.getByRole('button', { name: '检查连接' }).isDisabled()).toBe(true);
+    await page.getByRole('button', { name: '保存更改' }).click();
+    await page.getByText(/配置已保存/).waitFor({ state: 'visible', timeout: 10_000 });
+    await page.getByText('请先保存密钥，再测试连接或发送消息。').waitFor({ state: 'visible' });
+    expect(await page.getByRole('button', { name: '检查连接' }).isDisabled()).toBe(true);
     const missingKey = await page.evaluate(async () => {
       const state = await window.flowmate.getState();
       if (!state.ok || !state.data.settings.defaultModelId) throw new Error('model_missing');
@@ -1454,64 +1469,65 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     expect(missingChatKey).toMatchObject({ ok: false, error: { code: 'model_credential_missing' } });
     expect(requestBodies).toHaveLength(0);
     await piKey.fill('synthetic-pi-key');
-    await page.getByRole('button', { name: 'Save changes' }).click();
-    await page.getByText('API key saved in system secure storage.').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: '保存更改' }).click();
+    await page.getByText('密钥已保存到系统凭据库。').waitFor({ state: 'visible' });
     expect(await piKey.inputValue()).toBe('');
-    expect(await page.getByRole('button', { name: 'Remove API key' }).isEnabled()).toBe(true);
+    expect(await page.getByRole('button', { name: '移除密钥' }).isEnabled()).toBe(true);
     expect(requestBodies).toHaveLength(0);
     await capturePiModelViews(page);
-    const oauthProvider = page.getByLabel('Pi provider').locator('option[value="openai-codex"]');
+    const oauthProvider = page.getByLabel('目录模型').locator('option[value="openai-codex"]');
     expect(await oauthProvider.evaluate((option) => (option as HTMLOptionElement).disabled)).toBe(true);
-    expect(await oauthProvider.textContent()).toContain('API key unavailable');
+    expect(await oauthProvider.textContent()).toContain('无法使用 API 密钥');
     expect(requestBodies).toHaveLength(0);
     await piKey.fill('synthetic-pi-key-replaced');
-    await page.getByRole('button', { name: 'Save changes' }).click();
-    await page.getByText('API key saved in system secure storage.').waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: '保存更改' }).click();
+    await page.getByText('密钥已保存到系统凭据库。').waitFor({ state: 'visible' });
     expect(JSON.stringify(await page.evaluate(() => window.flowmate.getState()))).not.toContain('synthetic-pi-key-replaced');
     for (const path of [join(userData, 'data', 'settings.json'), join(userData, 'data', 'app.sqlite'),
       join(userData, 'data', 'app.sqlite-wal'), join(userData, 'logs', 'flowmate.log')]) {
       if (existsSync(path)) expect(readFileSync(path).includes('synthetic-pi-key-replaced')).toBe(false);
     }
-    await page.getByLabel('Pi provider').selectOption('openai');
-    expect(await piKey.getAttribute('placeholder')).toBe('Enter API Key');
-    expect(await page.getByRole('button', { name: 'Test connection' }).isDisabled()).toBe(true);
-    await page.getByLabel('Pi provider').selectOption('deepseek');
+    await page.getByLabel('目录模型').selectOption('openai');
+    expect(await piKey.getAttribute('placeholder')).toBe('输入 API 密钥');
+    expect(await page.getByRole('button', { name: '检查连接' }).isDisabled()).toBe(true);
+    await page.getByLabel('目录模型').selectOption('deepseek');
     await catalogModel.selectOption('deepseek-flash');
-    expect(await piKey.getAttribute('placeholder')).toBe('Leave blank to keep the saved key');
-    await page.getByRole('button', { name: 'Remove API key' }).click();
-    await page.getByText('API key removed. Add a key before testing or sending.').waitFor({ state: 'visible' });
-    expect(await page.getByRole('button', { name: 'Test connection' }).isDisabled()).toBe(true);
+    expect(await piKey.getAttribute('placeholder')).toBe('留空以沿用已保存的密钥');
+    await page.getByRole('button', { name: '移除密钥' }).click();
+    await page.getByText('已移除密钥。请重新配置后再检查连接或发送消息。').waitFor({ state: 'visible' });
+    expect(await page.getByRole('button', { name: '检查连接' }).isDisabled()).toBe(true);
     expect((await page.evaluate(async () => {
       const state = await window.flowmate.getState();
       if (!state.ok || !state.data.settings.defaultModelId) throw new Error('model_missing');
       return window.flowmate.callProvider({ goal: 'Check', text: 'OK', modelId: state.data.settings.defaultModelId });
     }))).toMatchObject({ ok: false, error: { code: 'model_credential_missing' } });
-    await page.getByRole('button', { name: 'Custom model' }).click();
-    const modelDetails = page.locator('.config-panel');
-    await modelDetails.getByLabel('Display name').fill('Controlled model');
-    await modelDetails.getByLabel(/Base URL/).fill(`http://127.0.0.1:${server.port}/v1`);
-    await modelDetails.getByLabel('Model ID').fill('desktop-controlled-model');
-    await modelDetails.getByLabel('Pi API type').fill('openai-completions');
-    await modelDetails.getByLabel('Context window').fill('64000');
-    await modelDetails.getByLabel('Maximum output tokens').fill('16384');
-    await modelDetails.getByLabel(/API Key/).fill('synthetic-desktop-key');
+    await page.getByRole('button', { name: '自定义模型' }).click();
+    const modelDetails = page.locator('.model-layout > .config-panel');
+    await modelDetails.getByLabel('显示名称').fill('Controlled model');
+    await modelDetails.getByLabel('服务地址').fill(`http://127.0.0.1:${server.port}/v1`);
+    await modelDetails.getByLabel('模型标识').fill('desktop-controlled-model');
+    await modelDetails.getByLabel('API 协议').fill('openai-completions');
+    await modelDetails.getByLabel('上下文窗口').fill('64000');
+    await modelDetails.getByLabel('最大输出词元数').fill('16384');
+    await modelDetails.getByLabel(/API 密钥/).fill('synthetic-desktop-key');
+    await openAssistantIfCollapsed(page);
     expect(await composer.isDisabled()).toBe(false);
-    await page.getByRole('button', { name: 'Save changes' }).click();
-    await page.getByText(/Configuration saved/).waitFor({ state: 'visible', timeout: 10_000 });
+    await page.getByRole('button', { name: '保存更改' }).click();
+    await page.getByText(/配置已保存/).waitFor({ state: 'visible', timeout: 10_000 });
     expect(requestBodies).toHaveLength(0);
-    await modelDetails.getByLabel(/Base URL/).fill(`http://127.0.0.1:${server.port}/other`);
-    await page.getByRole('button', { name: 'Save changes' }).click();
-    await page.getByText('write only', { exact: true }).waitFor({ state: 'visible' });
-    expect(await page.getByRole('button', { name: 'Test connection' }).isDisabled()).toBe(true);
+    await modelDetails.getByLabel('服务地址').fill(`http://127.0.0.1:${server.port}/other`);
+    await page.getByRole('button', { name: '保存更改' }).click();
+    await page.getByText('仅可写入', { exact: true }).waitFor({ state: 'visible' });
+    expect(await page.getByRole('button', { name: '检查连接' }).isDisabled()).toBe(true);
     const olderSettings = await page.evaluate(async () => {
       const result = await window.flowmate.getState();
       if (!result.ok) throw new Error('older_settings_missing');
       return result.data;
     });
-    await modelDetails.getByLabel(/Base URL/).fill(`http://127.0.0.1:${server.port}/v1`);
-    await modelDetails.getByLabel(/API Key/).fill('synthetic-desktop-key');
-    await page.getByRole('button', { name: 'Save changes' }).click();
-    await page.getByText(/Configuration saved/).waitFor({ state: 'visible', timeout: 10_000 });
+    await modelDetails.getByLabel('服务地址').fill(`http://127.0.0.1:${server.port}/v1`);
+    await modelDetails.getByLabel(/API 密钥/).fill('synthetic-desktop-key');
+    await page.getByRole('button', { name: '保存更改' }).click();
+    await page.getByText(/配置已保存/).waitFor({ state: 'visible', timeout: 10_000 });
     expect(requestBodies).toHaveLength(0);
     const latestSettings = await page.evaluate(async () => {
       const result = await window.flowmate.getState();
@@ -1523,25 +1539,27 @@ it('desktop sends directly, keeps drafts editable and restores native history af
       BrowserWindow.getAllWindows()[0]!.webContents.send('flowmate:event', { type: 'host_state', state });
     }, olderSettings);
     await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
-    await expect(modelDetails.getByLabel(/Base URL/)).toHaveValue(`http://127.0.0.1:${server.port}/v1`);
-    await expect(page.getByRole('button', { name: 'Test connection' })).toBeEnabled();
+    await expect(modelDetails.getByLabel('服务地址')).toHaveValue(`http://127.0.0.1:${server.port}/v1`);
+    await expect(page.getByRole('button', { name: '检查连接' })).toBeEnabled();
 
+    await openAssistantIfCollapsed(page);
     await composer.fill('Invoice total is 1060 CNY.');
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await page.getByRole('button', { name: '发送', exact: true }).click();
     await page.locator('[data-testid="chat-turn"]').filter({ hasText: 'Desktop connection verified.' })
       .waitFor({ state: 'visible', timeout: 20_000 });
     await page.locator('[data-message-role="assistant"][data-persistence="saved"]')
       .waitFor({ state: 'visible', timeout: 10_000 });
     expect(await page.locator('[data-message-role="user"]').count()).toBe(1);
     expect(await page.locator('[data-message-role="assistant"]').count()).toBe(1);
-    expect(await page.locator('[data-message-role="assistant"]').getByText('Saved', { exact: true }).count()).toBe(1);
+    expect(await page.locator('[data-message-role="assistant"]').getByText('Saved', { exact: true }).count()).toBe(0);
     expect(requestBodies).toHaveLength(1);
     expect(((requestBodies[0] as { tools?: Array<{ function: { name: string } }> }).tools ?? []).map(tool => tool.function.name).sort())
       .toEqual([...NATIVE_TOOL_NAMES, 'calculate_invoice_amounts', 'normalize_invoice_values', 'list_skill_resources', 'read_skill_resource'].sort());
     const firstSessionId = Number(await page.locator('.sidebar-chat.selected').getAttribute('data-session-id'));
     expect(firstSessionId).toBeGreaterThan(0);
+    await openAssistantIfCollapsed(page);
     await composer.fill('What was the total?');
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await page.getByRole('button', { name: '发送', exact: true }).click();
     await page.waitForFunction(() => document.querySelectorAll('[data-testid="chat-turn"] .chat-assistant-message.completed').length === 2,
       null, { timeout: 20_000 });
     expect(JSON.stringify(requestBodies[1])).toContain('Invoice total is 1060 CNY.');
@@ -1570,7 +1588,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     await page.locator('.sidebar-new-chat').click();
     await page.keyboard.type('Draft after creation failure.');
     await electronApp.evaluate(() => (globalThis as unknown as { sessionIpcGate: { release: (() => void) | null } }).sessionIpcGate.release?.());
-    await page.getByText('Controlled creation failure.', { exact: true }).waitFor({ state: 'visible' });
+    await page.getByText('无法保存更改，请重试。', { exact: true }).waitFor({ state: 'visible' });
     expect(await page.locator('.sidebar-chat.selected').count()).toBe(0);
     expect(await composer.inputValue()).toBe('Draft after creation failure.');
     expect(requestBodies).toHaveLength(2);
@@ -1584,7 +1602,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     await page.locator('.sidebar-new-chat').click();
     expect(await composer.evaluate((element) => element === document.activeElement)).toBe(true);
     await page.keyboard.type('Draft for second conversation.');
-    expect(await page.getByRole('button', { name: 'Send', exact: true }).isDisabled()).toBe(true);
+    expect(await page.getByRole('button', { name: '发送', exact: true }).isDisabled()).toBe(true);
     await page.keyboard.press('Enter');
     await page.waitForTimeout(2_000);
     expect(await composer.inputValue()).toBe('Draft for second conversation.');
@@ -1627,9 +1645,9 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     expect(await composer.inputValue()).toBe('Draft for the pending conversation.');
     await page.locator(`.sidebar-chat[data-session-id="${secondSessionId}"]`).click();
     expect(await composer.inputValue()).toBe('Draft for second conversation.');
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Chats' }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话' }).click();
     const deletePending = page.waitForEvent('dialog').then((dialog) => dialog.accept());
-    await page.locator(`.chat-directory-row[data-session-id="${pendingChatId}"]`).getByRole('button', { name: 'Delete' }).click();
+    await page.locator(`.chat-directory-row[data-session-id="${pendingChatId}"]`).getByRole('button', { name: '删除' }).click();
     await deletePending;
     await page.locator(`.chat-directory-row[data-session-id="${pendingChatId}"]`).waitFor({ state: 'detached' });
     expect(Number(await page.locator('.sidebar-chat.selected').getAttribute('data-session-id'))).toBe(secondSessionId);
@@ -1641,7 +1659,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     await page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`).click();
     expect(await composer.evaluate((element) => element === document.activeElement)).toBe(true);
     await page.keyboard.type('Draft for first conversation.');
-    expect(await page.getByRole('button', { name: 'Send', exact: true }).isDisabled()).toBe(true);
+    expect(await page.getByRole('button', { name: '发送', exact: true }).isDisabled()).toBe(true);
     await page.keyboard.press('Enter');
     await page.waitForTimeout(2_000);
     expect(await composer.inputValue()).toBe('Draft for first conversation.');
@@ -1654,15 +1672,15 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     }, firstSessionId);
     const createdWhileLoadingId = Number(await page.locator('.sidebar-chat.selected').getAttribute('data-session-id'));
     expect(await composer.inputValue()).toBe('Draft while the previous history is loading.');
-    expect(await page.getByRole('button', { name: 'Send', exact: true }).isDisabled()).toBe(false);
+    expect(await page.getByRole('button', { name: '发送', exact: true }).isDisabled()).toBe(false);
     await electronApp.evaluate(() => {
       const gate = (globalThis as unknown as { sessionIpcGate: { channels: string[]; release: (() => void) | null } }).sessionIpcGate;
       gate.channels = [];
       gate.release?.();
     });
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Chats' }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话' }).click();
     const deleteLoadingChat = page.waitForEvent('dialog').then((dialog) => dialog.accept());
-    await page.locator(`.chat-directory-row[data-session-id="${createdWhileLoadingId}"]`).getByRole('button', { name: 'Delete' }).click();
+    await page.locator(`.chat-directory-row[data-session-id="${createdWhileLoadingId}"]`).getByRole('button', { name: '删除' }).click();
     await deleteLoadingChat;
     await page.locator(`.chat-directory-row[data-session-id="${createdWhileLoadingId}"]`).waitFor({ state: 'detached' });
     await page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`).click();
@@ -1675,8 +1693,9 @@ it('desktop sends directly, keeps drafts editable and restores native history af
       current.testEvents = [];
       current.flowmate.subscribe((event) => current.testEvents.push(event));
     });
+    await openAssistantIfCollapsed(page);
     await composer.fill('LIVE_TEXT: show a preview.');
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await page.getByRole('button', { name: '发送', exact: true }).click();
     await page.locator('.chat-assistant-message.sending').getByText('Live preview').waitFor({ state: 'visible', timeout: 10_000 });
     const liveRunId = await page.evaluate(() => {
       const events = (window as unknown as { testEvents: Array<{ type: string; runId?: number }> }).testEvents;
@@ -1698,14 +1717,16 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     release?.();
     await page.locator('[data-testid="chat-turn"]').filter({ hasText: 'Live preview complete' })
       .waitFor({ state: 'visible', timeout: 10_000 });
+    await openAssistantIfCollapsed(page);
     await composer.fill('B_HOLD: wait for Stop.');
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await page.getByRole('button', { name: '发送', exact: true }).click();
     await page.locator('.chat-pending').waitFor({ state: 'visible', timeout: 10_000 });
+    await openAssistantIfCollapsed(page);
     await composer.fill('Next message drafted during response.');
     expect(await composer.isDisabled()).toBe(false);
-    expect(await page.getByRole('button', { name: 'Stop', exact: true }).isVisible()).toBe(true);
-    await page.getByRole('button', { name: 'Stop', exact: true }).click();
-    await page.getByText('Request cancelled.', { exact: true }).waitFor({ state: 'visible', timeout: 20_000 });
+    expect(await page.getByRole('button', { name: '停止', exact: true }).isVisible()).toBe(true);
+    await page.getByRole('button', { name: '停止', exact: true }).click();
+    await page.getByText('请求已取消。', { exact: true }).waitFor({ state: 'visible', timeout: 20_000 });
     expect(await composer.inputValue()).toBe('Next message drafted during response.');
 
     await closeDesktopFixture(electronApp, userData);
@@ -1725,15 +1746,16 @@ it('desktop sends directly, keeps drafts editable and restores native history af
 
     electronApp = await launch();
     page = await electronApp.firstWindow();
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices' }).waitFor({ state: 'visible', timeout: 20_000 });
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票' }).waitFor({ state: 'visible', timeout: 20_000 });
     await page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`).click();
-    const restartedComposer = page.getByRole('textbox', { name: 'Message to model' });
+    const restartedComposer = page.getByRole('textbox', { name: '消息输入框' });
+    await openAssistantIfCollapsed(page);
     await restartedComposer.fill('Do you remember the total?');
     await page.waitForFunction(() => {
-      const button = [...document.querySelectorAll('button')].find((item) => item.textContent?.trim().startsWith('Send'));
+      const button = [...document.querySelectorAll('button')].find((item) => item.textContent?.trim().startsWith('发送'));
       return button instanceof HTMLButtonElement && !button.disabled;
     }, null, { timeout: 10_000 });
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await page.getByRole('button', { name: '发送', exact: true }).click();
     await page.waitForFunction(() => document.querySelectorAll('[data-testid="chat-turn"] .chat-assistant-message.completed').length === 3,
       null, { timeout: 20_000 });
     expect(JSON.stringify(requestBodies.at(-1))).toContain('Invoice total is 1060 CNY.');
@@ -1770,9 +1792,10 @@ it('desktop sends directly, keeps drafts editable and restores native history af
       }
     });
     await page.locator(`.sidebar-chat[data-session-id="${legacyId}"]`).click();
-    await page.getByText('Read only · older conversation').waitFor({ state: 'visible', timeout: 10_000 });
+    await page.getByText('旧版会话，仅供查阅').waitFor({ state: 'visible', timeout: 10_000 });
+    await openAssistantIfCollapsed(page);
     await restartedComposer.fill('Continue the older chat.');
-    const newChatSendButton = page.getByRole('button', { name: 'New chat and send', exact: true });
+    const newChatSendButton = page.getByRole('button', { name: '新建对话并发送', exact: true });
     await electronApp.evaluate(() => (globalThis as typeof globalThis & { newChatEntryGate: { updateEntered: Promise<void> } }).newChatEntryGate.updateEntered);
     await expect(newChatSendButton).toBeDisabled();
     await newChatSendButton.evaluate(button => (button as HTMLButtonElement).click());
@@ -1783,26 +1806,27 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     await electronApp.evaluate(() => (globalThis as typeof globalThis & { newChatEntryGate: { releaseUpdate: (() => void) | null } }).newChatEntryGate.releaseUpdate?.());
     await expect(newChatSendButton).toBeEnabled();
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({ ok: true, data: { sessionId: legacyId } });
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Workspace', exact: true }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
     await electronApp.evaluate(() => { (globalThis as typeof globalThis & { newChatEntryGate: { blockRestore: boolean } }).newChatEntryGate.blockRestore = true; });
-    await page.getByRole('button', { name: 'Refresh workspace', exact: true }).click();
+    await page.getByRole('button', { name: '刷新工作区', exact: true }).click();
     await electronApp.evaluate(() => (globalThis as typeof globalThis & { newChatEntryGate: { restoreEntered: Promise<void> } }).newChatEntryGate.restoreEntered);
     await expect(newChatSendButton).toBeDisabled();
     await expect(restartedComposer).toHaveValue('Continue the older chat.');
     await electronApp.evaluate(() => (globalThis as typeof globalThis & { newChatEntryGate: { releaseRestore: (() => void) | null } }).newChatEntryGate.releaseRestore?.());
-    await expect(page.getByText('Workspace recovery is blocked. Check access to the saved invoice material, then refresh.', { exact: true })).toBeVisible();
+    await expect(page.getByText('无法恢复工作区，请检查已保存发票材料的访问权限后刷新。', { exact: true })).toBeVisible();
     await expect(newChatSendButton).toBeDisabled();
     await newChatSendButton.evaluate(button => (button as HTMLButtonElement).click());
     await expect(restartedComposer).toHaveValue('Continue the older chat.');
     expect(await electronApp.evaluate(() => { const gate = (globalThis as typeof globalThis & { newChatEntryGate: { createCalls: number; submitCalls: number } }).newChatEntryGate;
       return { createCalls: gate.createCalls, submitCalls: gate.submitCalls }; })).toEqual({ createCalls: 0, submitCalls: 0 });
     expect(requestBodies).toHaveLength(requestsBeforeNewChatEntry);
-    await page.getByRole('button', { name: 'Refresh workspace', exact: true }).click();
+    await page.getByRole('button', { name: '刷新工作区', exact: true }).click();
     await expect(newChatSendButton).toBeEnabled();
-    await page.locator(`.sidebar-chat[data-session-id="${legacyId}"]`).locator('..').getByRole('button', { name: /Rename chat/ }).click();
-    await page.getByRole('textbox', { name: 'Chat title' }).fill('Renamed older chat');
-    await page.locator('.sidebar-chat-edit').getByRole('button', { name: 'Save' }).click();
-    await page.getByRole('button', { name: 'Open chat Renamed older chat' }).waitFor({ state: 'visible', timeout: 10_000 });
+    await page.locator(`.sidebar-chat[data-session-id="${legacyId}"]`).locator('..').getByRole('button', { name: /重命名会话/ }).click();
+    await page.getByRole('textbox', { name: '会话名称' }).fill('Renamed older chat');
+    await page.locator('.sidebar-chat-edit').getByRole('button', { name: '保存' }).click();
+    await page.getByRole('button', { name: '打开会话 Renamed older chat' }).waitFor({ state: 'visible', timeout: 10_000 });
+    await openAssistantIfCollapsed(page);
     await restartedComposer.fill('Continue the older chat.');
     expect(await restartedComposer.isDisabled()).toBe(false);
     await electronApp.evaluate(({ ipcMain }) => {
@@ -1845,7 +1869,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
         });
       }
     });
-    await page.getByRole('button', { name: 'New chat and send' }).click();
+    await page.getByRole('button', { name: '新建对话并发送' }).click();
     await page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`).click();
     await electronApp.evaluate(() => (globalThis as unknown as { newChatSendGate: { workspaceEntered: Promise<void> } }).newChatSendGate.workspaceEntered);
     await electronApp.evaluate(() => (globalThis as unknown as { newChatSendGate: { releaseCreate: (() => void) | null } }).newChatSendGate.releaseCreate?.());
@@ -1857,7 +1881,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
       return gate.sessionId;
     });
     await page.locator('.chat-run-model').waitFor({ state: 'visible' });
-    await page.getByRole('button', { name: 'Stop', exact: true }).waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: '停止', exact: true }).waitFor({ state: 'visible' });
     expect(currentSessionId).not.toBe(legacyId);
     expect(currentSessionId).not.toBe(firstSessionId);
     expect(Number(await page.locator('.sidebar-chat.selected').getAttribute('data-session-id'))).toBe(firstSessionId);
@@ -1865,7 +1889,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     expect(await electronApp.evaluate(() => (globalThis as typeof globalThis & { newChatSendGate: { submittedWorkspace: unknown } }).newChatSendGate.submittedWorkspace)).toBeNull();
     expect(await page.locator('.chat-input-intent').filter({ hasText: 'Continue the older chat.' }).count()).toBe(0);
     await electronApp.evaluate(() => (globalThis as unknown as { newChatSendGate: { releaseStart: (() => void) | null } }).newChatSendGate.releaseStart?.());
-    await page.getByRole('button', { name: 'Stop', exact: true }).waitFor({ state: 'detached', timeout: 20_000 });
+    await page.getByRole('button', { name: '停止', exact: true }).waitFor({ state: 'detached', timeout: 20_000 });
     const detached = await page.evaluate(async id => {
       const inputs = await window.flowmate.listSessionInputs({ sessionId: id }); if (!inputs.ok || !inputs.data.items[0]?.runId) throw new Error('Detached input missing');
       return { inputs, run: await window.flowmate.queryRun(inputs.data.items[0].runId) };
@@ -1880,39 +1904,40 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     await page.locator('[data-testid="chat-turn"]').filter({ hasText: 'Continue the older chat.' })
       .waitFor({ state: 'visible', timeout: 20_000 });
     expect(Number(await page.locator('.sidebar-chat.selected').getAttribute('data-session-id'))).toBe(currentSessionId);
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Chats' }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话' }).click();
     const olderRow = page.locator(`.chat-directory-row[data-session-id="${legacyId}"]`);
     const cancelDelete = page.waitForEvent('dialog').then(async (dialog) => {
-      expect(dialog.message()).toContain('Permanently delete this chat');
+      expect(dialog.message()).toContain('永久删除');
       await dialog.dismiss();
     });
-    await olderRow.getByRole('button', { name: 'Delete' }).click();
+    await olderRow.getByRole('button', { name: '删除' }).click();
     await cancelDelete;
     expect(await olderRow.count()).toBe(1);
     const confirmDelete = page.waitForEvent('dialog').then((dialog) => dialog.accept());
-    await olderRow.getByRole('button', { name: 'Delete' }).click();
+    await olderRow.getByRole('button', { name: '删除' }).click();
     await confirmDelete;
     await olderRow.waitFor({ state: 'detached', timeout: 10_000 });
     expect(Number(await page.locator('.sidebar-chat.selected').getAttribute('data-session-id'))).toBe(currentSessionId);
-    await page.getByText('Chat deleted.', { exact: true }).waitFor({ state: 'visible', timeout: 10_000 });
+    expect(await page.evaluate(sessionId => window.flowmate.querySession(sessionId), legacyId))
+      .toMatchObject({ ok: false, error: { code: 'session_not_found' } });
     const deleteCurrent = page.waitForEvent('dialog').then((dialog) => dialog.accept());
-    await page.locator(`.chat-directory-row[data-session-id="${currentSessionId}"]`).getByRole('button', { name: 'Delete' }).click();
+    await page.locator(`.chat-directory-row[data-session-id="${currentSessionId}"]`).getByRole('button', { name: '删除' }).click();
     await deleteCurrent;
     await page.locator(`.chat-directory-row[data-session-id="${currentSessionId}"]`).waitFor({ state: 'detached', timeout: 10_000 });
     expect(Number(await page.locator('.sidebar-chat.selected').getAttribute('data-session-id'))).toBe(firstSessionId);
     expect(await page.locator(`.sidebar-chat[data-session-id="${secondSessionId}"]`).count()).toBe(1);
     const beforeCheck = requestBodies.length;
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Models' }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '模型' }).click();
     expect(requestBodies).toHaveLength(beforeCheck);
-    await page.getByRole('button', { name: 'Test connection' }).click();
-    await page.getByText('Connection succeeded. Your model is ready.').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.getByRole('button', { name: '检查连接' }).click();
+    await page.getByText('连接通过，模型已就绪。').waitFor({ state: 'visible', timeout: 20_000 });
     expect(requestBodies).toHaveLength(beforeCheck + 1);
     const started = new Promise<void>((resolve) => { connectionStarted = resolve; });
     holdNextConnection = true;
-    await page.getByRole('button', { name: 'Test connection' }).click();
+    await page.getByRole('button', { name: '检查连接' }).click();
     await Promise.race([started, new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Connection test did not start')), 10_000))]);
-    await page.getByRole('button', { name: 'Stop check' }).click();
-    await page.getByText('Connection check stopped.').waitFor({ state: 'visible', timeout: 20_000 });
+    await page.getByRole('button', { name: '停止检查' }).click();
+    await page.getByText('连接检查已停止。').waitFor({ state: 'visible', timeout: 20_000 });
     expect(requestBodies).toHaveLength(beforeCheck + 2);
   } catch (error) {
     const diagnostic = await electronApp?.firstWindow().then(page => page.evaluate(async () => {
@@ -2005,22 +2030,23 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
     });
     runtimeCheckpoint = 'initial blocked Runtime';
     await page.reload();
-    await page.getByRole('button', { name: 'Models', exact: true }).click();
-    const check = page.getByRole('button', { name: 'Test connection', exact: true });
+    await page.getByRole('button', { name: '模型', exact: true }).click();
+    const check = page.getByRole('button', { name: '检查连接', exact: true });
     await check.waitFor({ state: 'visible' });
     expect(await check.isDisabled()).toBe(true);
     expect(await page.getByTestId('runtime-feedback').count()).toBe(0);
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('tab', { name: 'Performance', exact: true }).click();
-    await page.getByText('Diagnostics', { exact: true }).click();
-    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('Runtime is blocked'));
-    expect(await page.getByTestId('runtime-feedback').textContent()).toContain('blocked');
-    const openAssistant = page.getByRole('button', { name: 'Open Assistant', exact: true });
+    await page.getByRole('button', { name: '设置', exact: true }).click();
+    await page.getByRole('tab', { name: '性能', exact: true }).click();
+    await page.getByText('诊断工具', { exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('上一次请求的停止或保存结果待确认'));
+    expect(await page.getByTestId('runtime-feedback').textContent()).toContain('上一次请求的停止或保存结果待确认');
+    const openAssistant = page.getByRole('button', { name: '打开助手', exact: true });
     if (await openAssistant.isVisible()) await openAssistant.click();
-    const composer = page.getByRole('textbox', { name: 'Message to model' });
+    const composer = page.getByRole('textbox', { name: '消息输入框' });
+    await openAssistantIfCollapsed(page);
     await composer.fill('Preserve this unsent draft.');
-    expect(await page.getByRole('button', { name: 'Send', exact: true }).isDisabled()).toBe(true);
-    await expect.soft(page.locator('.chat-composer')).not.toContainText('Runtime is blocked', { timeout: 1000 });
+    expect(await page.getByRole('button', { name: '发送', exact: true }).isDisabled()).toBe(true);
+    await expect.soft(page.locator('.chat-composer')).not.toContainText('上一次请求的停止或保存结果待确认', { timeout: 1000 });
 
     // A newer finish-triggered read must win over an older idle snapshot.
     runtimeCheckpoint = 'older idle query enters Main';
@@ -2029,7 +2055,7 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
       gate.state = { active: null, blocked: false, error: null };
       gate.holdNext = true;
     });
-    await page.getByRole('button', { name: 'Check runtime status', exact: true }).click();
+    await page.getByRole('button', { name: '检查运行状态', exact: true }).click();
     await app.evaluate(async () => {
       const gate = (globalThis as unknown as { runtimeUiGate: { release: (() => void) | null } }).runtimeUiGate;
       for (let attempt = 0; gate.release === null && attempt < 100; attempt += 1) await new Promise(resolveWait => setTimeout(resolveWait, 10));
@@ -2045,7 +2071,7 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
         result: { ok: false, error: { code: 'storage_write_failed', category: 'storage',
           message: 'Controlled terminal save failed.', retryable: true, runId: 7 } } });
     });
-    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('blocked'));
+    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('上一次请求的停止或保存结果待确认'));
     await app.evaluate(async () => {
       const gate = (globalThis as unknown as { runtimeUiGate: { release: (() => void) | null; heldQuery: number | null; settledQueries: number[] } }).runtimeUiGate;
       const query = gate.heldQuery;
@@ -2054,9 +2080,9 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
       if (query === null || !gate.settledQueries.includes(query)) throw new Error('Older idle query did not settle after release');
     });
     await page.waitForTimeout(100);
-    expect(await page.getByRole('button', { name: 'Send', exact: true }).isDisabled()).toBe(true);
+    expect(await page.getByRole('button', { name: '发送', exact: true }).isDisabled()).toBe(true);
     expect(await composer.inputValue()).toBe('Preserve this unsent draft.');
-    expect(await page.getByTestId('runtime-feedback').textContent()).toContain('blocked');
+    expect(await page.getByTestId('runtime-feedback').textContent()).toContain('上一次请求的停止或保存结果待确认');
 
     runtimeCheckpoint = 'a newer manual Runtime read wins over the active observation timer';
     await app.evaluate(() => {
@@ -2068,8 +2094,8 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'runtimeUiGate').heldQuery), { timeout: 5_000 }).not.toBeNull();
     await app.evaluate(() => { Reflect.get(globalThis, 'runtimeUiGate').state = {
       active: { runId: 8, sessionId: null, kind: 'provider' }, blocked: false, error: null }; });
-    await page.getByRole('button', { name: 'Check runtime status', exact: true }).click();
-    await expect(page.getByTestId('runtime-feedback')).toContainText('still occupied by Run 8');
+    await page.getByRole('button', { name: '检查运行状态', exact: true }).click();
+    await expect(page.getByTestId('runtime-feedback')).toContainText('已有请求正在处理');
     await app.evaluate(async () => {
       const gate = Reflect.get(globalThis, 'runtimeUiGate'); const query = gate.heldQuery;
       gate.release?.();
@@ -2078,7 +2104,7 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
       if (!gate.settledQueries.includes(query)) throw new Error('Held observation timer did not settle');
     });
     await page.waitForTimeout(100);
-    await expect(page.getByTestId('runtime-feedback')).toContainText('still occupied by Run 8');
+    await expect(page.getByTestId('runtime-feedback')).toContainText('已有请求正在处理');
 
     runtimeCheckpoint = 'explicit next-query failure';
     await app.evaluate(() => {
@@ -2086,30 +2112,30 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
       gate.state = { active: null, blocked: false, error: null };
       gate.failNext = true;
     });
-    await page.getByRole('button', { name: 'Check runtime status', exact: true }).click();
-    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('could not be confirmed'));
-    expect(await page.getByRole('button', { name: 'Send', exact: true }).isDisabled()).toBe(true);
+    await page.getByRole('button', { name: '检查运行状态', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('运行状态待确认'));
+    expect(await page.getByRole('button', { name: '发送', exact: true }).isDisabled()).toBe(true);
     runtimeCheckpoint = 'explicit successful Runtime refresh';
-    await page.getByRole('button', { name: 'Check runtime status', exact: true }).click();
-    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('ready for a new request'));
-    expect(await page.getByRole('button', { name: 'Send', exact: true }).isEnabled()).toBe(true);
+    await page.getByRole('button', { name: '检查运行状态', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('可以发送新消息'));
+    expect(await page.getByRole('button', { name: '发送', exact: true }).isEnabled()).toBe(true);
     // Admission rechecks the actual owner even when the displayed snapshot was idle.
     runtimeCheckpoint = 'Send admission rechecks active Run';
     await app.evaluate(() => {
       const gate = (globalThis as unknown as { runtimeUiGate: { state: import('@flowmate/contracts').RuntimeState } }).runtimeUiGate;
       gate.state = { active: { runId: 8, sessionId: null, kind: 'provider' }, blocked: false, error: null };
     });
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
-    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('still occupied by Run 8'));
+    await page.getByRole('button', { name: '发送', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('已有请求正在处理'));
     expect(await composer.inputValue()).toBe('Preserve this unsent draft.');
-    expect(await page.getByRole('button', { name: 'Send', exact: true }).isDisabled()).toBe(true);
-    await expect.soft(page.locator('.chat-composer')).not.toContainText('Runtime is still occupied', { timeout: 1000 });
+    expect(await page.getByRole('button', { name: '发送', exact: true }).isDisabled()).toBe(true);
+    await expect.soft(page.locator('.chat-composer')).not.toContainText('已有请求正在处理', { timeout: 1000 });
     await app.evaluate(() => {
       const gate = (globalThis as unknown as { runtimeUiGate: { state: import('@flowmate/contracts').RuntimeState } }).runtimeUiGate;
       gate.state = { active: null, blocked: false, error: null };
     });
-    await page.getByRole('button', { name: 'Check runtime status', exact: true }).click();
-    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('ready for a new request'));
+    await page.getByRole('button', { name: '检查运行状态', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('可以发送新消息'));
     runtimeCheckpoint = 'tool budget failure keeps the draft and explains the limit';
     await app.evaluate(({ ipcMain }) => {
       ipcMain.removeHandler('flowmate:submit-input');
@@ -2119,12 +2145,12 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
         return { ok: false, error: { code: 'tool_budget_exceeded', category: 'runtime', message: '工具调用超过本轮上限。', retryable: false } };
       });
     });
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
-    await expect.soft(page.locator('.notice.bad')).toContainText('The assistant reached the tool limit before finishing. Check Processing History for any saved result.', { timeout: 1000 });
+    await page.getByRole('button', { name: '发送', exact: true }).click();
+    await expect.soft(page.locator('.notice.bad')).toContainText('助手达到操作上限，可到处理历史查看已有结果。', { timeout: 1000 });
     expect(await composer.inputValue()).toBe('Preserve this unsent draft.');
     expect(await app.evaluate(() => (globalThis as unknown as { runtimeUiGate: { dispatches: number } }).runtimeUiGate.dispatches)).toBe(1);
     runtimeCheckpoint = 'Test connection admission rechecks blocked Runtime';
-    await page.getByRole('button', { name: 'Models', exact: true }).click();
+    await page.getByRole('button', { name: '模型', exact: true }).click();
     await app.evaluate(() => {
       const gate = (globalThis as unknown as { runtimeUiGate: { state: import('@flowmate/contracts').RuntimeState } }).runtimeUiGate;
       gate.state = { active: null, blocked: true, error: { code: 'runtime_unusable', category: 'runtime',
@@ -2133,10 +2159,10 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
     await check.click();
     await expect(check).toBeDisabled();
     expect(await page.getByTestId('runtime-feedback').count()).toBe(0);
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('tab', { name: 'Performance', exact: true }).click();
-    await page.getByText('Diagnostics', { exact: true }).click();
-    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('blocked'));
+    await page.getByRole('button', { name: '设置', exact: true }).click();
+    await page.getByRole('tab', { name: '性能', exact: true }).click();
+    await page.getByText('诊断工具', { exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('上一次请求的停止或保存结果待确认'));
 
     // An idle response from an old Host connection must not reopen admission.
     runtimeCheckpoint = 'held Runtime query survives Host exit';
@@ -2146,7 +2172,7 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
       gate.holdNext = true;
       gate.release = null;
     });
-    await page.getByRole('button', { name: 'Check runtime status', exact: true }).click();
+    await page.getByRole('button', { name: '检查运行状态', exact: true }).click();
     await app.evaluate(async () => {
       const gate = (globalThis as unknown as { runtimeUiGate: { release: (() => void) | null } }).runtimeUiGate;
       for (let attempt = 0; gate.release === null && attempt < 100; attempt += 1) await new Promise(resolveWait => setTimeout(resolveWait, 10));
@@ -2158,7 +2184,7 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
       BrowserWindow.getAllWindows()[0]!.webContents.send('flowmate:event', { type: 'host_state',
         state: { ...desktop, ready: false, host: 'error' } });
     }, connectedState.data);
-    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('Host is not ready'));
+    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('工作台尚未连接'));
     await app.evaluate(async () => {
       const gate = (globalThis as unknown as { runtimeUiGate: { release: (() => void) | null; heldQuery: number | null; settledQueries: number[] } }).runtimeUiGate;
       const query = gate.heldQuery;
@@ -2167,13 +2193,14 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
       if (query === null || !gate.settledQueries.includes(query)) throw new Error('Old Host Runtime query did not settle after release');
     });
     await page.waitForTimeout(100);
-    expect(await page.getByRole('button', { name: 'Send', exact: true }).isDisabled()).toBe(true);
-    expect(await page.getByTestId('runtime-feedback').textContent()).toContain('Host is not ready');
+    await openAssistantIfCollapsed(page);
+    expect(await page.getByRole('button', { name: '发送', exact: true }).isDisabled()).toBe(true);
+    expect(await page.getByTestId('runtime-feedback').textContent()).toContain('工作台尚未连接');
     await app.evaluate(({ BrowserWindow }, desktop) => {
       BrowserWindow.getAllWindows()[0]!.webContents.send('flowmate:event', { type: 'host_state', state: desktop });
     }, connectedState.data);
-    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('ready for a new request'));
-    expect(await page.getByRole('button', { name: 'Check runtime status', exact: true }).isEnabled()).toBe(true);
+    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('可以发送新消息'));
+    expect(await page.getByRole('button', { name: '检查运行状态', exact: true }).isEnabled()).toBe(true);
 
     // The initial Desktop snapshot has the same stale-Host boundary as Runtime reads.
     runtimeCheckpoint = 'initial Desktop query survives Host exit';
@@ -2192,7 +2219,7 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
       });
     }, connectedState.data);
     await page.reload();
-    await page.getByRole('button', { name: 'Models', exact: true }).click();
+    await page.getByRole('button', { name: '模型', exact: true }).click();
     await app.evaluate(async () => {
       const gate = (globalThis as unknown as { desktopStateUiGate: { release: (() => void) | null } }).desktopStateUiGate;
       for (let attempt = 0; gate.release === null && attempt < 100; attempt += 1) await new Promise(resolveWait => setTimeout(resolveWait, 10));
@@ -2202,23 +2229,24 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
       BrowserWindow.getAllWindows()[0]!.webContents.send('flowmate:event', { type: 'host_state',
         state: { ...desktop, ready: false, host: 'error' } });
     }, connectedState.data);
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('tab', { name: 'Performance', exact: true }).click();
-    await page.getByText('Diagnostics', { exact: true }).click();
-    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('Host is not ready'));
+    await page.getByRole('button', { name: '设置', exact: true }).click();
+    await page.getByRole('tab', { name: '性能', exact: true }).click();
+    await page.getByText('诊断工具', { exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('工作台尚未连接'));
     await app.evaluate(() => (globalThis as unknown as { desktopStateUiGate: { release: (() => void) | null } }).desktopStateUiGate.release?.());
     await page.waitForTimeout(100);
-    expect(await page.getByRole('button', { name: 'Send', exact: true }).isDisabled()).toBe(true);
-    expect(await page.getByTestId('runtime-feedback').textContent()).toContain('Host is not ready');
+    await openAssistantIfCollapsed(page);
+    expect(await page.getByRole('button', { name: '发送', exact: true }).isDisabled()).toBe(true);
+    expect(await page.getByTestId('runtime-feedback').textContent()).toContain('工作台尚未连接');
     await app.evaluate(({ BrowserWindow }, desktop) => {
       BrowserWindow.getAllWindows()[0]!.webContents.send('flowmate:event', { type: 'host_state', state: desktop });
     }, connectedState.data);
-    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('ready for a new request'));
-    expect(await page.getByRole('button', { name: 'Check runtime status', exact: true }).isEnabled()).toBe(true);
+    await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('可以发送新消息'));
+    expect(await page.getByRole('button', { name: '检查运行状态', exact: true }).isEnabled()).toBe(true);
     expect(await app.evaluate(() => (globalThis as unknown as { runtimeUiGate: { dispatches: number } }).runtimeUiGate.dispatches)).toBe(1);
 
     runtimeCheckpoint = 'late real model-removal reply cannot overwrite Host unavailability';
-    await page.getByRole('button', { name: 'Models', exact: true }).click();
+    await page.getByRole('button', { name: '模型', exact: true }).click();
     await app.evaluate(({ ipcMain }) => {
       const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, (...args: unknown[]) => unknown> })._invokeHandlers;
       const save = handlers.get('flowmate:save-settings');
@@ -2239,7 +2267,7 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
       ipcMain.handle('flowmate:get-state', (event, ...args) => gate.unavailable
         ? { ok: true, data: gate.unavailable } : read(event, ...args));
     });
-    await page.getByRole('button', { name: 'Remove model', exact: true }).click();
+    await page.getByRole('button', { name: '移除模型', exact: true }).click();
     await waitFor(() => app.evaluate(() => {
       const gate = (globalThis as unknown as { modelRemovalGate: { committed: boolean; release: (() => void) | null } }).modelRemovalGate;
       return gate.committed && gate.release !== null;
@@ -2252,14 +2280,14 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
       gate.unavailable = { ...desktop, ready: false, host: 'error' };
       BrowserWindow.getAllWindows()[0]!.webContents.send('flowmate:event', { type: 'host_state', state: gate.unavailable });
     }, removedState.data);
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('tab', { name: 'Performance', exact: true }).click();
-    await page.getByText('Diagnostics', { exact: true }).click();
-    await expect(page.getByTestId('runtime-feedback')).toContainText('Host is not ready');
+    await page.getByRole('button', { name: '设置', exact: true }).click();
+    await page.getByRole('tab', { name: '性能', exact: true }).click();
+    await page.getByText('诊断工具', { exact: true }).click();
+    await expect(page.getByTestId('runtime-feedback')).toContainText('工作台尚未连接');
     await app.evaluate(() => (globalThis as unknown as { modelRemovalGate: { release: (() => void) | null } }).modelRemovalGate.release?.());
-    await page.getByText('Model profile removed.', { exact: true }).waitFor({ state: 'visible' });
-    await expect(page.getByTestId('runtime-feedback')).toContainText('Host is not ready');
-    await expect(page.getByRole('button', { name: 'Check runtime status', exact: true })).toBeDisabled();
+    await page.getByText('已移除模型配置。', { exact: true }).waitFor({ state: 'visible' });
+    await expect(page.getByTestId('runtime-feedback')).toContainText('工作台尚未连接');
+    await expect(page.getByRole('button', { name: '检查运行状态', exact: true })).toBeDisabled();
     expect(await app.evaluate(() => (globalThis as unknown as { runtimeUiGate: { dispatches: number } }).runtimeUiGate.dispatches)).toBe(1);
     runtimeCheckpoint = 'normal desktop close';
   } catch (error) {
@@ -2324,11 +2352,10 @@ async function verifyAmbientCatalog(failHostStartup = false) {
 
     ambientCheckpoint = 'reload with unavailable catalog';
     await page.reload();
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Models' }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '模型' }).click();
     ambientCheckpoint = 'catalog error visible';
-    await page.getByRole('alert').filter({ hasText: 'Pi model catalog is unavailable.' }).waitFor({ state: 'visible' });
-    expect(await page.getByRole('alert').filter({ hasText: 'Pi model catalog is unavailable.' }).isVisible()).toBe(true);
-    expect(await page.getByRole('button', { name: 'Reload providers' }).isEnabled()).toBe(true);
+    await expect(page.locator('.catalog-error')).toContainText('模型请求失败，请检查连接与模型设置。');
+    expect(await page.getByRole('button', { name: '刷新服务商' }).isEnabled()).toBe(true);
     await app.evaluate(({ ipcMain }) => {
       ipcMain.removeHandler('flowmate:list-model-catalog');
       ipcMain.handle('flowmate:list-model-catalog', async () => {
@@ -2341,18 +2368,18 @@ async function verifyAmbientCatalog(failHostStartup = false) {
       }] }; });
     });
     ambientCheckpoint = 'reload ambient-only provider';
-    await page.getByRole('button', { name: 'Reload providers' }).click();
+    await page.getByRole('button', { name: '刷新服务商' }).click();
     const desktopState = await page.evaluate(() => window.flowmate.getState());
     expect(desktopState.ok ? { ready: desktopState.data.ready, host: desktopState.data.host }
       : { error: desktopState.error.code }).toEqual({ ready: true, host: 'ready' });
-    const provider = page.getByLabel('Pi provider').locator('option[value="deepseek"]');
+    const provider = page.getByLabel('目录模型').locator('option[value="deepseek"]');
     ambientCheckpoint = 'provider remains disabled';
     await page.waitForFunction(() => document.querySelector<HTMLOptionElement>('.config-panel option[value="deepseek"]')?.disabled === true);
     expect(await provider.evaluate((option) => (option as HTMLOptionElement).disabled)).toBe(true);
-    expect(await provider.textContent()).toContain('API key unavailable');
-    expect(await page.getByLabel('Service URL').count()).toBe(0);
-    expect(await page.locator('.config-panel input[type="password"]').count()).toBe(1);
-    expect(await page.getByRole('button', { name: 'Test connection' }).isDisabled()).toBe(true);
+    expect(await provider.textContent()).toContain('无法使用 API 密钥');
+    expect(await page.locator('.model-layout').getByLabel('服务地址').count()).toBe(0);
+    expect(await page.locator('.model-layout .config-panel input[type="password"]').count()).toBe(1);
+    expect(await page.getByRole('button', { name: '检查连接' }).isDisabled()).toBe(true);
     ambientCheckpoint = 'normal desktop close';
   } catch (error) {
     const calls = await app.evaluate(() => (globalThis as unknown as { ambientCatalogCalls?: string[] }).ambientCatalogCalls).catch(() => null);
@@ -2504,17 +2531,19 @@ it('reconciles Renderer messages from the public history IPC without replaying a
     historyCheckpoint = 'initial saved message';
     await page.reload();
     await page.locator('[data-message-entry="renderer-e1"]').waitFor({ state: 'visible', timeout: 10_000 });
-    await page.getByRole('button', { name: 'Refresh history', exact: true }).waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: '刷新历史', exact: true }).waitFor({ state: 'visible' });
     expect(await page.locator('[data-message-role="user"]').textContent()).toContain('Controlled question');
-    expect(await page.locator('[data-message-role="user"]').getByText('Saved', { exact: true }).count()).toBe(1);
+    await expect(page.locator('[data-message-role="user"]')).toHaveAttribute('data-persistence', 'saved');
+    expect(await page.locator('[data-message-role="user"]').getByText('Saved', { exact: true }).count()).toBe(0);
     expect(await page.locator('.chat-user-message').count()).toBe(1);
     await app.evaluate(({ BrowserWindow }) => BrowserWindow.getAllWindows()[0]?.webContents.send('flowmate:event', {
       type: 'run_progress', runId: 101, sessionId: 12, nativeSessionId: 'renderer-native-s', sequence: 99,
       at: '2026-09-30T00:00:00.000Z', phase: 'running',
     }));
     await page.waitForTimeout(50);
-    expect(await page.getByRole('button', { name: 'Stop', exact: true }).count()).toBe(0);
-    await page.getByRole('textbox', { name: 'Message to model' }).fill('Draft stays editable');
+    expect(await page.getByRole('button', { name: '停止', exact: true }).count()).toBe(0);
+    await openAssistantIfCollapsed(page);
+    await page.getByRole('textbox', { name: '消息输入框' }).fill('Draft stays editable');
     await page.evaluate(() => {
       window.flowmate.subscribe((event) => {
         if (event.type === 'message_upsert' && event.runId === 102 && event.sequence === 4) {
@@ -2569,8 +2598,8 @@ it('reconciles Renderer messages from the public history IPC without replaying a
         toolName: null, isError: null, textOrigin: 'native-content' } });
     });
     historyCheckpoint = 'finish preserves pending messages';
-    await page.getByText('2 messages have not been confirmed as saved.', { exact: false }).waitFor({ state: 'visible' });
-    expect(await page.getByRole('button', { name: 'Stop', exact: true }).count()).toBe(0);
+    await page.getByText('有 2 条消息的保存结果待确认', { exact: false }).waitFor({ state: 'visible' });
+    expect(await page.getByRole('button', { name: '停止', exact: true }).count()).toBe(0);
     expect(await page.locator('.chat-transcript').textContent()).not.toContain('LATE');
     expect(await page.locator('.chat-transcript').textContent()).not.toContain('RUN TEXT IS NOT A MESSAGE');
     await page.waitForFunction(() => (window as unknown as { historyEventsConsumed?: boolean }).historyEventsConsumed === true);
@@ -2586,9 +2615,9 @@ it('reconciles Renderer messages from the public history IPC without replaying a
     });
     historyCheckpoint = 'held history reconciles saved messages';
     await page.locator('[data-message-entry="renderer-e3"]').waitFor({ state: 'visible' });
-    await page.getByRole('button', { name: 'Refresh history', exact: true }).waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: '刷新历史', exact: true }).waitFor({ state: 'visible' });
     expect(await page.locator('[data-message-role="assistant"][data-persistence="saved"]').count()).toBe(2);
-    expect(await page.getByRole('textbox', { name: 'Message to model' }).inputValue()).toBe('Draft stays editable');
+    expect(await page.getByRole('textbox', { name: '消息输入框' }).inputValue()).toBe('Draft stays editable');
     const counts = await app.evaluate(() => {
       const receipt = (globalThis as unknown as { rendererReceipt: { historyCalls: number; maxQueries: number; startCalls: number } }).rendererReceipt;
       return { historyCalls: receipt.historyCalls, maxQueries: receipt.maxQueries, startCalls: receipt.startCalls };
@@ -2596,8 +2625,8 @@ it('reconciles Renderer messages from the public history IPC without replaying a
     expect(counts).toEqual({ historyCalls: historyBaseline + 2, maxQueries: 1, startCalls: 0 });
     await app.evaluate(() => { (globalThis as unknown as { rendererReceipt: { failNext: boolean } }).rendererReceipt.failNext = true; });
     historyCheckpoint = 'explicit failed history refresh';
-    await page.getByRole('button', { name: 'Refresh history', exact: true }).click();
-    await page.getByRole('alert').filter({ hasText: 'Controlled history unavailable.' }).waitFor({ state: 'visible' });
+    await page.getByRole('button', { name: '刷新历史', exact: true }).click();
+    await expect(page.locator('.chat-transcript .chat-error')).toHaveText('无法保存更改，请重试。');
     expect(await page.locator('[data-message-entry="renderer-e3"]').count()).toBe(1);
     await page.waitForTimeout(100);
     expect(await app.evaluate(() => (globalThis as unknown as { rendererReceipt: { historyCalls: number } }).rendererReceipt.historyCalls)).toBe(historyBaseline + 3);
@@ -2610,8 +2639,8 @@ it('reconciles Renderer messages from the public history IPC without replaying a
         error: null, stopped: false, cleanupErrors: [] } } });
     });
     historyCheckpoint = 'new Run stays active after old finish';
-    await page.getByRole('button', { name: 'Stop', exact: true }).waitFor({ state: 'visible' });
-    expect(await page.getByRole('textbox', { name: 'Message to model' }).inputValue()).toBe('Draft stays editable');
+    await page.getByRole('button', { name: '停止', exact: true }).waitFor({ state: 'visible' });
+    expect(await page.getByRole('textbox', { name: '消息输入框' }).inputValue()).toBe('Draft stays editable');
     expect(await page.locator('.chat-transcript').textContent()).not.toContain('OLD RUN TEXT');
     const reconnectBaseline = await app.evaluate(() => {
       const receipt = (globalThis as unknown as { rendererReceipt: { hold: boolean; rejectNext: boolean; release: (() => void) | null;
@@ -2628,7 +2657,7 @@ it('reconciles Renderer messages from the public history IPC without replaying a
       return { history: receipt.historyCalls, restore: receipt.restoreCalls };
     });
     historyCheckpoint = 'reconnect while the old history request is still pending';
-    await page.getByRole('button', { name: 'Refresh history', exact: true }).click();
+    await page.getByRole('button', { name: '刷新历史', exact: true }).click();
     await expect.poll(() => app.evaluate(() => Boolean((globalThis as unknown as { rendererReceipt: { release: (() => void) | null } })
       .rendererReceipt.release))).toBe(true);
     await app.evaluate(() => { Reflect.get(globalThis, 'rendererReceipt').hold = false; });
@@ -2641,17 +2670,19 @@ it('reconciles Renderer messages from the public history IPC without replaying a
       .rendererReceipt.restoreCalls)).toBeGreaterThan(reconnectBaseline.restore);
     await expect.poll(() => app.evaluate(() => (globalThis as unknown as { rendererReceipt: { historyCalls: number } })
       .rendererReceipt.historyCalls), { timeout: 3_000 }).toBeGreaterThanOrEqual(reconnectBaseline.history + 2);
-    await expect(page.getByRole('button', { name: 'Stop', exact: true })).toHaveCount(0);
-    await expect(page.getByText('Original queued instruction', { exact: true })).toBeVisible();
-    await expect(page.getByText('followUp · cancelled', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '停止', exact: true })).toHaveCount(0);
+    expect(await page.evaluate(() => window.flowmate.listSessionInputs({ sessionId: 12 })))
+      .toMatchObject({ ok: true, data: { items: expect.arrayContaining([expect.objectContaining({ inputId: 91, mode: 'followUp', status: 'cancelled',
+        content: expect.objectContaining({ text: 'Original queued instruction' }) })]) } });
+    await expect(page.getByText('Original queued instruction', { exact: true })).toHaveCount(0);
     await app.evaluate(() => Reflect.get(globalThis, 'rendererReceipt').release?.());
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'rendererReceipt').activeQueries)).toBe(0);
     await expect(page.getByRole('alert').filter({ hasText: 'History could not be loaded.' })).toHaveCount(0);
-    expect(await page.getByRole('textbox', { name: 'Message to model' }).inputValue()).toBe('Draft stays editable');
+    expect(await page.getByRole('textbox', { name: '消息输入框' }).inputValue()).toBe('Draft stays editable');
     expect(await app.evaluate(() => (globalThis as unknown as { rendererReceipt: { startCalls: number } }).rendererReceipt.startCalls)).toBe(0);
     await app.evaluate(() => { (globalThis as unknown as { rendererReceipt: { hold: boolean } }).rendererReceipt.hold = true; });
     historyCheckpoint = 'switch Session while history is pending';
-    await page.getByRole('button', { name: 'Refresh history', exact: true }).click();
+    await page.getByRole('button', { name: '刷新历史', exact: true }).click();
     await page.locator('.sidebar-chat[data-session-id="13"]').click();
     await page.locator('[data-message-entry="renderer-t1"]').waitFor({ state: 'visible' });
     await app.evaluate(({ BrowserWindow }) => {
@@ -2681,16 +2712,16 @@ it('reconciles Renderer messages from the public history IPC without replaying a
     historyCheckpoint = 'refreshed latest page restores its older cursor';
     await page.locator('.sidebar-chat[data-session-id="12"]').click();
     await page.locator('[data-message-entry="renderer-gap-59"]').waitFor({ state: 'visible' });
-    await page.getByRole('button', { name: 'Earlier messages', exact: true }).waitFor({ state: 'visible', timeout: 1000 });
+    await page.getByRole('button', { name: '更早的消息', exact: true }).waitFor({ state: 'visible', timeout: 1000 });
     expect(await page.locator('[data-message-entry="renderer-gap-0"]').count()).toBe(0);
     const beforePaging = await app.evaluate(() => Reflect.get(globalThis, 'rendererReceipt').inputCalls);
-    await page.getByRole('button', { name: 'Earlier messages', exact: true }).click();
+    await page.getByRole('button', { name: '更早的消息', exact: true }).click();
     await page.locator('[data-message-entry="renderer-gap-0"]').waitFor({ state: 'visible' });
     expect(await app.evaluate(() => Reflect.get(globalThis, 'rendererReceipt').inputCalls)).toBe(beforePaging);
     expect(await page.locator('[data-message-entry]').count()).toBe(63);
     expect(await page.locator('[data-message-entry]').evaluateAll((items) => items.slice(3)
       .map((item) => item.getAttribute('data-message-entry')))).toEqual(Array.from({ length: 60 }, (_, index) => `renderer-gap-${index}`));
-    expect(await page.getByRole('button', { name: 'Earlier messages', exact: true }).count()).toBe(0);
+    expect(await page.getByRole('button', { name: '更早的消息', exact: true }).count()).toBe(0);
     expect(await app.evaluate(() => (globalThis as unknown as { rendererReceipt: { startCalls: number } })
       .rendererReceipt.startCalls)).toBe(0);
   } catch (error) {
@@ -2773,7 +2804,7 @@ it('desktop completes import, Start Task, Run, candidate source and Activity wit
     env.FLOWMATE_TEST_INVOICE_SOURCE_ROOT = sourceRoot;
     electronApp = await electron.launch({ args: [resolve(import.meta.dirname, '../../out/main/index.js')], env, timeout: 30_000 });
     const page = await electronApp.firstWindow();
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices' }).waitFor({ state: 'visible', timeout: 20_000 });
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票' }).waitFor({ state: 'visible', timeout: 20_000 });
 
     await electronApp.evaluate(({ dialog }, selectedDirectory) => {
       const testDialog = dialog as unknown as {
@@ -2786,7 +2817,7 @@ it('desktop completes import, Start Task, Run, candidate source and Activity wit
         return { canceled: false, filePaths: [selectedDirectory] };
       };
     }, sourceDirectory);
-    await page.getByRole('button', { name: /Import invoice/ }).click();
+    await page.getByRole('button', { name: '导入发票', exact: true }).click();
     const selectedDefaultPath = await electronApp.evaluate(({ dialog }) =>
       (dialog as unknown as { __selectedDefaultPath?: string }).__selectedDefaultPath);
     expect(selectedDefaultPath).toBe(sourceRoot);
@@ -2794,24 +2825,24 @@ it('desktop completes import, Start Task, Run, candidate source and Activity wit
     const imported = await page.evaluate(() => window.flowmate.queryDocument(1));
     if (!imported.ok) throw new Error(imported.error.code);
     source.version = imported.data.documentRef.version;
-    await page.locator('img[alt="Original invoice document page 1"]').waitFor({ state: 'visible', timeout: 10_000 });
-    await page.getByRole('button', { name: 'Parsed', exact: true }).click();
-    await page.getByText('Text · Page 1').waitFor({ state: 'visible', timeout: 10_000 });
-    await page.getByRole('button', { name: 'Process this invoice', exact: true }).click();
-    await page.getByText(/Ready to process/).waitFor({ state: 'visible', timeout: 10_000 });
+    await expect(page.getByRole('img', { name: '发票原件第 1 页', exact: true })).toBeVisible({ timeout: 10_000 });
+    await page.getByRole('button', { name: '解析内容', exact: true }).click();
+    await page.getByText('文本 · 第 1 页').waitFor({ state: 'visible', timeout: 10_000 });
+    await page.getByRole('button', { name: '处理这张发票', exact: true }).click();
+    await page.getByText('请在助手中核对请求，再点击发送。').waitFor({ state: 'visible', timeout: 10_000 });
 
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Models' }).click();
-    await page.getByRole('button', { name: 'Custom model' }).click();
-    const modelDetails = page.locator('.config-panel');
-    await modelDetails.getByLabel('Display name').fill('P3 controlled invoice model');
-    await modelDetails.getByLabel(/Base URL/).fill(`http://127.0.0.1:${server.port}/v1`);
-    await modelDetails.getByLabel('Model ID').fill('desktop-p3-model');
-    await modelDetails.getByLabel('Pi API type').fill('openai-completions');
-    await modelDetails.getByLabel('Context window').fill('64000');
-    await modelDetails.getByLabel('Maximum output tokens').fill('16384');
-    await modelDetails.getByLabel(/API Key/).fill('synthetic-desktop-p3-key');
-    await page.getByRole('button', { name: 'Save changes' }).click();
-    await page.waitForFunction(() => document.querySelector('[role="status"]')?.textContent?.includes('Configuration saved'), null, { timeout: 10_000 });
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '模型' }).click();
+    await page.getByRole('button', { name: '自定义模型' }).click();
+    const modelDetails = page.locator('.model-layout > .config-panel');
+    await modelDetails.getByLabel('显示名称').fill('P3 controlled invoice model');
+    await modelDetails.getByLabel('服务地址').fill(`http://127.0.0.1:${server.port}/v1`);
+    await modelDetails.getByLabel('模型标识').fill('desktop-p3-model');
+    await modelDetails.getByLabel('API 协议').fill('openai-completions');
+    await modelDetails.getByLabel('上下文窗口').fill('64000');
+    await modelDetails.getByLabel('最大输出词元数').fill('16384');
+    await modelDetails.getByLabel(/API 密钥/).fill('synthetic-desktop-p3-key');
+    await page.getByRole('button', { name: '保存更改' }).click();
+    await page.waitForFunction(() => document.querySelector('[role="status"]')?.textContent?.includes('配置已保存'), null, { timeout: 10_000 });
     expect(requests).toHaveLength(0);
     await page.evaluate(() => {
       const current = window as unknown as { flowmate: { subscribe(listener: (event: unknown) => void): void }; toolEvents: unknown[] };
@@ -2821,7 +2852,8 @@ it('desktop completes import, Start Task, Run, candidate source and Activity wit
       });
     });
 
-    const composer = page.getByRole('textbox', { name: 'Message to model' });
+    const composer = page.getByRole('textbox', { name: '消息输入框' });
+    await openAssistantIfCollapsed(page);
     await composer.fill('Review this invoice and prepare a candidate with sources.');
     const changedBehindThePage = await page.evaluate(async () => {
       const api = (window as unknown as { flowmate: {
@@ -2835,18 +2867,22 @@ it('desktop completes import, Start Task, Run, candidate source and Activity wit
       return changed.ok && changed.data?.revision === current.data.revision + 1;
     });
     expect(changedBehindThePage).toBe(true);
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
-    await page.getByText('Invoice context changed. Review it and press Send again; your message is preserved.')
+    await page.getByRole('button', { name: '发送', exact: true }).click();
+    await page.getByText('发票上下文已变化。消息已保留，请重新核对后发送。')
       .waitFor({ state: 'visible', timeout: 10_000 });
     expect(await composer.inputValue()).toBe('Review this invoice and prepare a candidate with sources.');
     expect(requests).toHaveLength(0);
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
+    await page.getByRole('button', { name: '发送', exact: true }).click();
     await page.locator('[data-testid="chat-turn"]').filter({ hasText: 'all twelve read tools returned results' })
       .waitFor({ state: 'visible', timeout: 20_000 });
-    await page.waitForFunction(() => document.querySelectorAll('[data-message-role="toolResult"][data-persistence="saved"]').length === 13,
-      null, { timeout: 10_000 });
-    expect(await page.locator('[data-message-role="assistant"]').count()).toBe(3);
-    expect(await page.locator('.chat-tool-call').count()).toBe(13);
+    await expect.poll(() => page.evaluate(async () => {
+      const workspace = await window.flowmate.readWorkspace();
+      if (!workspace.ok || workspace.data.sessionId === null) return 0;
+      const saved = await window.flowmate.listSessionMessages({ sessionId: workspace.data.sessionId, limit: 100 });
+      return saved.ok ? saved.data.items.filter(message => message.role === 'toolResult' && message.persistence === 'saved').length : 0;
+    }), { timeout: 10_000 }).toBe(13);
+    await expect(page.locator('[data-message-role="assistant"]')).toHaveCount(1);
+    await expect(page.locator('[data-message-role="toolResult"], .chat-tool-call')).toHaveCount(0);
     const messageEntryIds = await page.locator('[data-message-entry]').evaluateAll((items) =>
       items.map((item) => item.getAttribute('data-message-entry')));
     expect(new Set(messageEntryIds).size).toBe(messageEntryIds.length);
@@ -2888,43 +2924,44 @@ it('desktop completes import, Start Task, Run, candidate source and Activity wit
     expect(parallelOutput(11)).toMatchObject({ candidate: { fields: { invoiceNumber: { raw: 'INV-P3-1' } } } });
     expect(parallelOutput(12)).toMatchObject({ leftCandidateId: 1, rightCandidateId: 1, differences: [], complete: true });
 
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Processing History' }).click();
-    await page.getByText('Result 1 · generated').waitFor({ state: 'visible', timeout: 10_000 });
-    await page.getByRole('button', { name: 'View', exact: true }).click();
-    await page.getByText(/Page 1 · “INV-P3-1”/).waitFor({ state: 'visible', timeout: 10_000 });
-    await page.getByText('Result prepared', { exact: true }).waitFor({ state: 'visible', timeout: 10_000 });
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '处理历史' }).click();
+    await page.getByText('结果 1 · 待复核').waitFor({ state: 'visible', timeout: 10_000 });
+    await page.getByRole('button', { name: '查看', exact: true }).click();
+    await page.getByText(/第 1 页 · “INV-P3-1”/).waitFor({ state: 'visible', timeout: 10_000 });
+    await page.getByText('结果已准备', { exact: true }).waitFor({ state: 'visible', timeout: 10_000 });
     await captureDesktopViews(page);
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Chats' }).click();
-    expect(await page.locator('.chat-directory-row.selected').getByRole('button', { name: 'Delete' }).isEnabled()).toBe(true);
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Invoices' }).click();
-    await page.getByRole('button', { name: 'Generate result', exact: true }).click();
-    expect(await page.getByRole('button', { name: 'Generate result for next message' }).getAttribute('aria-pressed')).toBe('true');
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话' }).click();
+    expect(await page.locator('.chat-directory-row.selected').getByRole('button', { name: '删除' }).isEnabled()).toBe(true);
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '发票', exact: true }).click();
+    await openAssistantIfCollapsed(page);
+    await page.getByRole('button', { name: '生成结果', exact: true }).click();
+    expect(await page.getByRole('button', { name: '生成结果 用于下一条消息' }).getAttribute('aria-pressed')).toBe('true');
     await composer.fill('Save another result.');
-    await page.getByRole('button', { name: 'Send', exact: true }).click();
-    await page.getByRole('log').getByText('The requested outcome was not confirmed. Check Processing History for any saved result.', { exact: true })
+    await page.getByRole('button', { name: '发送', exact: true }).click();
+    await page.getByRole('log').getByText('无法确认处理结果，可到处理历史查看已保存内容。', { exact: true })
       .waitFor({ state: 'visible', timeout: 10_000 });
     expect(requests).toHaveLength(5);
     const validationMessage = ((requests[4]?.body.messages ?? []) as Array<{ role?: string; tool_call_id?: string; content?: unknown }>)
       .find((message) => message.role === 'tool' && message.tool_call_id === 'desktop-p3-validate-only-1');
     expect(JSON.parse(String(validationMessage?.content))).toMatchObject({ saveable: true });
-    expect(await page.getByRole('button', { name: 'Generate result', exact: true }).getAttribute('aria-pressed')).toBe('false');
-    await page.getByText('Material access').click();
+    expect(await page.getByRole('button', { name: '生成结果', exact: true }).getAttribute('aria-pressed')).toBe('false');
+    await page.getByText('材料访问权限').click();
     const confirmRevocation = page.waitForEvent('dialog').then(async (dialog) => {
-      expect(dialog.message()).toContain('Any active response will stop');
+      expect(dialog.message()).toContain('正在进行的回复将停止');
       await dialog.accept();
     });
-    await page.getByRole('button', { name: 'Revoke model access', exact: true }).click();
+    await page.getByRole('button', { name: '撤销模型访问权限', exact: true }).click();
     await confirmRevocation;
-    await page.getByText(/Model access was revoked for 1 chat/).waitFor({ state: 'visible', timeout: 10_000 });
-    expect(await page.getByRole('button', { name: 'Send', exact: true }).isDisabled()).toBe(true);
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Invoices' }).click();
+    await expect(page.locator('.chat-config-hint')).toContainText('模型访问权限已撤销', { timeout: 10_000 });
+    expect(await page.getByRole('button', { name: '发送', exact: true }).isDisabled()).toBe(true);
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '发票', exact: true }).click();
     await page.setViewportSize({ width: 980, height: 720 });
     const invoiceRow = page.locator('.invoice-context .route-row').filter({ hasText: 'Invoice 000001' });
-    const invoiceDelete = page.locator('.invoice-heading-delete');
+    const invoiceDelete = invoiceRow.getByRole('button', { name: '删除 Invoice 000001', exact: true });
     await invoiceDelete.focus();
     expect(await invoiceDelete.evaluate((element) => document.activeElement === element)).toBe(true);
     const cancelInvoiceDelete = page.waitForEvent('dialog').then(async (dialog) => {
-      expect(dialog.message()).toContain('Processing history and saved results will remain');
+      expect(dialog.message()).toContain('将保留处理历史和已保存结果');
       await dialog.dismiss();
     });
     await page.keyboard.press('Enter');
@@ -2934,46 +2971,46 @@ it('desktop completes import, Start Task, Run, candidate source and Activity wit
     await invoiceDelete.focus();
     await page.keyboard.press('Enter');
     await confirmInvoiceDelete;
-    await page.getByText(/Invoice removed from All invoices/).waitFor({ state: 'visible', timeout: 10_000 });
+    await page.getByText(/发票已从列表移除/).waitFor({ state: 'visible', timeout: 10_000 });
     expect(await invoiceRow.count()).toBe(0);
     expect(await page.getByRole('option', { name: 'Invoice 000001' }).count()).toBe(0);
     const hiddenWorkspace = await page.evaluate(() => window.flowmate.readWorkspace());
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Activity' }).click();
-    await page.getByLabel('Invoice or processing record').selectOption('processing:1');
-    await page.getByRole('button', { name: 'View invoice', exact: true }).first().click();
-    await expect(page.getByText('You are viewing a read-only record;', { exact: false })).toBeVisible();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '活动记录' }).click();
+    await page.getByLabel('发票或处理记录').selectOption('processing:1');
+    await page.getByRole('button', { name: '查看发票', exact: true }).first().click();
+    await expect(page.getByText('此发票已从日常列表移除，仅供查阅。', { exact: false })).toBeVisible();
     await expect(page.locator('.invoice-sheet img')).toBeVisible();
-    expect(await page.getByRole('button', { name: 'Process this invoice', exact: true }).count()).toBe(0);
+    expect(await page.getByRole('button', { name: '处理这张发票', exact: true }).count()).toBe(0);
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toEqual(hiddenWorkspace);
     expect(requests).toHaveLength(5);
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Processing History' }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '处理历史' }).click();
     await page.getByRole('button', { name: 'Invoice 000001' }).click();
-    await page.getByText('Read only', { exact: true }).waitFor({ state: 'visible', timeout: 10_000 });
-    await page.getByText('Result 1 · generated').waitFor({ state: 'visible', timeout: 10_000 });
-    await page.getByRole('button', { name: 'View', exact: true }).click();
-    await page.getByText(/Page 1 · “INV-P3-1”/).waitFor({ state: 'visible', timeout: 10_000 });
+    await page.getByText('只读', { exact: true }).waitFor({ state: 'visible', timeout: 10_000 });
+    await page.getByText('结果 1 · 待复核').waitFor({ state: 'visible', timeout: 10_000 });
+    await page.getByRole('button', { name: '查看', exact: true }).click();
+    await page.getByText(/第 1 页 · “INV-P3-1”/).waitFor({ state: 'visible', timeout: 10_000 });
     const hidePrompt = page.waitForEvent('dialog').then((dialog) => dialog.accept());
-    await page.getByRole('button', { name: 'Delete', exact: true }).click();
+    await page.getByRole('button', { name: '删除', exact: true }).click();
     await hidePrompt;
-    await page.getByText('No processing yet').waitFor({ state: 'visible', timeout: 10_000 });
-    await page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Chats' }).click();
+    await page.getByText('还没有处理记录').waitFor({ state: 'visible', timeout: 10_000 });
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话' }).click();
     const selectedChat = page.locator('.chat-directory-row.selected');
     const selectedChatId = Number(await selectedChat.getAttribute('data-session-id'));
     const cancelChatDelete = page.waitForEvent('dialog').then(async (dialog) => {
-      expect(dialog.message()).toContain('invoice history and saved results will remain');
+      expect(dialog.message()).toContain('发票历史和已保存结果');
       await dialog.dismiss();
     });
-    await selectedChat.getByRole('button', { name: 'Delete' }).click();
+    await selectedChat.getByRole('button', { name: '删除' }).click();
     await cancelChatDelete;
     expect(await selectedChat.count()).toBe(1);
     const confirmChatDelete = page.waitForEvent('dialog').then((dialog) => dialog.accept());
-    const chatDelete = selectedChat.getByRole('button', { name: 'Delete' });
+    const chatDelete = selectedChat.getByRole('button', { name: '删除' });
     await chatDelete.focus();
     expect(await chatDelete.evaluate((element) => document.activeElement === element)).toBe(true);
     await page.keyboard.press('Enter');
     await confirmChatDelete;
     await page.locator(`.chat-directory-row[data-session-id="${selectedChatId}"]`).waitFor({ state: 'detached', timeout: 10_000 });
-    expect(await page.locator('.chats-page .notice').textContent()).toContain('Chat removed from Conversations');
+    await expect(page.locator('.chats-page .notice')).toContainText('会话已移除，发票历史和已保存结果仍可查看。');
 
     await closeDesktopFixture(electronApp, userData);
     electronApp = null;

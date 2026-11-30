@@ -1,13 +1,27 @@
 import { InMemoryModelsStore } from '@earendil-works/pi-ai';
+import { getSupportedThinkingLevels } from '@earendil-works/pi-ai/compat';
 import type { AuthInteraction, AuthType, CredentialStore } from '@earendil-works/pi-ai';
 import { ModelRuntime } from '@earendil-works/pi-coding-agent';
-import type { ModelCatalogProvider } from '@flowmate/contracts';
-import { safeUrl } from './model-runtime.ts';
+import type { AssistantThinkingLevel, ModelCatalogProvider, ProviderConfig } from '@flowmate/contracts';
+import { findCustomCatalogModel, safeUrl } from './model-runtime.ts';
 
 export async function createPiModelCatalog() {
   const runtime = await ModelRuntime.create({ modelsPath: null, modelsStore: new InMemoryModelsStore(),
     allowModelNetwork: false, refreshOnCreate: false });
   return {
+    thinkingLevelsFor(config: ProviderConfig): AssistantThinkingLevel[] | undefined {
+      const { connection, modelRef } = config;
+      if (connection?.reasoning === false) return ['off'];
+      const catalogModel = connection ? findCustomCatalogModel(runtime, modelRef, connection)
+        : runtime.getModel(modelRef.provider, modelRef.model);
+      if (catalogModel) return getSupportedThinkingLevels({ ...catalogModel, reasoning: connection?.reasoning ?? catalogModel.reasoning });
+      if (!connection?.reasoning || !connection.contextWindow || !connection.maxTokens) return undefined;
+      // A fully specified custom profile is the same reasoning model registered by the runtime.
+      return getSupportedThinkingLevels({ id: modelRef.model, name: modelRef.model, provider: modelRef.provider,
+        api: connection.api, baseUrl: connection.baseUrl, input: ['text'], reasoning: true,
+        contextWindow: connection.contextWindow, maxTokens: connection.maxTokens,
+        cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } });
+    },
     async list(providerId?: string, refresh = false): Promise<readonly ModelCatalogProvider[]> {
       if (refresh && providerId) await runtime.refresh({ providers: [providerId], allowNetwork: true, force: true });
       return runtime.getProviders().filter((provider) => !providerId || provider.id === providerId).map((provider) => ({

@@ -12,7 +12,7 @@ export function PersonalCandidateFeedback({ target, onOpen }: { target: Target; 
     try {
       const result = await window.flowmate.invoiceWorkFeedback.get(target);
       if (result.ok) setSaved(result.data); else setError(result.error.message);
-    } catch { setError('Candidate feedback could not be read.'); }
+    } catch { setError('无法读取结果反馈。'); }
     finally { setBusy(false); }
   }
   async function submit(helpful: boolean) {
@@ -20,17 +20,17 @@ export function PersonalCandidateFeedback({ target, onOpen }: { target: Target; 
     try {
       const result = await window.flowmate.invoiceWorkFeedback.submit({ ...target, helpful });
       if (result.ok) setSaved(result.data); else setError(result.error.message);
-    } catch { setError('Candidate feedback could not be confirmed. Reopen to check the saved vote.'); }
+    } catch { setError('反馈待确认，请重新打开以检查已保存的评价。'); }
     finally { setBusy(false); }
   }
   return <details onToggle={event => { if (event.currentTarget.open && !busy) void read(); }}>
-    <summary>Candidate feedback</summary>
+    <summary>结果反馈</summary>
     {error && <p role="alert">{error}</p>}
     {saved === null && <div className="button-row">
-      <button type="button" disabled={busy} onClick={() => void submit(true)}>Helpful</button>
-      <button type="button" disabled={busy} onClick={() => void submit(false)}>Not helpful</button>
+      <button type="button" disabled={busy} onClick={() => void submit(true)}>有帮助</button>
+      <button type="button" disabled={busy} onClick={() => void submit(false)}>没有帮助</button>
     </div>}
-    {saved && <p>Feedback saved · {saved.helpful ? 'Helpful' : 'Not helpful'}{saved.association.status === 'unavailable' && ' · Original execution unavailable'}</p>}
-    {association?.status === 'associated' && <button type="button" onClick={() => onOpen(association)}>View original execution</button>}
+    {saved && <p>反馈已保存 · {saved.helpful ? '有帮助' : '没有帮助'}{saved.association.status === 'unavailable' && ' · 原处理记录不可用'}</p>}
+    {association?.status === 'associated' && <button type="button" onClick={() => onOpen(association)}>查看原处理记录</button>}
   </details>;
 }

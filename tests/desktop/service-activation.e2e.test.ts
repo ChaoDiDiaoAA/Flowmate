@@ -222,10 +222,10 @@ test('explicit service activation closes the original Host, verifies one backup 
     const profile = before.data.settings.models[0]!, oldCiphertext = readFileSync(join(userData, 'security/credentials', profile.credentialRef + '.json'));
     const evaluationRef = before.data.settings.evaluation?.agent?.credentialRef; if (!evaluationRef) throw Error('Expected an isolated evaluation reference.');
     const evaluationCiphertext = readFileSync(join(userData, 'security/credentials', evaluationRef + '.json'));
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('tab', { name: 'Performance', exact: true }).click();
-    await page.getByRole('button', { name: 'Prepare service', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'Enable background service', exact: true })).toBeEnabled();
+    await page.getByRole('button', { name: '设置', exact: true }).click();
+    await page.getByRole('tab', { name: '性能', exact: true }).click();
+    await page.getByRole('button', { name: '准备服务', exact: true }).click();
+    await expect(page.getByRole('button', { name: '启用后台服务', exact: true })).toBeEnabled();
     await expect.poll(() => app!.evaluate(() => Reflect.get(globalThis, 'activationScmGate').maintenance)).toEqual(['prepare-service']);
     expect(await app.evaluate(() => Reflect.get(globalThis, 'activationScmGate').commands)).toEqual([]); expect(requests).toBe(0);
     const operationId = randomUUID(), input = { installationId: f.installation.installationId, operationId, expectedSettingsRevision: before.data.settings.revision };
@@ -268,9 +268,9 @@ test('manual service start waits without elevation and a restarted desktop conti
     app = await launch(userData); let page = await app.firstWindow(); await interceptScm(app, f, true);
     expect(await page.evaluate(() => window.flowmate.backgroundService.prepare({}))).toMatchObject({ ok: true });
     const before = await page.evaluate(() => window.flowmate.getState()); if (!before.ok) throw Error(before.error.code);
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('tab', { name: 'Performance', exact: true }).click();
-    await page.getByRole('button', { name: 'Enable background service', exact: true }).click();
+    await page.getByRole('button', { name: '设置', exact: true }).click();
+    await page.getByRole('tab', { name: '性能', exact: true }).click();
+    await page.getByRole('button', { name: '启用后台服务', exact: true }).click();
     await expect.poll(() => page.evaluate(() => window.flowmate.backgroundService.getServiceState()), { timeout: 30000 }).toMatchObject({ ok: true,
       data: { state: 'blocked', error: { code: 'service_elevation_required' } } });
     const original = JSON.parse(readFileSync(join(userData, 'service-installation.json'), 'utf8')) as ServiceInstallation;
@@ -294,10 +294,10 @@ test('manual service start waits without elevation and a restarted desktop conti
       .toMatchObject({ ok: true, data: { accepted: true, backupId: first.data.backupId, active: null, credentialsPublished: null } });
     expect(await app.evaluate(() => Reflect.get(globalThis, 'activationScmGate').commands)).toEqual([]);
     expect(await app.evaluate(() => Reflect.get(globalThis, 'activationScmGate').maintenance)).toEqual([]);
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('tab', { name: 'Performance', exact: true }).click();
-    await page.getByRole('button', { name: 'Continue original activation', exact: true }).click();
-    await expect(page.getByTestId('service-activation-facts')).toContainText('Background scheduling: active.', { timeout: 30000 });
+    await page.getByRole('button', { name: '设置', exact: true }).click();
+    await page.getByRole('tab', { name: '性能', exact: true }).click();
+    await page.getByRole('button', { name: '继续原启用操作', exact: true }).click();
+    await expect(page.getByTestId('service-activation-facts')).toContainText('后台服务已启用', { timeout: 30000 });
     expect(await page.evaluate(input => window.flowmate.backgroundService.queryActivation(input), { installationId: input.installationId, operationId: input.operationId }))
       .toMatchObject({ ok: true, data: { backupId: first.data.backupId, expectedSettingsRevision: input.expectedSettingsRevision, credentialsPublished: true,
         enabled: true, connected: true, active: true, error: null } });

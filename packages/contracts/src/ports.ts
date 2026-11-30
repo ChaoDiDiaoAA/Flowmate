@@ -4,6 +4,7 @@ import { ToolRuntimeObservationSchema } from './activity.ts';
 import { RegisteredToolNameSchema } from './tools.ts';
 import type {
   AppError,
+  AssistantThinkingLevel,
   CloseReport,
   DbId,
   ModelRef,
@@ -303,7 +304,7 @@ export interface AgentPort {
     limits: { timeoutMs: number; stopGraceMs: number },
     signal: AbortSignal,
     options?: { activeToolNames?: readonly string[]; inputDefinitions?: FrozenInputDefinitions; inputCommandOwner?: { runId: DbId; sessionId: DbId; inputId: DbId }; chatDelegation?: boolean; researchPhase?: 'planning' | 'researching'; workingDirectory?: string; goalMode?: GoalMode; sessionInputs?: boolean;
-      runtimeBudget?: ResolvedRuntimeBudget; runtimeStrategy?: RuntimeStrategySnapshot; compactionPolicy?: CompactionPolicy;
+      runtimeBudget?: ResolvedRuntimeBudget; runtimeStrategy?: RuntimeStrategySnapshot; compactionPolicy?: CompactionPolicy; thinkingLevel?: AssistantThinkingLevel;
       resources?: FrozenResources; resourceContents?: Pick<ManagedFileContents, 'read'>;
       extensions?: import('./extensions.ts').FrozenExtensions; verifyExtensions?: () => Result<void> },
   ): Promise<Result<PreparedAgent>>;

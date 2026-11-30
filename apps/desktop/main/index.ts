@@ -864,7 +864,7 @@ async function exportDiagnostics(event: Electron.IpcMainInvokeEvent): Promise<Re
   if (!window || window.isDestroyed()) return fail(appError('diagnostics_export_failed', 'runtime', 'The diagnostics window is unavailable.'));
   const currentOwner = () => mainWindow === window && !window.isDestroyed() && event.senderFrame === frame && isTrustedSender(event);
   const snapshot = await queryDiagnostics(); if (!snapshot.ok) return snapshot;
-  const selected = await dialog.showSaveDialog(window, { title: 'Export diagnostics JSON',
+  const selected = await dialog.showSaveDialog(window, { title: '导出诊断文件',
     defaultPath: `Flowmate-diagnostics-${snapshot.data.collectedAt.replace(/[:.]/g, '-')}.json`, filters: [{ name: 'JSON', extensions: ['json'] }] });
   if (selected.canceled) return ok({ outcome: 'cancelled' });
   if (!currentOwner() || !selected.filePath)
@@ -889,16 +889,16 @@ function closeHostAndQuit(interactive = false): Promise<void> {
 
 async function confirmDesktopExit(): Promise<void> {
   if (!mainWindow || mainWindow.isDestroyed()) return;
-  const choice = await dialog.showMessageBox(mainWindow, { type: 'warning', title: 'Unable to finish closing',
-    message: 'Background cleanup could not be confirmed.',
-    detail: 'Exit now stops this Flowmate window and its child processes. Running tasks may be interrupted; check their saved results after restarting.',
-    buttons: ['Keep open', 'Exit now'], defaultId: 0, cancelId: 0 });
+  const choice = await dialog.showMessageBox(mainWindow, { type: 'warning', title: '无法确认关闭',
+    message: '无法确认后台任务是否已停止。',
+    detail: '立即退出将关闭 Flowmate 窗口及其子进程。运行中的任务可能中断，重新打开后可以检查已保存的结果。',
+    buttons: ['保持打开', '立即退出'], defaultId: 0, cancelId: 0 });
   if (choice.response !== 1) return;
   for (const pid of [legacyHost.processId, evaluation?.processId]) {
     if (pid === undefined) continue;
     const result = spawnSync('taskkill.exe', ['/PID', String(pid), '/T', '/F'], { windowsHide: true, stdio: 'ignore', timeout: 5_000 });
     if (result.error || result.status !== 0) {
-      dialog.showErrorBox('Flowmate could not exit', 'A background process could not be stopped. Keep this window open and try closing again.');
+      dialog.showErrorBox('Flowmate 无法退出', '后台进程尚未停止。请保持窗口打开，再试一次。');
       return;
     }
   }
@@ -1242,7 +1242,7 @@ function registerIpc(): void {
       if (!document.success) return fail(appError('host_protocol_invalid', 'runtime', 'Report document could not be verified.'));
       if (!document.data.ok) return document.data;
       if (!current()) return fail(appError('state_conflict', 'input', 'The research window changed.'));
-      const destination = await dialog.showSaveDialog(owner!, { title: 'Save research PDF',
+      const destination = await dialog.showSaveDialog(owner!, { title: '保存研究报告 PDF',
         defaultPath: `research-${identity.researchId}-report-${identity.reportId}.pdf`, filters: [{ name: 'PDF', extensions: ['pdf'] }] });
       if (!current()) return fail(appError('state_conflict', 'input', 'The research window changed before saving.'));
       if (destination.canceled || !destination.filePath) return ok({ cancelled: true });
@@ -1260,7 +1260,7 @@ function registerIpc(): void {
     const report = exported.data.data;
     if (Buffer.byteLength(report.markdown, 'utf8') !== report.bytes)
       return fail(appError('research_evidence_mismatch', 'storage', 'Report export size changed.'));
-    const selected = await dialog.showSaveDialog(owner!, { title: 'Save research report', defaultPath: report.filename,
+    const selected = await dialog.showSaveDialog(owner!, { title: '保存研究报告', defaultPath: report.filename,
       filters: [{ name: 'Markdown', extensions: ['md'] }] });
     if (!current()) return fail(appError('state_conflict', 'input', 'The research window changed before saving.'));
     if (selected.canceled || !selected.filePath) return ok({ cancelled: true });
@@ -1424,7 +1424,7 @@ function registerIpc(): void {
   handle(channels.queryNativeTools, async () => productHostRequest({ type: 'query_native_tools' }, 'Native tool availability could not be loaded.'));
   handle(channels.chooseWorkingDirectory, async () => {
     if (!mainWindow || mainWindow.isDestroyed()) return fail(appError('desktop_not_ready', 'runtime', 'The directory picker is not ready.', true));
-    const selected = await dialog.showOpenDialog(mainWindow, { title: 'Choose working directory', properties: ['openDirectory', 'dontAddToRecent'] });
+    const selected = await dialog.showOpenDialog(mainWindow, { title: '选择工作目录', properties: ['openDirectory', 'dontAddToRecent'] });
     return { ok: true, data: selected.canceled ? null : selected.filePaths[0] ?? null };
   });
   handle(channels.renameSession, async (_event, inputRaw) => renameSession(inputRaw));
@@ -2255,7 +2255,7 @@ async function configureLocalMemoryFromFile(): Promise<Result<import('zod').z.in
       } catch { return fail(appError('operation_result_unknown', 'runtime', `The original memory request ${localPending.operationId} could not be checked.`, true)); }
     }
   }
-  const selected = await dialog.showOpenDialog(mainWindow, { title: 'Choose an OpenViking connection file',
+  const selected = await dialog.showOpenDialog(mainWindow, { title: '选择 OpenViking 连接文件',
     properties: ['openFile', 'dontAddToRecent'], filters: [{ name: 'JSON', extensions: ['json'] }] });
   if (selected.canceled || !selected.filePaths[0]) return ok({ cancelled: true });
   const fileSchema = MemoryConnectionConfigurationSchema.omit({ expectedRevision: true, credentialRef: true }).extend({
@@ -2266,11 +2266,12 @@ async function configureLocalMemoryFromFile(): Promise<Result<import('zod').z.in
     if (!info.isFile() || info.isSymbolicLink() || info.size < 1 || info.size > 16384) throw Error('invalid_file');
     input = fileSchema.parse(JSON.parse(await readFile(selected.filePaths[0], 'utf8')));
   } catch { return fail(appError('input_invalid', 'input', 'The OpenViking connection file is invalid.')); }
-  const confirmation = await dialog.showMessageBox(mainWindow, { type: 'question', title: 'Connect OpenViking',
-    message: 'Connect this Flowmate installation to the selected memory service?',
-    detail: `Endpoint: ${input.endpoint}\nAccount: ${input.accountId}\nUser: ${input.userId}\nAgent: ${input.peerId}\nRecall: ${input.recallEnabled ? 'on' : 'off'}\nCapture: ${input.captureMode}`
-      + (input.captureMode === 'auto' ? '\nCompleted chats will be sent to OpenViking for extraction. Extracted memories may be recalled across authorized conversations in this location. Invoice Work capture remains off.' : ''),
-    buttons: ['Cancel', 'Connect'], defaultId: 0, cancelId: 0 });
+  const captureModeLabels = { off: '关闭', explicit: '每次确认', auto: '自动' } as const;
+  const confirmation = await dialog.showMessageBox(mainWindow, { type: 'question', title: '连接 OpenViking',
+    message: '将此工作台连接到选中的记忆服务？',
+    detail: `连接地址：${input.endpoint}\n账户：${input.accountId}\n用户：${input.userId}\n助手：${input.peerId}\n召回：${input.recallEnabled ? '开启' : '关闭'}\n保存方式：${captureModeLabels[input.captureMode]}`
+      + (input.captureMode === 'auto' ? '\n已完成的会话将发送到 OpenViking 提取记忆，提取结果可在此位置的已授权会话间召回。发票事项采集保持关闭。' : ''),
+    buttons: ['取消', '连接'], defaultId: 0, cancelId: 0 });
   if (confirmation.response !== 1) return ok({ cancelled: true });
   if (epoch !== transportEpoch || serviceMode !== originalServiceMode) return fail(appError('memory_unavailable', 'runtime', 'The original desktop connection changed.', true));
   const { apiKey, ...connection } = input;
@@ -2621,7 +2622,7 @@ async function saveInvoiceExport(event: Electron.IpcMainInvokeEvent, raw: unknow
   pendingInvoiceExports.add(event.sender);
   try {
     const extension = parsed.data.format === 'markdown' ? 'md' : parsed.data.format;
-    const selected = await dialog.showSaveDialog(window, { title: 'Save invoice export',
+    const selected = await dialog.showSaveDialog(window, { title: '保存发票导出文件',
       defaultPath: `invoice-result-${parsed.data.candidateId}.${extension}`,
       filters: [{ name: parsed.data.format.toUpperCase(), extensions: [extension] }] });
     if (!currentOwner()) return fail(appError('state_conflict', 'input', 'The invoice export window or Host changed. Open Save again.'));
@@ -2703,14 +2704,14 @@ async function submitInvoiceCandidateOperation(raw: unknown, owner: InvoiceFormO
 
 async function confirmInvoiceFormClose(): Promise<boolean> {
   if (!invoiceFormBinding?.dirty || !mainWindow) return true;
-  const choice = await dialog.showMessageBox(mainWindow, { type: 'warning', title: 'Unsaved invoice changes',
-    message: 'Save, keep editing or discard the local invoice changes before closing.', buttons: ['Continue editing', 'Discard changes', 'Save result'], defaultId: 0, cancelId: 0 });
+  const choice = await dialog.showMessageBox(mainWindow, { type: 'warning', title: '发票有未保存的更改',
+    message: '请选择保存、继续编辑，或放弃本地更改后关闭。', buttons: ['继续编辑', '放弃更改', '保存结果'], defaultId: 0, cancelId: 0 });
   const binding = invoiceFormBinding;
   if (!binding) return false;
   if (choice.response === 1) { binding.valid = false; binding.dirty = false; return true; }
   if (choice.response !== 2) return false;
   if (binding.unknownOperationRef) {
-    await dialog.showMessageBox(mainWindow, { type: 'warning', message: 'Check the original Save status in the invoice form before saving again.', buttons: ['Continue editing'] });
+    await dialog.showMessageBox(mainWindow, { type: 'warning', message: '请先在发票表单中检查上一次的保存状态。', buttons: ['继续编辑'] });
     return false;
   }
   let unknownOperation: InvoiceCandidateOperationQuery | undefined;
@@ -2725,7 +2726,8 @@ async function confirmInvoiceFormClose(): Promise<boolean> {
     const result = await submitInvoiceCandidateOperation(operation, binding, form);
     if (!result.ok) {
       if (result.error.code === 'operation_result_unknown') unknownOperation = operation;
-      await dialog.showMessageBox(mainWindow, { type: 'error', message: result.error.message, buttons: ['Continue editing'] });
+      const message = unknownOperation ? '保存结果待确认。请先在发票表单中检查原回执。' : '发票结果未能保存。请返回表单核对后重试。';
+      await dialog.showMessageBox(mainWindow, { type: 'error', message, buttons: ['继续编辑'] });
       return false;
     }
     binding.dirty = false; return true;

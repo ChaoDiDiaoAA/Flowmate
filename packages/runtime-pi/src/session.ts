@@ -983,12 +983,13 @@ export class PiAgentAdapter implements AgentPort {
       const { runtime } = prepared.data;
       const thinkingLevelOverride = this.dependencies.thinkingLevelOverride;
       const thinkingLevel = thinkingLevelOverride ?? record.session?.thinkingLevel ?? 'off';
+      const requestedThinkingLevel = options?.thinkingLevel ?? thinkingLevelOverride;
       const selectedModel = prepared.data.model;
       const verifiedLocalMax = thinkingLevel === 'max' && ['gpt-6-luna', 'gpt-6.1-sol'].includes(selectedModel.id) && selectedModel.reasoning
         && selectedModel.api === 'openai-completions' && selectedModel.baseUrl.replace(/\/+$/, '') === 'http://127.0.0.1:8767/v1';
       const model = verifiedLocalMax ? { ...selectedModel, thinkingLevelMap: { ...selectedModel.thinkingLevelMap, max: 'max' } } : selectedModel;
-      if (thinkingLevelOverride !== undefined && !getSupportedThinkingLevels(model).includes(thinkingLevelOverride))
-        return fail(appError('agent_thinking_level_unsupported', 'input', 'The selected model does not support the requested thinking level; no fallback.'));
+      if (requestedThinkingLevel !== undefined && !getSupportedThinkingLevels(model).includes(requestedThinkingLevel))
+        return fail(appError('agent_thinking_level_unsupported', 'input', '所选模型不支持此思考强度，请选择可用的级别。'));
       const authSource = prepared.data.snapshot.native.authSource;
       if (frozenExtensions?.included.some(item => item.ref.id === 'subagents')
         && !observedFetch(model.api, this.dependencies.fetch ?? globalThis.fetch))
@@ -1168,14 +1169,14 @@ export class PiAgentAdapter implements AgentPort {
       if (signal.aborted) return fail(appError('agent_cancelled', 'runtime', 'Agent 准备已取消。'));
       const taskAgent: AgentConfigFacts | P3AgentConfigFacts | P5ChatAgentConfigFacts = policy !== 'p2' ? {
         policyVersion: 'p3-invoice-tools-v1', nativeSessionId, systemPrompt: session.systemPrompt,
-        thinkingLevel: session.thinkingLevel, resourcePolicy: resources ? 'p11-resources-v1' : 'none', historyPolicy: 'memory-only',
+        thinkingLevel: options?.thinkingLevel ?? session.thinkingLevel, resourcePolicy: resources ? 'p11-resources-v1' : 'none', historyPolicy: 'memory-only',
         maxContextBytes: RUNTIME_CONFIG.llmPayload.maxWorkspaceContextBytes, maxOutputBytes, maxAssistantContentBytes,
         maxModelCalls: RUNTIME_CONFIG.runBudget.maxModelCalls.workspace,
         maxToolCalls: RUNTIME_CONFIG.runBudget.maxToolCalls, toolTimeoutMs: RUNTIME_CONFIG.runBudget.toolTimeoutMs, sessionRetry: false,
       } : {
         ...(record.sessionInputs ? { policyVersion: 'p5-session-inputs-v1' as const, maxModelCalls: RUNTIME_CONFIG.runBudget.maxModelCalls.chat }
           : { policyVersion: 'p2-invoice-chat-v1' as const, maxModelCalls: 1 as const }), nativeSessionId, systemPrompt: session.systemPrompt,
-        thinkingLevel: session.thinkingLevel, resourcePolicy: resources ? 'p11-resources-v1' : 'none', historyPolicy: 'memory-only',
+        thinkingLevel: options?.thinkingLevel ?? session.thinkingLevel, resourcePolicy: resources ? 'p11-resources-v1' : 'none', historyPolicy: 'memory-only',
         maxContextBytes, maxOutputBytes, maxAssistantContentBytes, sessionRetry: false,
       };
       const extensionFacts = frozenExtensions ? { extensionPolicy: frozenExtensions.included.length ? frozenExtensions.policyVersion : 'none' as const } : {};
@@ -1193,7 +1194,7 @@ export class PiAgentAdapter implements AgentPort {
       }
       return ok({
         snapshot: record.snapshot,
-        execute: (input, executionSignal, observe) => this.execute(record, nativeSessionId, input, executionSignal, observe),
+        execute: (input, executionSignal, observe) => this.execute(record, nativeSessionId, input, executionSignal, observe, undefined, options?.thinkingLevel),
       });
     } catch (error) {
       try { await this.waitForHistory(record); } catch { /* Retain the confirmed history failure while completing cleanup. */ }
@@ -3018,6 +3019,7 @@ export class PiAgentAdapter implements AgentPort {
     signal: AbortSignal,
     observe: (event: AgentObservation) => void,
     invokePrompt?: () => Promise<void>,
+    thinkingLevel?: import('@flowmate/contracts').AssistantThinkingLevel,
   ): Promise<AgentNativeOutcome> {
     const session = record.session;
     const model = record.model;
@@ -3129,6 +3131,9 @@ export class PiAgentAdapter implements AgentPort {
     const onAbort = () => this.stop(record, active);
     signal.addEventListener('abort', onAbort, { once: true });
     let promptSettled = false;
+    const previousThinkingLevel = session.thinkingLevel;
+    // Keep the desktop selection scoped to this execution and out of native session defaults.
+    if (thinkingLevel !== undefined) session.agent.state.thinkingLevel = thinkingLevel;
     try {
       try {
         await this.waitForHistory(record);
@@ -3266,6 +3271,7 @@ export class PiAgentAdapter implements AgentPort {
             ? { confirmedUnconsumedInputIds: [...active.inputs.values()].filter(value => !value.started).map(value => value.inputId) } : {}) },
       };
     } finally {
+      if (thinkingLevel !== undefined && session.isIdle) session.agent.state.thinkingLevel = previousThinkingLevel;
       record.active = undefined;
       record.running = false;
     }

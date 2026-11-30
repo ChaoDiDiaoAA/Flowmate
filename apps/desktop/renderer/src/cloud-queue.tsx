@@ -23,7 +23,7 @@ export function CloudQueuePanel(props: { workspaceId: string; owner: CloudQueueO
     const view = CloudQueueViewSchema.parse(await request({ type: 'cloud_queue_read', input: target }));
     if (token !== generation.current) return;
     if (view.workId !== target.workId || view.sessionId !== target.sessionId || view.attemptId !== target.attemptId || view.itemId !== target.itemId)
-      throw Error('The queue belongs to another invoice.');
+      throw Error('此队列属于另一张发票。');
     const key = ownerKey(target), sameOwner = loadedOwner.current === key;
     loadedOwner.current = key; setQueue(view);
     setEdits(previous => Object.fromEntries(view.items.map(item => {
@@ -34,19 +34,19 @@ export function CloudQueuePanel(props: { workspaceId: string; owner: CloudQueueO
   useEffect(() => {
     const token = ++generation.current, key = owner ? ownerKey(owner) : null;
     if (displayedOwner.current !== key) { displayedOwner.current = key; setQueue(null); setEdits({}); setInstruction(key ? instructions.current.get(key) ?? '' : ''); }
-    if (owner) void load(owner, token).catch(cause => { if (token === generation.current) setError(cause instanceof Error ? cause.message : 'Cloud queue is unavailable.'); });
+    if (owner) void load(owner, token).catch(cause => { if (token === generation.current) setError(cause instanceof Error ? cause.message : '云端队列暂不可用。'); });
     return () => { generation.current++; };
   }, [props.workspaceId, owner?.workId, owner?.sessionId, owner?.attemptId, owner?.itemId, props.refreshSignal]);
   async function run(action: () => Promise<void>) {
     if (active.current) return; active.current = true; setBusy(true); setError(null); setMessage(null);
-    try { await action(); } catch (cause) { setError(cause instanceof Error ? cause.message : 'The original queue control could not be confirmed.'); }
+    try { await action(); } catch (cause) { setError(cause instanceof Error ? cause.message : '原队列操作待确认。'); }
     finally { active.current = false; setBusy(false); }
   }
   async function received(raw: unknown, original: CloudQueueControl) {
     const receipt = CloudQueueReceiptSchema.parse(raw);
     if (receipt.workId !== original.workId || receipt.sessionId !== original.sessionId || receipt.attemptId !== original.attemptId
-      || receipt.itemId !== original.itemId || receipt.controlRequestId !== original.controlRequestId) throw Error('The queue receipt belongs to another control.');
-    if (!clearCloudQueueControl(localStorage, props.workspaceId)) throw Error('The confirmed control could not be cleared from this device.');
+      || receipt.itemId !== original.itemId || receipt.controlRequestId !== original.controlRequestId) throw Error('回执与原队列操作不符。');
+    if (!clearCloudQueueControl(localStorage, props.workspaceId)) throw Error('无法清除本机保存的原队列请求。');
     pendingRef.current = null; setPending(null); setRetryReady(false);
     if (receipt.status === 'applied' && original.action.kind === 'enqueue' && instructions.current.get(ownerKey(original)) === original.action.content) {
       instructions.current.delete(ownerKey(original));
@@ -58,13 +58,13 @@ export function CloudQueuePanel(props: { workspaceId: string; owner: CloudQueueO
       setEdits(previous => previous[action.submissionId]?.text === action.content ? { ...previous,
         [action.submissionId]: { base: action.content, text: action.content } } : previous);
     }
-    setMessage(receipt.status === 'applied' ? 'The original queue control was applied.' : 'The queue changed before this control was applied.');
+    setMessage(receipt.status === 'applied' ? '已确认原队列操作。' : '处理前队列已有变化，请核对当前内容。');
     props.onChanged(); if (ownerRef.current) await load(ownerRef.current);
   }
   async function apply(action: CloudQueueControl['action']) {
     if (!initial.ok || !owner || !queue || pendingRef.current) return;
     const control = CloudQueueControlSchema.parse({ ...owner, controlRequestId: crypto.randomUUID(), expectedVersion: queue.version, action });
-    if (!saveCloudQueueControl(localStorage, props.workspaceId, control)) throw Error('The original queue control could not be saved. No control was sent.');
+    if (!saveCloudQueueControl(localStorage, props.workspaceId, control)) throw Error('无法保存原队列请求，未提交任何操作。');
     pendingRef.current = control; setPending(control); setRetryReady(false);
     await received(await request({ type: 'cloud_queue_control', input: control }), control);
   }
@@ -73,7 +73,7 @@ export function CloudQueuePanel(props: { workspaceId: string; owner: CloudQueueO
     const receipt = await request({ type: 'cloud_queue_query_control', input: { workId: original.workId, sessionId: original.sessionId,
       ...(original.itemId === undefined ? {} : { itemId: original.itemId }), attemptId: original.attemptId, controlRequestId: original.controlRequestId } });
     if (receipt !== null) { await received(receipt, original); return; }
-    setRetryReady(true); setMessage('No saved control receipt was found. The original control remains available.');
+    setRetryReady(true); setMessage('没有找到回执，原操作仍可查询。');
     if (retry) await received(await request({ type: 'cloud_queue_control', input: original }), original);
   }
   function move(index: number, direction: -1 | 1) {
@@ -81,40 +81,40 @@ export function CloudQueuePanel(props: { workspaceId: string; owner: CloudQueueO
     const ids = queue.items.map(item => item.submissionId); [ids[index], ids[target]] = [ids[target]!, ids[index]!];
     void run(() => apply({ kind: 'reorder', submissionIds: ids }));
   }
-  return <section className="panel" aria-label="Cloud execution queue"><h2>Cloud execution queue</h2>
+  return <section className="panel" aria-label="云端处理队列"><h2>云端处理队列</h2>
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
-    {!initial.ok && <p>The saved control cannot be verified; it has not been replaced.</p>}
-    {pending && <div className="notice"><p>Original control for Work {pending.workId}, attempt {pending.attemptId} awaits confirmation.</p>
-      <button type="button" disabled={busy} onClick={() => void run(() => recover())}>Check queue control receipt</button>
-      {retryReady && <button type="button" disabled={busy} onClick={() => void run(() => recover(true))}>Retry original queue control</button>}</div>}
-    {!owner ? <p>Select a cloud Work and invoice with an execution attempt to inspect its queue.</p> : <>
-      <button type="button" disabled={busy} onClick={() => void run(() => load(owner))}>Refresh cloud queue</button>
-      {queue && <><p>Queue version {queue.version} · {queue.items.length} pending input(s)</p>
-        {queue.activePhaseRequestId && <div><label className="field"><span>New cloud queue instruction</span><textarea maxLength={22000}
+    {!initial.ok && <p>无法确认已保存的队列操作，原请求仍保留。</p>}
+    {pending && <div className="notice"><p>原队列操作待确认。</p>
+      <button type="button" disabled={busy} onClick={() => void run(() => recover())}>检查队列操作回执</button>
+      {retryReady && <button type="button" disabled={busy} onClick={() => void run(() => recover(true))}>重试原队列操作</button>}</div>}
+    {!owner ? <p>请先选择有执行记录的云端事项和发票。</p> : <>
+      <button type="button" disabled={busy} onClick={() => void run(() => load(owner))}>刷新云端队列</button>
+      {queue && <><p>有 {queue.items.length} 条待处理指令</p>
+        {queue.activePhaseRequestId && <div><label className="field"><span>新增云端指令</span><textarea maxLength={22000}
           value={instruction} disabled={busy || !!pending || !initial.ok} onChange={event => {
             instructions.current.set(ownerKey(owner), event.target.value); setInstruction(event.target.value);
           }} /></label>
-          <p>This instruction stays within the current invoice and its existing tool permissions.</p><div className="button-row">
+          <p>指令只用于当前发票和已有授权范围。</p><div className="button-row">
             <button type="button" disabled={busy || !!pending || !initial.ok || !instruction.trim()} onClick={() => void run(() => apply({ kind: 'enqueue',
-              phaseRequestId: queue.activePhaseRequestId!, mode: 'steer', content: instruction }))}>Send steer</button>
+              phaseRequestId: queue.activePhaseRequestId!, mode: 'steer', content: instruction }))}>发送调整指令</button>
             <button type="button" disabled={busy || !!pending || !initial.ok || !instruction.trim()} onClick={() => void run(() => apply({ kind: 'enqueue',
-              phaseRequestId: queue.activePhaseRequestId!, mode: 'followUp', content: instruction }))}>Send follow-up</button></div></div>}
+              phaseRequestId: queue.activePhaseRequestId!, mode: 'followUp', content: instruction }))}>发送补充指令</button></div></div>}
         {queue.items.map((item, index) => { const edit = edits[item.submissionId] ?? { base: item.content, text: item.content };
           const stale = edit.base !== item.content;
-          return <article key={item.submissionId}><h3>Input {item.submissionId} · {item.mode}</h3>
-          <label className="field"><span>Queued input {item.submissionId}</span><textarea maxLength={22000} disabled={busy || !!pending || !initial.ok}
+          return <article key={item.submissionId}><h3>第 {index + 1} 条指令 · {item.mode === 'steer' ? '调整当前处理' : '后续补充'}</h3>
+          <label className="field"><span>待处理指令</span><textarea maxLength={22000} disabled={busy || !!pending || !initial.ok}
             value={edit.text} onChange={event => { const text = event.target.value;
               setEdits(previous => ({ ...previous, [item.submissionId]: { base: previous[item.submissionId]?.base ?? item.content, text } })); }} /></label>
-          {stale && <div className="notice"><p>The queued input changed. Your unsent edit is retained.</p><p>Current queued input: {item.content}</p>
+          {stale && <div className="notice"><p>队列中的指令已变化，未发送的编辑仍保留。</p><p>当前待处理指令： {item.content}</p>
             <button type="button" disabled={busy || !!pending} onClick={() => setEdits(previous => ({ ...previous,
-              [item.submissionId]: { base: item.content, text: item.content } }))}>Use current queued input</button></div>}
+              [item.submissionId]: { base: item.content, text: item.content } }))}>使用当前指令</button></div>}
           <div className="button-row"><button type="button" disabled={busy || !!pending || !initial.ok || stale || !edit.text.trim() || edit.text === item.content}
-            onClick={() => void run(() => apply({ kind: 'edit', submissionId: item.submissionId, content: edit.text }))}>Save queued edit</button>
-            <button type="button" disabled={busy || !!pending || !initial.ok || item.mode === 'steer'} onClick={() => void run(() => apply({ kind: 'mode', submissionId: item.submissionId, mode: 'steer' }))}>Set steer</button>
-            <button type="button" disabled={busy || !!pending || !initial.ok || item.mode === 'followUp'} onClick={() => void run(() => apply({ kind: 'mode', submissionId: item.submissionId, mode: 'followUp' }))}>Set follow-up</button>
-            <button type="button" disabled={busy || !!pending || !initial.ok || index === 0} onClick={() => move(index, -1)}>Move up</button>
-            <button type="button" disabled={busy || !!pending || !initial.ok || index === queue.items.length - 1} onClick={() => move(index, 1)}>Move down</button>
-            <button type="button" disabled={busy || !!pending || !initial.ok} onClick={() => void run(() => apply({ kind: 'cancel', submissionId: item.submissionId }))}>Cancel queued input</button></div></article>; })}
+            onClick={() => void run(() => apply({ kind: 'edit', submissionId: item.submissionId, content: edit.text }))}>保存指令修改</button>
+            <button type="button" disabled={busy || !!pending || !initial.ok || item.mode === 'steer'} onClick={() => void run(() => apply({ kind: 'mode', submissionId: item.submissionId, mode: 'steer' }))}>改为调整当前处理</button>
+            <button type="button" disabled={busy || !!pending || !initial.ok || item.mode === 'followUp'} onClick={() => void run(() => apply({ kind: 'mode', submissionId: item.submissionId, mode: 'followUp' }))}>改为后续补充</button>
+            <button type="button" disabled={busy || !!pending || !initial.ok || index === 0} onClick={() => move(index, -1)}>上移</button>
+            <button type="button" disabled={busy || !!pending || !initial.ok || index === queue.items.length - 1} onClick={() => move(index, 1)}>下移</button>
+            <button type="button" disabled={busy || !!pending || !initial.ok} onClick={() => void run(() => apply({ kind: 'cancel', submissionId: item.submissionId }))}>取消指令</button></div></article>; })}
       </>}
     </>}
   </section>;

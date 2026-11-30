@@ -17,11 +17,14 @@ test('resizes and remembers panels without disturbing drafts, with keyboard, the
   let app: Awaited<ReturnType<typeof launch>> | null = await launch(), failure: Error | undefined;
   try {
     let page = await app.firstWindow();
-    const ready = async () => { await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor({ timeout: 20000 }); };
+    const ready = async () => {
+      await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click();
+      await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20000 });
+    };
     await ready(); await page.setViewportSize({ width: 1500, height: 950 });
-    const sidebar = () => page.getByRole('separator', { name: 'Resize navigation', exact: true });
-    const assistant = () => page.getByRole('separator', { name: 'Resize Assistant', exact: true });
-    const input = () => page.getByRole('textbox', { name: 'Message to model', exact: true });
+    const sidebar = () => page.getByRole('separator', { name: '调整导航栏宽度', exact: true });
+    const assistant = () => page.getByRole('separator', { name: '调整助手宽度', exact: true });
+    const input = () => page.getByRole('textbox', { name: '消息输入框', exact: true });
     await expect(sidebar()).toBeVisible(); await expect(assistant()).toBeVisible();
     await input().fill('Draft retained while resizing.');
     const original = await input().elementHandle();
@@ -29,7 +32,7 @@ test('resizes and remembers panels without disturbing drafts, with keyboard, the
     async function drag(handle: ReturnType<typeof sidebar>, distance: number) {
       const box = (await handle.boundingBox())!;
       await page.mouse.move(box.x + box.width / 2, box.y + 240);
-      await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 + distance, box.y + 245, { steps: 8 }); await page.mouse.up();
+      await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 + distance, box.y + 245); await page.mouse.up();
     }
     await drag(sidebar(), 80); await expect(sidebar()).toHaveAttribute('aria-valuenow', '320');
     await drag(assistant(), -100); await expect(assistant()).toHaveAttribute('aria-valuenow', '480');
@@ -37,18 +40,19 @@ test('resizes and remembers panels without disturbing drafts, with keyboard, the
     expect(await original!.evaluate(element => element.isConnected)).toBe(true);
     const widths = await page.evaluate(() => ['.desktop-shell', 'main'].map(selector => document.querySelector(selector)!.getBoundingClientRect().width));
     expect(widths[1]).toBeCloseTo(widths[0]! - 320 - 480, 1);
-    await page.getByRole('button', { name: 'New chat', exact: true }).click();
-    const mainAssistant = page.getByRole('main', { name: 'Assistant', exact: true });
-    await expect(mainAssistant).toBeVisible(); await expect(assistant()).toHaveCount(0);
+    await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    const mainAssistant = page.getByRole('main', { name: '助手', exact: true });
+    await expect(mainAssistant).toBeVisible(); await expect(assistant()).toHaveAttribute('aria-valuenow', '480');
+    await expect(page.getByRole('complementary', { name: '助手', exact: true })).toBeVisible();
     await expect(sidebar()).toHaveAttribute('aria-valuenow', '320');
-    expect(await mainAssistant.evaluate(element => element.getBoundingClientRect().width)).toBeCloseTo(widths[0]! - 320, 1);
+    expect(await mainAssistant.evaluate(element => element.getBoundingClientRect().width)).toBeCloseTo(widths[0]! - 320 - 480, 1);
     await sidebar().focus(); await sidebar().press('ArrowRight'); await expect(sidebar()).toHaveAttribute('aria-valuenow', '330');
-    await page.getByRole('button', { name: 'Models', exact: true }).click();
+    await page.getByRole('button', { name: '模型', exact: true }).click();
     await expect(assistant()).toHaveAttribute('aria-valuenow', '480');
     await expect(sidebar()).toHaveAttribute('aria-valuenow', '330');
     await sidebar().press('ArrowLeft'); await expect(sidebar()).toHaveAttribute('aria-valuenow', '320');
     expect(await original!.evaluate(element => element.isConnected)).toBe(true);
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click();
+    await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click();
     const cancelBox = (await sidebar().boundingBox())!;
     await page.mouse.move(cancelBox.x + 4, cancelBox.y + 100); await page.mouse.down();
     await expect(page.locator('.desktop-shell')).toHaveClass(/panels-resizing/);
@@ -64,23 +68,22 @@ test('resizes and remembers panels without disturbing drafts, with keyboard, the
     await assistant().focus(); await page.keyboard.press('Shift+ArrowLeft'); await expect(assistant()).toHaveAttribute('aria-valuenow', '530');
     await assistant().dblclick(); await expect(assistant()).toHaveAttribute('aria-valuenow', '380');
     await drag(assistant(), -180); await expect(assistant()).toHaveAttribute('aria-valuenow', '560');
-    await page.getByRole('button', { name: 'Close Assistant', exact: true }).click(); await expect(assistant()).toHaveCount(0);
     await sidebar().focus(); await sidebar().press('ArrowRight'); await expect(sidebar()).toHaveAttribute('aria-valuenow', '250');
     await sidebar().press('Home');
-    await page.getByRole('button', { name: 'Open Assistant', exact: true }).click(); await expect(assistant()).toHaveAttribute('aria-valuenow', '560');
+    await expect(assistant()).toHaveAttribute('aria-valuenow', '560');
     await page.setViewportSize({ width: 1200, height: 950 }); await expect(assistant()).toHaveAttribute('aria-valuenow', '560');
     await drag(sidebar(), 5000); await expect(sidebar()).toHaveAttribute('aria-valuenow', '280');
     const centerWidth = await page.locator('main').evaluate(element => element.clientWidth);
     expect(centerWidth).toBeGreaterThanOrEqual(360); expect(centerWidth).toBeLessThanOrEqual(361);
     for (const theme of ['light', 'dark']) {
       await page.evaluate(theme => { const root = document.querySelector('.desktop-shell')!; root.classList.remove('theme-light', 'theme-dark', 'theme-system'); root.classList.add('theme-'+theme); }, theme);
-      for (const name of ['Models', 'Evaluation', 'Prompts', 'Skills', 'Settings']) {
+      for (const name of ['模型', '评测', '提示词', '技能', '设置']) {
         await page.getByRole('button', { name, exact: true }).click();
         expect(await page.locator('main').evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
-        if (name === 'Models') expect(await page.locator('.model-layout').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(1);
-        if (name === 'Models') expect(await page.locator('.evaluation-model-grid').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(1);
-        if (name === 'Evaluation') expect(await page.locator('.evaluation-layout').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(1);
-        if (name === 'Prompts') expect(await page.locator('.prompt-editors').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(1);
+        if (name === '模型') expect(await page.locator('.model-layout').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(1);
+        if (name === '模型') expect(await page.locator('.evaluation-model-grid').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(1);
+        if (name === '评测') expect(await page.locator('.evaluation-layout').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(1);
+        if (name === '提示词') expect(await page.locator('.prompt-editors').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(1);
       }
       await page.screenshot({ path: test.info().outputPath('panel-layout-'+theme+'.png') });
     }
@@ -91,7 +94,11 @@ test('resizes and remembers panels without disturbing drafts, with keyboard, the
     await drag(assistant(), -20); await expect(assistant()).toHaveAttribute('aria-valuenow', '590');
     expect(await page.locator('.agent-chat-panel').evaluate(element => element.getBoundingClientRect().width)).toBeCloseTo(590, 1);
     await drag(assistant(), 20); await expect(assistant()).toHaveAttribute('aria-valuenow', '570');
-    await page.setViewportSize({ width: 980, height: 950 }); await expect(assistant()).toHaveCount(0);
+    await page.setViewportSize({ width: 980, height: 950 }); await expect(assistant()).toHaveAttribute('aria-valuenow', '556');
+    await page.getByRole('button', { name: '展开导航', exact: true }).click();
+    await expect(assistant()).toHaveAttribute('aria-valuenow', '380');
+    await page.keyboard.press('Escape');
+    await expect(assistant()).toHaveAttribute('aria-valuenow', '556');
     await page.setViewportSize({ width: 1500, height: 950 }); await expect(sidebar()).toHaveAttribute('aria-valuenow', '280');
     await expect(assistant()).toHaveAttribute('aria-valuenow', '570');
     await assistant().focus(); await assistant().press('ArrowRight'); await expect(assistant()).toHaveAttribute('aria-valuenow', '560');
@@ -127,13 +134,9 @@ test('resizes and remembers panels without disturbing drafts, with keyboard, the
       }
       expect(found).toBe(true);
       await expect(sidebar()).toHaveCount(0);
-      if (boundary === 1200) {
-        await expect(assistant()).toBeVisible();
-        await expect(page.locator('.brand-wordmark')).toBeHidden();
-      } else {
-        await expect(assistant()).toHaveCount(0);
-        expect(await page.locator('.agent-chat-panel').evaluate(element => getComputedStyle(element).position)).toBe('fixed');
-      }
+      await expect(assistant()).toBeVisible();
+      await expect(page.locator('.brand-wordmark')).toBeHidden();
+      expect(await page.locator('.agent-chat-panel').evaluate(element => getComputedStyle(element).position)).not.toBe('fixed');
     }
   } catch (error) { failure = error as Error; throw error; }
   finally { if (app) await closeDesktopFixture(app, userData, failure); }

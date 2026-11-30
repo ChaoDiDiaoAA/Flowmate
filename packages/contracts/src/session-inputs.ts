@@ -3,8 +3,8 @@ import { z } from 'zod';
 import { ResearchIntentSchema, ResearchContextSchema } from './research.ts';
 import type { ResearchIntent } from './research.ts';
 import { appError, fail, ok } from './errors.ts';
-import { AppErrorSchema, RuntimeRequestOverridesSchema } from './runtime.ts';
-import type { DbId, ProviderConfig, Result, RuntimeBudgetOverrides } from './runtime.ts';
+import { AppErrorSchema, AssistantThinkingLevelSchema, RuntimeRequestOverridesSchema } from './runtime.ts';
+import type { AssistantThinkingLevel, DbId, ProviderConfig, Result, RuntimeBudgetOverrides } from './runtime.ts';
 import { InvoiceFormTargetSchema } from './invoice.ts';
 import type { InvoiceFormTarget } from './invoice.ts';
 import { LegacyWorkspaceContextSchema, WorkspaceContextSchema, WorkspaceExpectationSchema, WorkspaceInputSchema, WorkspaceFocusSchema } from './workspace.ts';
@@ -38,7 +38,7 @@ const promptSchema = z.object({
   sessionId: id, clientSequence: id, mode: z.literal('prompt'), goalMode: z.enum(['answer', 'save-candidate']).default('answer'), text,
   requiredSkill: ResourceRefSchema.refine(ref => ref.kind === 'skill').optional(),
   config: providerConfig, workspace: WorkspaceExpectationSchema.optional(),
-  workingDirectory: WorkingDirectorySchema.optional(), ...RuntimeRequestOverridesSchema.shape,
+  workingDirectory: WorkingDirectorySchema.optional(), thinkingLevel: AssistantThinkingLevelSchema.optional(), ...RuntimeRequestOverridesSchema.shape,
 }).strict().refine(value => (!value.workspace || value.workspace.sessionId === value.sessionId)
   && (value.workingDirectory === undefined || value.workspace !== undefined)
   && (!value.research || value.goalMode === 'answer' && !value.workspace && value.workingDirectory === undefined)
@@ -60,7 +60,8 @@ const fillSchema = z.object({
 export const SessionInputRequestSchema = z.union([fillSchema, promptSchema, activeSchema]);
 type InputBase = { sessionId: DbId; clientSequence: DbId; text: string; requiredSkill?: ResourceRef };
 export type PromptInputRequest = InputBase & { mode: 'prompt'; config: ProviderConfig; workspace?: WorkspaceExpectation; focus?: import('./workspace.ts').WorkspaceFocus;
-  research?: ResearchIntent; goalMode?: 'answer' | 'save-candidate'; workingDirectory?: string; budget?: RuntimeBudgetOverrides; timeoutMs?: number; stopGraceMs?: number };
+  research?: ResearchIntent; goalMode?: 'answer' | 'save-candidate'; workingDirectory?: string; thinkingLevel?: AssistantThinkingLevel;
+  budget?: RuntimeBudgetOverrides; timeoutMs?: number; stopGraceMs?: number };
 export type FillInputRequest = InputBase & { mode: 'prompt'; goalMode: 'fill-form'; config: ProviderConfig;
   workspace: WorkspaceExpectation; formTarget: InvoiceFormTarget; budget?: RuntimeBudgetOverrides; timeoutMs?: number; stopGraceMs?: number };
 export type ActiveInputRequest = InputBase & { mode: 'steer' | 'followUp'; runId: DbId; workspace?: WorkspaceExpectation; focus?: import('./workspace.ts').WorkspaceFocus };

@@ -17,13 +17,16 @@ test('P/A/S management connects by a verified role and checks a lost mutation af
   const userData = await mkdtemp(join(tmpdir(), 'flowmate-openviking-management-'));
   const inputDir = await mkdtemp(join(tmpdir(), 'flowmate-openviking-management-input-'));
   const key = 'synthetic-management-account-secret';
-  let creates = 0;
+  let creates = 0, resourceWrites = 0;
   const server = await createHttpProvider(request => {
     const url = new URL(request.url);
     const credential = request.headers.get('x-api-key');
     const role = credential === key ? 'admin' : credential === 'synthetic-p' ? 'user' : credential === 'synthetic-s' ? 'root' : null;
     if (!role) return new Response('denied', { status: 401 });
     if (url.pathname === '/health') return Response.json({ status: 'ok', auth_mode: 'api_key', version: '0.4.23', role, account_id: 'account', user_id: 'alice' });
+    if (role === 'user' && url.pathname === '/api/v1/fs/ls') return Response.json({ status: 'ok', has_more: true,
+      result: [{ name: 'notes', uri: 'viking://user/alice/resources/notes', status: 'completed', api_key: 'synthetic-result-secret' }] });
+    if (role === 'user' && ['/api/v1/resources', '/api/v1/content/write', '/api/v1/content/reindex'].includes(url.pathname) && request.method === 'POST') resourceWrites++;
     if (role === 'admin' && url.pathname === '/api/v1/admin/accounts/account/groups') {
       if (request.method === 'POST') {
         creates++;
@@ -48,35 +51,80 @@ test('P/A/S management connects by a verified role and checks a lost mutation af
     app = await electron.launch({ executablePath: join(root, 'node_modules/electron/dist/electron.exe'),
       args: [join(root, 'out/main/index.js')], env: { ...env, FLOWMATE_TEST_MODE: '1', FLOWMATE_TEST_USER_DATA_ROOT: userData } });
     const page = await app.firstWindow();
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('tab', { name: 'Connections', exact: true }).click();
-    const panel = page.locator('details').filter({ has: page.getByText('OpenViking management', { exact: true }) });
+    await page.getByRole('button', { name: '设置', exact: true }).click();
+    await page.getByRole('tab', { name: '连接', exact: true }).click();
+    const panel = page.locator('details').filter({ has: page.getByText('OpenViking 管理', { exact: true }) });
     await panel.locator('summary').click();
     return panel;
   };
   const choose = async (role: keyof typeof files) => {
     await app!.evaluate(({ dialog }, file) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [file] });
-      dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false });
+      dialog.showMessageBox = async (windowOrOptions, options?) => {
+        Reflect.set(globalThis, 'capturedOpenVikingApproval', options ?? windowOrOptions);
+        return { response: Number(!Reflect.get(globalThis, 'cancelOpenVikingApproval')), checkboxChecked: false };
+      };
     }, join(inputDir, role + '.json'));
   };
   try {
     let panel = await launch();
     await choose('P');
-    await panel.getByRole('button', { name: 'Select management identity' }).click();
-    await expect(panel.getByRole('option', { name: 'ListPage', exact: true })).toHaveCount(1);
-    await expect(panel.getByRole('option', { name: 'AdminCreateGroup', exact: true })).toHaveCount(0);
+    await panel.getByRole('button', { name: '选择管理身份' }).click();
+    await expect(panel.getByRole('option', { name: '分页列出资源', exact: true })).toHaveCount(1);
+    await expect(panel.getByRole('option', { name: '创建用户组', exact: true })).toHaveCount(0);
+    await panel.getByRole('combobox').selectOption('ListPage');
+    await panel.getByLabel('操作参数（JSON）').fill('{"uri":"viking://user/alice/resources"}');
+    await panel.getByRole('button', { name: '查询', exact: true }).click();
+    const queryResult = panel.getByRole('status');
+    for (const text of ['名称：notes', '资源位置：viking://user/alice/resources/notes', '状态：已完成', '本页数量：1', '还有后续结果。'])
+      await expect(queryResult).toContainText(text);
+    await expect(queryResult).not.toContainText('synthetic-result-secret');
+    await app!.evaluate(() => Reflect.set(globalThis, 'cancelOpenVikingApproval', true));
+    await panel.getByRole('combobox').selectOption('AddResource');
+    await panel.getByLabel('操作参数（JSON）').fill(JSON.stringify({ to: 'viking://user/alice/resources/notes',
+      sourceUrl: 'https://example.invalid/source?token=synthetic-url-secret', args: { apiKey: 'synthetic-args-secret' },
+      acl: { entries: [{ principal: 'bob', level: 'read' }] } }));
+    await panel.getByRole('button', { name: '确认更改' }).click();
+    const resourceApproval = await app!.evaluate(() => Reflect.get(globalThis, 'capturedOpenVikingApproval'));
+    expect(resourceApproval).toMatchObject({ message: '确认执行「增加资源」？', buttons: ['取消', '应用更改'] });
+    expect(resourceApproval.detail).toContain('目标路径：viking://user/alice/resources/notes');
+    expect(resourceApproval.detail).toContain('来源网址：https://example.invalid/source');
+    expect(resourceApproval.detail).toContain('权限主体：bob');
+    expect(resourceApproval.detail).toContain('权限级别：读取');
+    for (const hidden of ['synthetic-url-secret', 'synthetic-args-secret', 'synthetic-p', '"apiKey"', '"entries"'])
+      expect(resourceApproval.detail).not.toContain(hidden);
+    await expect(panel.getByRole('button', { name: '确认更改' })).toBeEnabled();
+    for (const [method, parameters, expectedLines] of [
+      ['Write', { uri: 'viking://user/alice/resources/notes', content: 'existing draft' }, ['处理方式：替换']],
+      ['Reindex', { uri: 'viking://user/alice/resources/notes' }, ['处理方式：仅重建向量索引', '包含下级资源：是']],
+    ] as const) {
+      await panel.getByRole('combobox').selectOption(method);
+      await panel.getByLabel('操作参数（JSON）').fill(JSON.stringify(parameters));
+      await panel.getByRole('button', { name: '确认更改' }).click();
+      await expect(panel.getByRole('button', { name: '确认更改' })).toBeEnabled();
+      const approval = await app!.evaluate(() => Reflect.get(globalThis, 'capturedOpenVikingApproval'));
+      for (const line of expectedLines) expect(approval.detail).toContain(line);
+    }
+    expect(resourceWrites).toBe(0);
+    await app!.evaluate(() => Reflect.set(globalThis, 'cancelOpenVikingApproval', false));
     await choose('S');
-    await panel.getByRole('button', { name: 'Select management identity' }).click();
-    await expect(panel.getByRole('option', { name: 'AdminListAccounts', exact: true })).toHaveCount(1);
-    await expect(panel.getByRole('option', { name: 'AdminCreateGroup', exact: true })).toHaveCount(0);
+    await panel.getByRole('button', { name: '选择管理身份' }).click();
+    await expect(panel.getByRole('option', { name: '列出账户', exact: true })).toHaveCount(1);
+    await expect(panel.getByRole('option', { name: '创建用户组', exact: true })).toHaveCount(0);
     await choose('A');
-    await panel.getByRole('button', { name: 'Select management identity' }).click();
+    await panel.getByRole('button', { name: '选择管理身份' }).click();
     await panel.getByRole('combobox').selectOption('AdminCreateGroup');
-    await panel.getByLabel('Parameters and options (JSON)').fill('{"groupId":"isolated-test"}');
-    await panel.getByRole('button', { name: 'Review change' }).click();
-    await expect(panel.getByText(/AdminCreateGroup.*unknown/)).toBeVisible();
+    await panel.getByLabel('操作参数（JSON）').fill('{"groupId":"isolated-test"}');
+    await panel.getByRole('button', { name: '确认更改' }).click();
+    await expect(panel.getByText(/创建用户组.*结果待确认/)).toBeVisible();
     expect(creates).toBe(1);
+    const groupApproval = await app!.evaluate(() => Reflect.get(globalThis, 'capturedOpenVikingApproval'));
+    expect(groupApproval.message).toBe('确认执行「创建用户组」？');
+    expect(groupApproval.detail).toContain(`服务位置：${endpoint}`);
+    expect(groupApproval.detail).toContain('当前账户：account');
+    expect(groupApproval.detail).toContain('用户组：isolated-test');
+    expect(groupApproval.detail).not.toContain('"groupId"');
+    expect(groupApproval.detail).not.toContain(key);
     await expect(panel).not.toContainText(key);
     const receipt = join(userData, 'security', 'openviking-management', String(server.port), 'A', 'id-account', 'id-alice', 'receipt.json');
     expect(readFileSync(receipt, 'utf8')).not.toContain('isolated-test');
@@ -84,9 +132,9 @@ test('P/A/S management connects by a verified role and checks a lost mutation af
     app = undefined;
     panel = await launch();
     await choose('A');
-    await panel.getByRole('button', { name: 'Select management identity' }).click();
-    await panel.getByRole('button', { name: 'Check original target' }).click();
-    await expect(panel.getByText(/AdminCreateGroup.*verified/)).toBeVisible();
+    await panel.getByRole('button', { name: '选择管理身份' }).click();
+    await panel.getByRole('button', { name: '检查原操作' }).click();
+    await expect(panel.getByText(/创建用户组.*核对通过/)).toBeVisible();
     expect(creates).toBe(1);
   } finally {
     if (app) await closeDesktopFixture(app, userData);
@@ -148,11 +196,11 @@ test('the desktop recovers a lost local memory configuration receipt without exp
       Reflect.set(globalThis, 'localMemoryReceiptGate', { restore() { child.stdin.write = write; child.stdout.emit = emit;
         if (buffer.length) Reflect.apply(emit, child.stdout, ['data', buffer]); } });
     });
-    await opened.page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await opened.page.getByRole('tab', { name: 'Connections', exact: true }).click();
-    const panel = opened.page.getByRole('region', { name: 'Long-term memory' });
-    await panel.getByRole('button', { name: 'Connect OpenViking from file' }).click();
-    await expect(panel.getByRole('alert')).toContainText('could not be confirmed', { timeout: 45000 });
+    await opened.page.getByRole('button', { name: '设置', exact: true }).click();
+    await opened.page.getByRole('tab', { name: '连接', exact: true }).click();
+    const panel = opened.page.getByRole('region', { name: '长期记忆' });
+    await panel.getByRole('button', { name: '从文件连接 OpenViking' }).click();
+    await expect(panel.getByRole('alert')).toContainText('暂无法确认记忆操作', { timeout: 45000 });
     await expect(panel).not.toContainText(key);
     const pending = join(userData, 'data/desktop-memory-request.json');
     expect(existsSync(pending)).toBe(true); expect(readFileSync(pending, 'utf8')).not.toContain(key);
@@ -167,12 +215,12 @@ test('the desktop recovers a lost local memory configuration receipt without exp
     opened = await launch(); app = opened.app;
     expect(await opened.page.evaluate(() => window.flowmate.memory.getSettings())).toMatchObject({ ok: true,
       data: { settings: { provider: 'openviking', revision: 1 }, identity: { accountId: 'account', userId: 'alice' } } });
-    await opened.page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await opened.page.getByRole('tab', { name: 'Connections', exact: true }).click();
-    const reopenedPanel = opened.page.getByRole('region', { name: 'Long-term memory' });
-    await reopenedPanel.getByRole('button', { name: 'Connect OpenViking from file' }).click();
-    await expect(reopenedPanel).toContainText('The local connection was saved.');
-    await expect(reopenedPanel).toContainText('account account, user alice');
+    await opened.page.getByRole('button', { name: '设置', exact: true }).click();
+    await opened.page.getByRole('tab', { name: '连接', exact: true }).click();
+    const reopenedPanel = opened.page.getByRole('region', { name: '长期记忆' });
+    await reopenedPanel.getByRole('button', { name: '从文件连接 OpenViking' }).click();
+    await expect(reopenedPanel).toContainText('已保存本机连接。');
+    await expect(reopenedPanel).toContainText('已连接');
     expect(existsSync(pending)).toBe(false); expect(readdirSync(directory)).toEqual(files);
     await reopenedPanel.screenshot({ path: testInfo.outputPath('memory-settings.png') });
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
@@ -238,11 +286,11 @@ test('the desktop recovers a lost service memory configuration receipt after rec
       Reflect.set(globalThis, 'memoryReceiptGate', { restore() { Socket.prototype.emit = emit; Socket.prototype.write = write;
         if (target && buffer.length) Reflect.apply(emit, target, ['data', buffer]); } });
     });
-    await opened.page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await opened.page.getByRole('tab', { name: 'Connections', exact: true }).click();
-    const panel = opened.page.getByRole('region', { name: 'Long-term memory' });
-    await panel.getByRole('button', { name: 'Connect OpenViking from file' }).click();
-    await expect(panel.getByRole('alert')).toContainText('could not be confirmed', { timeout: 45000 });
+    await opened.page.getByRole('button', { name: '设置', exact: true }).click();
+    await opened.page.getByRole('tab', { name: '连接', exact: true }).click();
+    const panel = opened.page.getByRole('region', { name: '长期记忆' });
+    await panel.getByRole('button', { name: '从文件连接 OpenViking' }).click();
+    await expect(panel.getByRole('alert')).toContainText('暂无法确认记忆操作', { timeout: 45000 });
     const pending = join(userData, 'data/desktop-service-memory-request.json');
     expect(existsSync(pending)).toBe(true); expect(readFileSync(pending, 'utf8')).not.toContain(key);
     const directory = join(userData, 'security/service-memory-credentials');
@@ -254,11 +302,11 @@ test('the desktop recovers a lost service memory configuration receipt after rec
     opened = await launch(); app = opened.app;
     expect(await opened.page.evaluate(() => window.flowmate.memory.getSettings())).toMatchObject({ ok: true,
       data: { settings: { provider: 'openviking', revision: 1 }, identity: { userId: 'alice' } } });
-    await opened.page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await opened.page.getByRole('tab', { name: 'Connections', exact: true }).click();
-    const reopenedPanel = opened.page.getByRole('region', { name: 'Long-term memory' });
-    await reopenedPanel.getByRole('button', { name: 'Connect OpenViking from file' }).click();
-    await expect(reopenedPanel).toContainText('The local connection was saved.');
+    await opened.page.getByRole('button', { name: '设置', exact: true }).click();
+    await opened.page.getByRole('tab', { name: '连接', exact: true }).click();
+    const reopenedPanel = opened.page.getByRole('region', { name: '长期记忆' });
+    await reopenedPanel.getByRole('button', { name: '从文件连接 OpenViking' }).click();
+    await expect(reopenedPanel).toContainText('已保存本机连接。');
     expect(existsSync(pending)).toBe(false);
     expect(readdirSync(directory).filter(name => name.startsWith('memory_') && name.endsWith('.json'))).toEqual(files);
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
@@ -328,16 +376,16 @@ test('the desktop searches an authorized memory through its original chat input'
       content: 'Keep invoice explanations concise.', scope: { kind: 'personal' }, confirmed: true }), original))
       .toMatchObject({ ok: true, data: { state: 'completed' } });
     await page.reload();
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click();
-    await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Settings', exact: true }).click();
-    await page.getByRole('tab', { name: 'Connections', exact: true }).click();
-    const panel = page.getByRole('region', { name: 'Long-term memory' });
-    await panel.getByText('Search authorized memories', { exact: true }).click();
-    const searchPanel = panel.locator('details').filter({ hasText: 'Search authorized memories' });
-    await searchPanel.getByLabel('Search input').selectOption(String(original.inputId));
-    await searchPanel.getByLabel('Search text').fill('invoice explanations');
-    await searchPanel.getByRole('button', { name: 'Search memory', exact: true }).click();
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click();
+    await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await page.getByRole('button', { name: '设置', exact: true }).click();
+    await page.getByRole('tab', { name: '连接', exact: true }).click();
+    const panel = page.getByRole('region', { name: '长期记忆' });
+    await panel.getByText('搜索已授权的记忆', { exact: true }).click();
+    const searchPanel = panel.locator('details').filter({ hasText: '搜索已授权的记忆' });
+    await searchPanel.getByLabel('原消息').selectOption(String(original.inputId));
+    await searchPanel.getByLabel('搜索内容').fill('invoice explanations');
+    await searchPanel.getByRole('button', { name: '搜索记忆', exact: true }).click();
     await expect(panel).toContainText('Keep invoice explanations concise.');
     await expect(panel).not.toContainText('Unapproved memory.');
     expect(searches).toBe(1);

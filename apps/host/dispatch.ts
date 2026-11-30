@@ -490,6 +490,8 @@ export async function createProductCommandDispatcher(options: ProductCommandDisp
     ready: !closing,
     host: closing ? 'closing' : 'ready',
     settings: currentSettings,
+    modelThinkingLevels: Object.fromEntries(currentSettings.models.filter(profile => profile.kind !== 'legacy')
+      .map(profile => [profile.id, catalog.thinkingLevelsFor(configurationFor(profile))])),
     appVersion: layout?.release?.productVersion ?? process.env.FLOWMATE_DESKTOP_VERSION ?? '0.1.0',
     userDataPath: paths.root,
   });

@@ -1,0 +1,10 @@
+.personal-workspace-heading { padding-block-end: 0; }
+.personal-workspace-heading .page-heading { margin-bottom: 0; }
+.personal-agent-page .personal-items li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 6px 12px; }
+.personal-agent-page .personal-item-detail > .button-row { margin-block: 8px 12px; }
+.personal-agent-page .personal-configuration { margin-block-start: 16px; }
+.personal-agent-page .personal-readable-result { white-space: pre-wrap; overflow-wrap: anywhere; }
+.research-page .research-report-body > .research-report-limit { padding: 10px 14px; margin-block: 14px; background: var(--surface-muted); border-radius: 8px; }
+.research-page .research-report-limit h3 { margin: 0 0 6px; padding: 0; border: 0; }
+.activity-page .activity-timeline time { font-variant-numeric: tabular-nums; }
+.personal-agent-page .personal-work-detail header h2 { overflow-wrap: anywhere; }

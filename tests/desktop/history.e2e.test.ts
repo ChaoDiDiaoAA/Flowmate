@@ -28,7 +28,7 @@ async function fixture(withQueued = false) {
     env: { ...environment(), FLOWMATE_TEST_MODE: '1', FLOWMATE_TEST_USER_DATA_ROOT: userData }, timeout: 30_000 });
   let page = await app.firstWindow();
   try {
-    await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor({ timeout: 20_000 });
+    await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20_000 });
     const seed = await page.evaluate(async baseUrl => {
       const state = await window.flowmate.getState(); if (!state.ok) throw new Error(state.error.code);
       const settings = await window.flowmate.saveSettings({ ...state.data.settings, models: [{ id: 'history-ui', credentialRef: '00000000000000000000000000000013', name: 'History UI', kind: 'custom', providerId: null,
@@ -69,11 +69,11 @@ async function fixture(withQueued = false) {
       await expect.poll(async () => { try { return Date.now() - (await stat(join(userData, 'data/app.sqlite.lock'))).mtimeMs > 15_000; } catch { return true; } }, { timeout: 20_000 }).toBe(true);
       app = await electron.launch({ executablePath: join(repository, 'node_modules/electron/dist/electron.exe'), args: [join(repository, 'out/main/index.js')],
         env: { ...environment(), FLOWMATE_TEST_MODE: '1', FLOWMATE_TEST_USER_DATA_ROOT: userData }, timeout: 30_000 });
-      page = await app.firstWindow(); await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor();
+      page = await app.firstWindow(); await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
     }
     await expect.poll(() => page.evaluate(() => window.flowmate.queryRuntimeState())).toMatchObject({ ok: true, data: { active: null } });
-    await page.reload(); await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor();
-    await expect(page.locator('.chat-current-title')).toHaveText('History original');
+    await page.reload(); await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await expect(page.locator('.sidebar-chat[aria-current=true] .sidebar-chat-title')).toHaveText('History original');
     return { app, page, seed, userData, provider, queuedInputId, consumedPrimary, requests: () => requests };
   } catch (error) { release(); await provider.stop(); await closeDesktopFixture(app, userData, error as Error); throw error; }
 }
@@ -99,25 +99,24 @@ test('P9 T08 browses saved history and exact Continue through the real public IP
     const user = page.data.items.find(item => item.preview === 'Saved original user'); expect(user?.canSelect).toBe(true);
     const oldBranch = await f.page.evaluate(input => window.flowmate.branchSession(input as never), { sessionId: f.seed.sessionId, expectedLeafId: page.data.commit.leafId, expectedEntryCount: page.data.commit.entryCount, targetEntryId: user!.entryId });
     expect(oldBranch).toMatchObject({ ok: false, error: { code: 'input_invalid' } });
-    await f.page.getByRole('button', { name: 'Session details', exact: true }).click();
-    const panel = f.page.getByRole('dialog', { name: 'Session details', exact: true });
-    await expect(panel.getByRole('heading', { name: 'History', exact: true })).toBeVisible();
-    await panel.getByRole('button', { name: 'Browse history', exact: true }).click();
-    await expect(panel.getByText('Saved revision', { exact: false })).toBeVisible();
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
+    const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true });
+    await expect(panel.getByRole('heading', { name: '会话历史', exact: true })).toBeVisible();
+    await panel.getByRole('button', { name: '浏览历史', exact: true }).click();
     await panel.getByTestId(`history-entry-${user!.entryId}`).click();
     await expect(panel.getByTestId('history-text')).toHaveText('Saved original user');
-    await panel.getByRole('button', { name: 'Continue here', exact: true }).click();
+    await panel.getByRole('button', { name: '从此处继续', exact: true }).click();
     await expect.poll(() => f.page.evaluate(id => window.flowmate.querySessionHistory({ sessionId: id }), f.seed.sessionId))
       .toMatchObject({ ok: true, data: { commit: { leafId: user!.entryId, entryCount: page.data.commit.entryCount } } });
     expect(f.requests()).toBe(1);
     console.log('T08 history focus before Escape', await f.page.evaluate(() => ({ tag: document.activeElement?.tagName, text: document.activeElement?.textContent?.slice(0, 100), inDialog: !!document.activeElement?.closest('[role="dialog"]') })));
     await f.page.keyboard.press('Escape'); await expect(panel).toHaveCount(0);
-    await expect(f.page.getByRole('button', { name: 'Session details', exact: true })).toBeFocused();
+    await expect(f.page.getByRole('button', { name: '会话详情', exact: true })).toBeFocused();
     const saved = await f.page.evaluate(async id => ({ history: await window.flowmate.querySessionHistory({ sessionId: id }), workspace: await window.flowmate.readWorkspace() }), f.seed.sessionId);
     await closeDesktopFixture(f.app, f.userData);
     f.app = await electron.launch({ executablePath: join(repository, 'node_modules/electron/dist/electron.exe'), args: [join(repository, 'out/main/index.js')],
       env: { ...environment(), FLOWMATE_TEST_MODE: '1', FLOWMATE_TEST_USER_DATA_ROOT: f.userData }, timeout: 30_000 });
-    f.page = await f.app.firstWindow(); await f.page.getByRole('button', { name: 'Invoices', exact: true }).click(); await f.page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor();
+    f.page = await f.app.firstWindow(); await f.page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await f.page.getByRole('heading', { name: '发票', exact: true }).waitFor();
     expect(await f.page.evaluate(async id => ({ history: await window.flowmate.querySessionHistory({ sessionId: id }), workspace: await window.flowmate.readWorkspace() }), f.seed.sessionId)).toEqual(saved);
     expect(f.requests()).toBe(1);
   } catch (error) { failure = error as Error; throw error; }
@@ -171,38 +170,38 @@ async function installHistoryGate(app: ElectronApplication, root: string) {
 test('P9 T08 retries the whole frozen fork body after the source revision title and selected node change', async () => {
   const f = await fixture(); let failure: Error | undefined;
   try {
-    expect(await f.page.locator('.chat-current-title').innerText()).toBe('History original');
-    const composer = f.page.getByRole('textbox', { name: 'Message to model' }); await composer.fill('Source draft stays here');
+    expect(await f.page.locator('.sidebar-chat[aria-current=true] .sidebar-chat-title').innerText()).toBe('History original');
+    const composer = f.page.getByRole('textbox', { name: '消息输入框' }); await composer.fill('Source draft stays here');
     const before = await f.page.evaluate(() => window.flowmate.readWorkspace()); if (!before.ok) throw new Error(before.error.code);
     const history = await f.page.evaluate(id => window.flowmate.querySessionHistory({ sessionId: id }), f.seed.sessionId); if (!history.ok) throw new Error(history.error.code);
     const user = history.data.items.find(item => item.preview === 'Saved original user')!, assistant = history.data.items.find(item => item.preview === 'Saved history answer.')!;
     await installHistoryGate(f.app, f.userData);
-    await f.page.getByRole('button', { name: 'Session details', exact: true }).click();
-    const panel = f.page.getByRole('dialog', { name: 'Session details', exact: true }); await panel.getByRole('button', { name: 'Browse history' }).click();
-    await panel.getByTestId(`history-entry-${assistant.entryId}`).click(); await panel.getByRole('button', { name: 'Fork chat', exact: true }).click();
-    await panel.getByLabel('Fork title').fill(' '); await panel.getByRole('button', { name: 'Confirm fork' }).click();
-    await expect(panel.getByRole('status')).toHaveText('Session history request is invalid.');
-    await panel.getByLabel('Fork title').fill('  Frozen child  ');
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
+    const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true }); await panel.getByRole('button', { name: '浏览历史' }).click();
+    await panel.getByTestId(`history-entry-${assistant.entryId}`).click(); await panel.getByRole('button', { name: '创建会话分支', exact: true }).click();
+    await panel.getByLabel('分支名称').fill(' '); await panel.getByRole('button', { name: '确认创建分支' }).click();
+    await expect(panel.getByRole('status')).toHaveText('会话历史请求不正确。');
+    await panel.getByLabel('分支名称').fill('  Frozen child  ');
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').hold('fork_session'));
-    await panel.getByRole('button', { name: 'Confirm fork' }).click();
+    await panel.getByRole('button', { name: '确认创建分支' }).click();
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').held.length)).toBe(1);
     const created = await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').packet(0).value);
     expect(created).toMatchObject({ ok: true, data: { sourceSessionId: f.seed.sessionId, selectedEntryId: assistant.entryId } });
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').release(0, true));
-    await expect(panel.getByRole('status')).toContainText('receipt is unknown');
-    await panel.getByRole('button', { name: 'Hide history' }).click();
-    await panel.getByRole('button', { name: 'Browse history' }).click();
-    await expect(panel.getByRole('button', { name: 'Retry same fork' })).toBeVisible();
+    await expect(panel.getByRole('status')).toHaveText('未能确认原操作，请刷新历史后重试。');
+    await panel.getByRole('button', { name: '收起历史' }).click();
+    await panel.getByRole('button', { name: '浏览历史' }).click();
+    await expect(panel.getByRole('button', { name: '检查原分支请求' })).toBeVisible();
     await f.page.keyboard.press('Escape');
-    await f.page.getByRole('button', { name: 'Session details', exact: true }).click();
-    await panel.getByRole('button', { name: 'Browse history' }).click();
-    await expect(panel.getByRole('button', { name: 'Retry same fork' })).toBeVisible();
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
+    await panel.getByRole('button', { name: '浏览历史' }).click();
+    await expect(panel.getByRole('button', { name: '检查原分支请求' })).toBeVisible();
     const sourceMoved = await f.page.evaluate(input => window.flowmate.branchSession(input), { sessionId: f.seed.sessionId, expectedCommitRevision: history.data.commit.commitRevision,
       expectedLeafId: history.data.commit.leafId, expectedEntryCount: history.data.commit.entryCount, targetEntryId: user.entryId }); expect(sourceMoved.ok).toBe(true);
     const targetMoved = await f.page.evaluate(input => window.flowmate.branchSession(input), { sessionId: created.data.session.sessionId, expectedCommitRevision: created.data.commit.commitRevision,
       expectedLeafId: created.data.commit.leafId, expectedEntryCount: created.data.commit.entryCount, targetEntryId: user.entryId }); expect(targetMoved.ok).toBe(true);
-    await panel.getByRole('button', { name: 'Reload history' }).click(); await panel.getByTestId(`history-entry-${user.entryId}`).click(); await panel.getByLabel('Fork title').fill('Different title');
-    await panel.getByRole('button', { name: 'Retry same fork' }).click(); await expect(panel).toHaveCount(0);
+    await panel.getByRole('button', { name: '刷新历史' }).click(); await panel.getByTestId(`history-entry-${user.entryId}`).click(); await panel.getByLabel('分支名称').fill('Different title');
+    await panel.getByRole('button', { name: '检查原分支请求' }).click(); await expect(panel).toHaveCount(0);
     await expect(composer).toHaveValue('');
     const after = await f.page.evaluate(() => window.flowmate.readWorkspace()); expect(after).toMatchObject({ ok: true, data: { ...before.data, sessionId: created.data.session.sessionId, revision: before.data.revision + 1, updatedAt: expect.any(String) } });
     const commands = await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').commands);
@@ -211,11 +210,11 @@ test('P9 T08 retries the whole frozen fork body after the source revision title 
     expect(commands.filter((command: { type: string }) => ['submit_session_input', 'start_run', 'start_task', 'select_candidate'].includes(command.type))).toEqual([]);
     expect(f.requests()).toBe(1);
     await test.info().attach('frozen-fork-actual-pipe', { body: Buffer.from(JSON.stringify(commands)), contentType: 'application/json' });
-    await f.page.getByRole('button', { name: 'Session details', exact: true }).click();
-    const targetPanel = f.page.getByRole('dialog', { name: 'Session details', exact: true }); await targetPanel.getByRole('button', { name: 'Browse history' }).click();
-    await targetPanel.getByRole('button', { name: `Source Session ${f.seed.sessionId} / Run ${f.seed.runId}`, exact: true }).first().click();
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
+    const targetPanel = f.page.getByRole('dialog', { name: '会话详情', exact: true }); await targetPanel.getByRole('button', { name: '浏览历史' }).click();
+    await targetPanel.getByRole('button', { name: '查看来源', exact: true }).first().click();
     await expect(targetPanel.getByTestId('context-snapshot-detail')).toContainText('Saved original user');
-    await expect(targetPanel).toContainText(`Session ${f.seed.sessionId} · Recorded facts`);
+    await expect(targetPanel.getByRole('combobox', { name: '处理记录', exact: true })).toHaveValue(String(f.seed.runId));
     expect((await f.page.evaluate(() => window.flowmate.readWorkspace()))).toMatchObject({ ok: true, data: { sessionId: created.data.session.sessionId } });
     await f.page.keyboard.press('Escape');
     await f.page.locator(`.sidebar-chat[data-session-id="${f.seed.sessionId}"]`).click(); await expect(composer).toHaveValue('Source draft stays here');
@@ -230,35 +229,38 @@ test('P9 T08 ignores late real pages details and branch replies without changing
   const f = await fixture(); let failure: Error | undefined;
   try {
     const b = await f.page.evaluate(() => window.flowmate.createSession({ title: 'Other history' })); if (!b.ok) throw new Error(b.error.code);
-    await f.page.reload(); await f.page.getByRole('button', { name: 'Session details', exact: true }).waitFor();
+    await f.page.reload(); await f.page.getByRole('button', { name: '会话详情', exact: true }).waitFor();
     const original = await f.page.evaluate(id => window.flowmate.querySessionHistory({ sessionId: id }), f.seed.sessionId); if (!original.ok) throw new Error(original.error.code);
     const user = original.data.items.find(item => item.preview === 'Saved original user')!, assistant = original.data.items.find(item => item.preview === 'Saved history answer.')!;
     await installHistoryGate(f.app, f.userData);
-    await f.page.getByRole('button', { name: 'Session details', exact: true }).click();
-    const panel = f.page.getByRole('dialog', { name: 'Session details', exact: true });
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
+    const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true });
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').hold('query_session_history'));
-    await panel.getByRole('button', { name: 'Browse history' }).click();
+    await panel.getByRole('button', { name: '浏览历史' }).click();
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').held.length)).toBe(1);
     await f.page.keyboard.press('Escape'); await f.page.locator(`.sidebar-chat[data-session-id="${b.data.sessionId}"]`).click();
-    await f.page.getByRole('button', { name: 'Session details', exact: true }).click(); await panel.getByRole('button', { name: 'Browse history' }).click();
-    await expect(panel).toContainText('0 entries'); await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').release(0));
-    await expect(panel).toContainText('0 entries'); await expect(panel).not.toContainText('Saved original user');
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).click(); await panel.getByRole('button', { name: '浏览历史' }).click();
+    await expect(panel.locator('.history-tree')).toHaveCount(1);
+    await expect(panel.locator('.history-tree > li')).toHaveCount(0);
+    await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').release(0));
+    await expect(panel.locator('.history-tree > li')).toHaveCount(0);
+    await expect(panel).not.toContainText('Saved original user');
     await f.page.keyboard.press('Escape'); await f.page.locator(`.sidebar-chat[data-session-id="${f.seed.sessionId}"]`).click();
-    await f.page.getByRole('button', { name: 'Session details', exact: true }).click(); await panel.getByRole('button', { name: 'Browse history' }).click();
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).click(); await panel.getByRole('button', { name: '浏览历史' }).click();
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').hold('query_session_history_entry', 2));
     await panel.getByTestId(`history-entry-${user.entryId}`).click(); await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').held.length)).toBe(2);
     await panel.getByTestId(`history-entry-${assistant.entryId}`).click(); await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').held.length)).toBe(3);
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').release(1)); await expect(panel.getByTestId('history-text')).toHaveCount(0);
-    await expect(panel.getByText('Loading entry…', { exact: true })).toBeVisible();
+    await expect(panel.getByText('正在读取记录…', { exact: true })).toBeVisible();
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').release(2)); await expect(panel.getByTestId('history-text')).toHaveText('Saved history answer.');
     await panel.getByTestId(`history-entry-${user.entryId}`).click(); await expect(panel.getByTestId('history-text')).toHaveText('Saved original user');
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').hold('branch_session'));
-    await panel.getByRole('button', { name: 'Continue here' }).click(); await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').held.length)).toBe(4);
+    await panel.getByRole('button', { name: '从此处继续' }).click(); await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').held.length)).toBe(4);
     await panel.getByTestId(`history-entry-${assistant.entryId}`).click();
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').release(3));
     await expect(panel.getByTestId(`history-entry-${assistant.entryId}`)).toHaveAttribute('aria-pressed', 'true');
-    await expect(panel).not.toContainText('Chat position saved.');
-    await expect(panel.getByRole('alert')).toContainText('History changed. Reload to continue.');
+    await expect(panel).not.toContainText('已保存对话位置。');
+    await expect(panel.getByRole('alert')).toContainText('暂无法读取所选记录。');
     expect(f.requests()).toBe(1);
     await test.info().attach('late-history-actual-pipe', { body: Buffer.from(JSON.stringify(await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').commands))), contentType: 'application/json' });
   } catch (error) { failure = error as Error; throw error; }
@@ -269,19 +271,19 @@ test('P9 T08 preserves a durable fork across late navigation and a real Workspac
   const f = await fixture(); let failure: Error | undefined;
   try {
     const other = await f.page.evaluate(() => window.flowmate.createSession({ title: 'Concurrent selection' })); if (!other.ok) throw new Error(other.error.code);
-    await f.page.reload(); await f.page.getByRole('button', { name: 'Invoices', exact: true }).click();
-    await expect(f.page.locator('.chat-current-title')).toHaveText('History original');
-    const composer = f.page.getByRole('textbox', { name: 'Message to model' }); await composer.fill('Unmoved source draft');
+    await f.page.reload(); await f.page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click();
+    await expect(f.page.locator('.sidebar-chat[aria-current=true] .sidebar-chat-title')).toHaveText('History original');
+    const composer = f.page.getByRole('textbox', { name: '消息输入框' }); await composer.fill('Unmoved source draft');
     await installHistoryGate(f.app, f.userData);
     const history = await f.page.evaluate(id => window.flowmate.querySessionHistory({ sessionId: id }), f.seed.sessionId); if (!history.ok) throw new Error(history.error.code);
     const entry = history.data.items.find(item => item.preview === 'Saved original user')!;
-    const panel = f.page.getByRole('dialog', { name: 'Session details', exact: true });
+    const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true });
     const openFork = async () => {
-      await f.page.getByRole('button', { name: 'Session details', exact: true }).click(); await panel.getByRole('button', { name: 'Browse history' }).click();
-      await panel.getByTestId(`history-entry-${entry.entryId}`).click(); await panel.getByRole('button', { name: 'Fork chat', exact: true }).click();
+      await f.page.getByRole('button', { name: '会话详情', exact: true }).click(); await panel.getByRole('button', { name: '浏览历史' }).click();
+      await panel.getByTestId(`history-entry-${entry.entryId}`).click(); await panel.getByRole('button', { name: '创建会话分支', exact: true }).click();
     };
     await openFork(); await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').hold('fork_session'));
-    await panel.getByRole('button', { name: 'Confirm fork' }).click(); await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').held.length)).toBe(1);
+    await panel.getByRole('button', { name: '确认创建分支' }).click(); await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').held.length)).toBe(1);
     const late = await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').packet(0).value); expect(late.ok).toBe(true);
     await f.page.keyboard.press('Escape'); await f.page.locator(`.sidebar-chat[data-session-id="${other.data.sessionId}"]`).click(); await composer.fill('Other draft');
     const beforeLate = await f.page.evaluate(() => window.flowmate.readWorkspace());
@@ -289,13 +291,13 @@ test('P9 T08 preserves a durable fork across late navigation and a real Workspac
     expect(await f.page.evaluate(() => window.flowmate.readWorkspace())).toEqual(beforeLate); await expect(composer).toHaveValue('Other draft');
     expect(await f.page.evaluate(id => window.flowmate.querySession(id), late.data.session.sessionId)).toMatchObject({ ok: true });
     await f.page.locator(`.sidebar-chat[data-session-id="${f.seed.sessionId}"]`).click(); await expect(composer).toHaveValue('Unmoved source draft');
-    await openFork(); await panel.getByRole('button', { name: 'Start new fork', exact: true }).click();
+    await openFork(); await panel.getByRole('button', { name: '新建分支请求', exact: true }).click();
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').holdWrite('update_workspace'));
-    await panel.getByRole('button', { name: 'Confirm fork' }).click(); await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').writes.length)).toBe(1);
+    await panel.getByRole('button', { name: '确认创建分支' }).click(); await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').writes.length)).toBe(1);
     const changed = await f.page.evaluate(async id => { const current = await window.flowmate.readWorkspace(); if (!current.ok) return current;
       return window.flowmate.updateWorkspace({ expectedRevision: current.data.revision, change: { kind: 'session', sessionId: id } }); }, other.data.sessionId);
     expect(changed.ok).toBe(true); await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').releaseWrite());
-    await expect(panel.getByRole('status')).toContainText('is saved. Workspace selection was not confirmed.');
+    await expect(panel.getByRole('status')).toContainText('分支已保存，工作区选择结果待确认。');
     expect(await f.page.evaluate(() => window.flowmate.readWorkspace())).toEqual(changed);
     const commands = await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').commands);
     const target = commands.filter((command: { type: string }) => command.type === 'update_workspace').at(-2).input.change.sessionId;
@@ -326,7 +328,7 @@ test('P9 T08 restores the saved leaf after relaunch and keeps valid unknown inpu
     const launch = async () => {
       active = await electron.launch({ executablePath: join(repository, 'node_modules/electron/dist/electron.exe'), args: [join(repository, 'out/main/index.js')],
         env: { ...environment(), FLOWMATE_TEST_MODE: '1', FLOWMATE_TEST_USER_DATA_ROOT: f.userData }, timeout: 30_000 });
-      const page = await active.firstWindow(); await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor(); return page;
+      const page = await active.firstWindow(); await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor(); return page;
     };
     let page = await launch();
     expect(await page.evaluate(id => window.flowmate.querySessionHistory({ sessionId: id }), f.seed.sessionId)).toEqual(saved);
@@ -337,13 +339,13 @@ test('P9 T08 restores the saved leaf after relaunch and keeps valid unknown inpu
     expect(restoredInputs).toMatchObject({ ok: true, data: { items: expect.arrayContaining([
       expect.objectContaining({ inputId: f.queuedInputId, status: 'delivery_unknown', nativeEntryId: null }),
     ]) } });
-    await expect(page.getByText(/^Inputs ·/)).toHaveCount(0);
+    await expect(page.getByTestId('session-input')).toHaveCount(0);
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toEqual(workspace);
-    await page.getByRole('textbox', { name: 'Message to model' }).fill('Do not replay an unknown input');
-    await expect(page.getByRole('button', { name: /^Send/ })).toBeDisabled();
-    await page.getByRole('button', { name: 'Session details', exact: true }).click();
-    const panel = page.getByRole('dialog', { name: 'Session details', exact: true }); await panel.getByRole('button', { name: 'Browse history' }).click();
-    await expect(panel.getByText('History is unavailable.', { exact: true })).toBeVisible();
+    await page.getByRole('textbox', { name: '消息输入框' }).fill('Do not replay an unknown input');
+    await expect(page.getByRole('button', { name: /^发送/ })).toBeDisabled();
+    await page.getByRole('button', { name: '会话详情', exact: true }).click();
+    const panel = page.getByRole('dialog', { name: '会话详情', exact: true }); await panel.getByRole('button', { name: '浏览历史' }).click();
+    await expect(panel.getByText('暂无法读取历史。', { exact: true })).toBeVisible();
     expect(f.requests()).toBe(1);
     await test.info().attach('history-unavailable-workspace-readable', { body: await page.screenshot(), contentType: 'image/png' });
   } catch (error) { failure = error as Error; throw error; }
@@ -360,15 +362,15 @@ test('P9 T08 keeps Workspace readable and reports unprovable input evidence when
       expect(db.query('PRAGMA foreign_key_check').all()).toEqual([]); } finally { db.close(); }
     active = await electron.launch({ executablePath: join(repository, 'node_modules/electron/dist/electron.exe'), args: [join(repository, 'out/main/index.js')],
       env: { ...environment(), FLOWMATE_TEST_MODE: '1', FLOWMATE_TEST_USER_DATA_ROOT: f.userData }, timeout: 30_000 });
-    const page = await active.firstWindow(); await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor();
+    const page = await active.firstWindow(); await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toEqual(workspace);
     const inputs = await page.evaluate(id => window.flowmate.listSessionInputs({ sessionId: id }), f.seed.sessionId);
     console.log('T08 malformed tree input boundary', JSON.stringify(inputs)); expect(inputs.ok).toBe(false);
-    await expect(page.getByText('Saved inputs are unavailable.', { exact: true })).toBeVisible();
+    await expect(page.getByText('无法读取已提交消息。', { exact: true })).toBeVisible();
     await expect(page.getByTestId('session-input')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Session details', exact: true }).click();
-    const panel = page.getByRole('dialog', { name: 'Session details', exact: true }); await panel.getByRole('button', { name: 'Browse history' }).click();
-    await expect(panel.getByText('History is unavailable.', { exact: true })).toBeVisible(); expect(f.requests()).toBe(1);
+    await page.getByRole('button', { name: '会话详情', exact: true }).click();
+    const panel = page.getByRole('dialog', { name: '会话详情', exact: true }); await panel.getByRole('button', { name: '浏览历史' }).click();
+    await expect(panel.getByText('暂无法读取历史，请刷新后重试。', { exact: true })).toBeVisible(); expect(f.requests()).toBe(1);
     await test.info().attach('corrupt-history-retains-workspace', { body: await page.screenshot(), contentType: 'image/png' });
   } catch (error) { failure = error as Error; throw error; }
   finally { await f.provider.stop(); if (active.process().exitCode === null && active.process().signalCode === null) await closeDesktopFixture(active, f.userData, failure); }
@@ -388,7 +390,7 @@ async function treeFixture() {
       const base=(id,parentId,type)=>({id,parentId,type,timestamp:at});
       const entries=[{...base('metadata',null,'custom'),customType:'opaque',data:{secret:'PRIVATE-HISTORY'}},
         {...base('user','metadata','message'),message:{role:'user',content:'Original tree user',timestamp:1}},
-        {...base('assistant','user','message'),message:{...nativeAssistantFacts,role:'assistant',content:[{type:'thinking',thinking:long},{type:'text',text:''},{type:'text',text:long}],stopReason:'stop',timestamp:2}},
+        {...base('assistant','user','message'),message:{...nativeAssistantFacts,role:'assistant',content:[{type:'thinking',thinking:'思'.repeat(23000)},{type:'text',text:''},{type:'text',text:long}],stopReason:'stop',timestamp:2}},
         {...base('bash','assistant','message'),message:{role:'bashExecution',command:long,output:long,fullOutputPath:'PRIVATE-HISTORY',cancelled:false,truncated:false,timestamp:3}},
         {...base('custom-message','bash','custom_message'),customType:'fixture',display:false,content:long,details:{secret:'PRIVATE-HISTORY'}},
         {...base('label','custom-message','label'),targetId:'user',label:long},
@@ -418,15 +420,15 @@ async function treeFixture() {
   const app = await electron.launch({ executablePath: join(repository, 'node_modules/electron/dist/electron.exe'), args: [join(repository, 'out/main/index.js')],
     env: { ...environment(), FLOWMATE_TEST_MODE: '1', FLOWMATE_TEST_USER_DATA_ROOT: userData }, timeout: 30_000 });
   const page = await app.firstWindow();
-  await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor();
+  await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
   await page.evaluate(async id => { const workspace = await window.flowmate.readWorkspace(); if (!workspace.ok) throw new Error(workspace.error.code);
     const result = await window.flowmate.updateWorkspace({ expectedRevision: workspace.data.revision, change: { kind: 'session', sessionId: id } }); if (!result.ok) throw new Error(result.error.code);
   }, seed.sessionId);
-  await page.reload(); await page.getByRole('button', { name: 'Session details', exact: true }).waitFor();
+  await page.reload(); await page.getByRole('button', { name: '会话详情', exact: true }).waitFor();
   return { app, page, userData, seed };
 }
 
-test('P9 T08 browses every branch nine entry types and complete UTF8 text without read side effects', async () => {
+test('P9 T08 browses saved branches and complete UTF8 text without exposing internal metadata', async () => {
   const f = await treeFixture(); let failure: Error | undefined;
   try {
     await installHistoryGate(f.app, f.userData);
@@ -435,22 +437,28 @@ test('P9 T08 browses every branch nine entry types and complete UTF8 text withou
       return window.flowmate.querySessionHistoryEntry({ sessionId: id, entryId: 'assistant', expectedCommitRevision: history.data.commit.commitRevision, partIndex: 0, offset: 69000 });
     }, f.seed.sessionId);
     expect(eof).toMatchObject({ ok: true, data: { partIndex: 2, offset: 0, part: { kind: 'text' } } });
-    await f.page.getByRole('button', { name: 'Session details', exact: true }).click();
-    const panel = f.page.getByRole('dialog', { name: 'Session details', exact: true }); await panel.getByRole('button', { name: 'Browse history' }).click();
-    await expect(panel.locator('.history-tree > li')).toHaveCount(50);
-    await panel.getByRole('button', { name: 'More history' }).click(); await expect(panel.locator('.history-tree > li')).toHaveCount(f.seed.count);
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
+    const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true }); await panel.getByRole('button', { name: '浏览历史' }).click();
+    const history = await f.page.evaluate(id => window.flowmate.querySessionHistory({ sessionId: id, limit: 50 }), f.seed.sessionId);
+    expect(history).toMatchObject({ ok: true, data: { items: expect.arrayContaining([expect.objectContaining({ entryId: 'metadata', type: 'custom' })]) } });
+    await panel.getByRole('button', { name: '更多历史' }).click();
+    await expect(panel.locator('.history-tree > li')).toHaveCount(f.seed.count - 5);
     await expect(panel.getByTestId('history-entry-side-44')).toBeVisible();
-    await panel.getByTestId('history-entry-metadata').click(); await expect(panel.getByRole('button', { name: 'Continue here' })).toBeDisabled();
-    await panel.getByTestId('history-entry-incomplete').click(); await expect(panel.getByRole('button', { name: 'Continue here' })).toBeDisabled();
+    await expect(panel.getByTestId('history-entry-metadata')).toHaveCount(0);
+    await panel.getByTestId('history-entry-incomplete').click(); await expect(panel.getByRole('button', { name: '从此处继续' })).toBeDisabled();
     const long = '界'.repeat(23000);
-    for (const [entryId, text] of [['assistant', long + long], ['bash', long + long], ['custom-message', long], ['label', long], ['name', long], ['compact', long], ['branch', long]]) {
+    for (const entryId of ['assistant', 'custom-message', 'compact', 'branch']) {
       await panel.getByTestId(`history-entry-${entryId}`).click(); await expect(panel.getByTestId('history-text')).toBeVisible();
-      while (await panel.getByRole('button', { name: 'More text' }).count()) {
-        await panel.getByRole('button', { name: 'More text' }).click();
-        await expect(panel.getByText('Loading entry…', { exact: true })).toHaveCount(0);
+      while (await panel.getByRole('button', { name: '更多正文' }).count()) {
+        await panel.getByRole('button', { name: '更多正文' }).click();
+        await expect(panel.getByText('正在读取记录…', { exact: true })).toHaveCount(0);
       }
-      await expect(panel.getByTestId('history-text')).toHaveText(text!);
+      await expect(panel.getByTestId('history-text')).toHaveText(long);
     }
+    for (const entryId of ['label', 'name', 'model', 'thinking']) await expect(panel.getByTestId(`history-entry-${entryId}`)).toHaveCount(0);
+    await panel.getByTestId('history-entry-bash').click();
+    await expect(panel.getByText('此处没有可显示的会话正文。', { exact: true })).toBeVisible();
+    await expect(panel.getByTestId('history-text')).toHaveCount(0);
     await expect(panel).not.toContainText('PRIVATE-HISTORY');
     const commands = await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').commands);
     expect(commands.filter((command: { type: string }) => ['submit_session_input', 'start_run', 'branch_session', 'fork_session', 'update_workspace'].includes(command.type))).toEqual([]);
@@ -471,7 +479,7 @@ test('P9 T08 returns explicit safe fork save failure revocation and tombstone fe
     active = await electron.launch({ executablePath: join(repository, 'node_modules/electron/dist/electron.exe'), args: [join(repository, 'out/main/index.js')],
       env: { ...environment(), FLOWMATE_TEST_MODE: '1', FLOWMATE_TEST_USER_DATA_ROOT: f.userData }, timeout: 30_000 });
     activeChild = active.process();
-    page = await active.firstWindow(); await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor();
+    page = await active.firstWindow(); await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
   };
   try {
     const history = await page.evaluate(id => window.flowmate.querySessionHistory({ sessionId: id }), f.seed.sessionId); if (!history.ok) throw new Error(history.error.code);
@@ -503,25 +511,25 @@ test('P9 T08 fix1 retains verified complete detail on same-object page and detai
   const f = await treeFixture(); let failure: Error | undefined;
   try {
     await installHistoryGate(f.app, f.userData);
-    await f.page.getByRole('button', { name: 'Session details', exact: true }).click();
-    const panel = f.page.getByRole('dialog', { name: 'Session details', exact: true });
-    await panel.getByRole('button', { name: 'Browse history' }).click();
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
+    const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true });
+    await panel.getByRole('button', { name: '浏览历史' }).click();
     await panel.getByTestId('history-entry-assistant').click();
     await expect(panel.getByTestId('history-text')).toBeVisible();
-    while (await panel.getByRole('button', { name: 'More text' }).count()) {
-      await panel.getByRole('button', { name: 'More text' }).click();
-      await expect(panel.getByText('Loading entry…', { exact: true })).toHaveCount(0);
+    while (await panel.getByRole('button', { name: '更多正文' }).count()) {
+      await panel.getByRole('button', { name: '更多正文' }).click();
+      await expect(panel.getByText('正在读取记录…', { exact: true })).toHaveCount(0);
     }
-    const complete = '界'.repeat(46000);
+    const complete = '界'.repeat(23000);
     await expect(panel.getByTestId('history-text')).toHaveText(complete);
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').fail('query_session_history'));
-    await panel.getByRole('button', { name: 'Reload history' }).click();
-    await expect(panel.getByRole('alert').first()).toHaveText('History is unavailable.');
+    await panel.getByRole('button', { name: '刷新历史' }).click();
+    await expect(panel.getByRole('alert').first()).toHaveText('暂无法读取历史，请刷新后重试。');
     await expect(panel.getByTestId('history-text')).toHaveText(complete);
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').fail('query_session_history_entry'));
-    await panel.getByRole('button', { name: 'Reload history' }).click();
-    await expect(panel.getByText('Loading entry…', { exact: true })).toHaveCount(0);
-    await expect(panel.getByRole('alert')).toHaveText('History is unavailable.');
+    await panel.getByRole('button', { name: '刷新历史' }).click();
+    await expect(panel.getByText('正在读取记录…', { exact: true })).toHaveCount(0);
+    await expect(panel.getByRole('alert')).toHaveText('暂无法读取所选记录。');
     await expect(panel.getByTestId('history-text')).toHaveText(complete);
     const changed = await f.page.evaluate(async sessionId => {
       const page = await window.flowmate.querySessionHistory({ sessionId }); if (!page.ok) return page;
@@ -529,7 +537,7 @@ test('P9 T08 fix1 retains verified complete detail on same-object page and detai
         expectedEntryCount: page.data.commit.entryCount, expectedLeafId: page.data.commit.leafId, targetEntryId: 'user' });
     }, f.seed.sessionId); expect(changed.ok).toBe(true);
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').hold('query_session_history_entry'));
-    await panel.getByRole('button', { name: 'Reload history' }).click();
+    await panel.getByRole('button', { name: '刷新历史' }).click();
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').held.length)).toBe(1);
     await expect(panel.getByTestId('history-text')).toHaveCount(0);
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').release(0));
@@ -546,27 +554,28 @@ test('P9 T08 fix1 rejects a late fork selection after real pending Workspace res
   try {
     const other = await f.page.evaluate(() => window.flowmate.createSession({ title: 'Restored other chat' })); if (!other.ok) throw new Error(other.error.code);
     await f.page.reload();
-    const composer = f.page.getByRole('textbox', { name: 'Message to model' });
+    const composer = f.page.getByRole('textbox', { name: '消息输入框' });
     await f.page.locator(`.sidebar-chat[data-session-id="${other.data.sessionId}"]`).click(); await composer.fill('Other preserved draft');
     await f.page.locator(`.sidebar-chat[data-session-id="${f.seed.sessionId}"]`).click(); await composer.fill('Original preserved draft');
-    await f.page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Workspace', exact: true }).click();
+    await f.page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
     const changed = await f.page.evaluate(async sessionId => { const current = await window.flowmate.readWorkspace(); if (!current.ok) return current;
       return window.flowmate.updateWorkspace({ expectedRevision: current.data.revision, change: { kind: 'session', sessionId } }); }, other.data.sessionId);
     expect(changed.ok).toBe(true);
     await installHistoryGate(f.app, f.userData); await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').hold('restore_workspace'));
-    await f.page.getByRole('button', { name: 'Refresh workspace', exact: true }).click();
+    await f.page.getByRole('button', { name: '刷新工作区', exact: true }).click();
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').held.length)).toBe(1);
-    await f.page.getByRole('button', { name: 'Session details', exact: true }).click();
-    const panel = f.page.getByRole('dialog', { name: 'Session details', exact: true }); await panel.getByRole('button', { name: 'Browse history' }).click();
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
+    const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true }); await panel.getByRole('button', { name: '浏览历史' }).click();
     const history = await f.page.evaluate(sessionId => window.flowmate.querySessionHistory({ sessionId }), f.seed.sessionId); if (!history.ok) throw new Error(history.error.code);
     const entry = history.data.items.find(item => item.preview === 'Saved original user')!;
-    await panel.getByTestId(`history-entry-${entry.entryId}`).click(); await panel.getByRole('button', { name: 'Fork chat', exact: true }).click();
+    await panel.getByTestId(`history-entry-${entry.entryId}`).click(); await panel.getByRole('button', { name: '创建会话分支', exact: true }).click();
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').hold('fork_session'));
-    await panel.getByRole('button', { name: 'Confirm fork' }).click();
+    await panel.getByRole('button', { name: '确认创建分支' }).click();
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').held.length)).toBe(2);
     const fork = await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').packet(1).value); expect(fork.ok).toBe(true);
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').release(0));
-    await expect(composer).toHaveValue('Other preserved draft'); await expect(panel).toContainText(`Session ${f.seed.sessionId} · Recorded facts`);
+    await expect(composer).toHaveValue('Other preserved draft');
+    await expect(panel.getByTestId(`history-entry-${entry.entryId}`)).toHaveAttribute('aria-pressed', 'true');
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').release(1));
     await expect(panel).toBeVisible();
     await expect(composer).toHaveValue('Other preserved draft');
@@ -574,7 +583,7 @@ test('P9 T08 fix1 rejects a late fork selection after real pending Workspace res
     expect(await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').commands.filter((command: { type: string }) => command.type === 'update_workspace'))).toEqual([]);
     expect(await f.page.evaluate(id => window.flowmate.querySession(id), fork.data.session.sessionId)).toMatchObject({ ok: true });
     // A fresh explicit retry may select A's saved target while B is active.
-    await panel.getByRole('button', { name: 'Retry same fork' }).click();
+    await panel.getByRole('button', { name: '检查原分支请求' }).click();
     await expect(panel).toHaveCount(0);
     expect(await f.page.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({ ok: true, data: { sessionId: fork.data.session.sessionId } });
     const forks = await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').commands.filter((command: { type: string }) => command.type === 'fork_session'));
@@ -589,11 +598,11 @@ test('P9 T08 fix1 retains ambiguous intent in the surviving Renderer after actua
   const f = await treeFixture(); let failure: Error | undefined, hostExited = false;
   try {
     await installHistoryGate(f.app, f.userData);
-    await f.page.getByRole('button', { name: 'Session details', exact: true }).click();
-    const panel = f.page.getByRole('dialog', { name: 'Session details', exact: true }); await panel.getByRole('button', { name: 'Browse history' }).click();
-    await panel.getByTestId('history-entry-user').click(); await panel.getByRole('button', { name: 'Fork chat', exact: true }).click();
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
+    const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true }); await panel.getByRole('button', { name: '浏览历史' }).click();
+    await panel.getByTestId('history-entry-user').click(); await panel.getByRole('button', { name: '创建会话分支', exact: true }).click();
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').hold('fork_session'));
-    await panel.getByRole('button', { name: 'Confirm fork' }).click();
+    await panel.getByRole('button', { name: '确认创建分支' }).click();
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').held.length)).toBe(1);
     const created = await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').packet(0).value); expect(created.ok).toBe(true);
     const exit = await f.app.evaluate(async (_electron, root) => {
@@ -604,14 +613,14 @@ test('P9 T08 fix1 retains ambiguous intent in the surviving Renderer after actua
         child.once('exit', (code, signal) => resolveExit({ code, signal })); child.kill('SIGKILL');
       }); return { root, pid, ...outcome };
     }, f.userData); hostExited = true;
-    await expect(panel.getByRole('button', { name: 'Retry same fork' })).toBeDisabled();
-    await panel.getByRole('button', { name: 'Hide history' }).click(); await panel.getByRole('button', { name: 'Browse history' }).click();
-    await expect(panel.getByRole('button', { name: 'Retry same fork' })).toBeDisabled();
-    await f.page.keyboard.press('Escape'); await f.page.getByRole('button', { name: 'Session details', exact: true }).click();
-    await panel.getByRole('button', { name: 'Browse history' }).click();
-    await expect(panel.getByRole('button', { name: 'Retry same fork' })).toBeDisabled();
+    await expect(panel.getByRole('button', { name: '检查原分支请求' })).toBeDisabled();
+    await panel.getByRole('button', { name: '收起历史' }).click(); await panel.getByRole('button', { name: '浏览历史' }).click();
+    await expect(panel.getByRole('button', { name: '检查原分支请求' })).toBeDisabled();
+    await f.page.keyboard.press('Escape'); await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
+    await panel.getByRole('button', { name: '浏览历史' }).click();
+    await expect(panel.getByRole('button', { name: '检查原分支请求' })).toBeDisabled();
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').release(0));
-    await expect(panel).toContainText(`Session ${f.seed.sessionId} · Recorded facts`);
+    await expect(panel.getByRole('button', { name: '检查原分支请求' })).toBeDisabled();
     const commands = await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').commands);
     expect(commands.filter((command: { type: string }) => command.type === 'fork_session')).toHaveLength(1);
     expect(commands.filter((command: { type: string }) => ['update_workspace', 'start_run', 'submit_session_input'].includes(command.type))).toEqual([]);

@@ -9,14 +9,14 @@ test('window selection requires a separate user action and explains the external
   expect(typeof component).toBe('function');
   if (typeof component !== 'function') return;
   const html = renderToStaticMarkup(createElement(component, { workId: 7, itemId: 71, disabled: false, hostEpoch: 1, onSelected: () => {} }));
-  expect(html).toContain('Find desktop windows');
-  expect(html).toContain('Select this window');
-  expect(html).toContain('money');
-  expect(html).toContain('local Work history');
-  expect(html).toContain('read its accessible text for this invoice');
+  expect(html).toContain('查找桌面窗口');
+  expect(html).toContain('选用此窗口');
+  expect(html).toContain('金额');
+  expect(html).toContain('本地事项历史');
+  expect(html).toContain('可读取其中的可访问文本');
   const cloud = renderToStaticMarkup(createElement(component, { workId: 7, itemId: 71, disabled: false, hostEpoch: 1,
     workspaceId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', onSelected: () => {} }));
-  expect(cloud).toContain('cloud Work history');
+  expect(cloud).toContain('云端事项历史');
 });
 
 test('a desktop approval shows the exact target and action and does not offer a decision for uncertain input', () => {
@@ -28,22 +28,22 @@ test('a desktop approval shows the exact target and action and does not offer a 
   const props = { disabled: false, selectedWindow: null, reboundProposalId: null, onDecision: () => {}, onDiscard: () => {}, onRebind: () => {} };
   const html = renderToStaticMarkup(createElement(PersonalDesktopActions, { ...props, actions: [base] }));
   expect(html).toContain('Invoice'); expect(html).toContain('Draft &lt;A&gt;'); expect(html).toContain('[3] Submit');
-  expect(html).toContain('Window ID: 42');
-  expect(html).toContain('113.00'); expect(html).toContain('clipboard'); expect(html).toContain('Approve and continue');
+  expect(html).not.toContain('Window ID: 42');
+  expect(html).toContain('113.00'); expect(html).toContain('剪贴板'); expect(html).toContain('批准并继续');
   const unknown = renderToStaticMarkup(createElement(PersonalDesktopActions, { actions: [{ ...base, status: 'unknown',
     canDecide: false, canReject: false, executionToolCallId: 15 }], ...props }));
-  expect(unknown).toContain('may already have happened'); expect(unknown).not.toContain('Approve and continue');
+  expect(unknown).toContain('操作可能已经执行'); expect(unknown).not.toContain('批准并继续');
   const stale = renderToStaticMarkup(createElement(PersonalDesktopActions, { actions: [{ ...base, canDecide: false, canReject: true }],
     ...props }));
-  expect(stale).toContain('Discard outdated request'); expect(stale).not.toContain('Approve and continue');
+  expect(stale).toContain('放弃过期请求'); expect(stale).not.toContain('批准并继续');
   const approved = renderToStaticMarkup(createElement(PersonalDesktopActions, { actions: [{ ...base, status: 'approved',
     canDecide: false, canReject: false }], ...props }));
-  expect(approved).toContain('Discard approval');
+  expect(approved).toContain('撤销批准');
   const resumed = renderToStaticMarkup(createElement(PersonalDesktopActions, { actions: [{ ...base, status: 'approved',
     canDecide: false, canReject: false, resumeOriginal: true }], disabled: false, selectedWindow: base.target.window,
     reboundProposalId: base.proposalId, onDecision: () => {}, onDiscard: () => {}, onRebind: () => {} }));
-  expect(resumed).toContain('Confirm selected window for original approval');
-  expect(resumed).toContain('Resume original approved action');
+  expect(resumed).toContain('为原审批确认所选窗口');
+  expect(resumed).toContain('恢复原已批准的操作');
   expect(resumed).not.toContain('disabled=""');
   const changed = renderToStaticMarkup(createElement(PersonalDesktopActions, { actions: [{ ...base, status: 'approved',
     canDecide: false, canReject: false, resumeOriginal: true }], disabled: false, selectedWindow: { ...base.target.window, id: 43 },

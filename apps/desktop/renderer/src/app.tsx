@@ -18,10 +18,10 @@ import { RuntimeBudgetOverridesSchema, RuntimeRequestOverridesSchema } from '../
 import { RUNTIME_CONFIG } from '../../../../packages/contracts/src/runtime-config.ts';
 import type { ForkSessionRequest, ForkSessionResult, HistoryCommitState, RuntimeRequestOverrides, Result, SourceRef, WorkspaceSelection, WorkspaceView } from '@flowmate/contracts';
 import { WorkspaceContextSchema } from '../../../../packages/contracts/src/workspace.ts';
-import type { DesktopInvoiceFormRunRequest, DesktopSessionInputRequest, InvoiceCandidateOperationQuery, InvoiceFormApplicationReceipt, InvoiceFormDraft, SaveInvoiceCandidateResponse, SessionInputSnapshot } from '@flowmate/contracts';
+import type { AssistantThinkingLevel, DesktopInvoiceFormRunRequest, DesktopSessionInputRequest, InvoiceCandidateOperationQuery, InvoiceFormApplicationReceipt, InvoiceFormDraft, SaveInvoiceCandidateResponse, SessionInputSnapshot } from '@flowmate/contracts';
 import { applyInvoiceForm, bindInvoiceFormRun, cancelInvoiceFormRun, createInvoiceFormState, editInvoiceForm, invalidateInvoiceForm,
   invoiceHeaderFields, invoiceLineFields, queryInvoiceFormApplication, type InvoiceFormState } from './invoice-form.ts';
-import type { AgentRunEvent, AgentRunSnapshot, BusinessEventSnapshot, CandidateJobDetail, CandidateSummary, DesktopEvent, DesktopState, DocumentOriginalImage, DocumentSnapshot, InvoiceToolOutput, JobSnapshot, ModelCatalogProvider, ModelProfile, NativeToolAvailability, ProductSettings, RunSnapshot, RuntimeState, SessionCursor, SessionMessageView, SessionSnapshot, WorkspaceChange, WorkspaceSnapshot } from '@flowmate/contracts';
+import type { AgentRunEvent, AgentRunSnapshot, BusinessEventSnapshot, CandidateJobDetail, CandidateSummary, DesktopEvent, DesktopState, DocumentOriginalImage, DocumentSnapshot, InvoiceToolOutput, JobSnapshot, ModelCatalogProvider, ModelProfile, ProductSettings, RunSnapshot, RuntimeState, SessionCursor, SessionMessageView, SessionSnapshot, WorkspaceChange, WorkspaceSnapshot } from '@flowmate/contracts';
 import { applyMessageUpsert, mergeSavedHistory, messageViewsForDisplay, type MessageViewState } from './message-state.ts';
 import { ResourcePage } from './prompt.tsx';
 import { PromptOptimizer } from './prompt-optimizer.tsx';
@@ -33,17 +33,20 @@ import { WorkspacePage, InvoiceFieldDetails } from './workspace.tsx';
 import { SessionDetails, type ContextBasis } from './session-details.tsx';
 import { hasNewContextEvents } from './context-state.ts';
 import { createWorkspaceState, beginWorkspaceRequest, acceptWorkspaceSnapshot, failWorkspaceRequest,
-  resetWorkspaceHost, sameWorkspaceBasis, sameWorkspaceSelection, selectionLabel, workspaceReady, readWorkspaceFocus, saveWorkspaceFocus, type WorkspaceState } from './workspace-state.ts';
+  resetWorkspaceHost, sameWorkspaceBasis, sameWorkspaceSelection, selectionLabel, invoiceFieldLabels, workspaceReady, readWorkspaceFocus, saveWorkspaceFocus, type WorkspaceState } from './workspace-state.ts';
 import { createEventView, bindEventSubscription, applyEventWake, applyEventRead, eventReadRequest,
   selectEventSegment, retryEventPrefix, enqueueEventRead, drainEventReadQueue, type EventViewState } from './event-state.ts';
 import type { RuntimeEventsWake, RuntimeToolView } from '@flowmate/contracts';
 
 type Page = 'conversation' | 'workspace' | 'workspace-detail' | 'tasks' | 'chats' | 'research' | 'personal' | 'activity' | 'models' | 'evaluation' | 'settings' | 'prompts' | 'skills' | 'extensions';
 const pageLabels: Record<Page, string> = {
-  conversation: 'Conversation',
-  workspace: 'Invoices', 'workspace-detail': 'Workspace', tasks: 'Processing History', chats: 'Chats', research: 'Deep Research', personal: 'Personal Agent',
-  activity: 'Activity', models: 'Models', evaluation: 'Evaluation', settings: 'Settings', prompts: 'Prompts', skills: 'Skills', extensions: 'Extensions',
+  conversation: '对话', workspace: '发票', 'workspace-detail': '工作区', tasks: '处理历史', chats: '会话', research: '深度研究', personal: '发票事项',
+  activity: '活动记录', models: '模型', evaluation: '评测', settings: '设置', prompts: '提示词', skills: '技能', extensions: '扩展',
 };
+const thinkingLabels: Record<AssistantThinkingLevel, string> = {
+  off: '关闭', minimal: '最低', low: '低', medium: '中', high: '高', xhigh: '很高', max: '最高',
+};
+const settingsLabels: Record<string, string> = { General: '常规', LLM: '模型', Connections: '连接', Skills: '技能', Performance: '性能' };
 
 function NavigationIcon({ name }: { name: Exclude<Page, 'conversation'> | 'new-chat' }) {
   const paths = {
@@ -72,11 +75,11 @@ type EventObservation = { view: EventViewState; wanted: boolean; opening: boolea
 type Notice = { tone: 'good' | 'bad' | 'info'; message: string } | null;
 type ProfileDraft = { displayName: string; theme: 'system' | 'light' | 'dark' };
 const runtimeLimitFields = [
-  { key: 'maxModelCalls', label: 'model requests', ...RUNTIME_CONFIG.ranges.maxModelCalls },
-  { key: 'maxToolCalls', label: 'tool calls', ...RUNTIME_CONFIG.ranges.maxToolCalls },
-  { key: 'toolTimeoutMs', label: 'tool timeout (ms)', ...RUNTIME_CONFIG.ranges.toolTimeoutMs },
-  { key: 'timeoutMs', label: 'Run timeout (ms)', ...RUNTIME_CONFIG.ranges.timeoutMs },
-  { key: 'stopGraceMs', label: 'stop wait (ms)', ...RUNTIME_CONFIG.ranges.stopGraceMs },
+  { key: 'maxModelCalls', label: '模型请求数', ...RUNTIME_CONFIG.ranges.maxModelCalls },
+  { key: 'maxToolCalls', label: '工具调用数', ...RUNTIME_CONFIG.ranges.maxToolCalls },
+  { key: 'toolTimeoutMs', label: '单次工具时限（毫秒）', ...RUNTIME_CONFIG.ranges.toolTimeoutMs },
+  { key: 'timeoutMs', label: '请求总时限（毫秒）', ...RUNTIME_CONFIG.ranges.timeoutMs },
+  { key: 'stopGraceMs', label: '停止等待时限（毫秒）', ...RUNTIME_CONFIG.ranges.stopGraceMs },
 ] as const;
 type RuntimeLimitDraft = Record<(typeof runtimeLimitFields)[number]['key'], string>;
 function runtimeLimitsDraft(value: RuntimeRequestOverrides): RuntimeLimitDraft {
@@ -139,38 +142,41 @@ async function identifyOriginalInput(original: DesktopSessionInputRequest, saved
   return original.runId === saved.runId && original.text === saved.content.text && sameInputWorkspace(original.workspace, saved.content.workspaceContext)
     ? 'same' : 'conflict';
 }
-function chatTitle(title: string): string { return title === 'New Session' ? 'New chat' : title; }
+function chatTitle(title: string): string { return title === 'New Session' ? '新建对话' : title; }
 
 function blankModel(): ModelProfile {
-  return { id: newId(), credentialRef: newId(), name: 'Primary model', kind: 'catalog', providerId: null,
+  return { id: newId(), credentialRef: newId(), name: '常用模型', kind: 'catalog', providerId: null,
     baseUrl: '', model: '', api: '', contextWindow: null, maxTokens: null, reasoning: false };
 }
 
 function errorMessage(value: unknown): string {
   if (value && typeof value === 'object' && 'error' in value) {
     const error = (value as { error?: { message?: unknown; code?: unknown; category?: unknown } }).error;
-    if (error?.code === 'agent_goal_not_met') return 'The requested outcome was not confirmed. Check Processing History for any saved result.';
-    if (error?.code === 'agent_model_call_budget') return 'The assistant reached the request limit before finishing. Check Processing History for any saved result.';
-    if (error?.code === 'tool_budget_exceeded') return 'The assistant reached the tool limit before finishing. Check Processing History for any saved result.';
-    if (error?.code === 'session_scope_revoked') return 'Model access to this invoice was revoked. Start a new chat.';
-    if (error?.code === 'state_conflict') return 'The invoice context changed. Review it and send again.';
-    if (error?.code === 'workspace_recovery_blocked') return 'Workspace recovery is blocked. Check access to the saved invoice material, then refresh.';
-    if (error && typeof error.message === 'string' && !/[\u3400-\u9fff]/u.test(error.message)) return error.message;
-    if (error?.category === 'provider') return 'The model request failed. Check the connection and model settings.';
-    if (error?.category === 'storage') return 'Your changes could not be saved. Please try again.';
-    if (error?.category === 'input') return 'The request is invalid. Check the selected invoice and message.';
-    if (error?.category === 'session') return 'This chat cannot continue. Start a new chat.';
+    if (error?.code === 'agent_goal_not_met') return '无法确认处理结果，可到处理历史查看已保存内容。';
+    if (error?.code === 'agent_model_call_budget') return '助手达到请求上限，可到处理历史查看已有结果。';
+    if (error?.code === 'operation_result_unknown') return '操作结果待确认，请先检查原回执。';
+    if (error?.code === 'resource_dependency_missing') return '所选技能缺少当前任务需要的工具，请检查技能配置。';
+    if (error?.code === 'agent_thinking_level_unsupported') return '此模型不支持所选思考强度，请更换档位后再试。';
+    if (error?.code === 'tool_budget_exceeded') return '助手达到操作上限，可到处理历史查看已有结果。';
+    if (error?.code === 'session_scope_revoked') return '此发票的模型访问权限已撤销，请新建对话。';
+    if (error?.code === 'state_conflict') return '发票内容发生变化，请重新核对后发送。';
+    if (error?.code === 'workspace_recovery_blocked') return '无法恢复工作区，请检查已保存发票材料的访问权限后刷新。';
+    if (error && typeof error.message === 'string' && /[\u3400-\u9fff]/u.test(error.message)) return error.message;
+    if (error?.category === 'provider') return '模型请求失败，请检查连接与模型设置。';
+    if (error?.category === 'storage') return '无法保存更改，请重试。';
+    if (error?.category === 'input') return '无法处理请求，请检查选中的资料和消息。';
+    if (error?.category === 'session') return '此会话无法继续，请新建对话。';
   }
-  return 'The operation could not be completed.';
+  return '操作未完成，请重试。';
 }
 
 function runtimeMessage(state: RuntimeState | null, readFailed: boolean, hostReady: boolean): string {
-  if (!hostReady) return 'Runtime status is unavailable while the application Host is not ready.';
-  if (readFailed) return 'Runtime status could not be confirmed. New requests are blocked. Check status again.';
-  if (!state) return 'Checking runtime status…';
-  if (state.blocked) return 'Runtime is blocked. A previous Run did not confirm stopping or saving. New requests are blocked.';
-  if (state.active) return `Runtime is still occupied by Run ${state.active.runId}. New requests are blocked.`;
-  return 'Runtime is ready for a new request.';
+  if (!hostReady) return '工作台尚未连接，暂时无法发送请求。';
+  if (readFailed) return '运行状态待确认，请重新检查后再发送。';
+  if (!state) return '正在检查运行状态…';
+  if (state.blocked) return '上一次请求的停止或保存结果待确认，请先检查状态。';
+  if (state.active) return '已有请求正在处理，完成后可以发送新消息。';
+  return '可以发送新消息。';
 }
 
 export function App() {
@@ -194,8 +200,8 @@ export function App() {
     try {
       const result = await window.flowmate.cancelEvaluation({ batchId });
       if (result.ok) receiveEvaluationControl(result.data, current.revision);
-      else setNotice({ tone: 'bad', message: result.error.message });
-    } catch { setNotice({ tone: 'bad', message: 'Stop response unavailable. Query the original evaluation batch.' }); }
+      else setNotice({ tone: 'bad', message: errorMessage(result) });
+    } catch { setNotice({ tone: 'bad', message: '无法确认是否停止，请检查原评测批次。' }); }
   }
   const [runtimeState, setRuntimeState] = useState<RuntimeState | null>(null);
   const [runtimeReadFailed, setRuntimeReadFailed] = useState(false);
@@ -206,11 +212,14 @@ export function App() {
   const [profileDraft, setProfileDraft] = useState<ProfileDraft>({ displayName: 'Local user', theme: 'system' });
   const [researchPreferencesDraft, setResearchPreferencesDraft] = useState('');
   const [selectedModelId, setSelectedModelId] = useState<string | null>(null);
+  const [assistantModelChoiceId, setAssistantModelChoiceId] = useState<string | null>(null);
+  const [assistantThinking, setAssistantThinking] = useState<AssistantThinkingLevel | undefined>();
+  const [assistantModelNotice, setAssistantModelNotice] = useState<string | null>(null);
+  const [assistantPreparing, setAssistantPreparing] = useState(false);
+  const assistantPreparingRef = useRef(false);
   const [apiKey, setApiKey] = useState('');
   const [chatInput, setChatInput] = useState('');
   const [workingDirectory, setWorkingDirectory] = useState('');
-  const [nativeTools, setNativeTools] = useState<readonly NativeToolAvailability[]>([]);
-  const [nativeToolsError, setNativeToolsError] = useState<string | null>(null);
   const [diagnostics, setDiagnostics] = useState<DiagnosticsSnapshot | null>(null);
   const [diagnosticsError, setDiagnosticsError] = useState<string | null>(null);
   const [diagnosticsBusy, setDiagnosticsBusy] = useState<'refresh' | 'export' | 'recheck' | null>(null);
@@ -221,7 +230,7 @@ export function App() {
   const [messageState, setMessageState] = useState<MessageViewState | null>(null);
   const [messageCursor, setMessageCursor] = useState<string | null>(null);
   const [inputReadError, setInputReadError] = useState<string | null>(null);
-  const [savedInputs, setSavedInputs] = useState<readonly SessionInputSnapshot[]>([]);
+  const [queuedInputCount, setQueuedInputCount] = useState(0);
   const [inputSubmitting, setInputSubmitting] = useState(false);
   const [unknownInput, setUnknownInput] = useState<{ sessionId: number; clientSequence: number } | null>(null);
   const [historyLoading, setHistoryLoading] = useState(false);
@@ -232,6 +241,7 @@ export function App() {
   const [sidebarRenameTitle, setSidebarRenameTitle] = useState('');
   const [selectedSessionId, setSelectedSessionId] = useState<number | null>(null);
   const [researchTask, setResearchTask] = useState<ResearchTask | null>(null);
+  const [researchRestoreError, setResearchRestoreError] = useState<string | null>(null);
   const [researchSessionLoading, setResearchSessionLoading] = useState(false);
   const [selectedSession, setSelectedSession] = useState<SessionSnapshot | null>(null);
   const [sessionDetails, setSessionDetails] = useState<{ sessionId: number; basis: ContextBasis | null; token: number; initialRunId?: number | null; initialSnapshotId?: number } | null>(null);
@@ -287,13 +297,9 @@ export function App() {
   const [sessionLoading, setSessionLoading] = useState(false);
   const [sessionMutating, setSessionMutating] = useState(false);
   const [revokingAccess, setRevokingAccess] = useState(false);
-  const [chatCollapsed, setChatCollapsed] = useState(() => window.innerWidth < 1080);
-  const [researchChatCollapsed, setResearchChatCollapsed] = useState(true);
   const chatPresentation = page === 'conversation' ? 'main' : 'sidebar';
-  const sidebarCollapsed = page === 'research' ? researchChatCollapsed : chatCollapsed;
-  const assistantCollapsed = chatPresentation === 'sidebar' && sidebarCollapsed;
-  const panels = usePanelLayout(assistantCollapsed, chatPresentation);
   const [navOpen, setNavOpen] = useState(false);
+  const panels = usePanelLayout(navOpen);
   const [run, setRun] = useState<RunSnapshot | null>(null);
   const [runId, setRunId] = useState<number | null>(null);
   const [activeRequestId, setActiveRequestId] = useState<string | null>(null);
@@ -330,10 +336,10 @@ export function App() {
       if (!active) return;
       if (result.ok) {
         setCatalog(result.data);
-        setCatalogError(result.data.length ? null : 'No Pi providers are available. Reload providers to try again.');
+        setCatalogError(result.data.length ? null : '暂无可用的模型供应商，请重新加载。');
       } else setCatalogError(errorMessage(result));
     }).catch(() => {
-      if (active) setCatalogError('Could not load Pi providers. Reload providers to try again.');
+      if (active) setCatalogError('无法加载模型供应商，请重试。');
     }).finally(() => {
       if (active) setCatalogLoading(false);
     });
@@ -378,7 +384,6 @@ export function App() {
   const navToggleRef = useRef<HTMLButtonElement | null>(null);
   const latestAgentFinished = useRef(new Map<number, Extract<AgentRunEvent, { type: 'run_finished' }>>());
   const chatTranscriptRef = useRef<HTMLDivElement | null>(null);
-  const assistantWasToggled = useRef(false);
   const revisionLoaded = useRef<number | null>(null);
   const runtimeQuerySequence = useRef(0);
   const hostStateSequence = useRef(0);
@@ -449,7 +454,7 @@ export function App() {
         } catch {
           if (generation !== observation.view.generation) return;
           observation.view = { ...observation.view, error: { code: 'storage_read_failed', category: 'storage',
-            message: 'Recorded activity could not be read. Refresh to try again.', retryable: true }, needsRefresh: false };
+            message: '无法读取活动记录，请刷新后重试。', retryable: true }, needsRefresh: false };
           observation.snapshotError = true; observation.toolsError = true;
           publishEventObservation(observation);
         }
@@ -477,7 +482,7 @@ export function App() {
     } catch {
       if (generation === observation.view.generation) {
         observation.view = { ...observation.view, error: { code: 'storage_read_failed', category: 'storage',
-          retryable: true, message: 'Recorded activity is unavailable. Refresh to try again.' }, needsRefresh: false };
+          retryable: true, message: '活动记录不可用，请刷新后重试。' }, needsRefresh: false };
         publishEventObservation(observation);
       }
     } finally {
@@ -553,9 +558,9 @@ export function App() {
         for (const tool of result.data.items) byId.set(tool.toolCallId, tool);
         observation.tools = [...byId.values()].sort((a, b) => b.toolCallId - a.toolCallId);
         observation.nextToolId = result.data.nextBeforeId; observation.toolsExpanded = true;
-      } else setNotice({ tone: 'bad', message: 'More tool activity could not be loaded. Your recorded position is retained.' });
+      } else setNotice({ tone: 'bad', message: '无法读取较早的活动，当前位置已保留。' });
     } catch {
-      if (generation === observation.view.generation) setNotice({ tone: 'bad', message: 'More tool activity is unavailable. Try again.' });
+      if (generation === observation.view.generation) setNotice({ tone: 'bad', message: '无法读取较早的活动，请重试。' });
     } finally {
       observation.toolsLoading = false; if (generation === observation.view.generation) publishEventObservation(observation);
     }
@@ -669,13 +674,13 @@ export function App() {
         || current.data.candidateRef.sequence !== form.basis.candidateSequence || current.data.documentRef?.id !== form.basis.documentRef.id
         || current.data.documentRef.version !== form.basis.documentRef.version || detail.data.candidate.status === 'accepted'
         || runtime.data.active !== null || runtime.data.blocked) {
-        setNotice({ tone: 'info', message: 'Local changes discarded. The saved result remains available; explicitly select a current editable result to continue.' });
+        setNotice({ tone: 'info', message: '已放弃本地更改。已保存的结果仍可查看，请选择可编辑的结果继续。' });
         return;
       }
       acceptWorkspace(current.data);
       const next = await prepareInvoiceForm('edit', detail.data);
-      if (next) setFormFeedback('Local changes discarded. Saved result restored in a new form.');
-      else setNotice({ tone: 'bad', message: 'Local changes discarded; the saved result is retained, but a new editor could not be registered.' });
+      if (next) setFormFeedback('已放弃本地更改，并重新打开已保存结果。');
+      else setNotice({ tone: 'bad', message: '已放弃本地更改。已保存的结果仍可查看，暂时无法打开编辑表单。' });
     } finally { setFormPreparing(false); }
   }
 
@@ -708,7 +713,7 @@ export function App() {
       setFormSubmission(false);
       if (unknownOperation) {
         lastHumanOperation.current = unknownOperation; setHumanOperationUnknown(true);
-        setFormFeedback('Close Save result is unknown. Check the original operation; your draft is retained.');
+        setFormFeedback('关闭前的保存结果待确认，草稿已保留。请检查原回执。');
       }
     });
     return () => { unsubscribe(); finished(); };
@@ -747,9 +752,9 @@ export function App() {
 
   function showFormReceipt(receipt: InvoiceFormApplicationReceipt) {
     setFormOutcomeUnknown(receipt.outcome === 'unknown');
-    setFormFeedback(receipt.outcome === 'applied' ? 'Form draft applied; review before saving.'
-      : receipt.outcome === 'not_applied' ? `Form was not applied (${receipt.reason}). Review the form before trying again.`
-      : 'Fill result is unknown. Check the original status; do not repeat Fill.');
+    setFormFeedback(receipt.outcome === 'applied' ? '已填入表单，请在保存前核对。'
+      : receipt.outcome === 'not_applied' ? '填表结果未写入。请核对当前表单后再试。'
+      : '填表结果待确认，请先检查原状态。');
   }
 
   function trackFillRun(runId: number, sessionId: number) {
@@ -778,7 +783,7 @@ export function App() {
         || review.documentRef.version !== current.documentRef.version) return null;
       const work = await window.flowmate.invoiceWorks.get({ view: 'item', workId: review.workId, itemId: review.itemId, limit: 1 });
       if (!work.ok || work.data.view !== 'item' || work.data.work.status !== 'open' || work.data.item.disposition !== 'unresolved') {
-        setNotice({ tone: 'bad', message: 'The original Personal Agent invoice is no longer available.' }); return null;
+        setNotice({ tone: 'bad', message: '原事项中的发票已不可用。' }); return null;
       }
       formSessionId = work.data.work.sessionId;
     }
@@ -802,13 +807,13 @@ export function App() {
   async function beginPersonalInvoiceForm() {
     setFormPreparing(true);
     try {
-      if (await prepareInvoiceForm('personal-fill')) setFormFeedback('Prepared for this Personal Agent invoice. Return to its Work and explicitly continue or save a relevant supplement.');
+      if (await prepareInvoiceForm('personal-fill')) setFormFeedback('表单已准备好。请返回发票事项，根据提示继续或保存补充材料。');
     } finally { setFormPreparing(false); }
   }
 
   async function beginEditInvoiceForm() {
     setFormPreparing(true);
-    try { if (await prepareInvoiceForm('edit')) setFormFeedback('Local draft ready. Changes are not saved until you save them.'); }
+    try { if (await prepareInvoiceForm('edit')) setFormFeedback('已打开本地草稿。请保存更改。'); }
     finally { setFormPreparing(false); }
   }
 
@@ -821,17 +826,17 @@ export function App() {
       if (!next || !current?.sessionId) return;
       const [session, ledger] = await Promise.all([window.flowmate.querySession(current.sessionId), window.flowmate.querySessionInput({ sessionId: current.sessionId })]);
       if (!session.ok || !ledger.ok || ledger.data.nextClientSequence === null) {
-        setFormFeedback('Fill input could not be confirmed. Check status before trying again.'); return;
+        setFormFeedback('填表请求待确认，请先检查状态。'); return;
       }
       nativeSessionIds.current.set(session.data.sessionId, session.data.nativeSessionId);
       const input: DesktopInvoiceFormRunRequest = { target: { formInstanceId: next.formInstanceId, expectedRevision: next.revision },
         clientSequence: ledger.data.nextClientSequence, modelId: persistedModel.id,
         workspace: { revision: current.revision, sessionId: current.sessionId, documentRef: current.documentRef, jobId: current.jobId, candidateRef: current.candidateRef } };
-      pendingFill.current = input; setFormFeedback('Waiting for the Fill tool to apply the draft.');
+      pendingFill.current = input; setFormFeedback('正在准备填表结果。');
       const accepted = await window.flowmate.startInvoiceFormRun(input);
       if (!accepted.ok) {
         setFormOutcomeUnknown(accepted.error.code === 'operation_result_unknown');
-        setFormFeedback(accepted.error.code === 'operation_result_unknown' ? 'Fill input delivery is unknown. Check the original status; do not repeat Fill.' : errorMessage(accepted));
+        setFormFeedback(accepted.error.code === 'operation_result_unknown' ? '填表请求的提交结果待确认，请先检查原状态。' : errorMessage(accepted));
         if (accepted.error.code !== 'operation_result_unknown') pendingFill.current = null;
         void refreshRuntimeState(); return;
       }
@@ -854,7 +859,7 @@ export function App() {
       if (result.ok && result.data.input?.runId) {
         const saved = result.data.input;
         const run = await window.flowmate.queryRun(saved.runId!);
-        if (!run.ok) { setFormFeedback('Original Fill Run cannot be verified. Your draft is preserved; check again.'); return; }
+        if (!run.ok) { setFormFeedback('无法核对原填表请求，草稿已保留。请稍后再查。'); return; }
         const target = InvoiceFormTargetSchema.safeParse(run.data.config.formTarget);
         const runWorkspace = WorkspaceContextSchema.safeParse(run.data.config.workspaceContext);
         if (saved.sessionId !== input.workspace.sessionId || saved.clientSequence !== input.clientSequence || saved.mode !== 'prompt'
@@ -862,16 +867,16 @@ export function App() {
           || run.data.kind !== 'agent' || run.data.sessionId !== saved.sessionId || run.data.config.goalMode !== 'fill-form'
           || !runWorkspace.success || !sameInputWorkspace(input.workspace, runWorkspace.data)
           || !target.success || target.data.formInstanceId !== input.target.formInstanceId || target.data.expectedRevision !== input.target.expectedRevision) {
-          setFormFeedback('The saved input belongs to another form target. Your draft is preserved; check the original Fill again.'); return;
+          setFormFeedback('上一次提交关联了其他表单。草稿已保留，请核对原填表请求。'); return;
         }
         const form = invoiceFormRef.current;
         if (form?.formInstanceId === input.target.formInstanceId && form.runId === null) {
           const bound = bindInvoiceFormRun(form, saved.runId!); if (bound) publishInvoiceForm(bound);
         }
         if (run.ok && (run.data.status === 'created' || run.data.status === 'running')) trackFillRun(saved.runId!, saved.sessionId);
-        setFormFeedback(`Original Fill input is ${saved.status}. Its form application has not been confirmed. Processing ${saved.processingStatus}${run.ok ? `; Run ${run.data.status}` : ''}.`);
+        setFormFeedback('已找到原填表请求，表单写入结果仍待确认。');
         void refreshRuntimeState();
-      } else setFormFeedback(result.ok ? 'Original Fill input has no confirmed delivery. Do not repeat it automatically.' : errorMessage(result));
+      } else setFormFeedback(result.ok ? '原填表请求的提交结果待确认。' : errorMessage(result));
     }
   }
 
@@ -893,7 +898,7 @@ export function App() {
       await discardForm(); acceptWorkspace(result.data.workspace);
       const detail = await window.flowmate.queryJobCandidate({ jobId: request.jobId, candidateId: result.data.candidate.candidateId });
       const editor = detail.ok ? (setCandidateDetail(detail.data), await prepareInvoiceForm('edit', detail.data)) : null;
-      const feedback = editor ? 'Result saved for review.' : `Result saved: candidate ${result.data.candidate.candidateId}. Editor could not be reloaded.${detail.ok ? '' : ` ${errorMessage(detail)}`}`;
+      const feedback = editor ? '结果已保存，等待复核。' : '结果已保存，暂时无法重新打开编辑表单。请重新选择该结果。';
       setFormFeedback(feedback); if (!editor) setNotice({ tone: 'info', message: feedback });
       await loadTaskDetails(request.jobId); await loadProductLists(); return true;
     } finally { setFormSubmission(false); }
@@ -913,11 +918,11 @@ export function App() {
       && current.documentRef.version === personalReview.documentRef.version && (personalReview.jobId === null || personalReview.jobId === base.jobId)) {
       const saved = readPersonalDraft(localStorage);
       if (!saved.ok) {
-        setFormFeedback('The original acceptance request could not be retained for this invoice Work. No acceptance was submitted.'); return;
+        setFormFeedback('无法保存此发票事项的确认请求，接受结果的操作尚未提交。'); return;
       }
       if (saved.data.review?.target.workId === personalReview.workId && saved.data.review.target.itemId === personalReview.itemId) {
         if (!savePersonalDraft(localStorage, { ...saved.data, review: { target: personalReview, acceptRequest: operation.request } })) {
-          setFormFeedback('The original acceptance request could not be retained for this invoice Work. No acceptance was submitted.'); return;
+          setFormFeedback('无法保存此发票事项的确认请求，接受结果的操作尚未提交。'); return;
         }
         acceptanceReview = personalReview;
       } else setPersonalReview(null);
@@ -931,7 +936,7 @@ export function App() {
       const detail = await window.flowmate.queryJobCandidate({ jobId: base.jobId, candidateId: base.candidateId });
       if (detail.ok) setCandidateDetail(detail.data);
       setNotice({ tone: 'good', message: kind === 'accept' ? acceptanceReview
-        ? 'Result accepted. Return to Personal Agent to attach this confirmed acceptance to the original invoice Work.' : 'Result accepted.' : 'Result rejected.' });
+        ? '已接受结果，请返回发票事项确认此票的处置。' : '已接受结果。' : '已拒绝结果。' });
       await loadTaskDetails(base.jobId); await loadProductLists();
     } finally { setFormSubmission(false); }
   }
@@ -948,8 +953,8 @@ export function App() {
     try {
       const result = await window.flowmate.saveInvoiceExport(request);
       if (!result.ok) setHumanOperationUnknown(result.error.code === 'operation_result_unknown');
-      setNotice(result.ok ? result.data.outcome === 'cancelled' ? { tone: 'info', message: 'Export Save cancelled. No new managed export was created.' }
-        : { tone: 'good', message: `Export saved: ${result.data.destinationPath}` }
+      setNotice(result.ok ? result.data.outcome === 'cancelled' ? { tone: 'info', message: '已取消导出。' }
+        : { tone: 'good', message: `已导出到：${result.data.destinationPath}` }
         : { tone: 'bad', message: errorMessage(result) });
     } finally { setFormSubmission(false); }
   }
@@ -958,8 +963,8 @@ export function App() {
     const operation = lastHumanOperation.current; if (!operation || formSubmittingRef.current) return;
     const result = await window.flowmate.queryInvoiceCandidateOperation(operation);
     setNotice(result.ok ? { tone: 'info', message: result.data ? operation.kind === 'export'
-      ? 'Original managed export confirmed. The external destination is not recorded; inspect the chosen file or explicitly Save again.' : `Original ${operation.kind} operation confirmed.`
-      : 'Original operation has no confirmed commit. Your local draft is retained.' } : { tone: 'bad', message: errorMessage(result) });
+      ? '已确认原导出记录。请检查所选文件，或重新选择保存位置。' : operation.kind === 'save' ? '已确认上一次保存。' : '已确认原操作。'
+      : '原操作的保存结果待确认，本地草稿已保留。' } : { tone: 'bad', message: errorMessage(result) });
     if (result.ok && result.data) { setHumanOperationUnknown(false); await loadWorkspace(); await loadProductLists(); if (workspaceRef.current?.jobId) await loadTaskDetails(workspaceRef.current.jobId); }
   }
 
@@ -1093,7 +1098,7 @@ export function App() {
       }
       return acceptWorkspace(result.data, epoch, token) ? result.data : null;
     } catch {
-      publishWorkspaceState(failWorkspaceRequest(workspaceStateRef.current, epoch, token, 'Workspace could not be read. Refresh to try again.', 'error'));
+      publishWorkspaceState(failWorkspaceRequest(workspaceStateRef.current, epoch, token, '无法读取工作区，请刷新后重试。', 'error'));
       return null;
     }
   }
@@ -1162,7 +1167,7 @@ export function App() {
       } catch {
         if (!isCurrent()) return null;
         publishWorkspaceState(failWorkspaceRequest(workspaceStateRef.current, epoch, token,
-          'The workspace write receipt is unknown. Refresh to read the saved selection.', 'unknown'));
+          '工作区保存结果待确认，请刷新后核对已保存的选材。', 'unknown'));
         // A lost write receipt is recovered by reading facts, never by repeating the write.
         try { const read = await window.flowmate.readWorkspace(); if (isCurrent() && read.ok) acceptWorkspace(read.data, epoch, token); } catch { /* keep unknown */ }
         return null;
@@ -1182,7 +1187,7 @@ export function App() {
 
   function materialReadError(result: Result<unknown>) {
     return !result.ok && result.error.code === 'host_protocol_invalid'
-      ? 'The invoice material changed. Refresh the workspace.' : errorMessage(result);
+      ? '发票材料已变化，请刷新工作区。' : errorMessage(result);
   }
 
   async function loadDocumentMaterial(documentId: number, generation = ++documentReadGeneration.current) {
@@ -1204,7 +1209,7 @@ export function App() {
     if (expected.documentRef.id !== documentId || basis?.documentRef?.id === documentId && !sameDocument(basis.documentRef)
       || index.ok && (!sameDocument(index.data.documentRef) || index.data.parsedArtifactId !== expected.parsedArtifactId)
       || original.ok && !sameDocument(original.data.documentRef)) {
-      setMaterialError('The invoice material changed. Refresh the workspace.'); return;
+      setMaterialError('发票材料已变化，请刷新工作区。'); return;
     }
     if (!index.ok) { setMaterialError(materialReadError(index)); return; }
     if (!original.ok && original.error.code === 'host_protocol_invalid') { setMaterialError(materialReadError(original)); return; }
@@ -1218,13 +1223,13 @@ export function App() {
     setMaterialLoading(false);
     if (!page.ok) { setMaterialError(materialReadError(page)); return; }
     if (!sameDocument(page.data.documentRef) || page.data.parsedArtifactId !== expected.parsedArtifactId || page.data.page !== pageNumber) {
-      setMaterialError('The invoice material changed. Refresh the workspace.'); return;
+      setMaterialError('发票材料已变化，请刷新工作区。'); return;
     }
     setParsedIndex(index.data); setParsedPage(page.data);
     if (original.ok) setOriginalImage(original.data);
     else { setOriginalImage(null); setMaterialError(materialReadError(original)); }
     } catch {
-      if (materialReadLease.current === lease) setMaterialError('Invoice material could not be loaded. Refresh to try again.');
+      if (materialReadLease.current === lease) setMaterialError('无法读取发票材料，请刷新后重试。');
     } finally {
       if (materialReadLease.current === lease) { materialReadLease.current = null; setMaterialLoading(false); }
     }
@@ -1238,7 +1243,7 @@ export function App() {
     const sameDocument = (reference: DocumentSnapshot['documentRef']) => reference.id === basis.documentRef!.id && reference.version === basis.documentRef!.version;
     if (!expected || !sameDocument(expected.documentRef) || more && (!previous || !sameDocument(previous.documentRef)
       || previous.parsedArtifactId !== expected.parsedArtifactId || previous.page !== pageNumber || !previous.nextAfterBlockId)) {
-      setMaterialError('The invoice material changed. Refresh the workspace.'); return;
+      setMaterialError('发票材料已变化，请刷新工作区。'); return;
     }
     const generation = ++documentReadGeneration.current, epoch = workspaceHostEpoch.current, token = workspaceStateRef.current.requestToken;
     const lease = { generation, epoch, token }; materialReadLease.current = lease;
@@ -1253,13 +1258,13 @@ export function App() {
       if (!result.ok) { setMaterialError(materialReadError(result)); return; }
       if (!sameDocument(result.data.documentRef) || result.data.parsedArtifactId !== expected.parsedArtifactId || result.data.page !== pageNumber
         || more && previous && result.data.blocks.some(block => previous.blocks.some(prior => prior.id === block.id))) {
-        setMaterialError('The invoice material changed. Refresh the workspace.'); return;
+        setMaterialError('发票材料已变化，请刷新工作区。'); return;
       }
       setParsedPage(more && previous
         ? { ...result.data, blocks: [...previous.blocks, ...result.data.blocks] } : result.data);
     } catch {
       if (generation === documentReadGeneration.current && epoch === workspaceHostEpoch.current && token === workspaceStateRef.current.requestToken) {
-        setMaterialLoading(false); setMaterialError('The parsed page could not be loaded. Retry the page or refresh the workspace.');
+        setMaterialLoading(false); setMaterialError('无法读取当前页，请重新打开此页或刷新工作区。');
       }
     } finally {
       if (materialReadLease.current === lease) { materialReadLease.current = null; setMaterialLoading(false); }
@@ -1285,11 +1290,11 @@ export function App() {
       } else {
         setWorkspaceCandidate(current => current && basis.documentRef && current.documentRef.id === basis.documentRef.id && current.documentRef.version === basis.documentRef.version
           && current.candidate.jobId === basis.jobId && current.candidate.candidateId === basis.candidateRef!.id && current.candidate.sequence === basis.candidateRef!.sequence ? current : null);
-        setWorkspaceCandidateError(result.ok ? 'The saved result changed. Refresh the workspace.' : errorMessage(result));
+        setWorkspaceCandidateError(result.ok ? '已保存的结果发生变化，请刷新工作区。' : errorMessage(result));
       }
     } catch {
       if (generation === workspaceCandidateGeneration.current && epoch === workspaceHostEpoch.current && token === workspaceStateRef.current.requestToken) {
-        setWorkspaceCandidateLoading(false); setWorkspaceCandidateError('The saved result could not be loaded. Refresh to try again.');
+        setWorkspaceCandidateLoading(false); setWorkspaceCandidateError('无法读取已保存的结果，请刷新后重试。');
       }
     } finally {
       if (candidateReadLease.current === lease) { candidateReadLease.current = null; setWorkspaceCandidateLoading(false); }
@@ -1310,7 +1315,7 @@ export function App() {
       if (!result.ok) {
         const blocked = result.error.code === 'workspace_recovery_blocked' || result.error.code === 'input_unavailable';
         publishWorkspaceState(failWorkspaceRequest(workspaceStateRef.current, epoch, token,
-          blocked ? 'Workspace recovery is blocked. Check access to the saved invoice material, then refresh.' : errorMessage(result),
+          blocked ? '无法恢复工作区，请检查已保存发票材料的访问权限后刷新。' : errorMessage(result),
           blocked ? 'blocked' : result.error.code === 'operation_result_unknown' ? 'unknown' : 'error'));
         return;
       }
@@ -1338,7 +1343,7 @@ export function App() {
       await loadWorkspaceCandidate();
     } catch {
       publishWorkspaceState(failWorkspaceRequest(workspaceStateRef.current, epoch, token,
-        'Workspace recovery could not be confirmed. Refresh to try again.', 'error'));
+        '无法确认工作区是否已恢复，请刷新后重试。', 'error'));
     } finally {
       if (refreshOnFailure && !restored && selected !== null && selectedSessionIdRef.current === selected
         && epoch === workspaceHostEpoch.current) void loadSession(selected);
@@ -1350,11 +1355,11 @@ export function App() {
             if (epoch !== workspaceHostEpoch.current || !hostReadyRef.current) return;
             if (pageRef.current === 'research' && selection === sessionLoadSequence.current) {
               if (research.ok) { setResearchTask(research.data); selectSession(research.data.sessionId, false, true); }
-              else setNotice({ tone: 'bad', message: 'Saved research is unavailable. Choose an available task to continue.' });
+              else setResearchRestoreError('上次的研究已不可用，请选择其他研究。');
             }
           } catch {
             if (epoch === workspaceHostEpoch.current && pageRef.current === 'research' && selection === sessionLoadSequence.current)
-              setNotice({ tone: 'bad', message: 'Saved research could not be restored. Choose an available task to continue.' });
+              setResearchRestoreError('无法恢复上次的研究，请选择现有研究。');
           }
         }
         if (epoch === workspaceHostEpoch.current && hostReadyRef.current) setFocusRestored(true);
@@ -1382,7 +1387,7 @@ export function App() {
       if (!current()) return;
       if (!index.ok) throw new Error(errorMessage(index));
       if (index.data.documentRef.id !== source.documentId || index.data.documentRef.version !== source.version
-        || index.data.parsedArtifactId !== source.artifactId || !index.data.pages.some(page => page.page === source.page)) throw new Error('The saved evidence reference no longer matches the document.');
+        || index.data.parsedArtifactId !== source.artifactId || !index.data.pages.some(page => page.page === source.page)) throw new Error('已保存的来源与当前发票不匹配。');
       let afterBlockId: string | null = null; const texts: string[] = []; const visited = new Set<string>();
       for (;;) {
         const result = await window.flowmate.readDocumentPage({ documentId: source.documentId, page: source.page, afterBlockId, limit: 50 });
@@ -1390,22 +1395,22 @@ export function App() {
         if (!result.ok) throw new Error(errorMessage(result));
         const page = result.data;
         if (page.documentRef.id !== source.documentId || page.documentRef.version !== source.version || page.parsedArtifactId !== source.artifactId || page.page !== source.page)
-          throw new Error('The parsed evidence changed during review.');
+          throw new Error('复核时，已解析的来源发生了变化。');
         for (const block of page.blocks) {
-          if (visited.has(block.id)) throw new Error('The parsed evidence page repeated a block.');
+          if (visited.has(block.id)) throw new Error('来源内容未能完整读取，请重试。');
           visited.add(block.id);
           if (source.blockId === null || source.blockId === block.id) texts.push(block.text);
         }
         if (source.blockId !== null && texts.length || page.nextAfterBlockId === null) break;
-        if (page.nextAfterBlockId === afterBlockId || visited.size >= MAX_INVOICE_BLOCKS_PER_PAGE) throw new Error('The parsed evidence cursor could not be advanced.');
+        if (page.nextAfterBlockId === afterBlockId || visited.size >= MAX_INVOICE_BLOCKS_PER_PAGE) throw new Error('无法读取下一段来源，请重试。');
         afterBlockId = page.nextAfterBlockId;
       }
       const text = texts.join('\n');
-      setSourceReview({ source, text, loading: false, error: !texts.length ? 'Evidence gap: the referenced block was not found.'
-        : source.quote !== null && !text.includes(source.quote) ? 'Evidence gap: the quote does not appear in this parsed text.' : null });
+      setSourceReview({ source, text, loading: false, error: !texts.length ? '未找到引用所指的原文。'
+        : source.quote !== null && !text.includes(source.quote) ? '已解析的原文中未找到这段引文。' : null });
     } catch (error) {
       if (current()) setSourceReview(previous => ({ source, text: JSON.stringify(previous?.source) === JSON.stringify(source) ? previous!.text : null,
-        loading: false, error: error instanceof Error ? error.message : 'Evidence could not be loaded.' }));
+        loading: false, error: error instanceof Error ? error.message : '无法读取来源。' }));
     }
   }
 
@@ -1416,7 +1421,7 @@ export function App() {
     const result = await window.flowmate.chooseAndImportInvoice();
     if (!result.ok) { setNotice({ tone: 'bad', message: errorMessage(result) }); return; }
     if (!result.data) return;
-    setNotice({ tone: 'good', message: 'Invoice imported and ready to review.' });
+    setNotice({ tone: 'good', message: '发票已导入，可以复核。' });
     await loadProductLists();
     await selectWorkspaceDocument(result.data.documentRef.id);
   }
@@ -1460,14 +1465,13 @@ export function App() {
       clientSequence: current.nextTaskSequence,
       expectedRevision: current.revision,
       documentRef: current.documentRef!,
-      goal: `Prepare an invoice candidate from this document.${taskGoal.trim() ? ` Additional requirements: ${taskGoal.trim()}` : ''}`,
+      goal: `根据此发票生成结果。${taskGoal.trim() ? ` 补充要求：${taskGoal.trim()}` : ''}`,
     }));
     if (!result) return;
     selectHistoryJob(result.job.jobId);
     setGoalMode('save-candidate');
-    updateChatInput('Generate and save a result for this invoice using its parsed data and source references. Keep missing or ambiguous details explicit.');
-    setChatCollapsed(false);
-    setNotice({ tone: 'good', message: 'Ready to process. Review the request in Assistant, then press Send.' });
+    updateChatInput('根据这张发票的解析内容和来源生成并保存结果。请指出缺失或无法确认的信息。');
+    setNotice({ tone: 'good', message: '请在助手中核对请求，再点击发送。' });
     await loadProductLists();
     await loadTaskDetails(result.job.jobId);
   }
@@ -1506,13 +1510,13 @@ export function App() {
     const epoch = workspaceHostEpoch.current;
     const draft = readPersonalDraft(localStorage); if (!draft.ok) throw new Error(draft.error.message);
     if (draft.data.review?.acceptRequest && (draft.data.review.target.workId !== target.workId || draft.data.review.target.itemId !== target.itemId))
-      throw new Error(`The original acceptance for invoice item ${draft.data.review.target.itemId} is retained. Attach it or check its receipt in its Personal Agent Work before reviewing another item.`);
+      throw new Error('上一张发票仍有待确认的接受操作。请先回到原事项检查回执或确认处置。');
     const original = await window.flowmate.invoiceWorks.get({ view: 'item', workId: target.workId, itemId: target.itemId, limit: 1 });
     if (!original.ok) throw new Error(errorMessage(original));
     if (original.data.view !== 'item' || original.data.item.documentRef.id !== target.documentRef.id
       || original.data.item.documentRef.version !== target.documentRef.version || original.data.item.jobId !== target.jobId
       || original.data.item.candidateRef?.id !== target.candidateRef?.id || original.data.item.candidateRef?.sequence !== target.candidateRef?.sequence)
-      throw new Error('The original Work invoice changed. Refresh it before opening review.');
+      throw new Error('原事项的发票已变化，请刷新事项后再打开复核。');
     const prepared = pendingPersonalFill.current, form = invoiceFormRef.current, workspace = workspaceRef.current;
     if (epoch === workspaceHostEpoch.current && prepared?.workId === target.workId && prepared.itemId === target.itemId
       && prepared.formInstanceId === form?.formInstanceId && form.valid && workspace?.jobId === target.jobId
@@ -1528,7 +1532,7 @@ export function App() {
       if (target.jobId !== null) {
         const selected = await changeWorkspace({ kind: 'job', jobId: target.jobId });
         if (!selected || selected.documentRef?.id !== target.documentRef.id || selected.documentRef.version !== target.documentRef.version)
-          throw new Error('The original invoice Job could not be selected for review.');
+          throw new Error('无法打开原发票的处理记录，请回到事项后重试。');
         selectHistoryJob(target.jobId);
         await loadProductLists(); await loadTaskDetails(target.jobId);
         if (target.candidateRef !== null) await openCandidate(target.jobId, target.candidateRef.id);
@@ -1538,13 +1542,12 @@ export function App() {
       if (epoch !== workspaceHostEpoch.current) return;
       if (!refreshed || refreshed.documentRef?.id !== target.documentRef.id || refreshed.documentRef.version !== target.documentRef.version
         || refreshed.jobId !== target.jobId || refreshed.candidateRef?.id !== target.candidateRef?.id || refreshed.candidateRef?.sequence !== target.candidateRef?.sequence)
-        throw new Error('The original invoice review selection changed. Refresh the Work before opening it again.');
+        throw new Error('发票的复核内容已变化。请刷新原事项后重新打开。');
       const saved = readPersonalDraft(localStorage); if (!saved.ok) throw new Error(saved.error.message);
       const acceptRequest = saved.data.review?.target.workId === target.workId && saved.data.review.target.itemId === target.itemId ? saved.data.review.acceptRequest : null;
       if (!savePersonalDraft(localStorage, { ...saved.data, selectedWorkId: target.workId, review: { target, acceptRequest } }))
-        throw new Error('The original Work review target could not be retained.');
+        throw new Error('无法保存本次复核的位置，请回到原事项后重试。');
       setPersonalReview(target);
-      setNotice({ tone: 'info', message: `Reviewing invoice item ${target.itemId} for Personal Agent Work ${target.workId}. Existing editing, acceptance, Fill and export rules apply.` });
     } finally { setFormPreparing(false); }
   }
 
@@ -1557,7 +1560,7 @@ export function App() {
       expectedRevision: current.revision,
     }));
     if (!result) return;
-    setNotice({ tone: 'good', message: 'Selected result updated.' });
+    setNotice({ tone: 'good', message: '已更新选中的结果。' });
     await loadProductLists();
     await loadTaskDetails(jobId);
     await loadWorkspaceCandidate();
@@ -1587,7 +1590,7 @@ export function App() {
 
   async function hideProcessing(jobId: number) {
     if (!await confirmFormLeave()) return;
-    if (!window.confirm('Remove this item from Recent processing? Saved results and activity will remain available.')) return;
+    if (!window.confirm('从最近处理移除此记录？仍可查看已保存的结果和活动记录。')) return;
     const result = await window.flowmate.hideJob(jobId);
     if (!result.ok) { setNotice({ tone: 'bad', message: errorMessage(result) }); return; }
     if (workspaceRef.current?.jobId === jobId || historyJobId === jobId) {
@@ -1597,14 +1600,14 @@ export function App() {
       setActivity([]);
     }
     await loadProductOverview();
-    setNotice({ tone: 'good', message: 'Processing record removed from Recent processing.' });
+    setNotice({ tone: 'good', message: '已移除处理记录。' });
   }
 
   async function hideInvoice(documentId: number) {
     if (!await confirmFormLeave()) return;
     if (hidingDocumentId !== null) return;
     const document = documents.find((item) => item.documentRef.id === documentId);
-    if (!document || !window.confirm(`Remove “${document.displayName}” from All invoices? Processing history and saved results will remain. Related chats will become read only. Reimport this invoice to show it again.`)) return;
+    if (!document || !window.confirm(`从发票列表移除「${document.displayName}」？将保留处理历史和已保存结果。相关会话将转为只读，重新导入后可在列表中查看此发票。`)) return;
     setHidingDocumentId(documentId);
     const result = await window.flowmate.hideDocument(documentId);
     setHidingDocumentId(null);
@@ -1624,7 +1627,7 @@ export function App() {
     }
     const updated = await window.flowmate.queryDocument(documentId);
     if (updated.ok) setHistoricalDocuments((current) => ({ ...current, [documentId]: updated.data }));
-    setNotice({ tone: 'good', message: `Invoice removed from All invoices. ${result.data.affectedChatCount} related ${result.data.affectedChatCount === 1 ? 'chat cannot' : 'chats cannot'} use it for new messages.` });
+    setNotice({ tone: 'good', message: `发票已从列表移除，${result.data.affectedChatCount} 个相关会话无法再使用此材料。` });
   }
 
   async function loadSession(sessionId: number) {
@@ -1666,10 +1669,10 @@ export function App() {
   async function readSessionInputs(sessionId: number, current: () => boolean) {
     const result = await window.flowmate.listSessionInputs({ sessionId, limit: 50 }).catch(() => null);
     if (!current()) return;
-    if (!result?.ok) { setInputReadError('Saved inputs are unavailable.'); return; }
-    if (result.data.items.some(input => input.sessionId !== sessionId)) { setInputReadError('Saved inputs do not match this chat.'); return; }
+    if (!result?.ok) { setInputReadError('无法读取已提交消息。'); return; }
+    if (result.data.items.some(input => input.sessionId !== sessionId)) { setInputReadError('无法核对此会话的已提交消息。'); return; }
     setInputReadError(null);
-    setSavedInputs(result.data.items.filter(input => input.status !== 'consumed'));
+    setQueuedInputCount(result.data.items.filter(input => input.status === 'queued').length);
     const resolved = result.data.items.filter(input => input.status !== 'queued');
     const resolvedIds = new Set(resolved.map(input => input.inputId));
     const resolvedSequences = new Set(resolved.map(input => input.clientSequence));
@@ -1686,7 +1689,7 @@ export function App() {
     try {
     const result = await window.flowmate.querySessionInput({ sessionId, clientSequence });
     if (!result.ok || !result.data.input) {
-      setNotice({ tone: 'bad', message: result.ok ? 'The original input has not been confirmed. Keep its draft and check again.' : errorMessage(result) });
+      setNotice({ tone: 'bad', message: result.ok ? '原提交结果待确认，草稿已保留，请稍后检查。' : errorMessage(result) });
       return;
     }
     const identity = await identifyOriginalInput(original!, result.data.input);
@@ -1696,12 +1699,12 @@ export function App() {
         if (selectedSessionIdRef.current === sessionId) setUnknownInput(null);
       }
       setNotice({ tone: 'bad', message: identity === 'conflict'
-        ? 'This input sequence belongs to another request. Your draft is preserved. Review it and send again.'
-        : 'The original request receipt cannot be verified. Your draft is preserved; check its status again.' });
+        ? '原提交与另一条消息冲突。请核对草稿后重新发送。'
+        : '无法核对原回执，草稿已保留，请稍后检查。' });
       return;
     }
     if (result.data.input.runId === null) {
-      setNotice({ tone: 'bad', message: 'The original input has no confirmed Run. It cannot be sent again.' });
+      setNotice({ tone: 'bad', message: '原消息的执行结果无法确认，请保留草稿，稍后检查状态。' });
       return;
     }
     if (original!.mode === 'prompt') {
@@ -1715,7 +1718,7 @@ export function App() {
     if (selectedSessionIdRef.current === sessionId) updateChatInput(remainingDraft);
     if (selectedSessionIdRef.current === sessionId) setUnknownInput(null);
     knownRunSessions.current.set(result.data.input.runId, sessionId);
-    setNotice({ tone: 'info', message: `Input ${result.data.input.inputId}: ${result.data.input.status} · ${result.data.input.processingStatus}` });
+    setNotice({ tone: 'info', message: `消息提交状态：${displayStatus(result.data.input.processingStatus ?? result.data.input.status)}` });
     await loadSessionInputs(sessionId, true);
     void refreshRuntimeState();
     void queryChatMessages(sessionId);
@@ -1742,7 +1745,7 @@ export function App() {
     const result = await window.flowmate.queryRun(tracked).catch(() => null);
     if (!current() || activeAgentRunIdRef.current !== tracked || activeChatSessionId.current !== sessionId) return;
     if (!result?.ok || result.data.runId !== tracked || result.data.sessionId !== sessionId) {
-      setNotice({ tone: 'info', message: 'The original Run status could not be verified. Your draft is preserved.' });
+      setNotice({ tone: 'info', message: '无法核对原请求的状态，草稿已保留。' });
       return;
     }
     setRun(result.data);
@@ -1784,7 +1787,7 @@ export function App() {
         || runsResult.data.items.some((item) => item.sessionId !== sessionId)
         || messagesResult.data.session.nativeSessionId !== sessionResult.data.nativeSessionId) {
         failed = true;
-        setHistoryError('The history response does not match this chat. Refresh history to verify it.');
+        setHistoryError('读取的历史与当前会话不匹配，请刷新历史后重试。');
         return;
       }
       nativeSessionIds.current.set(sessionId, sessionResult.data.nativeSessionId);
@@ -1802,7 +1805,7 @@ export function App() {
       const merged = mergeSavedHistory({ ...base, closedRuns }, messagesResult.data, historyQuery);
       publishMessages(merged.state);
       setSelectedSession(sessionResult.data);
-      setHistoryError(merged.queryRequired ? 'Saved message facts conflict with the displayed history. Refresh history to verify it.' : null);
+      setHistoryError(merged.queryRequired ? '显示的历史与已保存消息不一致，请刷新历史后核对。' : null);
       failed = merged.queryRequired;
       messageCursors.current.set(sessionId, messagesResult.data.nextBeforeEntryId);
       setMessageCursor(messageCursors.current.get(sessionId) ?? null);
@@ -1824,7 +1827,7 @@ export function App() {
     } catch {
       failed = true;
       if (selection === sessionLoadSequence.current && selectedSessionIdRef.current === sessionId && epoch === workspaceHostEpoch.current) {
-        setHistoryError('History could not be loaded. Refresh history to try again.');
+        setHistoryError('无法读取历史消息，请刷新历史后重试。');
       }
     } finally {
       if (historyQueries.current.get(sessionId) === coordinator) historyQueries.current.delete(sessionId);
@@ -1862,7 +1865,7 @@ export function App() {
     setMessageState(sessionId === null ? null : messageStates.current.get(sessionId) ?? null);
     setMessageCursor(sessionId === null ? null : messageCursors.current.get(sessionId) ?? null);
     setInputReadError(null);
-    setSavedInputs([]);
+    setQueuedInputCount(0);
     setUnknownInput(sessionId !== null && unknownInputs.current.has(sessionId)
       ? { sessionId, clientSequence: unknownInputs.current.get(sessionId)!.clientSequence } : null);
     if (sessionId === null) setHistoryLoading(false);
@@ -1873,10 +1876,10 @@ export function App() {
       const selection = sessionLoadSequence.current;
       void window.flowmate.queryResearchForSession({ sessionId }).then(result => {
         if (selection !== sessionLoadSequence.current || selectedSessionIdRef.current !== sessionId) return;
-        if (!result.ok) { setNotice({ tone: 'bad', message: 'The Session purpose could not be verified. Select it again to retry.' }); return; }
+        if (!result.ok) { setNotice({ tone: 'bad', message: '无法确认会话用途，请重新选择后再试。' }); return; }
         setResearchTask(result.data); setResearchSessionLoading(false);
         if (!result.data && workspaceRef.current?.sessionId !== sessionId) void changeWorkspace({ kind: 'session', sessionId });
-      }).catch(() => { if (selection === sessionLoadSequence.current) setNotice({ tone: 'bad', message: 'The Session purpose could not be verified. Select it again to retry.' }); });
+      }).catch(() => { if (selection === sessionLoadSequence.current) setNotice({ tone: 'bad', message: '无法确认会话用途，请重新选择后再试。' }); });
     } else if (!knownResearch && workspaceRef.current?.sessionId !== sessionId) void changeWorkspace({ kind: 'session', sessionId });
     if (sessionId !== null) {
       void loadSession(sessionId);
@@ -1908,14 +1911,14 @@ export function App() {
         candidate = result.data.candidate;
       }
       if ((candidate.origin ?? 'model') !== 'model' || candidate.runId === null || candidate.context === null) {
-        if (current()) setContextSourceError('Evidence unavailable · No model context basis was saved.'); return;
+        if (current()) setContextSourceError('这次处理没有保存可查看的资料来源。'); return;
       }
       const result = await window.flowmate.queryRun(candidate.runId);
       if (!current()) return;
       if (!result.ok || result.data.kind !== 'agent' || result.data.runId !== candidate.runId || result.data.jobId !== original.jobId
         || typeof result.data.sessionId !== 'number' || !Number.isSafeInteger(result.data.sessionId) || result.data.sessionId < 1) throw new Error('Original Run not verified');
       openSessionDetails(result.data.sessionId, { sessionId: result.data.sessionId, runId: result.data.runId, context: candidate.context });
-    } catch { if (current()) setContextSourceError('The original candidate context could not be loaded. Refresh to try again.'); }
+    } catch { if (current()) setContextSourceError('无法读取原结果使用的资料，请刷新后重试。'); }
   }
 
   async function createNewSession(preserveDraft = false): Promise<SessionSnapshot | null> {
@@ -1958,12 +1961,6 @@ export function App() {
     return session;
   }
 
-  async function loadNativeTools() {
-    const result = await window.flowmate.queryNativeTools();
-    if (result.ok) { setNativeTools(result.data); setNativeToolsError(null); }
-    else setNativeToolsError(errorMessage(result));
-  }
-
   async function serviceActivationAction(action: 'prepare' | 'enable' | 'query') {
     if (activationBusy || !state?.backgroundService) return;
     const service = state.backgroundService;
@@ -1971,7 +1968,7 @@ export function App() {
     try {
       if (action === 'prepare') {
         const result = await window.flowmate.backgroundService.prepare({});
-        setNotice(result.ok ? { tone: 'good', message: 'Service configuration prepared. Enable it explicitly when ready.' }
+        setNotice(result.ok ? { tone: 'good', message: '服务配置已准备好，可以启用后台服务。' }
           : { tone: 'bad', message: errorMessage(result) });
       } else {
         if (!service.installationId) return;
@@ -1983,17 +1980,17 @@ export function App() {
         } else {
           const expectedSettingsRevision = service.activationOperationId ? service.activationSettingsRevision : state.settings.revision;
           if (expectedSettingsRevision === null || expectedSettingsRevision === undefined) {
-            setNotice({ tone: 'bad', message: 'The original activation configuration revision is unavailable. Check the saved activation before continuing.' }); return;
+            setNotice({ tone: 'bad', message: '无法确认原启用设置，请先检查启用状态。' }); return;
           }
           const input = { installationId: service.installationId, operationId: operationId ?? crypto.randomUUID(), expectedSettingsRevision };
           activationRequest.current = input;
           const result = await window.flowmate.backgroundService.enable(input);
-          if (result.ok) { setActivationView(result.data); if (result.data.error) setNotice({ tone: 'bad', message: result.data.error.message }); }
+          if (result.ok) { setActivationView(result.data); if (result.data.error) setNotice({ tone: 'bad', message: errorMessage({ error: result.data.error }) }); }
           else setNotice({ tone: 'bad', message: errorMessage(result) });
         }
       }
       const current = await window.flowmate.getState(); if (current.ok) receiveDesktopState(current.data);
-    } catch { setNotice({ tone: 'bad', message: 'The original activation reply is unknown. Check its saved operation before continuing.' }); }
+    } catch { setNotice({ tone: 'bad', message: '启用结果待确认，请先查看原操作。' }); }
     finally { setActivationBusy(null); }
   }
 
@@ -2003,22 +2000,22 @@ export function App() {
     try {
       if (action === 'export') {
         const result = await window.flowmate.exportDiagnostics();
-        if (!result.ok) setDiagnosticsError(result.error.message);
-        else setNotice({ tone: 'good', message: result.data.outcome === 'saved' ? 'Diagnostics JSON saved.' : 'Diagnostics export cancelled.' });
+        if (!result.ok) setDiagnosticsError(errorMessage(result));
+        else setNotice({ tone: 'good', message: result.data.outcome === 'saved' ? '诊断文件已保存。' : '已取消导出诊断文件。' });
         return;
       }
       if (action === 'recheck') {
         const result = await window.flowmate.restartHost();
         if (!result.ok) {
-          setDiagnosticsError(result.error.message);
+          setDiagnosticsError(errorMessage(result));
           const snapshot = await window.flowmate.queryDiagnostics(); if (snapshot.ok) setDiagnostics(snapshot.data);
           return;
         }
         receiveDesktopState(result.data); await refreshRuntimeState();
       }
       const result = await window.flowmate.queryDiagnostics();
-      if (result.ok) setDiagnostics(result.data); else setDiagnosticsError(result.error.message);
-    } catch { setDiagnosticsError('Diagnostics are unavailable. Refresh to check the current sources.'); }
+      if (result.ok) setDiagnostics(result.data); else setDiagnosticsError(errorMessage(result));
+    } catch { setDiagnosticsError('暂时无法读取诊断结果，请刷新后重试。'); }
     finally { setDiagnosticsBusy(null); }
   }
 
@@ -2038,7 +2035,7 @@ export function App() {
     if (selectedSessionIdRef.current === sessionId) setSelectedSession(result.data);
     setSessions((current) => current.map((item) => item.sessionId === result.data.sessionId ? result.data : item)
       .sort((left, right) => right.updatedAt.localeCompare(left.updatedAt) || right.sessionId - left.sessionId));
-    setNotice({ tone: 'good', message: 'Chat renamed.' });
+    setNotice({ tone: 'good', message: '会话已重命名。' });
     return true;
   }
 
@@ -2093,7 +2090,7 @@ export function App() {
     if (wasSelected) selectSession(next?.sessionId ?? null);
     chatDrafts.current.delete(draftKey(sessionId));
     setNotice({ tone: 'good', message: result.data.disposition === 'hidden'
-      ? 'Chat removed from Conversations. Invoice history and saved results remain available.' : 'Chat deleted.' });
+      ? '会话已移除，发票历史和已保存结果仍可查看。' : '会话已删除。' });
     setSessionMutating(false);
   }
 
@@ -2279,7 +2276,6 @@ export function App() {
 
   useEffect(() => {
     if (state?.ready) {
-      void loadNativeTools();
       void restoreWorkspace(true);
     }
   }, [state?.ready]);
@@ -2287,7 +2283,7 @@ export function App() {
   useEffect(() => {
     if (!focusRestored || !state?.ready) return;
     if (!saveWorkspaceFocus(localStorage, { page, ...(page === 'research' && researchTask ? { researchId: researchTask.researchId } : {}) }))
-      setNotice({ tone: 'bad', message: 'Navigation could not be saved for the next launch.' });
+      setNotice({ tone: 'bad', message: '无法保存页面位置供下次恢复。' });
   }, [page, researchTask?.researchId, focusRestored, state?.ready]);
 
   useEffect(() => {
@@ -2302,22 +2298,6 @@ export function App() {
     const transcript = chatTranscriptRef.current;
     if (transcript) transcript.scrollTop = transcript.scrollHeight;
   }, [chatTurns, messageState]);
-
-  useEffect(() => {
-    const narrow = window.matchMedia('(max-width: 1079px)');
-    const followWidth = () => setChatCollapsed(narrow.matches);
-    narrow.addEventListener('change', followWidth);
-    return () => narrow.removeEventListener('change', followWidth);
-  }, []);
-
-  useEffect(() => { if (page === 'research') setResearchChatCollapsed(true); }, [page]);
-
-  useEffect(() => {
-    if (!assistantWasToggled.current) return;
-    assistantWasToggled.current = false;
-    if (assistantCollapsed) document.querySelector<HTMLButtonElement>('.chat-expand')?.focus();
-    else chatComposerRef.current?.focus();
-  }, [assistantCollapsed]);
 
   useEffect(() => {
     if (!state) return;
@@ -2347,20 +2327,29 @@ export function App() {
   const keyReusable = credentialStatus === 'configured' && persistedModel?.kind === draft.kind
     && (draft.kind === 'catalog' ? persistedModel.providerId === draft.providerId
       : draft.kind === 'custom' ? persistedModel.baseUrl === draft.baseUrl && persistedModel.api === draft.api : false);
+  const assistantModels = (state?.settings.models ?? []).filter(model => model.kind !== 'legacy'
+    && state?.modelCredentials[model.id] === 'configured'
+    && (model.kind !== 'catalog' || catalog.some(provider => provider.id === model.providerId
+      && provider.authMethods.includes('api_key') && provider.models.some(option => option.id === model.model))));
+  const assistantModelChoice = assistantModels.find(model => model.id === assistantModelChoiceId);
+  const assistantModel = assistantModelChoice ?? persistedModel;
+  const thinkingLevels = assistantModel ? state?.modelThinkingLevels?.[assistantModel.id] ?? [] : [];
+  const effectiveThinking = assistantThinking !== undefined && thinkingLevels.includes(assistantThinking) ? assistantThinking : undefined;
   const modelReady = Boolean(state?.ready && persistedModel && isDraftSaved && persistedModel.kind !== 'legacy'
     && credentialStatus === 'configured'
-    && (persistedModel.kind !== 'catalog' || selectedCatalogProvider?.authMethods.includes('api_key')));
+    && (persistedModel.kind !== 'catalog' || selectedCatalogModel && selectedCatalogProvider?.authMethods.includes('api_key')));
+  const assistantModelReady = assistantModelChoice ? Boolean(state?.ready) : modelReady;
   const runtimeReady = Boolean(state?.ready && runtimeState && !runtimeState.blocked && runtimeState.active === null);
   const runtimeFeedback = runtimeMessage(runtimeState, runtimeReadFailed, Boolean(state?.ready));
   const runtimeStatus = <div data-testid="runtime-feedback"><p role="status">{runtimeFeedback}</p>
-    <button className="text-button" onClick={() => void refreshRuntimeState()} disabled={!state?.ready || busy}>Check runtime status</button></div>;
+    <button className="text-button" onClick={() => void refreshRuntimeState()} disabled={!state?.ready || busy}>检查运行状态</button></div>;
   const canTest = Boolean(modelReady && runtimeReady && !busy && !saving);
   const dependentReady = workspaceReady(workspaceState) && workspacePending === 0;
-  const canNewChatAndSend = Boolean(dependentReady && modelReady && runtimeReady && !busy && !sessionLoading && !sessionMutating && !inputSubmitting);
+  const canNewChatAndSend = Boolean(dependentReady && assistantModelReady && runtimeReady && !busy && !sessionLoading && !sessionMutating && !inputSubmitting);
   const inputEnabled = true;
   const selectedForSend = selectedSession ?? sessions.find((item) => item.sessionId === selectedSessionId) ?? null;
   const researchSelected = researchTask !== null && researchTask.sessionId === selectedSessionId;
-  const canChat = Boolean((researchSelected || dependentReady) && modelReady && runtimeReady && !busy && !sessionLoading && !sessionMutating && !historyLoading && !historyError
+  const canChat = Boolean((researchSelected || dependentReady) && assistantModelReady && runtimeReady && !busy && !sessionLoading && !sessionMutating && !historyLoading && !historyError
     && !inputSubmitting && !unknownInput && !researchSessionLoading
     && (selectedSessionId === null || selectedForSend?.availability === 'ready' && !selectedForSend.modelUseBlocked
       && !selectedForSend.deletePending && selectedForSend.status === 'active' && selectedForSend.historyState === 'recoverable')
@@ -2374,11 +2363,11 @@ export function App() {
   const targetDocument = targetWorkspace?.success ? targetWorkspace.data.documentRef : null;
   const activeInputTarget = activeAgentRunId !== null && activeAgentSessionId === selectedSessionId ? {
     runId: activeAgentRunId,
-    material: !targetRun ? 'Checking original material…' : targetRun.config.workspaceContext === undefined
-      || targetWorkspace?.success && targetDocument === null ? 'General conversation'
+    material: !targetRun ? '正在核对原材料…' : targetRun.config.workspaceContext === undefined
+      || targetWorkspace?.success && targetDocument === null ? '普通对话'
       : targetDocument ? documents.find(item => item.documentRef.id === targetDocument.id
-        && item.documentRef.version === targetDocument.version)?.displayName ?? 'Original invoice'
-        : 'Original material could not be verified.',
+        && item.documentRef.version === targetDocument.version)?.displayName ?? '原发票'
+        : '无法核对原材料。',
     selection: targetWorkspace?.success ? selectionLabel(targetWorkspace.data.selection) : null,
   } : null;
   useEffect(() => {
@@ -2403,7 +2392,7 @@ export function App() {
   async function revokeModelAccess() {
     const documentId = workspaceRef.current?.documentRef?.id;
     if (!documentId || revokingAccess) return;
-    if (!window.confirm('Revoke model access to this invoice? Any active response will stop. Chats that used this invoice can no longer send messages, while local records remain. Information already sent to a remote model cannot be recalled.')) return;
+    if (!window.confirm('撤销模型访问此发票的权限？正在进行的回复将停止，曾使用此发票的会话将转为只读。已发送到远程模型的内容无法撤回。')) return;
     setRevokingAccess(true);
     const result = await window.flowmate.revokeDocumentUse(documentId);
     setRevokingAccess(false);
@@ -2416,8 +2405,8 @@ export function App() {
     }
     setNotice({ tone: result.data.stopRequested ? 'info' : 'good',
       message: result.data.affectedSessionIds.length === 0
-        ? 'No previous chat used this invoice.'
-        : `Model access was revoked for ${result.data.affectedSessionIds.length} ${result.data.affectedSessionIds.length === 1 ? 'chat' : 'chats'}.${result.data.stopRequested ? ' The active response is stopping.' : ''}` });
+        ? '此前没有会话使用过此发票。'
+        : `已撤销 ${result.data.affectedSessionIds.length} 个会话对此发票的模型访问权限。${result.data.stopRequested ? '当前回复正在停止。' : ''}` });
   }
 
   function selectModel(id: string) {
@@ -2430,17 +2419,27 @@ export function App() {
     setNotice(null);
   }
 
+  function selectAssistantModel(id: string) {
+    if (!assistantModels.some(model => model.id === id) || id === assistantModel?.id) return;
+    setAssistantModelNotice(null);
+    setAssistantModelChoiceId(id);
+    if (assistantThinking !== undefined && !state?.modelThinkingLevels?.[id]?.includes(assistantThinking)) {
+      setAssistantThinking(undefined);
+      setAssistantModelNotice('新模型不支持原思考强度，已改为沿用现有设置。');
+    }
+  }
+
   async function refreshCatalog() {
     setCatalogLoading(true);
     try {
       const result = await window.flowmate.listModelCatalog(draft.providerId ?? undefined, Boolean(draft.providerId));
       if (!result.ok) { setCatalogError(errorMessage(result)); return; }
-      setCatalogError(result.data.length ? null : 'No Pi providers are available. Reload providers to try again.');
+      setCatalogError(result.data.length ? null : '暂无可用的模型供应商，请重新加载。');
       setCatalog((current) => draft.providerId
         ? current.map((provider) => result.data.find((item) => item.id === provider.id) ?? provider)
         : result.data);
     } catch {
-      setCatalogError('Could not load Pi providers. Reload providers to try again.');
+      setCatalogError('无法加载模型供应商，请重试。');
     } finally {
       setCatalogLoading(false);
     }
@@ -2454,7 +2453,7 @@ export function App() {
     const hostSequence = hostStateSequence.current;
     const refreshed = await window.flowmate.getState();
     if (refreshed.ok && hostSequence === hostStateSequence.current) receiveDesktopState(refreshed.data);
-    setNotice({ tone: 'good', message: 'API key removed. Add a key before testing or sending.' });
+    setNotice({ tone: 'good', message: '已移除密钥。请重新配置后再检查连接或发送消息。' });
   }
 
   function updateDraft<K extends keyof ModelProfile>(key: K, value: ModelProfile[K]) {
@@ -2483,7 +2482,7 @@ export function App() {
     const hostSequence = hostStateSequence.current;
     const refreshed = await window.flowmate.getState();
     if (refreshed.ok && hostSequence === hostStateSequence.current) receiveDesktopState(refreshed.data);
-    setNotice({ tone: 'good', message: 'Configuration saved. New runs will use this model profile.' });
+    setNotice({ tone: 'good', message: '配置已保存，后续请求将使用此配置。' });
   }
 
   async function saveProfile() {
@@ -2495,19 +2494,19 @@ export function App() {
     const hostSequence = hostStateSequence.current;
     const refreshed = await window.flowmate.getState();
     if (refreshed.ok && hostSequence === hostStateSequence.current) receiveDesktopState(refreshed.data);
-    setNotice({ tone: 'good', message: 'Profile preferences saved.' });
+    setNotice({ tone: 'good', message: '已保存外观偏好。' });
   }
   async function saveRuntimeLimits() {
     if (!state) return;
     const limits = parseRuntimeLimits(runtimeDefaultsDraft);
-    if (!limits.success) { setNotice({ tone: 'bad', message: 'Run limits must be whole numbers within the displayed ranges.' }); return; }
+    if (!limits.success) { setNotice({ tone: 'bad', message: '请在所示范围内输入整数。' }); return; }
     setSaving(true);
     const saved = await window.flowmate.saveSettings({ ...state.settings, runtime: limits.data });
     setSaving(false);
     if (!saved.ok) { setNotice({ tone: 'bad', message: errorMessage(saved) }); return; }
     const refreshed = await window.flowmate.getState();
     if (refreshed.ok) receiveDesktopState(refreshed.data);
-    setNotice({ tone: 'good', message: 'Run limits saved.' });
+    setNotice({ tone: 'good', message: '已保存运行限制。' });
   }
 
   async function saveResearchPreferences() {
@@ -2518,7 +2517,7 @@ export function App() {
       if (!saved.ok) { setNotice({ tone: 'bad', message: errorMessage(saved) }); return; }
       const refreshed = await window.flowmate.getState();
       if (refreshed.ok) receiveDesktopState(refreshed.data);
-      setNotice({ tone: 'good', message: 'Research preferences saved. New research runs will use them.' });
+      setNotice({ tone: 'good', message: '已保存研究偏好，后续新研究将使用它们。' });
     } finally { setSaving(false); }
   }
 
@@ -2534,7 +2533,7 @@ export function App() {
     setCancelPending(false);
     setRun(null);
     setRunId(null);
-    setNotice({ tone: 'info', message: 'Sending a real Provider request. The request may incur usage charges.' });
+    setNotice({ tone: 'info', message: '正在发送连接测试，可能产生费用。' });
     connectionStarting.current = true; latestFinished.current.clear();
     const accepted = await window.flowmate.callProvider({ goal: 'Verify this model connection.', text: 'Reply with OK.', modelId: selectedModelId });
     connectionStarting.current = false;
@@ -2560,19 +2559,27 @@ export function App() {
 
   async function sendAssistantMessage() {
     if (!researchTask || selectedSessionIdRef.current !== researchTask.sessionId) return sendChatMessage();
-    const expectedSession = researchTask.sessionId;
-    const loaded = await window.flowmate.queryResearchTask(researchTask.researchId);
-    if (!loaded.ok) { setNotice({ tone: 'bad', message: errorMessage(loaded) }); return; }
-    const task = loaded.data;
-    const saved = task.currentPlanId ? await window.flowmate.queryResearchPlan({ researchId: task.researchId, planId: task.currentPlanId }) : null;
-    if (selectedSessionIdRef.current !== expectedSession) return;
-    if (saved && !saved.ok) { setNotice({ tone: 'bad', message: errorMessage(saved) }); return; }
-    const plan = saved?.ok ? saved.data : null;
-    const planning = task.status === 'planning' || task.status === 'awaiting_confirmation' || !task.planConfirmed || !plan;
-    await sendChatMessage(undefined, { text: chatInputRef.current, intent: planning
-      ? { researchId: task.researchId, phase: 'planning', plan: null }
-      : { researchId: task.researchId, phase: 'researching', plan: { planId: plan.planId, revision: plan.revision }, continuation: true },
-      ...(!planning && plan ? { execution: plan.body.execution } : {}) });
+    if (assistantPreparingRef.current) return;
+    assistantPreparingRef.current = true;
+    setAssistantPreparing(true);
+    try {
+      const expectedSession = researchTask.sessionId;
+      const loaded = await window.flowmate.queryResearchTask(researchTask.researchId);
+      if (!loaded.ok) { setNotice({ tone: 'bad', message: errorMessage(loaded) }); return; }
+      const task = loaded.data;
+      const saved = task.currentPlanId ? await window.flowmate.queryResearchPlan({ researchId: task.researchId, planId: task.currentPlanId }) : null;
+      if (selectedSessionIdRef.current !== expectedSession) return;
+      if (saved && !saved.ok) { setNotice({ tone: 'bad', message: errorMessage(saved) }); return; }
+      const plan = saved?.ok ? saved.data : null;
+      const planning = task.status === 'planning' || task.status === 'awaiting_confirmation' || !task.planConfirmed || !plan;
+      await sendChatMessage(undefined, { text: chatInputRef.current, intent: planning
+        ? { researchId: task.researchId, phase: 'planning', plan: null }
+        : { researchId: task.researchId, phase: 'researching', plan: { planId: plan.planId, revision: plan.revision }, continuation: true },
+        ...(!planning && plan ? { execution: plan.body.execution } : {}) });
+    } finally {
+      assistantPreparingRef.current = false;
+      setAssistantPreparing(false);
+    }
   }
   async function sendChatMessage(override?: { sessionId: number; prompt: string; scene: WorkspaceSnapshot; hostEpoch: number; detached: boolean },
     researchInput?: { text: string; intent: ResearchIntent; execution?: ResearchPlanBody['execution'] }) {
@@ -2583,10 +2590,10 @@ export function App() {
     const prompt = submittedDraft.trim();
     let sessionId = override?.sessionId ?? selectedSessionIdRef.current;
     const directory = researchInput ? '' : workingDirectory;
-    const model = persistedModel;
-    if ((!canChat && !override) || !modelReady || busy || !selectedModelId || !model || !prompt || inputSubmittingRef.current) return;
+    const model = assistantModel;
+    if ((!canChat && !override) || !assistantModelReady || busy || !model || !prompt || inputSubmittingRef.current) return;
     if (override?.detached && (goalMode !== 'answer' || directory)) {
-      setNotice({ tone: 'bad', message: 'Open the new chat and review its context and Run limits before sending. Your draft is preserved.' }); return;
+      setNotice({ tone: 'bad', message: '请打开新会话，核对选用的资料和运行限制后再发送。草稿已保留。' }); return;
     }
     inputSubmittingRef.current = true;
     setInputSubmitting(true);
@@ -2599,9 +2606,9 @@ export function App() {
       return;
     }
     if (sendEpoch !== workspaceHostEpoch.current || !researchInput && !workspaceReady(workspaceStateRef.current)) {
-      setBusy(false); setNotice({ tone: 'bad', message: 'The workspace changed while preparing your message. Your draft is preserved.' }); return;
+      setBusy(false); setNotice({ tone: 'bad', message: '准备发送时工作区发生了变化，草稿已保留。' }); return;
     }
-    setNotice({ tone: 'info', message: 'Preparing your request…' });
+    setNotice({ tone: 'info', message: '正在准备请求…' });
     if (sessionId === null) {
       const created = await createNewSession(true);
       if (!created) { setBusy(false); return; }
@@ -2609,24 +2616,24 @@ export function App() {
     }
     let current = researchInput ? null : workspaceRef.current ?? await loadWorkspace();
     if (sendEpoch !== workspaceHostEpoch.current || !researchInput && !workspaceReady(workspaceStateRef.current)) {
-      setBusy(false); setNotice({ tone: 'bad', message: 'The workspace changed while preparing your message. Your draft is preserved.' }); return;
+      setBusy(false); setNotice({ tone: 'bad', message: '准备发送时工作区发生了变化，草稿已保留。' }); return;
     }
     if (override && (override.hostEpoch !== workspaceHostEpoch.current || !current || current.revision !== override.scene.revision
       || !sameWorkspaceBasis(current, override.scene))) {
-      setBusy(false); setNotice({ tone: 'bad', message: 'The workspace changed while preparing your message. Your draft is preserved.' }); return;
+      setBusy(false); setNotice({ tone: 'bad', message: '准备发送时工作区发生了变化，草稿已保留。' }); return;
     }
     if (!researchInput && !override?.detached && current && current.sessionId !== sessionId) current = await changeWorkspace({ kind: 'session', sessionId });
     if (!researchInput && !current) { setBusy(false); return; }
     const sequence = await window.flowmate.querySessionInput({ sessionId });
     if (!sequence.ok || sequence.data.nextClientSequence === null) {
       setBusy(false);
-      setNotice({ tone: 'bad', message: sequence.ok ? 'This chat cannot allocate another input.' : errorMessage(sequence) });
+      setNotice({ tone: 'bad', message: sequence.ok ? '此会话目前无法提交新消息。' : errorMessage(sequence) });
       return;
     }
     const clientSequence = sequence.data.nextClientSequence;
     if (sendEpoch !== workspaceHostEpoch.current || !researchInput && (!workspaceReady(workspaceStateRef.current) || workspacePendingRef.current
       || workspaceRef.current?.revision !== current!.revision || !sameWorkspaceBasis(workspaceRef.current, current!))) {
-      setBusy(false); setNotice({ tone: 'bad', message: 'The workspace changed while preparing your message. Your draft is preserved.' }); return;
+      setBusy(false); setNotice({ tone: 'bad', message: '准备发送时工作区发生了变化，草稿已保留。' }); return;
     }
     const turnId = newId();
     const newTurn: ChatTurn = { id: turnId, sessionId, runId: null, clientSequence, prompt, response: null, error: null, status: 'sending' };
@@ -2654,6 +2661,7 @@ export function App() {
       focus,
       text: prompt,
       modelId: model.id,
+      ...(effectiveThinking === undefined ? {} : { thinkingLevel: effectiveThinking }),
       ...(!researchInput && !override?.detached ? { workspace: {
         revision: current!.revision,
         documentRef: current!.documentRef,
@@ -2681,7 +2689,7 @@ export function App() {
       }
       if (accepted.error.code === 'state_conflict') await loadWorkspace();
       setNotice({ tone: 'bad', message: accepted.error.code === 'state_conflict'
-        ? 'Invoice context changed. Review it and press Send again; your message is preserved.' : errorMessage(accepted) });
+        ? '发票上下文已变化。消息已保留，请重新核对后发送。' : errorMessage(accepted) });
       if (activeAgentRunIdRef.current === null) {
         setBusy(false);
         activeChatTurnId.current = null;
@@ -2741,13 +2749,13 @@ export function App() {
     try {
       const actual = await refreshRuntimeState();
       if (!actual || actual.blocked || actual.active?.runId !== runId || actual.active.sessionId !== sessionId) {
-        setNotice({ tone: 'bad', message: 'This Run no longer accepts inputs. Your draft is preserved.' }); return;
+        setNotice({ tone: 'bad', message: '当前请求无法再追加消息，草稿已保留。' }); return;
       }
       const [sequence, originalRun] = await Promise.all([
         window.flowmate.querySessionInput({ sessionId }), window.flowmate.queryRun(runId),
       ]);
       if (!sequence.ok || sequence.data.nextClientSequence === null || !originalRun.ok || originalRun.data.kind !== 'agent') {
-        setNotice({ tone: 'bad', message: 'The active Run or next input could not be confirmed. Your draft is preserved.' }); return;
+        setNotice({ tone: 'bad', message: '无法确认当前请求是否可追加消息，草稿已保留。' }); return;
       }
       if (originalRun.data.runId === runId && originalRun.data.sessionId === sessionId) setRun(originalRun.data);
       const clientSequence = sequence.data.nextClientSequence;
@@ -2755,7 +2763,7 @@ export function App() {
       if (!researchSelected && (!workspaceReady(workspaceStateRef.current) || workspacePendingRef.current)) return;
       const hasWorkspace = originalRun.data.config.workspaceContext !== undefined;
       if (hasWorkspace && (!current || current.sessionId !== sessionId)) {
-        setNotice({ tone: 'bad', message: 'Select this Run’s invoice context before adding an input. Your draft is preserved.' }); return;
+        setNotice({ tone: 'bad', message: '请先选择当前请求关联的发票再追加消息。草稿已保留。' }); return;
       }
       const request: DesktopSessionInputRequest = { sessionId, clientSequence, mode, runId, text: prompt, focus,
           ...(hasWorkspace && current ? { workspace: { revision: current.revision, documentRef: current.documentRef,
@@ -2793,7 +2801,7 @@ export function App() {
         void queryChatMessages(sessionId);
       }
       void loadSessionList();
-      setNotice({ tone: 'good', message: status === 'archived' ? 'Chat archived. Its messages and draft are preserved.' : 'Chat is ready to continue.' });
+      setNotice({ tone: 'good', message: status === 'archived' ? '会话已归档，消息和草稿已保留。' : '可以继续此会话。' });
     } finally { setSessionMutating(false); }
   }
 
@@ -2808,7 +2816,7 @@ export function App() {
     if (!current() || !await confirmFormLeave() || !current()) return false;
     const valid = current;
     const saved = await mutateWorkspace(async workspace => {
-      if (!valid()) return { ok: false, error: { code: 'state_conflict', category: 'runtime', retryable: false, message: 'Chat selection changed.' } };
+      if (!valid()) return { ok: false, error: { code: 'state_conflict', category: 'runtime', retryable: false, message: '已切换会话。' } };
       const update = await window.flowmate.updateWorkspace({ expectedRevision: workspace.revision, change: { kind: 'session', sessionId: result.session.sessionId } });
       return update.ok ? { ok: true, data: { workspace: update.data } } : update;
     }, { kind: 'session', sessionId: result.session.sessionId }, valid);
@@ -2827,10 +2835,10 @@ export function App() {
       const result = await window.flowmate.branchSession({ sessionId, expectedLeafId: position.leafId,
         expectedEntryCount: position.entryCount, expectedCommitRevision: position.commitRevision, targetEntryId });
       if (!current()) return;
-      if (!result.ok) { setNotice({ tone: 'bad', message: result.error.message }); return; }
+      if (!result.ok) { setNotice({ tone: 'bad', message: errorMessage(result) }); return; }
       historyBranchSaved(sessionId);
-      setNotice({ tone: 'good', message: 'Chat position saved. Your next Send will continue from this reply.' });
-    } catch { if (current()) setNotice({ tone: 'bad', message: 'History is unavailable.' }); }
+      setNotice({ tone: 'good', message: '已保存会话位置，下次发送会从此回复继续。' });
+    } catch { if (current()) setNotice({ tone: 'bad', message: '无法读取历史。' }); }
     finally { if (current()) setSessionMutating(false); }
   }
 
@@ -2852,7 +2860,7 @@ export function App() {
       && initial?.jobId === scene.jobId && initial?.candidateRef?.id === scene.candidateRef?.id && initial?.candidateRef?.sequence === scene.candidateRef?.sequence;
     if (!sameBusiness || initial?.activeView !== scene.activeView || !sameWorkspaceSelection(initial?.selection ?? null, scene.selection)
       || detached && (scene.documentRef || scene.jobId || scene.candidateRef || scene.selection || workingDirectory)) {
-      setNotice({ tone: 'info', message: 'The invoice context changed. Open the new chat and review its draft before sending.' }); return;
+      setNotice({ tone: 'info', message: '发票上下文已变化，请在新会话中核对草稿后再发送。' }); return;
     }
     await sendChatMessage({ sessionId: created.sessionId, prompt, scene, hostEpoch: epoch, detached });
   }
@@ -2878,7 +2886,7 @@ export function App() {
     setCancelPending(true);
     if (runId === null) {
       agentStopRequested.current = true;
-      setNotice({ tone: 'info', message: 'Stop requested. Waiting for the request to start.' });
+      setNotice({ tone: 'info', message: '已请求停止，正在等待原请求反馈。' });
       return;
     }
     await requestAgentCancellation(runId);
@@ -2894,8 +2902,8 @@ export function App() {
       return;
     }
     setNotice({ tone: 'info', message: result.data.accepted
-      ? 'Stop was accepted. Waiting for the Agent to confirm it stopped.'
-      : 'The response has already ended. Its saved result is shown in the chat.' });
+      ? '已提交停止请求，正在等待确认。'
+      : '回复已经结束，已保存的结果显示在对话里。' });
   }
 
   async function cancelRequest() {
@@ -2907,8 +2915,8 @@ export function App() {
       return;
     }
     setNotice({ tone: 'info', message: result.data.accepted
-      ? 'Cancellation was accepted. Waiting for the Provider to confirm it stopped.'
-      : 'No active request was found. The saved result remains available.' });
+      ? '已提出停止请求，正在等待模型服务确认。'
+      : '当前没有进行中的请求，已保存的结果仍可查看。' });
   }
 
   async function loadRun(id: number) {
@@ -2931,7 +2939,7 @@ export function App() {
     const refreshed = await window.flowmate.getState();
     if (refreshed.ok && hostSequence === hostStateSequence.current) receiveDesktopState(refreshed.data);
     setRun(null);
-    setNotice({ tone: 'good', message: 'Model profile removed.' });
+    setNotice({ tone: 'good', message: '已移除模型配置。' });
   }
 
   const workspaceDocument = documents.find(item => item.documentRef.id === workspace?.documentRef?.id
@@ -2947,147 +2955,147 @@ export function App() {
 
   const invoiceFormControls = invoiceForm || candidateDetail && workspace?.candidateRef?.id === candidateDetail.candidate.candidateId ? <>
               {candidateDetail && workspace?.candidateRef?.id === candidateDetail.candidate.candidateId && candidateDetail.candidate.status !== 'accepted' && <div className="button-row"><button className="secondary-button" disabled={!dependentReady || !runtimeReady || !modelReady || busy || formPreparing || formSubmitting || formOutcomeUnknown || humanOperationUnknown || invoiceForm?.dirty || !workspace?.sessionId || candidateDetail.candidate.status !== 'generated'}
-                onClick={() => void fillInvoiceForm()}>Fill form</button>
+                onClick={() => void fillInvoiceForm()}>填入表单</button>
                 {personalReview && personalReview.jobId === workspace?.jobId && personalReview.documentRef.id === workspace?.documentRef?.id
                   && personalReview.documentRef.version === workspace.documentRef.version && personalReview.candidateRef?.id === workspace.candidateRef?.id
                   && personalReview.candidateRef?.sequence === workspace.candidateRef?.sequence && <button className="secondary-button" disabled={!dependentReady || !runtimeReady || busy || formPreparing || formSubmitting || formOutcomeUnknown || humanOperationUnknown || invoiceForm?.dirty || candidateDetail.candidate.status !== 'generated'}
-                  onClick={() => void beginPersonalInvoiceForm()}>Prepare form for Personal Agent</button>}
+                  onClick={() => void beginPersonalInvoiceForm()}>为发票事项准备表单</button>}
                 <button className="secondary-button" disabled={!dependentReady || !runtimeReady || busy || formPreparing || formSubmitting}
-                  onClick={() => void beginEditInvoiceForm()}>Edit result</button></div>}
+                  onClick={() => void beginEditInvoiceForm()}>编辑结果</button></div>}
               {invoiceForm && <InvoiceFormEditor state={invoiceForm} feedback={formFeedback} disabled={!dependentReady || !invoiceForm.valid || busy || formPreparing || formSubmitting}
                 onChange={changeInvoiceFormDraft} onDiscard={() => void discardInvoiceChanges()} onQuery={() => void checkFillStatus()}
                 canQuery={invoiceForm.runId !== null || pendingFill.current !== null} canDiscard={!busy && !formPreparing && !formSubmitting && !humanOperationUnknown}
                 canDecide={!waitingForPersonalForm(invoiceForm)}
                 operationUnknown={humanOperationUnknown} onSave={() => void saveInvoiceResult()} onAccept={() => void decideInvoiceResult('accept')} onReject={() => void decideInvoiceResult('reject')} />}
               {candidateDetail?.candidate.status === 'accepted' && <div className="button-row">{(['json', 'csv', 'markdown'] as const).map(format =>
-                <button key={format} className="secondary-button" disabled={formSubmitting || humanOperationUnknown} onClick={() => void exportInvoiceResult(format)}>Export {format === 'markdown' ? 'Markdown' : format.toUpperCase()}</button>)}</div>}
-              <button className="text-button" disabled={formSubmitting} onClick={() => void checkHumanOperation()}>Check original operation</button>
+                <button key={format} className="secondary-button" disabled={formSubmitting || humanOperationUnknown} onClick={() => void exportInvoiceResult(format)}>导出 {format === 'markdown' ? 'Markdown' : format.toUpperCase()}</button>)}</div>}
+              <button className="text-button" disabled={formSubmitting} onClick={() => void checkHumanOperation()}>检查原回执</button>
             </> : null;
 
+  const evaluationStatusControl = evaluationView.control && evaluationView.control.state !== 'idle' && <section className="evaluation-global" aria-label="全局评测控制">
+        <button className="text-button" onClick={() => navigate('evaluation')}>评测：{displayStatus(evaluationView.control.state)}</button>
+        {evaluationBusy(evaluationView.control) && <button className="secondary-button" disabled={!['preparing', 'running', 'cancelling'].includes(evaluationView.control.state)}
+          onClick={() => void stopEvaluation()}>停止评测</button>}
+      </section>;
+
   return (
-    <div ref={panels.shellRef} style={panels.style} className={`desktop-shell theme-${profileDraft.theme} ${page === 'personal' ? 'personal-is-main' : ''} ${chatPresentation === 'main' ? 'conversation-is-main' : ''} ${assistantCollapsed ? 'chat-is-collapsed' : ''} ${navOpen ? 'nav-is-open' : ''} ${panels.dragging ? 'panels-resizing' : ''}`}>
+    <div ref={panels.shellRef} style={panels.style} className={`desktop-shell theme-${profileDraft.theme} ${panels.dragging ? 'panels-resizing' : ''}`}>
       {panels.separators}
-      {rejectPrompt && <div role="dialog" aria-modal="true" aria-label="Reject invoice result"
+      {rejectPrompt && <div role="dialog" aria-modal="true" aria-label="拒绝发票结果"
         style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,.45)', display: 'grid', placeItems: 'center' }}>
-        <section className="panel" style={{ maxWidth: 440, padding: 24 }}><h2>Reject invoice result</h2>
-          <label className="field"><span>Reason for rejection</span><textarea autoFocus value={rejectReason} maxLength={256}
+        <section className="panel" style={{ maxWidth: 440, padding: 24 }}><h2>拒绝发票结果</h2>
+          <label className="field"><span>拒绝原因</span><textarea autoFocus value={rejectReason} maxLength={256}
             onChange={event => setRejectReason(event.target.value)} /></label><div className="button-row">
-            <button className="secondary-button" onClick={() => setRejectPrompt(false)}>Cancel</button>
-            <button className="danger-action" disabled={!rejectReason.trim()} onClick={() => void decideInvoiceResult('reject', rejectReason)}>Reject result</button>
+            <button className="secondary-button" onClick={() => setRejectPrompt(false)}>取消</button>
+            <button className="danger-action" disabled={!rejectReason.trim()} onClick={() => void decideInvoiceResult('reject', rejectReason)}>拒绝结果</button>
           </div></section></div>}
-      {formLeavePrompt && <div role="dialog" aria-modal="true" aria-label="Unsaved invoice changes"
+      {formLeavePrompt && <div role="dialog" aria-modal="true" aria-label="发票有未保存的更改"
         style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,.45)', display: 'grid', placeItems: 'center' }}>
-        <section className="panel" style={{ maxWidth: 440, padding: 24 }}><h2>Unsaved invoice changes</h2>
-          <p>Your manual changes are still in this local draft.</p><div className="button-row">
-            <button className="secondary-button" autoFocus disabled={formSubmitting} onClick={() => void resolveFormLeave(false)}>Continue editing</button>
-            <button className="secondary-button" disabled={formSubmitting || !invoiceForm?.valid} onClick={() => void saveInvoiceResult().then(saved => { if (saved) void resolveFormLeave(true); })}>Save result</button>
-            <button className="danger-action" onClick={() => void resolveFormLeave(true)}>Discard changes</button>
+        <section className="panel" style={{ maxWidth: 440, padding: 24 }}><h2>发票有未保存的更改</h2>
+          <p>手动更改仍在本地草稿中。</p><div className="button-row">
+            <button className="secondary-button" autoFocus disabled={formSubmitting} onClick={() => void resolveFormLeave(false)}>继续编辑</button>
+            <button className="secondary-button" disabled={formSubmitting || !invoiceForm?.valid} onClick={() => void saveInvoiceResult().then(saved => { if (saved) void resolveFormLeave(true); })}>保存结果</button>
+            <button className="danger-action" onClick={() => void resolveFormLeave(true)}>放弃更改</button>
           </div></section></div>}
-      {navOpen && <button className="nav-scrim" aria-label="Close navigation" onClick={() => { setNavOpen(false); navToggleRef.current?.focus(); }} />}
       <aside className={`rail ${navOpen ? 'expanded' : ''}`} data-testid="workspace-sidebar"
         onKeyDown={(event) => { if (event.key === 'Escape' && navOpen) { setNavOpen(false); navToggleRef.current?.focus(); } }}>
         <div className="brand-lockup">
           <span className="brand-mark" aria-hidden="true">F</span>
-          <span className="brand-wordmark"><strong>Flowmate</strong><small>LOCAL WORKSPACE</small></span>
-          <button ref={navToggleRef} type="button" className="rail-toggle" aria-label={navOpen ? 'Close navigation' : 'Open navigation'}
+          <span className="brand-wordmark"><strong>Flowmate</strong><small>本地工作区</small></span>
+          <button ref={navToggleRef} type="button" className="rail-toggle" aria-label={navOpen ? '收起导航' : '展开导航'}
             aria-expanded={navOpen} onClick={() => setNavOpen((open) => !open)}>{navOpen ? '×' : '☰'}</button>
         </div>
-        <button className="sidebar-new-chat" type="button" aria-label="New chat" title="New chat" disabled={!state?.ready || sessionLoading || sessionMutating}
+        <button className="sidebar-new-chat" type="button" aria-label="新建对话" title="新建对话" disabled={!state?.ready || sessionLoading || sessionMutating}
           onClick={() => { void navigate('conversation').then(moved => { if (moved) void createNewSession(); }); }}>
-          <NavigationIcon name="new-chat" /><span>New chat</span>
+          <NavigationIcon name="new-chat" /><span>新建对话</span>
         </button>
-        <nav aria-label="Workspace navigation">
-          <span className="rail-caption">WORK</span>
+        <nav aria-label="工作区导航">
+          <span className="rail-caption">工作</span>
           {([
-            ['personal', 'Personal Agent'],
-            ['workspace', 'Invoices'],
-            ['workspace-detail', 'Workspace'],
-            ['tasks', 'Processing History'],
-            ['chats', 'Chats'],
-            ['research', 'Deep Research'],
-            ['activity', 'Activity'],
+            ['personal', pageLabels['personal']],
+            ['workspace', pageLabels['workspace']],
+            ['workspace-detail', pageLabels['workspace-detail']],
+            ['tasks', pageLabels['tasks']],
+            ['chats', pageLabels['chats']],
+            ['research', pageLabels['research']],
+            ['activity', pageLabels['activity']],
           ] as const).map(([target, label]) => <button key={target} type="button"
             className={`nav-item ${page === target ? 'active' : ''}`} aria-label={label} title={label}
             aria-current={page === target ? 'page' : undefined} onClick={() => navigate(target)}>
             <span className="nav-glyph"><NavigationIcon name={target} /></span><span>{label}</span>
           </button>)}
-          <span className="rail-caption setup-caption">SETUP</span>
+          <span className="rail-caption setup-caption">配置</span>
           {([
-            ['models', 'Models'],
-            ['evaluation', 'Evaluation'],
-            ['prompts', 'Prompts'],
-            ['skills', 'Skills'],
-            ['extensions', 'Extensions'],
+            ['models', pageLabels['models']],
+            ['evaluation', pageLabels['evaluation']],
+            ['prompts', pageLabels['prompts']],
+            ['skills', pageLabels['skills']],
+            ['extensions', pageLabels['extensions']],
           ] as const).map(([target, label]) => <button key={target} type="button"
             className={`nav-item ${page === target ? 'active' : ''}`} aria-label={label} title={label}
             aria-current={page === target ? 'page' : undefined} onClick={() => navigate(target)}>
             <span className="nav-glyph"><NavigationIcon name={target} /></span><span>{label}</span>
           </button>)}
         </nav>
-        <section className="sidebar-recents" aria-label="Recent chats">
-          <div className="sidebar-section-head"><span>RECENT CHATS</span><button type="button" onClick={() => navigate('chats')}>View all</button></div>
+        <section className="sidebar-recents" aria-label="最近会话">
+          <div className="sidebar-section-head"><span>最近会话</span><button type="button" onClick={() => navigate('chats')}>查看全部</button></div>
           {sessions.filter(session => session.status === 'active').slice(0, 5).map((session) => <div key={session.sessionId} className="sidebar-chat-row">{sidebarRenameId === session.sessionId
             ? <form className="sidebar-chat-edit" onSubmit={async (event) => {
               event.preventDefault();
               if (await renameSession(session.sessionId, sidebarRenameTitle.trim())) setSidebarRenameId(null);
-            }}><input autoFocus aria-label="Chat title" value={sidebarRenameTitle} maxLength={120}
+            }}><input autoFocus aria-label="会话名称" value={sidebarRenameTitle} maxLength={120}
               onChange={(event) => setSidebarRenameTitle(event.target.value)} />
-              <button type="submit" disabled={sessionMutating || !sidebarRenameTitle.trim()}>Save</button>
-              <button type="button" onClick={() => setSidebarRenameId(null)}>Cancel</button>
+              <button type="submit" disabled={sessionMutating || !sidebarRenameTitle.trim()}>保存</button>
+              <button type="button" onClick={() => setSidebarRenameId(null)}>取消</button>
             </form>
             : <><button type="button" data-session-id={session.sessionId}
             className={`sidebar-chat ${session.sessionId === selectedSessionId ? 'selected' : ''}`}
-            aria-label={`Open chat ${chatTitle(session.title)}`}
+            aria-label={`打开会话 ${chatTitle(session.title)}`}
             aria-current={session.sessionId === selectedSessionId ? 'true' : undefined}
             onClick={() => openChat(session.sessionId)}>
             <span className="sidebar-chat-mark" aria-hidden="true">◌</span>
             <span className="sidebar-chat-title">{chatTitle(session.title)}</span>
-          </button><button className="sidebar-chat-rename" type="button" aria-label={`Rename chat ${chatTitle(session.title)}`}
+          </button><button className="sidebar-chat-rename" type="button" aria-label={`重命名会话 ${chatTitle(session.title)}`}
             disabled={sessionMutating || session.status === 'archived'} onClick={() => {
               setSidebarRenameId(session.sessionId);
               setSidebarRenameTitle(chatTitle(session.title));
-            }}>Rename</button></>}</div>)}
-          {sessions.length === 0 && <p className="sidebar-empty">Your conversations will appear here.</p>}
+            }}>重命名</button></>}</div>)}
+          {sessions.length === 0 && <p className="sidebar-empty">最近会话会显示在这里。</p>}
         </section>
         <div className="rail-bottom">
-          <button className={`nav-item ${page === 'settings' ? 'active' : ''}`} type="button" aria-label="Settings" title="Settings"
+          <button className={`nav-item ${page === 'settings' ? 'active' : ''}`} type="button" aria-label="设置" title="设置"
             aria-current={page === 'settings' ? 'page' : undefined} onClick={() => navigate('settings')}>
-            <span className="nav-glyph"><NavigationIcon name="settings" /></span><span>Settings</span>
+            <span className="nav-glyph"><NavigationIcon name="settings" /></span><span>设置</span>
           </button>
           <div className="sidebar-status"><span className={`status-dot ${state?.ready ? 'is-ready' : 'is-error'}`} />
-            <span>{state?.ready ? 'Ready' : 'Unavailable'}</span></div>
+            <span>{state?.ready ? '就绪' : '不可用'}</span></div>
         </div>
       </aside>
 
-      {evaluationView.control && evaluationView.control.state !== 'idle' && <section className="evaluation-global" aria-label="Global evaluation control">
-        <button className="text-button" onClick={() => navigate('evaluation')}>Evaluation: {evaluationView.control.state}</button>
-        <span>{evaluationView.control.progress?.caseId ?? evaluationView.control.batchId} · stop: {evaluationView.control.stop}</span>
-        {evaluationBusy(evaluationView.control) && <button className="secondary-button" disabled={!['preparing', 'running', 'cancelling'].includes(evaluationView.control.state)}
-          onClick={() => void stopEvaluation()}>Stop evaluation</button>}
-      </section>}
       <main className="workspace" data-testid="main-content" hidden={chatPresentation === 'main'}>
-        {sourceReview && <section className="panel invoice-evidence" aria-label="Source evidence">
-          <div className="panel-head"><h2>Source evidence</h2><button className="text-button" onClick={() => { sourceReviewGeneration.current++; setSourceReview(null); }}>Close evidence</button></div>
-          <p>Document {sourceReview.source.documentId} · {sourceReview.source.version} · artifact {sourceReview.source.artifactId} · page {sourceReview.source.page} · {sourceReview.source.blockId ?? 'whole page'}</p>
-          <p>Quote: {sourceReview.source.quote ?? 'None saved'}</p>
-          {sourceReview.loading && <p role="status">Loading parsed evidence…</p>}
-          {sourceReview.error && <p role="alert">{sourceReview.error}<button className="text-button" onClick={() => void reviewInvoiceSource(sourceReview.source)}>Retry evidence</button></p>}
-          {sourceReview.text !== null && <pre>{sourceReview.text || '(no extracted text)'}</pre>}
+        {chatPresentation === 'sidebar' && evaluationStatusControl}
+        {sourceReview && <section className="panel invoice-evidence" aria-label="来源依据">
+          <div className="panel-head"><h2>来源依据</h2><button className="text-button" onClick={() => { sourceReviewGeneration.current++; setSourceReview(null); }}>关闭来源</button></div>
+          <p>{documents.find(item => item.documentRef.id === sourceReview.source.documentId)?.displayName
+             ?? historicalDocuments[sourceReview.source.documentId]?.displayName ?? '发票'} · 第 {sourceReview.source.page} 页</p>
+          <p>引文： {sourceReview.source.quote ?? '未保存'}</p>
+          {sourceReview.loading && <p role="status">正在加载来源内容…</p>}
+          {sourceReview.error && <p role="alert">{sourceReview.error}<button className="text-button" onClick={() => void reviewInvoiceSource(sourceReview.source)}>重新加载来源</button></p>}
+          {sourceReview.text !== null && <pre>{sourceReview.text || '未提取到文本'}</pre>}
         </section>}
-        <header className="topline">
-          <div><span className="crumb">{pageLabels[page]}</span></div>
-          <div className="top-state"><span className={`status-dot ${state?.ready ? 'is-ready' : 'is-error'}`} />{state?.backgroundService && state.backgroundService.state !== 'disabled'
-            ? `SERVICE · ${state.backgroundService.state}` : state?.ready ? 'LOCAL' : 'OFFLINE'}</div>
-        </header>
+        {(!state?.ready || state.backgroundService && state.backgroundService.state !== 'disabled') && <header className="topline">
+          <div className="top-state" role="status"><span className={`status-dot ${state?.ready ? 'is-ready' : 'is-error'}`} />{state?.backgroundService && state.backgroundService.state !== 'disabled'
+            ? state.backgroundService.state === 'ready' ? '后台服务已连接' : '后台服务需要检查' : '离线'}</div>
+        </header>}
 
         {personalReview && (page === 'workspace' || page === 'workspace-detail') && workspace?.documentRef?.id === personalReview.documentRef.id
-          && workspace.documentRef.version === personalReview.documentRef.version && <section className="notice personal-review-return" aria-label="Personal Agent invoice review">
-            <span>Original invoice item {personalReview.itemId} · Personal Agent Work {personalReview.workId}. Candidate acceptance and Work disposition are recorded separately.</span>
-            <button type="button" disabled={formSubmitting || formPreparing || workspacePending > 0} onClick={() => void navigate('personal')}>Return to Personal Agent Work {personalReview.workId}</button>
+          && workspace.documentRef.version === personalReview.documentRef.version && <section className="notice personal-review-return" aria-label="发票事项复核">
+            <span>接受发票结果后，返回发票事项确认此票的处置。</span>
+            <button type="button" disabled={formSubmitting || formPreparing || workspacePending > 0} onClick={() => void navigate('personal')}>返回发票事项</button>
           </section>}
 
         <PromptOptimizer visible={page === 'prompts'} hostEpoch={workspaceHostEpoch.current} ready={Boolean(modelReady && runtimeReady && !busy && !saving)}
-          model={persistedModel} onUse={text => { updateChatInput(chatInputRef.current ? `${chatInputRef.current}\n\n${text}` : text); setChatCollapsed(false); }} />
+          model={persistedModel} onUse={text => { updateChatInput(chatInputRef.current ? `${chatInputRef.current}\n\n${text}` : text); chatComposerRef.current?.focus(); }} />
         {page === 'conversation' ? null : page === 'evaluation' ? <EvaluationPage desktop={state} control={evaluationView.control} revision={() => evaluationViewRef.current.revision}
           traceTarget={evaluationTraceTarget} onOpenActivity={(runId, sessionId) => { void navigate('activity').then(moved => { if (moved) observeActivity(runId, sessionId); }); }}
           onControl={receiveEvaluationControl} onModels={() => navigate('models')} /> : page === 'prompts' ? null : page === 'workspace' ? (
@@ -3169,13 +3177,13 @@ export function App() {
           <PersonalAgentPage key={`personal:${workspaceHostEpoch.current}`} ready={state.ready} hostEpoch={workspaceHostEpoch.current}
             models={state.settings.models} mode={personalMode} onModeChange={setPersonalMode} onModels={() => void navigate('models')} onOpenInvoice={openPersonalInvoice} />
         ) : page === 'research' && state ? (
-          <ResearchPage key={`research:${workspaceHostEpoch.current}`} ready={state.ready} documents={documents}
+          <ResearchPage key={`research:${workspaceHostEpoch.current}`} ready={state.ready} documents={documents} restoreError={researchRestoreError}
             canRun={canChat && researchSelected} selectedId={researchTask?.researchId ?? null} refreshToken={`${contextRefresh}:${busy}:${runId}`}
-            onSelect={(task, draft) => { setResearchChatCollapsed(draft === undefined); setResearchTask(task); selectSession(task.sessionId, draft !== undefined, true); if (draft !== undefined) updateChatInput(draft); void loadSessionList(); }}
+            onSelect={(task, draft) => { setResearchRestoreError(null); setResearchTask(task); selectSession(task.sessionId, draft !== undefined, true); if (draft !== undefined) updateChatInput(draft); void loadSessionList(); }}
             onUpdated={task => setResearchTask(current => current?.researchId === task.researchId ? task : current)}
-            onAssistant={collapsed => { setResearchChatCollapsed(collapsed); if (!collapsed) requestAnimationFrame(() => chatComposerRef.current?.focus()); }}
+            onFocusAssistant={() => chatComposerRef.current?.focus()}
             running={busy && researchTask?.sessionId === activeAgentSessionId} stopping={cancelPending} onStop={() => void cancelAgentRun()}
-            onRun={(text, intent, execution) => { setResearchChatCollapsed(false); void sendChatMessage(undefined, { text, intent, execution }); }} />
+            onRun={(text, intent, execution) => void sendChatMessage(undefined, { text, intent, execution })} />
         ) : page === 'activity' ? (
           <ActivityPage key={`activity:${workspaceHostEpoch.current}`} hostEpoch={workspaceHostEpoch.current} ready={Boolean(state?.ready)}
             sessions={sessions} selectedSessionId={selectedSessionId} jobs={jobs} documents={documents}
@@ -3200,110 +3208,109 @@ export function App() {
           <section className="page-content">
             <div className="page-heading">
               <div><h1>{pageLabels[page]}</h1><p>{page === 'models'
-                ? 'Choose and configure the models available to Assistant.'
-                : 'Make Flowmate comfortable to use on this device.'}</p></div>
+                ? '配置助手可使用的模型。'
+                : '调整这台设备上的使用偏好。'}</p></div>
             </div>
 
             {notice && <div className={`notice ${notice.tone}`} role="status">{notice.message}</div>}
-            {!state?.ready && <div className="notice bad" role="alert">The application Host is not ready. No model request can be sent until its data store opens successfully.</div>}
+            {!state?.ready && <div className="notice bad" role="alert">工作台正在连接。连接就绪后才能发送消息。</div>}
 
-            {page === 'settings' && <div className="settings-tabs" role="tablist" aria-label="Settings sections">{['General', 'LLM', 'Connections', 'Skills', 'Performance'].map((tab, index, tabs) =>
+            {page === 'settings' && <div className="settings-tabs" role="tablist" aria-label="设置分类">{['General', 'LLM', 'Connections', 'Skills', 'Performance'].map((tab, index, tabs) =>
               <button key={tab} type="button" role="tab" id={`settings-tab-${tab}`} aria-controls={`settings-panel-${tab}`} aria-selected={settingsTab === tab}
                 tabIndex={settingsTab === tab ? 0 : -1} onClick={() => setSettingsTab(tab)} onKeyDown={event => {
                   const next = event.key === 'ArrowRight' ? (index + 1) % tabs.length : event.key === 'ArrowLeft' ? (index + tabs.length - 1) % tabs.length
                     : event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : null;
                   if (next !== null) { event.preventDefault(); setSettingsTab(tabs[next]!); event.currentTarget.parentElement?.querySelectorAll<HTMLButtonElement>('[role="tab"]')[next]?.focus(); }
-                }}>{tab}</button>)}</div>}
+                }}>{settingsLabels[tab]}</button>)}</div>}
             <div role={page === 'settings' ? 'tabpanel' : undefined} id={page === 'settings' ? `settings-panel-${settingsTab}` : undefined}
               aria-labelledby={page === 'settings' ? `settings-tab-${settingsTab}` : undefined}>
-            {page === 'settings' && settingsTab === 'General' && <section className="panel settings-application"><div className="panel-head"><h2>Application</h2></div>
-              <dl className="settings-facts"><div><dt>Application</dt><dd>Flowmate</dd></div><div><dt>Version</dt><dd>{state?.appVersion ?? 'Unavailable'}</dd></div>
-                <div><dt>Agent runtime</dt><dd>{!state?.ready ? 'Unavailable' : runtimeReadFailed || !runtimeState ? 'Checking status' : runtimeState.blocked ? 'Blocked' : runtimeState.active ? 'Busy' : 'Ready'}</dd></div><div><dt>Active model</dt><dd>{persistedModel?.name ?? 'None selected'}</dd></div></dl></section>}
+            {page === 'settings' && settingsTab === 'General' && <section className="panel settings-application"><div className="panel-head"><h2>应用</h2></div>
+              <dl className="settings-facts"><div><dt>应用</dt><dd>Flowmate</dd></div><div><dt>版本</dt><dd>{state?.appVersion ?? '不可用'}</dd></div>
+                <div><dt>助手状态</dt><dd>{!state?.ready ? '不可用' : runtimeReadFailed || !runtimeState ? '正在检查' : runtimeState.blocked ? '需要处理' : runtimeState.active ? '处理中' : '就绪'}</dd></div><div><dt>当前模型</dt><dd>{persistedModel?.name ?? '未选择'}</dd></div></dl></section>}
             {(page === 'models' || page === 'settings' && settingsTab === 'LLM') && <div className="model-layout">
               <section className="panel model-list-panel">
-                <div className="panel-head"><div><span className="section-index">MODEL ROUTES</span><h2>Your models</h2></div><button className="quiet-button" onClick={() => { const fresh = blankModel(); setDraft(fresh); setSelectedModelId(fresh.id); setApiKey(''); setRun(null); setNotice(null); }}>＋ Add</button></div>
+                <div className="panel-head"><div><h2>我的模型</h2></div><button className="quiet-button" onClick={() => { const fresh = blankModel(); setDraft(fresh); setSelectedModelId(fresh.id); setApiKey(''); setRun(null); setNotice(null); }}>添加模型</button></div>
                 <div className="model-list">
-                  {savedModels.length === 0 && <div className="empty-route"><div className="empty-symbol">＋</div><strong>No models yet</strong><span>Choose a Pi provider and model to begin.</span></div>}
+                  {savedModels.length === 0 && <div className="empty-route"><div className="empty-symbol">＋</div><strong>还没有模型</strong><span>选择服务商和模型以开始。</span></div>}
                   {savedModels.map((model) => <button key={model.id} title={model.name} className={`route-row ${selectedModelId === model.id ? 'selected' : ''}`} onClick={() => selectModel(model.id)}>
                     <span className="route-icon">{(model.providerId ?? model.api).slice(0, 1).toUpperCase() || 'P'}</span>
-                    <span className="route-name"><strong>{model.name}</strong><small>{model.model}</small></span>
-                    <span className={`credential-pill ${state?.modelCredentials[model.id] === 'configured' ? 'ready' : ''}`}>{model.kind === 'legacy' ? 'RECONFIGURE' : state?.modelCredentials[model.id] === 'configured' ? 'KEY SAVED' : state?.modelCredentials[model.id] === 'unavailable' ? 'LOCKED' : 'KEY NEEDED'}</span>
+                    <span className="route-name"><strong>{model.name}</strong></span>
+                    <span className={`credential-pill ${state?.modelCredentials[model.id] === 'configured' ? 'ready' : ''}`}>{model.kind === 'legacy' ? '需要重新配置' : state?.modelCredentials[model.id] === 'configured' ? '已保存凭据' : state?.modelCredentials[model.id] === 'unavailable' ? '无法读取凭据' : '待填写密钥'}</span>
                   </button>)}
                 </div>
-                <div className="list-foot"><span>{savedModels.length} saved model{savedModels.length === 1 ? '' : 's'}</span></div>
               </section>
 
               <section className="panel config-panel">
-                <div className="panel-head"><h2>Model details</h2>{draft.kind === 'catalog' && <button type="button" className="quiet-button"
-                  disabled={catalogLoading} onClick={() => void refreshCatalog()}>{catalogLoading ? 'Loading…' : draft.providerId ? 'Refresh models' : 'Reload providers'}</button>}</div>
+                <div className="panel-head"><h2>模型配置</h2>{draft.kind === 'catalog' && <button type="button" className="quiet-button"
+                  disabled={catalogLoading} onClick={() => void refreshCatalog()}>{catalogLoading ? '加载中…' : draft.providerId ? '刷新模型' : '刷新服务商'}</button>}</div>
                 <div className="form-grid">
-                  <div className="field full"><span>Connection type</span><div className="config-actions">
-                    <button type="button" className="secondary-button" onClick={() => { setApiKey(''); setDraft((current) => ({ ...current, kind: 'catalog', providerId: null, baseUrl: '', api: '', model: '', contextWindow: null, maxTokens: null })); }}>Pi provider</button>
-                    <button type="button" className="secondary-button" onClick={() => { setApiKey(''); setDraft((current) => ({ ...current, kind: 'custom', providerId: null, baseUrl: '', api: '', model: '', contextWindow: null, maxTokens: null })); }}>Custom model</button>
+                  <div className="field full"><span>连接方式</span><div className="config-actions">
+                    <button type="button" className="secondary-button" onClick={() => { setApiKey(''); setDraft((current) => ({ ...current, kind: 'catalog', providerId: null, baseUrl: '', api: '', model: '', contextWindow: null, maxTokens: null })); }}>目录模型</button>
+                    <button type="button" className="secondary-button" onClick={() => { setApiKey(''); setDraft((current) => ({ ...current, kind: 'custom', providerId: null, baseUrl: '', api: '', model: '', contextWindow: null, maxTokens: null })); }}>自定义模型</button>
                   </div></div>
-                  <label className="field full"><span>Display name</span><input value={draft.name} onChange={(event) => updateDraft('name', event.target.value)} placeholder="Primary model" maxLength={128} /></label>
-                  {draft.kind === 'legacy' && <p className="config-note">This older route needs to be chosen again from Pi or configured as a custom model.</p>}
+                  <label className="field full"><span>显示名称</span><input value={draft.name} onChange={(event) => updateDraft('name', event.target.value)} placeholder="常用模型" maxLength={128} /></label>
+                  {draft.kind === 'legacy' && <p className="config-note">此旧模型需要重新选择，也可改为自定义模型。</p>}
                   {draft.kind === 'catalog' && <>
-                    <label className="field full"><span>Pi provider</span><select value={draft.providerId ?? ''} onChange={(event) => {
+                    <label className="field full"><span>目录模型</span><select value={draft.providerId ?? ''} onChange={(event) => {
                       const providerId = event.target.value || null;
                       if (draft.providerId && draft.providerId !== providerId) setApiKey('');
                       setDraft((current) => ({ ...current, providerId, model: '' }));
                     }}>
-                      <option value="">Choose a provider</option>{catalog.map((provider) =>
-                        <option key={provider.id} value={provider.id} disabled={!provider.authMethods.includes('api_key')}>{provider.name}{provider.authMethods.includes('api_key') ? '' : ' · API key unavailable'}</option>)}
+                      <option value="">选择服务商</option>{catalog.map((provider) =>
+                        <option key={provider.id} value={provider.id} disabled={!provider.authMethods.includes('api_key')}>{provider.name}{provider.authMethods.includes('api_key') ? '' : ' · 无法使用 API 密钥'}</option>)}
                     </select></label>
                     {catalogError && <p className="config-note catalog-error" role="alert">{catalogError}</p>}
-                    <label className="field full"><span>Model</span><select value={draft.model} disabled={!selectedCatalogProvider?.authMethods.includes('api_key')} onChange={(event) => updateDraft('model', event.target.value)}>
-                      <option value="">Choose a model</option>{selectedCatalogProvider?.models.map((model) =>
+                    <label className="field full"><span>模型</span><select value={draft.model} disabled={!selectedCatalogProvider?.authMethods.includes('api_key')} onChange={(event) => updateDraft('model', event.target.value)}>
+                      <option value="">选择模型</option>{selectedCatalogProvider?.models.map((model) =>
                         <option key={model.id} value={model.id}>{model.name}</option>)}
                     </select></label>
                     {selectedCatalogModel && <>
-                      <div className="field"><span>Context window</span><output className="model-limit">{selectedCatalogModel.contextWindow.toLocaleString()} tokens</output></div>
-                      <div className="field"><span>Maximum output</span><output className="model-limit">{selectedCatalogModel.maxTokens.toLocaleString()} tokens</output></div>
+                      <div className="field"><span>上下文窗口</span><output className="model-limit">{selectedCatalogModel.contextWindow.toLocaleString()} 词元</output></div>
+                      <div className="field"><span>最大输出</span><output className="model-limit">{selectedCatalogModel.maxTokens.toLocaleString()} 词元</output></div>
                     </>}
-                    <label className="field full"><span>API Key <i>{keyReusable ? 'saved in system secure storage' : 'write only'}</i></span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder={keyReusable ? 'Leave blank to keep the saved key' : 'Enter API Key'} autoComplete="new-password" /></label>
+                    <label className="field full"><span>API 密钥 <i>{keyReusable ? '已保存到系统凭据库' : '仅可写入'}</i></span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder={keyReusable ? '留空以沿用已保存的密钥' : '输入 API 密钥'} autoComplete="new-password" /></label>
                   </>}
                   {draft.kind === 'custom' && <>
-                    <label className="field full"><span>Base URL</span><input value={draft.baseUrl} onChange={(event) => updateDraft('baseUrl', event.target.value)} placeholder="https://api.example.com/v1" autoCapitalize="off" spellCheck={false} /></label>
-                    <label className="field full"><span>Model ID</span><input value={draft.model} onChange={(event) => updateDraft('model', event.target.value)} placeholder="model-name" autoCapitalize="off" spellCheck={false} /></label>
-                    <label className="field"><span>Pi API type</span><input value={draft.api} onChange={(event) => updateDraft('api', event.target.value)} placeholder="openai-completions" autoCapitalize="off" spellCheck={false} /></label>
-                    <label className="field"><span>Context window</span><input type="number" min="1" value={draft.contextWindow ?? ''} onChange={(event) => updateDraft('contextWindow', event.target.value ? Number(event.target.value) : null)} /></label>
-                    <label className="field"><span>Maximum output tokens</span><input type="number" min="1" value={draft.maxTokens ?? ''} onChange={(event) => updateDraft('maxTokens', event.target.value ? Number(event.target.value) : null)} /></label>
-                    <label className="field"><span>Reasoning</span><input type="checkbox" checked={draft.reasoning} onChange={(event) => updateDraft('reasoning', event.target.checked)} /></label>
+                    <label className="field full"><span>服务地址</span><input value={draft.baseUrl} onChange={(event) => updateDraft('baseUrl', event.target.value)} placeholder="https://api.example.com/v1" autoCapitalize="off" spellCheck={false} /></label>
+                    <label className="field full"><span>模型标识</span><input value={draft.model} onChange={(event) => updateDraft('model', event.target.value)} placeholder="model-name" autoCapitalize="off" spellCheck={false} /></label>
+                    <label className="field"><span>API 协议</span><input value={draft.api} onChange={(event) => updateDraft('api', event.target.value)} placeholder="openai-completions" autoCapitalize="off" spellCheck={false} /></label>
+                    <label className="field"><span>上下文窗口</span><input type="number" min="1" value={draft.contextWindow ?? ''} onChange={(event) => updateDraft('contextWindow', event.target.value ? Number(event.target.value) : null)} /></label>
+                    <label className="field"><span>最大输出词元数</span><input type="number" min="1" value={draft.maxTokens ?? ''} onChange={(event) => updateDraft('maxTokens', event.target.value ? Number(event.target.value) : null)} /></label>
+                    <label className="field"><span>支持思考</span><input type="checkbox" checked={draft.reasoning} onChange={(event) => updateDraft('reasoning', event.target.checked)} /></label>
                   </>}
-                  {draft.kind === 'custom' && <label className="field full"><span>API Key <i>{keyReusable ? 'saved in system secure storage' : 'write only'}</i></span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder={keyReusable ? 'Leave blank to keep the saved key' : 'Enter API Key'} autoComplete="new-password" /></label>}
+                  {draft.kind === 'custom' && <label className="field full"><span>API 密钥 <i>{keyReusable ? '已保存到系统凭据库' : '仅可写入'}</i></span><input type="password" value={apiKey} onChange={(event) => setApiKey(event.target.value)} placeholder={keyReusable ? '留空以沿用已保存的密钥' : '输入 API 密钥'} autoComplete="new-password" /></label>}
                 </div>
                 {draft.kind === 'catalog' && <section className="model-subsection" aria-labelledby="model-auth-heading">
-                  <h3 id="model-auth-heading">Authentication</h3>
-                  <p role="status">{!draft.providerId ? 'Choose a Pi provider and model.'
-                    : selectedCatalogProvider && !selectedCatalogProvider.authMethods.includes('api_key') ? 'This Pi provider cannot use an API key in Flowmate. Choose another provider.'
-                      : credentialStatus === 'unavailable' && isDraftSaved ? 'Secure credential storage is unavailable. Save an API key when storage is ready.'
-                        : apiKey.trim() ? 'API key ready to save. Saving will not contact the model.'
-                          : keyReusable ? 'API key saved in system secure storage.'
-                            : 'API key required before testing or sending.'}</p>
+                  <h3 id="model-auth-heading">凭据</h3>
+                  <p role="status">{!draft.providerId ? '请选择服务商和模型。'
+                    : selectedCatalogProvider && !selectedCatalogProvider.authMethods.includes('api_key') ? '此服务商的连接方式不受支持，请更换服务商。'
+                      : credentialStatus === 'unavailable' && isDraftSaved ? '系统凭据库不可用，恢复后可保存密钥。'
+                        : apiKey.trim() ? '可以保存密钥。保存仅修改配置。'
+                          : keyReusable ? '密钥已保存到系统凭据库。'
+                            : '请先保存密钥，再测试连接或发送消息。'}</p>
                   <div className="model-subsection-actions">
                     {isDraftSaved && credentialStatus === 'configured' && <button className="text-button danger-text"
-                      onClick={() => void logoutModel()}>Remove API key</button>}
+                      onClick={() => void logoutModel()}>移除密钥</button>}
                   </div>
                 </section>}
-                {isDraftSaved && credentialStatus === 'missing' && <p role="status">The saved credential is unavailable. Enter your API key again before testing or sending.</p>}
+                {isDraftSaved && credentialStatus === 'missing' && <p role="status">已保存的密钥不可用，请重新输入。</p>}
                 <div className="config-actions">
-                  {persistedModel && <button className="text-button danger-text" onClick={() => void removeModel()}>Remove model</button>}
+                  {persistedModel && <button className="text-button danger-text" onClick={() => void removeModel()}>移除模型</button>}
                   <div className="action-spacer" />
-                  <button className="secondary-button" onClick={() => void saveConfiguration()} disabled={saving || !state?.ready || draft.kind === 'legacy' || draft.kind === 'catalog' && Boolean(selectedCatalogProvider && !selectedCatalogProvider.authMethods.includes('api_key'))}>{saving ? 'Saving…' : 'Save changes'}</button>
+                  <button className="secondary-button" onClick={() => void saveConfiguration()} disabled={saving || !state?.ready || draft.kind === 'legacy' || draft.kind === 'catalog' && Boolean(selectedCatalogProvider && !selectedCatalogProvider.authMethods.includes('api_key'))}>{saving ? '正在保存…' : '保存更改'}</button>
                 </div>
                 <section className="model-subsection model-check" aria-labelledby="model-check-heading">
-                  <h3 id="model-check-heading">Connection check</h3>
-                  <p>Testing sends a real model request and may incur usage charges. Saving or opening this page does not send a request.</p>
-                  <p role="status">{busy ? 'Checking your model connection…' : isDraftSaved && run
-                    ? run.status === 'completed' ? 'Connection succeeded. Your model is ready.'
-                      : run.status === 'cancelled' ? 'Connection check stopped.' : 'Connection failed. Check the model and API key.'
-                    : !isDraftSaved && persistedModel ? 'Save model changes before checking the connection.'
-                      : persistedModel && credentialStatus !== 'configured' ? 'Save an API key before checking this connection.'
-                        : persistedModel ? 'Send a short test to check this model.' : 'Add a model before checking its connection.'}</p>
+                  <h3 id="model-check-heading">连接检查</h3>
+                  <p>检查连接会发送一次模型请求，可能产生费用。</p>
+                  <p role="status">{busy ? '正在检查模型连接…' : isDraftSaved && run
+                    ? run.status === 'completed' ? '连接通过，模型已就绪。'
+                      : run.status === 'cancelled' ? '连接检查已停止。' : '连接失败，请检查模型和密钥。'
+                    : !isDraftSaved && persistedModel ? '请先保存模型配置，再检查连接。'
+                      : persistedModel && credentialStatus !== 'configured' ? '请先保存密钥，再检查连接。'
+                        : persistedModel ? '发送一条简短请求来检查连接。' : '请先添加模型。'}</p>
                   <div className="model-subsection-actions">
-                    {busy ? <button className="secondary-button" onClick={() => void cancelRequest()} disabled={cancelPending}>Stop check</button>
-                      : <button className="primary-button" onClick={() => void testConnection()} disabled={!canTest}>Test connection</button>}
+                    {busy ? <button className="secondary-button" onClick={() => void cancelRequest()} disabled={cancelPending}>停止检查</button>
+                      : <button className="primary-button" onClick={() => void testConnection()} disabled={!canTest}>检查连接</button>}
                   </div>
                 </section>
               </section>
@@ -3312,98 +3319,85 @@ export function App() {
               credentials={state.evaluationCredentials} ready={state.ready} onSaved={async () => {
                 const next = await window.flowmate.getState(); if (!next.ok) throw Error('Saved settings unavailable'); receiveDesktopState(next.data);
               }} />}
-            {page === 'settings' && settingsTab === 'General' && <section className="panel" aria-label="Research preferences"><div className="panel-head"><h2>Research preferences</h2></div>
-              <label className="field"><span>Research preferences</span><textarea value={researchPreferencesDraft} maxLength={8192} rows={4}
-                placeholder="Evidence, comparison and report preferences…" onChange={event => setResearchPreferencesDraft(event.target.value)} /></label>
-              <p>Saved preferences apply to new research runs.</p><div className="config-actions"><span className="action-spacer" />
-                <button className="secondary-button" disabled={saving || !state?.ready} onClick={() => void saveResearchPreferences()}>Save research preferences</button></div>
+            {page === 'settings' && settingsTab === 'General' && <section className="panel" aria-label="研究偏好"><div className="panel-head"><h2>研究偏好</h2></div>
+              <label className="field"><span>研究偏好</span><textarea value={researchPreferencesDraft} maxLength={8192} rows={4}
+                placeholder="对证据、比较和报告的要求…" onChange={event => setResearchPreferencesDraft(event.target.value)} /></label>
+              <p>已保存的偏好用于后续发起的研究。</p><div className="config-actions"><span className="action-spacer" />
+                <button className="secondary-button" disabled={saving || !state?.ready} onClick={() => void saveResearchPreferences()}>保存研究偏好</button></div>
             </section>}
-            {page === 'settings' && settingsTab === 'General' && <section className="panel profile-panel settings-appearance"><div className="panel-head"><h2>Appearance</h2></div>
-              <div className="profile-fields"><label className="field"><span>Display name</span><input value={profileDraft.displayName} onChange={(event) => setProfileDraft((old) => ({ ...old, displayName: event.target.value }))} maxLength={80} /></label><label className="field"><span>Theme</span><select value={profileDraft.theme} onChange={(event) => setProfileDraft((old) => ({ ...old, theme: event.target.value as typeof old.theme }))}><option value="system">Follow system</option><option value="light">Light</option><option value="dark">Dark</option></select></label></div>
-              <div className="config-actions"><span className="action-spacer" /><button className="secondary-button" onClick={() => void saveProfile()} disabled={saving || !state?.ready}>Save appearance</button></div>
+            {page === 'settings' && settingsTab === 'General' && <section className="panel profile-panel settings-appearance"><div className="panel-head"><h2>外观</h2></div>
+              <div className="profile-fields"><label className="field"><span>显示名称</span><input value={profileDraft.displayName} onChange={(event) => setProfileDraft((old) => ({ ...old, displayName: event.target.value }))} maxLength={80} /></label><label className="field"><span>主题</span><select value={profileDraft.theme} onChange={(event) => setProfileDraft((old) => ({ ...old, theme: event.target.value as typeof old.theme }))}><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label></div>
+              <div className="config-actions"><span className="action-spacer" /><button className="secondary-button" onClick={() => void saveProfile()} disabled={saving || !state?.ready}>保存外观</button></div>
             </section>}
-            {page === 'settings' && settingsTab === 'Performance' && <section className="panel diagnostics-panel"><div className="panel-head"><h2>Runtime status</h2></div>{runtimeStatus}</section>}
-            {page === 'settings' && settingsTab === 'Performance' && <details className="panel diagnostics-panel"><summary>Diagnostics</summary>
-              <div><p>Application: {state?.ready ? 'Ready' : 'Unavailable'}</p>
-                <p>Selected model: {persistedModel ? credentialStatus === 'configured' ? 'Ready to connect' : 'Credential needs attention' : 'No model selected'}</p>
+            {page === 'settings' && settingsTab === 'Performance' && <section className="panel diagnostics-panel"><div className="panel-head"><h2>运行状态</h2></div>{runtimeStatus}</section>}
+            {page === 'settings' && settingsTab === 'Performance' && <details className="panel diagnostics-panel"><summary>诊断工具</summary>
+              <div><p>应用： {state?.ready ? '就绪' : '不可用'}</p>
+                <p>当前模型： {persistedModel ? credentialStatus === 'configured' ? '可连接' : '请检查凭据' : '未选模型'}</p>
                 <div className="config-actions">
-                  <button className="secondary-button" disabled={diagnosticsBusy !== null} onClick={() => void diagnosticsAction('refresh')}>Refresh diagnostics</button>
-                  <button className="secondary-button" disabled={diagnosticsBusy !== null} onClick={() => void diagnosticsAction('export')}>Export diagnostics JSON</button>
-                  <button className="secondary-button" disabled={diagnosticsBusy !== null || state?.ready === true} onClick={() => void diagnosticsAction('recheck')}>Recheck Host</button>
+                  <button className="secondary-button" disabled={diagnosticsBusy !== null} onClick={() => void diagnosticsAction('refresh')}>收集诊断</button>
+                  <button className="secondary-button" disabled={diagnosticsBusy !== null} onClick={() => void diagnosticsAction('export')}>导出诊断文件</button>
+                  <button className="secondary-button" disabled={diagnosticsBusy !== null || state?.ready === true} onClick={() => void diagnosticsAction('recheck')}>重新检查连接</button>
                 </div>
-                {diagnosticsBusy && <p role="status">{diagnosticsBusy === 'recheck' ? 'Checking the original controller and saved state…' : diagnosticsBusy === 'export' ? 'Preparing diagnostics export…' : 'Collecting diagnostics…'}</p>}
+                {diagnosticsBusy && <p role="status">{diagnosticsBusy === 'recheck' ? '正在检查后台服务和已保存状态…' : diagnosticsBusy === 'export' ? '正在准备导出诊断…' : '正在收集诊断…'}</p>}
                 {diagnosticsError && <p role="alert">{diagnosticsError}</p>}
-                {!diagnostics && !diagnosticsBusy && <p>No diagnostics collected. Refresh to read the current process buffers.</p>}
-                {diagnostics && <div data-testid="installation-diagnostics">
-                  <p>Collected: {diagnostics.collectedAt}. Host diagnostics: {diagnostics.host.availability}.</p>
-                  <p>Main records: {diagnostics.main.entries.length}, dropped: {diagnostics.main.dropped}. Host records: {diagnostics.host.entries.length}, dropped: {diagnostics.host.dropped ?? 'unknown'}.</p>
-                  <p>Runtime: Bun {diagnostics.runtime.bunVersion ?? 'unknown'}, Pi {diagnostics.runtime.sdkVersion}, {diagnostics.runtime.platform}/{diagnostics.runtime.arch}.</p>
-                  {diagnostics.gaps.length > 0 && <p>Collection gaps: {diagnostics.gaps.join(', ')}. Missing process records are unavailable; saved business history is unchanged.</p>}
-                  {diagnostics.host.stderrTail && <p>Recent Host diagnostic codes: {diagnostics.host.stderrTail.trim().split('\n').slice(-5).join(' · ')}</p>}
-                  <p>Latest {Math.min(10, diagnostics.main.entries.length + diagnostics.host.entries.length)} records; export JSON for all collected records.</p>
-                  <ul>{[...diagnostics.main.entries, ...diagnostics.host.entries].sort((a, b) => Date.parse(a.at) - Date.parse(b.at)).slice(-10).map((entry, index) => <li key={index}>{entry.at} · {entry.component} · {entry.event}{entry.code ? ` · ${entry.code}` : ''}</li>)}</ul>
-                </div>}
-                <h3>Tools on this device</h3><button className="quiet-button" disabled={!state?.ready} onClick={() => void loadNativeTools()}>Refresh tools</button>
-                {nativeToolsError ? <p role="alert">{nativeToolsError}</p> : <ul>{nativeTools.map(tool => <li key={tool.name}><strong>{tool.name}</strong>: {tool.available ? 'Available' : tool.reason ?? 'Unavailable'}</li>)}</ul>}</div>
+                {diagnostics && <p data-testid="installation-diagnostics" role="status">诊断已收集，可以导出。</p>}
+              </div>
             </details>}
-            {page === 'settings' && settingsTab === 'Performance' && state?.backgroundService && <section className="panel" aria-label="Background service connection"><h2>Background service</h2>
-              <p role="status">{state.backgroundService.state}</p>{state.backgroundService.error && <p role="alert">{state.backgroundService.error.message}</p>}
-              <p>Enabling saves an offline backup, moves configured product credentials into the service account store and hands background work to the installed service.</p>
+            {page === 'settings' && settingsTab === 'Performance' && state?.backgroundService && <section className="panel" aria-label="后台服务连接"><h2>后台服务</h2>
+              <p role="status">{displayStatus(state.backgroundService.state)}</p>{state.backgroundService.error && <p role="alert">{errorMessage({ error: state.backgroundService.error })}</p>}
+              <p>启用时会保存离线备份，将已配置的凭据迁至服务账户，并移交后台任务。</p>
               <div className="button-row">
-                {state.backgroundService.state === 'disabled' && <button type="button" disabled={activationBusy !== null} onClick={() => void serviceActivationAction('prepare')}>Prepare service</button>}
+                {state.backgroundService.state === 'disabled' && <button type="button" disabled={activationBusy !== null} onClick={() => void serviceActivationAction('prepare')}>准备服务</button>}
                 {state.backgroundService.installationId && (state.backgroundService.state === 'disabled' || state.backgroundService.activationOperationId && state.backgroundService.state !== 'ready')
                   && <button type="button" disabled={activationBusy !== null || state.backgroundService.state === 'stopping'} onClick={() => void serviceActivationAction('enable')}>
-                    {state.backgroundService.activationOperationId ? 'Continue original activation' : 'Enable background service'}</button>}
-                {(state.backgroundService.activationOperationId || activationRequest.current) && <button type="button" disabled={activationBusy !== null} onClick={() => void serviceActivationAction('query')}>Check activation</button>}
+                    {state.backgroundService.activationOperationId ? '继续原启用操作' : '启用后台服务'}</button>}
+                {(state.backgroundService.activationOperationId || activationRequest.current) && <button type="button" disabled={activationBusy !== null} onClick={() => void serviceActivationAction('query')}>检查启用状态</button>}
                 <button type="button" disabled={activationBusy !== null} onClick={() => void window.flowmate.backgroundService.getServiceState().then(async result => {
                 if (!result.ok) { setNotice({ tone: 'bad', message: errorMessage(result) }); return; }
                 const refreshed = await window.flowmate.getState(); if (refreshed.ok) receiveDesktopState(refreshed.data);
-              })}>Refresh service state</button>
+              })}>刷新服务状态</button>
                 {state.backgroundService.installationId && state.backgroundService.state !== 'disabled' && state.backgroundService.state !== 'blocked' && <button type="button" disabled={activationBusy !== null || state.backgroundService.state === 'starting'}
                   onClick={() => { const service = state.backgroundService!; if (!service.installationId) return;
                     void (service.state === 'ready' || service.state === 'stopping' ? window.flowmate.backgroundService.disconnect({ installationId: service.installationId })
                       : window.flowmate.backgroundService.connect({ installationId: service.installationId })).then(async result => {
                         if (!result.ok) setNotice({ tone: 'bad', message: errorMessage(result) }); const refreshed = await window.flowmate.getState(); if (refreshed.ok) receiveDesktopState(refreshed.data);
-                      }); }}>{state.backgroundService.state === 'stopping' ? 'Check foreground stop' : state.backgroundService.state === 'ready' ? 'Disconnect desktop' : 'Connect service'}</button>}</div>
-              {activationBusy && <p role="status">{activationBusy === 'prepare' ? 'Preparing the installed service configuration…' : activationBusy === 'query' ? 'Reading the original activation facts…' : 'Continuing the original service handoff…'}</p>}
-              {(activationView?.operationId || state.backgroundService.activationOperationId) && <p>Original activation: {activationView?.operationId ?? state.backgroundService.activationOperationId}</p>}
-              {activationView && <div data-testid="service-activation-facts"><p>Backup: {activationView.backupId ?? 'not confirmed'}. Product credentials: {activationView.credentialsPublished === null ? 'unknown' : activationView.credentialsPublished ? 'published' : 'not published'}.</p>
-                <p>Enabled: {activationView.enabled ? 'yes' : 'no'}. Connected: {activationView.connected ? 'yes' : 'no'}. Background scheduling: {activationView.active === null ? 'unknown' : activationView.active ? 'active' : 'inactive'}.</p>
-                {activationView.error && <p role="alert">{activationView.error.message}</p>}</div>}
-              {state.backgroundService.error?.code === 'service_elevation_required' && <p>Install and start the prepared Flowmate service from an elevated console, then continue this original activation. No elevation was requested by the desktop.</p>}
+                      }); }}>{state.backgroundService.state === 'stopping' ? '检查前台是否已停止' : state.backgroundService.state === 'ready' ? '断开桌面连接' : '连接服务'}</button>}</div>
+              {activationBusy && <p role="status">{activationBusy === 'prepare' ? '正在准备后台服务配置…' : activationBusy === 'query' ? '正在检查原启用操作…' : '正在继续交接后台任务…'}</p>}
+              {activationView && <div data-testid="service-activation-facts"><p>{activationView.enabled ? '后台服务已启用' : '后台服务尚未启用'}</p>
+                {activationView.error && <p role="alert">{errorMessage({ error: activationView.error })}</p>}</div>}
+              {state.backgroundService.error?.code === 'service_elevation_required' && <p>请在管理员终端安装并启动已准备的 Flowmate 服务，再继续此操作。</p>}
             </section>}
             {page === 'settings' && settingsTab === 'Performance' && <section className="panel runtime-limits-panel" aria-labelledby="runtime-limits-heading">
-              <div className="panel-head"><h2 id="runtime-limits-heading">Run limits</h2></div>
-              <p>Empty values use task defaults. Saved limits apply to new Runs.</p>
-              <RuntimeLimitFields value={runtimeDefaultsDraft} onChange={setRuntimeDefaultsDraft} prefix="Default" disabled={saving} />
-              <div className="config-actions"><button className="secondary-button" onClick={() => void saveRuntimeLimits()} disabled={saving || !state?.ready}>Save Run limits</button></div>
+              <div className="panel-head"><h2 id="runtime-limits-heading">运行限制</h2></div>
+              <p>留空时沿用任务默认值。保存的限制用于新请求。</p>
+              <RuntimeLimitFields value={runtimeDefaultsDraft} onChange={setRuntimeDefaultsDraft} prefix="默认" disabled={saving} />
+              <div className="config-actions"><button className="secondary-button" onClick={() => void saveRuntimeLimits()} disabled={saving || !state?.ready}>保存运行限制</button></div>
             </section>}
-            {page === 'settings' && settingsTab === 'LLM' && <details className="panel business-instructions"><summary>Business instructions</summary>
+            {page === 'settings' && settingsTab === 'LLM' && <details className="panel business-instructions"><summary>业务指令</summary>
               <ResourcePage embedded kind="prompt" hostEpoch={workspaceHostEpoch.current} ready={Boolean(state?.ready)} revision={state?.settings.revision ?? 0}
                 onSaved={async () => { const next = await window.flowmate.getState(); if (next.ok) receiveDesktopState(next.data); }} /></details>}
             {page === 'settings' && settingsTab === 'Skills' && <ResourcePage embedded kind="skill" hostEpoch={workspaceHostEpoch.current} ready={Boolean(state?.ready)}
               revision={state?.settings.revision ?? 0} onSaved={async () => { const next = await window.flowmate.getState(); if (next.ok) receiveDesktopState(next.data); }} />}
-            {page === 'settings' && settingsTab === 'Connections' && <><section className="panel"><div className="panel-head"><h2>Model connections</h2>
-              <button className="text-button" onClick={() => setSettingsTab('LLM')}>Manage models</button></div><dl className="settings-facts">
-                {savedModels.map(model => <div key={model.id}><dt>{model.name}</dt><dd>{state?.modelCredentials[model.id] === 'configured' ? 'API key saved' : 'API key needed'}</dd></div>)}</dl>
-              {!savedModels.length && <p className="connection-empty">No model connections configured.</p>}</section>
+            {page === 'settings' && settingsTab === 'Connections' && <><section className="panel"><div className="panel-head"><h2>模型连接</h2>
+              <button className="text-button" onClick={() => setSettingsTab('LLM')}>管理模型</button></div><dl className="settings-facts">
+                {savedModels.map(model => <div key={model.id}><dt>{model.name}</dt><dd>{state?.modelCredentials[model.id] === 'configured' ? '已保存密钥' : '需要密钥'}</dd></div>)}</dl>
+              {!savedModels.length && <p className="connection-empty">尚未配置模型连接。</p>}</section>
               <MemorySettingsPanel hostEpoch={workspaceHostEpoch.current} ready={Boolean(state?.ready)} sessionId={selectedSessionId ?? workspace?.sessionId ?? null} />
               {state && <ExtensionsPage summary hostEpoch={workspaceHostEpoch.current} ready={state.ready} settings={state.settings}
                 selectedSessionId={selectedSessionId ?? workspace?.sessionId ?? null} refreshToken={contextRefresh}
                 onSaved={async () => { const next = await window.flowmate.getState(); if (next.ok) receiveDesktopState(next.data); }} />}
-              <button className="secondary-button" onClick={() => void navigate('extensions')}>Manage plugins</button></>}
+              <button className="secondary-button" onClick={() => void navigate('extensions')}>管理扩展</button></>}
             </div>
           </section>
         )}
       </main>
-      {page !== 'personal' && <AgentChatPanel
+      <AgentChatPanel
         key={`chat:${workspaceHostEpoch.current}`}
         presentation={chatPresentation}
-        notice={chatPresentation === 'main' ? notice : null}
+        evaluationStatusControl={chatPresentation === 'main' ? evaluationStatusControl : null}
+        notice={chatPresentation === 'main' || page === 'research' || page === 'workspace-detail' ? notice : null}
         runtimeStatus={chatPresentation === 'main' && (!state?.ready || runtimeReadFailed || runtimeState?.blocked) ? runtimeStatus : null}
         hostEpoch={workspaceHostEpoch.current} hostReady={Boolean(state?.ready)}
-        collapsed={assistantCollapsed}
-        onToggle={() => { assistantWasToggled.current = true; if (page === 'research') setResearchChatCollapsed(value => !value); else setChatCollapsed(value => !value); }}
         researchContext={page === 'research' || researchSelected}
         selectedSessionId={selectedSessionId}
         selectedSession={selectedSession}
@@ -3428,8 +3422,8 @@ export function App() {
         onSend={() => void sendAssistantMessage()}
         onAppend={mode => void appendChatInput(mode)}
         canAppend={canAppend}
-        savedInputs={savedInputs}
         inputReadError={inputReadError}
+        queuedInputCount={queuedInputCount}
         unknownInput={unknownInput !== null}
         onCheckInputStatus={() => void checkInputStatus()}
         onBranch={entryId => void branchSession(entryId)}
@@ -3446,27 +3440,34 @@ export function App() {
         activeAgentSessionId={activeAgentSessionId}
         activeRunModel={activeRunModel}
         activeInputTarget={activeInputTarget}
-        selectedModelId={selectedModelId}
-        modelName={persistedModel?.name ?? null}
-        modelId={persistedModel?.model ?? null}
-        contextName={researchSelected ? `Research: ${researchTask.title}` : workspace?.documentRef ? [documents.find(item => item.documentRef.id === workspace.documentRef!.id)?.displayName ?? 'Selected invoice',
-          workspace.jobId ? 'Processing task selected' : null, workspace.candidateRef ? `Result ${workspace.candidateRef.sequence}` : null,
+        selectedModelId={assistantModel?.id ?? null}
+        assistantModels={assistantModels}
+        thinkingLevels={thinkingLevels}
+        thinkingLevel={effectiveThinking}
+        onModelChange={selectAssistantModel}
+        onThinkingChange={level => { setAssistantThinking(level); setAssistantModelNotice(null); }}
+        modelNotice={assistantModelNotice}
+        modelControlsDisabled={busy || inputSubmitting || assistantPreparing || cancelPending || unknownInput !== null}
+        onOpenModels={() => void navigate('models')}
+        onQuickStart={target => void navigate(target)}
+        contextName={researchSelected ? `研究：${researchTask.title}` : workspace?.documentRef ? [documents.find(item => item.documentRef.id === workspace.documentRef!.id)?.displayName ?? '已选发票',
+          workspace.jobId ? '已选处理任务' : null, workspace.candidateRef ? `结果 ${workspace.candidateRef.sequence}` : null,
           selectionLabel(workspace.selection)].filter(Boolean).join(' · ') : null}
         goalMode={researchSelected ? 'answer' : goalMode}
         canGenerate={!researchSelected && Boolean(workspace?.documentRef && workspace.jobId)}
         onGoalModeChange={setGoalMode}
-        sessionHint={!runtimeReady ? '' : !selectedSession ? selectedSessionId !== null ? 'Loading this chat. You can write while it loads.' : ''
-          : selectedSession.historyState === 'legacy-read-only' ? 'This older conversation is read only. Start a new chat to continue.'
-            : selectedSession.historyState === 'invalid' ? 'Saved conversation history is invalid. Start a new chat.'
-            : selectedSession.modelUseBlocked ? 'Model access was revoked for this chat. Start a new chat to continue.'
+        sessionHint={!runtimeReady ? '' : !selectedSession ? selectedSessionId !== null ? '正在加载会话，可以先编辑消息。' : ''
+          : selectedSession.historyState === 'legacy-read-only' ? '旧版会话仅供查阅，请新建对话继续。'
+            : selectedSession.historyState === 'invalid' ? '无法打开此会话的历史，请新建对话。'
+            : selectedSession.modelUseBlocked ? '此会话的模型访问权限已撤销，请新建对话继续。'
             : selectedSession.availability === 'archived' ? selectedSession.deletePending
-              ? 'This chat is pending deletion. Retry Delete to finish removing it.'
-              : 'This chat is archived. Unarchive it in Chats to continue.'
+              ? '删除结果待确认，可重新尝试处理。'
+              : '会话已归档，在会话列表恢复后可以继续。'
             : selectedSession.availability === 'unusable' ? ''
-              : selectedSession.availability === 'busy' ? 'This chat is responding.'
-                : !modelReady ? 'Save a model and its API key to start a chat.'
-                  : goalMode === 'save-candidate' && (!workspace?.documentRef || !workspace.jobId) ? 'Process an invoice first to generate a result.' : ''}
-      />}
+              : selectedSession.availability === 'busy' ? '此会话正在回复。'
+                : !assistantModelReady ? '请先保存模型和密钥，再开始对话。'
+                  : goalMode === 'save-candidate' && (!workspace?.documentRef || !workspace.jobId) ? '请选择并处理一张发票，再生成结果。' : ''}
+      />
       {contextSourceError && !sessionDetails && <p className="notice bad context-source-error" role="alert">{contextSourceError}</p>}
       {sessionDetails && <SessionDetails key={sessionDetails.token} sessionId={sessionDetails.sessionId} basis={sessionDetails.basis}
         modelId={selectedModelId} models={(state?.settings.models ?? []).filter(model => model.kind !== 'legacy'
@@ -3511,56 +3512,56 @@ function ChatsPage({ sessions, selectedSessionId, activeSessionId, managementBlo
     if (renamingId !== null) { renameInputRef.current?.focus(); renameInputRef.current?.select(); }
   }, [renamingId]);
   return <section className="page-content chats-page">
-    <div className="page-heading"><div><h1>Chats</h1><p>Pick a conversation to continue in Assistant.</p></div></div>
+    <div className="page-heading"><div><h1>会话</h1><p>选择一个会话继续。</p></div></div>
     {notice && <div className={`notice ${notice.tone}`} role="status">{notice.message}</div>}
-    <section className="panel run-tools-panel" aria-label="Working directory">
-      <div className="panel-head"><h2>Working directory</h2></div>
+    <details className="panel run-tools-panel" aria-label="工作目录">
+      <summary>工作目录</summary>
       <div className="form-grid">
-        <label className="field full"><span>Working directory</span><input value={workingDirectory} readOnly placeholder="Automatic · current Run directory" /></label>
-        <button className="secondary-button" type="button" disabled={!ready} onClick={onChooseDirectory}>Choose directory</button>
-        <button className="quiet-button" type="button" disabled={!workingDirectory} onClick={onClearDirectory}>Use Run directory</button>
-        {runDirectory && <p className="full">Run {runDirectory.runId} working directory: <code>{runDirectory.directory}</code></p>}
+        <label className="field full"><span>工作目录</span><input value={workingDirectory} readOnly placeholder="自动使用当前工作目录" /></label>
+        <button className="secondary-button" type="button" disabled={!ready} onClick={onChooseDirectory}>选择目录</button>
+        <button className="quiet-button" type="button" disabled={!workingDirectory} onClick={onClearDirectory}>恢复默认目录</button>
+        {runDirectory && <p className="full">当前执行的工作目录： <code>{runDirectory.directory}</code></p>}
       </div>
-    </section>
+    </details>
     <section className="panel chat-directory">
-      <div className="panel-head"><h2>Conversations</h2><span>{sessions.length} loaded</span></div>
-      {sessions.length === 0 && <div className="empty-route"><strong>No chats yet</strong><span>Use New chat in the sidebar to start one.</span></div>}
+      <div className="panel-head"><h2>会话列表</h2></div>
+      {sessions.length === 0 && <div className="empty-route"><strong>还没有会话</strong><span>可从左侧新建对话。</span></div>}
       {sessions.map((session) => <div className={`chat-directory-row ${session.sessionId === selectedSessionId ? 'selected' : ''}`}
         data-session-id={session.sessionId} key={session.sessionId}>
         <button className="chat-directory-open" type="button" onClick={() => onSelect(session.sessionId)}
           aria-current={session.sessionId === selectedSessionId ? 'true' : undefined}>
           <strong>{chatTitle(session.title)}</strong>
-          <small>{session.deletePending ? 'Delete incomplete · retry Delete' : session.status === 'archived' ? 'Archived'
-            : session.historyState === 'legacy-read-only' ? 'Read only' : session.historyState === 'invalid' ? 'History unavailable'
-            : session.modelUseBlocked ? 'Access revoked' : session.availability === 'ready' ? 'Ready'
-              : session.availability === 'busy' ? 'Responding' : session.availability === 'unusable' ? 'Cannot continue' : 'Unavailable'}
-            {' · '}{new Date(session.updatedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</small>
+          <small>{session.deletePending ? '删除结果待确认，请重试' : session.status === 'archived' ? '已归档'
+            : session.historyState === 'legacy-read-only' ? '只读' : session.historyState === 'invalid' ? '历史不可用'
+            : session.modelUseBlocked ? '模型权限已撤销' : session.availability === 'ready' ? ''
+              : session.availability === 'busy' ? '正在回复' : session.availability === 'unusable' ? '无法继续' : '不可用'}
+            {' '}{new Date(session.updatedAt).toLocaleDateString('zh-CN', { month: 'short', day: 'numeric' })}</small>
         </button>
         {renamingId === session.sessionId ? <form className="chat-directory-rename" onSubmit={async (event) => {
           event.preventDefault();
           if (await onRename(session.sessionId, renameTitle)) setRenamingId(null);
         }}>
-          <input ref={renameInputRef} aria-label="Chat title" value={renameTitle} maxLength={120}
+          <input ref={renameInputRef} aria-label="会话名称" value={renameTitle} maxLength={120}
             onChange={(event) => setRenameTitle(event.target.value)} />
-          <button type="submit" disabled={mutating}>Save</button>
-          <button type="button" onClick={() => setRenamingId(null)}>Cancel</button>
+          <button type="submit" disabled={mutating}>保存</button>
+          <button type="button" onClick={() => setRenamingId(null)}>取消</button>
         </form> : <div className="chat-directory-actions">
           <button type="button" disabled={mutating || managementBlocked || session.sessionId === activeSessionId || session.availability === 'busy' || session.deletePending}
             onClick={() => void onSetStatus(session.sessionId, session.status === 'active' ? 'archived' : 'active')}>
-            {session.status === 'active' ? 'Archive' : 'Unarchive'}</button>
+            {session.status === 'active' ? '归档' : '取消归档'}</button>
           <button type="button" onClick={() => { setRenamingId(session.sessionId); setRenameTitle(session.title); }}
-            disabled={mutating || session.status === 'archived'}>Rename</button>
+            disabled={mutating || session.status === 'archived'}>重命名</button>
           <button type="button" disabled={mutating || session.sessionId === activeSessionId || session.availability === 'busy'}
-            title={session.availability === 'busy' ? 'Wait for the current response or stop it before removing this chat.' : undefined}
+            title={session.availability === 'busy' ? '请等待当前回复结束，或停止后再删除会话。' : undefined}
             onClick={() => {
               const confirmation = session.hasBusinessHistory
-                ? `Remove “${chatTitle(session.title)}” from Conversations? Its invoice history and saved results will remain available. This chat cannot continue.`
-                : `Permanently delete this chat (“${chatTitle(session.title)}”) and its messages? Other chats and connection tests will be kept. This cannot be undone.`;
+                ? `从会话列表移除「${chatTitle(session.title)}」？发票历史和已保存结果仍可查看。此会话将无法继续。`
+                : `永久删除「${chatTitle(session.title)}」及其消息？其他会话和连接测试会保留。此操作无法撤销。`;
               if (window.confirm(confirmation)) void onDelete(session.sessionId);
-            }}>Delete</button>
+            }}>删除</button>
         </div>}
       </div>)}
-      {hasMore && <button type="button" className="chat-directory-more" onClick={onLoadMore}>Load more chats</button>}
+      {hasMore && <button type="button" className="chat-directory-more" onClick={onLoadMore}>加载更多会话</button>}
     </section>
   </section>;
 }
@@ -3599,55 +3600,56 @@ function InvoicesPage(props: {
   const view = historical ? props.historicalView : workspace?.activeView;
   return <section className="page-content invoice-page">
     <div className="page-heading">
-      <div><h1>Invoices</h1><p>Review the original, parsed details and saved results in one place.</p></div>
-      <div className="invoice-heading-actions"><select className="context-select" aria-label="Choose invoice" value={historical ? '' : selectedDocument?.documentRef.id ?? ''} onChange={(event) => props.onSelectDocument(Number(event.target.value))}><option value="" disabled>Choose invoice</option>{documents.map((item) => <option key={item.documentRef.id} value={item.documentRef.id}>{item.displayName}</option>)}</select>{selectedDocument && !historical && <button className="text-button danger-text invoice-heading-delete" disabled={props.hidingDocumentId !== null} onClick={() => props.onHideDocument(selectedDocument.documentRef.id)}>Delete</button>}<button className="secondary-button" onClick={props.onImport}>＋ Import invoice</button></div>
+      <div><h1>发票</h1><p>查看发票原件、解析内容和处理结果。</p></div>
+      <div className="invoice-heading-actions"><button className="secondary-button" onClick={props.onImport}>导入发票</button></div>
     </div>
     {notice && <div className={`notice ${notice.tone}`} role="status">{notice.message}</div>}
     <section className="invoice-context">
-      <div className="invoice-context-head"><strong>All invoices</strong><button className="text-button" onClick={props.onRefresh} aria-label="Refresh invoices" title="Refresh invoices">↻</button></div>
-      {documents.length === 0 ? <div className="empty-route"><strong>No invoices yet</strong><span>Import an invoice to begin.</span></div> :
+      <div className="invoice-context-head"><strong>发票列表</strong><button className="text-button" onClick={props.onRefresh} aria-label="刷新发票" title="刷新发票">↻</button></div>
+      {documents.length === 0 ? <div className="empty-route"><strong>还没有发票</strong><span>导入一张发票开始处理。</span></div> :
         <div className="model-list">{documents.map((document) => <div key={`${document.documentRef.id}:${document.documentRef.version}`} className={`route-row ${workspace?.documentRef?.id === document.documentRef.id ? 'selected' : ''}`}>
           <span className="route-icon" aria-hidden="true">▧</span>
-          <button className="route-name processing-open" type="button" onClick={() => props.onSelectDocument(document.documentRef.id)}><strong>{document.displayName}</strong><small>{document.pageCount} {document.pageCount === 1 ? 'page' : 'pages'} · {new Date(document.createdAt).toLocaleDateString()}</small></button>
-          <button className="text-button danger-text invoice-row-delete" type="button" aria-label={`Delete ${document.displayName}`} disabled={props.hidingDocumentId !== null} onClick={() => props.onHideDocument(document.documentRef.id)}>Delete</button>
+          <button className="route-name processing-open" type="button" onClick={() => props.onSelectDocument(document.documentRef.id)}><strong>{document.displayName}</strong><small>{document.pageCount} 页 · {new Date(document.createdAt).toLocaleDateString()}</small></button>
+          <button className="text-button danger-text invoice-row-delete" type="button" aria-label={`删除 ${document.displayName}`} disabled={props.hidingDocumentId !== null} onClick={() => props.onHideDocument(document.documentRef.id)}>删除</button>
         </div>)}</div>}
     </section>
 
+    <div className="invoice-detail-column">
     {(historical || workspace?.documentRef) && <section className="panel config-panel invoice-sheet">
-      {historical && <p className="notice info" role="status">This invoice was removed from the daily list. You are viewing a read-only record; it is not the Assistant context.</p>}
-      <div className="panel-head"><div><h2>{selectedDocument?.displayName ?? 'Invoice'}</h2><p className="invoice-subtitle">{selectedDocument?.pageCount ?? 1} {selectedDocument?.pageCount === 1 ? 'page' : 'pages'} · Imported {selectedDocument ? new Date(selectedDocument.createdAt).toLocaleDateString() : 'recently'}</p></div>
-        {!historical && <details className="invoice-access"><summary>Material access</summary><button className="danger-action" disabled={revokingAccess} onClick={props.onRevokeModelAccess}>{revokingAccess ? 'Revoking…' : 'Revoke model access'}</button></details>}
+      {historical && <p className="notice info" role="status">此发票已从日常列表移除，仅供查阅。助手不会使用它作为当前资料。</p>}
+      <div className="panel-head"><div><h2>{selectedDocument?.displayName ?? '发票'}</h2>{selectedDocument && <p className="invoice-subtitle">{selectedDocument.pageCount} 页 · 导入于 {new Date(selectedDocument.createdAt).toLocaleDateString('zh-CN')}</p>}</div>
+        {!historical && <details className="invoice-access"><summary>材料访问权限</summary><button className="danger-action" disabled={revokingAccess} onClick={props.onRevokeModelAccess}>{revokingAccess ? '正在撤销…' : '撤销模型访问权限'}</button></details>}
       </div>
-      <div className="button-row invoice-tabs" role="tablist" aria-label="Invoice view">
-        <button className={view === 'original' ? 'secondary-button' : 'text-button'} onClick={() => props.onChangeView('original')}>Original</button>
-        <button className={view === 'parsed' ? 'secondary-button' : 'text-button'} onClick={() => props.onChangeView('parsed')}>Parsed</button>
-        <button className={view === 'candidate' ? 'secondary-button' : 'text-button'} onClick={() => props.onChangeView('candidate')}>Results</button>
+      <div className="button-row invoice-tabs" role="tablist" aria-label="发票视图">
+        <button className={view === 'original' ? 'secondary-button' : 'text-button'} onClick={() => props.onChangeView('original')}>原件</button>
+        <button className={view === 'parsed' ? 'secondary-button' : 'text-button'} onClick={() => props.onChangeView('parsed')}>解析内容</button>
+        <button className={view === 'candidate' ? 'secondary-button' : 'text-button'} onClick={() => props.onChangeView('candidate')}>结果</button>
       </div>
       {view === 'original' && (originalImage
-        ? <figure><img style={{ maxWidth: '100%', maxHeight: '60vh', objectFit: 'contain' }} src={`data:${originalImage.mimeType};base64,${originalImage.base64}`} alt={`Original invoice document page 1`} /><figcaption>Original page shown for user review.</figcaption></figure>
-        : <p className="config-note">Original page is unavailable. The selected document may be missing its source asset.</p>)}
+        ? <figure><img style={{ maxWidth: '100%', maxHeight: '60vh', objectFit: 'contain' }} src={`data:${originalImage.mimeType};base64,${originalImage.base64}`} alt="发票原件第 1 页" /></figure>
+        : <p className="config-note">无法打开原件，源文件可能已不可用。</p>)}
       {view === 'parsed' && (parsedPage
         ? <div className="model-list parsed-list">{parsedPage.blocks.map((block) => <article className="route-row" key={block.id}>
           <span className="route-icon">{block.kind === 'table' ? '▤' : block.kind === 'image' ? '▧' : '¶'}</span>
-          <span className="route-name"><strong>{block.kind === 'table' ? 'Table' : block.kind === 'image' ? 'Image note' : 'Text'} · Page {block.source.page}</strong><small>{block.text || '(no extracted text)'}</small></span>
+          <span className="route-name"><strong>{block.kind === 'table' ? '表格' : block.kind === 'image' ? '图片说明' : '文本'} · 第 {block.source.page} 页</strong><small>{block.text || '未提取到文本'}</small></span>
         </article>)}</div>
-        : <p className="config-note">Parsed page could not be loaded.</p>)}
-      {view === 'candidate' && historical && <p className="config-note">Saved results and sources remain available in Processing History.</p>}
+        : <p className="config-note">无法加载解析内容。</p>)}
+      {view === 'candidate' && historical && <p className="config-note">可在处理历史中查看已保存的结果和来源。</p>}
       {view === 'candidate' && !historical && workspace && <div className="invoice-results">{candidates.length === 0
-        ? <div className="empty-route"><strong>No results yet</strong><span>Choose Process this invoice, then send the request in Assistant.</span></div>
-        : <div className="model-list">{candidates.map((item) => <button className="route-row" key={item.candidateId} onClick={() => workspace.jobId && props.onOpenCandidate(workspace.jobId, item.candidateId)}><span className="route-icon">✓</span><span className="route-name"><strong>Result {item.sequence}</strong><small>{item.issueCount ? `${item.issueCount} issues to review` : 'No issues found'} · {new Date(item.createdAt).toLocaleDateString()}</small></span></button>)}</div>}
+        ? <div className="empty-route"><strong>尚无结果</strong><span>点「处理这张发票」，然后在助手中发送请求。</span></div>
+        : <div className="model-list">{candidates.map((item) => <button className="route-row" key={item.candidateId} onClick={() => workspace.jobId && props.onOpenCandidate(workspace.jobId, item.candidateId)}><span className="route-icon">✓</span><span className="route-name"><strong>结果 {item.sequence}</strong><small>{item.issueCount ? `${item.issueCount} 项待核对` : '未发现问题'} · {new Date(item.createdAt).toLocaleDateString('zh-CN')}</small></span></button>)}</div>}
         {candidateDetail && <><CandidateDetails detail={candidateDetail} onOpenContextBasis={props.onOpenContextBasis} onReviewSource={props.onReviewSource} />
           {workspace.jobId && <button className="secondary-button" disabled={workspace.candidateRef?.id === candidateDetail.candidate.candidateId}
-            onClick={() => props.onSelectCandidate(workspace.jobId!, candidateDetail.candidate.candidateId)}>Select result</button>}
+            onClick={() => props.onSelectCandidate(workspace.jobId!, candidateDetail.candidate.candidateId)}>选用结果</button>}
           </>}{props.formControls}</div>}
     </section>}
 
-    {!historical && <section className="panel invoice-process">
-      <div className="panel-head"><div><h2>Process this invoice</h2><p className="invoice-subtitle">Prepare a result from the parsed content. The model starts only when you press Send.</p></div></div>
-      <details><summary>Additional requirements</summary><label className="field full"><span>What else should the assistant consider?</span><textarea value={taskGoal} onChange={(event) => props.onTaskGoalChange(event.target.value)} maxLength={3500} rows={3} placeholder="Optional instructions for this invoice" /></label></details>
-      <div className="config-actions"><span className="action-spacer" /><button className="primary-button" disabled={!props.dependentReady || !workspace?.documentRef} onClick={props.onStartTask}>Process this invoice</button></div>
+    {!historical && workspace?.documentRef && <section className="panel invoice-process">
+      <div className="panel-head"><div><h2>处理这张发票</h2><p className="invoice-subtitle">助手根据解析内容生成结果。点击发送后开始。</p></div></div>
+      <details><summary>补充要求</summary><label className="field full"><span>还需要助手考虑什么？</span><textarea value={taskGoal} onChange={(event) => props.onTaskGoalChange(event.target.value)} maxLength={3500} rows={3} placeholder="此发票的补充要求（选填）" /></label></details>
+      <div className="config-actions"><span className="action-spacer" /><button className="primary-button" disabled={!props.dependentReady || !workspace?.documentRef} onClick={props.onStartTask}>处理这张发票</button></div>
     </section>}
-    <footer className="page-footer"><span>The original is for your review. Assistant uses registered parsed content and source references.</span></footer>
+    </div>
   </section>;
 }
 
@@ -3673,45 +3675,59 @@ function TasksPage(props: {
   const job = jobs.find((item) => item.jobId === props.selectedJobId)
     ?? (props.selectedJobId === null ? null : props.historicalJobs[props.selectedJobId]) ?? null;
   const documentInfo = (documentId: number) => props.documents.find((item) => item.documentRef.id === documentId) ?? props.historicalDocuments[documentId];
-  const documentName = (documentId: number) => documentInfo(documentId)?.displayName ?? 'Invoice';
-  return <section className="page-content">
-    <div className="page-heading"><div><h1>Processing History</h1><p>Review prepared results, their sources, issues and past actions.</p></div></div>
+  const documentName = (documentId: number) => documentInfo(documentId)?.displayName ?? '发票';
+  return <section className="page-content processing-history">
+    <div className="page-heading"><div><h1>处理历史</h1><p>查看处理结果、依据、问题和历史操作。</p></div></div>
     {props.notice && <div className={`notice ${props.notice.tone}`} role="status">{props.notice.message}</div>}
-    <section className="panel model-list-panel"><div className="panel-head"><div><h2>Recent processing</h2></div></div>
-      {jobs.length === 0 ? <div className="empty-route"><strong>No processing yet</strong><span>Choose an invoice and select Process this invoice.</span></div> :
+    <div className="processing-history-layout">
+    <section className="panel model-list-panel"><div className="panel-head"><div><h2>最近处理</h2></div></div>
+      {jobs.length === 0 ? <div className="empty-route"><strong>还没有处理记录</strong><span>选择发票后点击「处理这张发票」。</span></div> :
         <div className="model-list">{jobs.map((item) => <div key={item.jobId} className={`route-row ${item.jobId === props.selectedJobId ? 'selected' : ''}`}>
-          <span className="route-icon">☷</span><button className="route-name processing-open" type="button" onClick={() => props.onOpenJob(item.jobId)}><strong>{documentName(item.documentRef.id)}</strong><small>{item.goal}</small></button><span className="credential-pill">{item.status}</span>
-          <button className="text-button danger-text" type="button" onClick={() => props.onHideJob(item.jobId)}>Delete</button>
+          <span className="route-icon">☷</span><button className="route-name processing-open" type="button" onClick={() => props.onOpenJob(item.jobId)}><strong>{documentName(item.documentRef.id)}</strong><small>{new Date(item.createdAt).toLocaleString('zh-CN')}</small></button><span className="credential-pill">{displayStatus(item.status)}</span>
+          <button className="text-button danger-text" type="button" onClick={() => props.onHideJob(item.jobId)}>删除</button>
         </div>)}</div>}
     </section>
-    {job && <>
-      <section className="panel config-panel"><div className="panel-head"><div><h2>Results for {documentName(job.documentRef.id)}</h2></div><span className="revision-tag">{documentInfo(job.documentRef.id)?.isHidden ? 'Read only' : `${candidates.length} saved`}</span></div>
-        {candidates.length === 0 ? <p className="config-note">No result has been saved. The assistant can prepare one when you send a processing request.</p> :
+    {job && <div className="invoice-detail-column">
+      <section className="panel config-panel"><div className="panel-head"><div><h2>{documentName(job.documentRef.id)}的结果</h2></div>{documentInfo(job.documentRef.id)?.isHidden && <span className="revision-tag">只读</span>}</div>
+        {candidates.length === 0 ? <p className="config-note">尚未保存结果。发送处理请求后，助手可以生成结果。</p> :
           <div className="model-list">{candidates.map((item) => <div className="route-row" key={item.candidateId}>
-            <span className="route-icon">{item.status === 'accepted' ? '✓' : '▧'}</span><span className="route-name"><strong>Result {item.sequence} · {item.status}</strong><small>{item.issueCount} issues · {new Date(item.createdAt).toLocaleString()}</small></span>
-            <button className="text-button" onClick={() => props.onOpenCandidate(job.jobId, item.candidateId)}>View</button>
-            {!documentInfo(job.documentRef.id)?.isHidden && item.status === 'generated' && item.candidateId !== job.currentCandidateId && <button className="secondary-button" onClick={() => props.onSelectCandidate(job.jobId, item.candidateId)}>Select</button>}
+            <span className="route-icon">{item.status === 'accepted' ? '✓' : '▧'}</span><span className="route-name"><strong>结果 {item.sequence} · {displayStatus(item.status)}</strong><small>{item.issueCount} 项待核对 · {new Date(item.createdAt).toLocaleString()}</small></span>
+            <button className="text-button" onClick={() => props.onOpenCandidate(job.jobId, item.candidateId)}>查看</button>
+            {!documentInfo(job.documentRef.id)?.isHidden && item.status === 'generated' && item.candidateId !== job.currentCandidateId && <button className="secondary-button" onClick={() => props.onSelectCandidate(job.jobId, item.candidateId)}>选用</button>}
           </div>)}</div>}
       </section>
-      {candidateDetail && <section className="panel profile-panel"><div className="panel-head"><h2>Result details</h2></div><CandidateDetails detail={candidateDetail} onOpenContextBasis={props.onOpenContextBasis} onReviewSource={props.onReviewSource} /></section>}
-      <section className="panel profile-panel"><div className="panel-head"><h2>Activity</h2></div>
-        {activity.length === 0 ? <p className="config-note">No actions recorded yet.</p> : <ol>{activity.map((event) => <li key={event.id}><strong>{activityLabel(event.type)}</strong> · {event.result} · {event.safeSummary} · {new Date(event.occurredAt).toLocaleString()}</li>)}</ol>}
+      {candidateDetail && <section className="panel profile-panel"><div className="panel-head"><h2>结果详情</h2></div><CandidateDetails detail={candidateDetail} onOpenContextBasis={props.onOpenContextBasis} onReviewSource={props.onReviewSource} /></section>}
+      <section className="panel profile-panel"><div className="panel-head"><h2>活动记录</h2></div>
+        {activity.length === 0 ? <p className="config-note">还没有操作记录。</p> : <ol>{activity.map((event) => <li key={event.id}><strong>{activityLabel(event.type)}</strong> · {displayStatus(event.result)} · {new Date(event.occurredAt).toLocaleString()}</li>)}</ol>}
       </section>
-    </>}
+    </div>}
+    </div>
   </section>;
 }
 
-function activityLabel(type: BusinessEventSnapshot['type']): string {
-  return ({ document_imported: 'Invoice imported', task_started: 'Processing started',
-    candidate_generated: 'Result prepared', candidate_selected: 'Result selected', candidate_edited: 'Result edited',
-    candidate_accepted: 'Result accepted', candidate_rejected: 'Result rejected', candidate_exported: 'Managed export registered' })[type];
+function displayStatus(status: string): string {
+  const labels: Record<string, string> = {
+    ready: '就绪', starting: '正在启动', stopping: '正在停止', stopped: '已停止', blocked: '需要处理',
+    unavailable: '不可用', offline: '离线', disabled: '未启用', failed: '失败', partial: '部分完成',
+    cancelled: '已取消', running: '处理中', processing: '处理中', submitted: '已提交',
+    created: '已创建', pending: '待处理', prepared: '已准备', generated: '待复核', completed: '已完成',
+    accepted: '已接受', rejected: '已拒绝', excluded: '已排除', succeeded: '成功', success: '成功',
+    idle: '空闲', preparing: '准备中', cancelling: '正在停止', disconnected: '未连接', connected: '已连接',
+    finished: '已结束', interrupted: '已中断', 'stop-unconfirmed': '停止结果待确认', waiting: '等待处理',
+    unknown: '待确认', confirmed: '已确认', committed: '已保存', queued: '排队中',
+  };
+  return labels[status] ?? '状态待确认';
 }
 
-const invoiceFieldLabels: Record<typeof invoiceHeaderFields[number] | typeof invoiceLineFields[number], string> = {
-  invoiceNumber: 'Invoice number', issueDate: 'Issue date', sellerName: 'Seller name', sellerTaxId: 'Seller tax ID',
-  buyerName: 'Buyer name', buyerTaxId: 'Buyer tax ID', currency: 'Currency', netAmount: 'Net amount', taxAmount: 'Tax amount', totalAmount: 'Total amount',
-  description: 'Description', quantity: 'Quantity', unitPrice: 'Unit price', taxRate: 'Tax rate', unit: 'Unit',
-};
+function activityLabel(type: BusinessEventSnapshot['type']): string {
+  return ({ document_imported: '已导入发票', task_started: '已开始处理',
+    candidate_generated: '结果已准备', candidate_selected: '已选用结果', candidate_edited: '已编辑结果',
+    candidate_accepted: '已接受结果', candidate_rejected: '已拒绝结果', candidate_exported: '已记录导出' })[type];
+}
+
+const invoiceFormWarningLabels = {
+  raw_fallback: '已填入原文，请核对。', ambiguous: '有多个可能值，请核对原件。', unreadable: '无法读取，请核对原件。',
+} as const;
 
 function InvoiceFormEditor({ state, feedback, disabled, canQuery, canDiscard, canDecide, operationUnknown, onChange, onDiscard, onQuery, onSave, onAccept, onReject }: {
   state: InvoiceFormState; feedback: string; disabled: boolean;
@@ -3720,32 +3736,32 @@ function InvoiceFormEditor({ state, feedback, disabled, canQuery, canDiscard, ca
   onChange(value: InvoiceFormDraft, lineOrigins?: InvoiceFormState['lineOrigins']): void; onDiscard(): void; onQuery(): void;
   onSave(): void; onAccept(): void; onReject(): void;
 }) {
-  return <section className="panel" aria-label="Invoice form"><div className="panel-head"><h2>Invoice form</h2>
-    <span>{state.dirty ? 'Unsaved changes' : 'Local draft'} · Revision {state.revision}</span></div>
+  return <section className="panel" aria-label="发票表单"><div className="panel-head"><h2>发票表单</h2>
+    <span>{state.dirty ? '有未保存的更改' : '本地草稿'}</span></div>
     {feedback && <p role="status">{feedback}</p>}
-    {!state.valid && <p role="alert">This form target is no longer valid. Your local draft is retained.</p>}
-    {state.warnings.length > 0 && <ul>{state.warnings.map(warning => <li key={warning.path}>{warning.path}: {warning.reason.replaceAll('_', ' ')}</li>)}</ul>}
+    {!state.valid && <p role="alert">此表单对应的结果已失效，草稿已保留。</p>}
+    {state.warnings.length > 0 && <ul>{state.warnings.map(warning => <li key={warning.path}>{invoiceFieldLabels[warning.path.split('.').at(-1) ?? ''] ?? '发票字段'}：{invoiceFormWarningLabels[warning.reason]}</li>)}</ul>}
     <div className="profile-fields">{invoiceHeaderFields.map(name => <label className="field" key={name}><span>{invoiceFieldLabels[name]}</span>
       <input aria-label={invoiceFieldLabels[name]} value={state.draft.fields[name]} maxLength={MAX_INVOICE_FIELD_CHARS} disabled={disabled}
         onChange={event => onChange({ ...state.draft, fields: { ...state.draft.fields, [name]: event.target.value } })} /></label>)}</div>
-    <h3>Line items</h3>{state.draft.lines.map((line, index) => <fieldset key={index} disabled={disabled}><legend>Line {index + 1}</legend>
+    <h3>明细行</h3>{state.draft.lines.map((line, index) => <fieldset key={index} disabled={disabled}><legend>第 {index + 1} 行</legend>
       <div className="profile-fields">{invoiceLineFields.map(name => <label className="field" key={name}><span>{invoiceFieldLabels[name]}</span>
-        <input aria-label={`Line ${index + 1} ${invoiceFieldLabels[name]}`} value={line[name]} maxLength={MAX_INVOICE_FIELD_CHARS}
+        <input aria-label={`第 ${index + 1} 行 ${invoiceFieldLabels[name] ?? "发票字段"}`} value={line[name]} maxLength={MAX_INVOICE_FIELD_CHARS}
           onChange={event => onChange({ ...state.draft, lines: state.draft.lines.map((value, position) => position === index ? { ...value, [name]: event.target.value } : value) })} /></label>)}</div>
       <button className="text-button" onClick={() => onChange({ ...state.draft, lines: state.draft.lines.filter((_, position) => position !== index) },
-        state.lineOrigins.filter((_, position) => position !== index))}>Remove line {index + 1}</button>
+        state.lineOrigins.filter((_, position) => position !== index))}>删除明细行 {index + 1}</button>
     </fieldset>)}
     <button className="text-button" disabled={disabled || state.draft.lines.length >= MAX_INVOICE_LINES} onClick={() => onChange({ ...state.draft,
-      lines: [...state.draft.lines, Object.fromEntries(invoiceLineFields.map(name => [name, ''])) as InvoiceFormDraft['lines'][number]] }, [...state.lineOrigins, null])}>Add line</button>
-    <h3>Notes</h3>{state.draft.notes.map((note, index) => <label className="field" key={index}><span>Note {index + 1}</span>
+      lines: [...state.draft.lines, Object.fromEntries(invoiceLineFields.map(name => [name, ''])) as InvoiceFormDraft['lines'][number]] }, [...state.lineOrigins, null])}>添加明细行</button>
+    <h3>备注</h3>{state.draft.notes.map((note, index) => <label className="field" key={index}><span>备注 {index + 1}</span>
       <input value={note} maxLength={MAX_INVOICE_NOTE_CHARS} disabled={disabled} onChange={event => onChange({ ...state.draft, notes: state.draft.notes.map((value, position) => position === index ? event.target.value : value) })} />
-      <button className="text-button" disabled={disabled} onClick={() => onChange({ ...state.draft, notes: state.draft.notes.filter((_, position) => position !== index) })}>Remove note {index + 1}</button></label>)}
-    <button className="text-button" disabled={disabled || state.draft.notes.length >= MAX_INVOICE_NOTES} onClick={() => onChange({ ...state.draft, notes: [...state.draft.notes, ''] })}>Add note</button>
-    <div className="button-row"><button className="secondary-button" onClick={onQuery} disabled={!canQuery}>Check Fill status</button>
-      <button className="secondary-button" onClick={onSave} disabled={disabled || !state.dirty || operationUnknown}>Save result</button>
-      <button className="secondary-button" onClick={onAccept} disabled={disabled || state.dirty || !canDecide || operationUnknown}>Accept result</button>
-      <button className="secondary-button" onClick={onReject} disabled={disabled || state.dirty || !canDecide || operationUnknown}>Reject result</button>
-      <button className="danger-action" onClick={onDiscard} disabled={!canDiscard}>Discard changes</button></div>
+      <button className="text-button" disabled={disabled} onClick={() => onChange({ ...state.draft, notes: state.draft.notes.filter((_, position) => position !== index) })}>删除备注 {index + 1}</button></label>)}
+    <button className="text-button" disabled={disabled || state.draft.notes.length >= MAX_INVOICE_NOTES} onClick={() => onChange({ ...state.draft, notes: [...state.draft.notes, ''] })}>添加备注</button>
+    <div className="button-row"><button className="secondary-button" onClick={onQuery} disabled={!canQuery}>检查填表状态</button>
+      <button className="secondary-button" onClick={onSave} disabled={disabled || !state.dirty || operationUnknown}>保存结果</button>
+      <button className="secondary-button" onClick={onAccept} disabled={disabled || state.dirty || !canDecide || operationUnknown}>接受结果</button>
+      <button className="secondary-button" onClick={onReject} disabled={disabled || state.dirty || !canDecide || operationUnknown}>拒绝结果</button>
+      <button className="danger-action" onClick={onDiscard} disabled={!canDiscard}>放弃更改</button></div>
   </section>;
 }
 
@@ -3753,15 +3769,15 @@ function CandidateDetails({ detail, onOpenContextBasis, onReviewSource }: { deta
   const candidate = detail.candidate;
   const field = (value: CandidateJobDetail['candidate']['fields'][typeof invoiceHeaderFields[number]], path: string, label: string) => <article key={path}>
     <strong>{label}</strong><InvoiceFieldDetails value={value} path={path} issues={candidate.issues} />
-    {value.sources.map((source, index) => <button key={index} className="text-button" aria-label={`Review ${label} source ${index + 1}`} onClick={() => onReviewSource(source)}>Review source {index + 1}</button>)}
+    {value.sources.map((source, index) => <button key={index} className="text-button" aria-label={`查看${label}的来源 ${index + 1}`} onClick={() => onReviewSource(source)}>查看来源 {index + 1}</button>)}
   </article>;
   return <div className="candidate-details">
-    {(candidate.context || candidate.basedOnCandidateId) && <button className="text-button" onClick={() => onOpenContextBasis(candidate)}>View original context basis</button>}
-    <div className="profile-fields">{invoiceHeaderFields.map(name => field(candidate.fields[name], `fields.${name}`, invoiceFieldLabels[name]))}</div>
-    {candidate.lines.length > 0 && <><h3>Line items</h3>{candidate.lines.map((line, index) => <section key={index}><h4>Line {index + 1}</h4>
-      <div className="profile-fields">{invoiceLineFields.map(name => field(line[name], `lines.${index}.${name}`, `Line ${index + 1} ${invoiceFieldLabels[name]}`))}</div></section>)}</>}
-    <h3>Issues</h3>{candidate.issues.length ? <ul>{candidate.issues.map((issue, index) => <li key={index}>{issue.severity} · {issue.message}</li>)}</ul> : <p className="config-note">No validation issues.</p>}
-    <h3>Sources</h3>{candidate.sources.length ? <ul>{candidate.sources.map((source, index) => <li key={index}>Page {source.page}{source.quote ? ` · “${source.quote}”` : ''}</li>)}</ul> : <p className="config-note">No source links were saved.</p>}
+    {(candidate.context || candidate.basedOnCandidateId) && <button className="text-button" onClick={() => onOpenContextBasis(candidate)}>查看原请求所用资料</button>}
+    <div className="profile-fields">{invoiceHeaderFields.map(name => field(candidate.fields[name], `fields.${name}`, invoiceFieldLabels[name] ?? '发票字段'))}</div>
+    {candidate.lines.length > 0 && <><h3>明细行</h3>{candidate.lines.map((line, index) => <section key={index}><h4>第 {index + 1} 行</h4>
+      <div className="profile-fields">{invoiceLineFields.map(name => field(line[name], `lines.${index}.${name}`, `第 ${index + 1} 行 ${invoiceFieldLabels[name] ?? "发票字段"}`))}</div></section>)}</>}
+    <h3>需要核对的问题</h3>{candidate.issues.length ? <ul>{candidate.issues.map((issue, index) => <li key={index}>{issue.message}</li>)}</ul> : <p className="config-note">未发现需要核对的问题。</p>}
+    <h3>来源</h3>{candidate.sources.length ? <ul>{candidate.sources.map((source, index) => <li key={index}>第 {source.page} 页{source.quote ? ` · “${source.quote}”` : ''}</li>)}</ul> : <p className="config-note">没有保存可查看的来源。</p>}
   </div>;
 }
 
@@ -3779,7 +3795,7 @@ function turnFromRun(run: AgentRunSnapshot): ChatTurn {
     id: `run-${run.runId}`,
     sessionId: run.sessionId,
     runId: run.runId,
-    prompt: typeof input.text === 'string' ? input.text : 'Input unavailable.',
+    prompt: typeof input.text === 'string' ? input.text : '原消息不可用。',
     response: typeof output?.text === 'string' && output.text ? output.text : null,
     error: run.error ? errorMessage({ error: run.error }) : null,
     status: run.status === 'completed' ? 'completed' : run.status === 'cancelled' ? 'cancelled'
@@ -3788,10 +3804,8 @@ function turnFromRun(run: AgentRunSnapshot): ChatTurn {
 }
 
 function AgentChatPanel({
-  presentation, notice, runtimeStatus,
+  presentation, notice, runtimeStatus, evaluationStatusControl,
   hostEpoch, hostReady,
-  collapsed,
-  onToggle,
   selectedSessionId,
   selectedSession,
   hasOlderRuns,
@@ -3814,8 +3828,7 @@ function AgentChatPanel({
   onSend,
   onAppend,
   canAppend,
-  savedInputs,
-  inputReadError,
+  inputReadError, queuedInputCount,
   unknownInput,
   onCheckInputStatus,
   canBranch,
@@ -3829,8 +3842,7 @@ function AgentChatPanel({
   activeRunModel,
   activeInputTarget,
   selectedModelId,
-  modelName,
-  modelId,
+  assistantModels, thinkingLevels, thinkingLevel, onModelChange, onThinkingChange, modelControlsDisabled, modelNotice, onOpenModels, onQuickStart,
   contextName,
   researchContext,
   goalMode,
@@ -3841,9 +3853,8 @@ function AgentChatPanel({
   presentation: 'main' | 'sidebar';
   notice: Notice;
   runtimeStatus: ReactNode;
+  evaluationStatusControl: ReactNode;
   hostEpoch: number; hostReady: boolean;
-  collapsed: boolean;
-  onToggle(): void;
   selectedSessionId: number | null;
   selectedSession: SessionSnapshot | null;
   hasOlderRuns: boolean;
@@ -3866,8 +3877,8 @@ function AgentChatPanel({
   onSend(): void;
   onAppend(mode: 'steer' | 'followUp'): void;
   canAppend: boolean;
-  savedInputs: readonly SessionInputSnapshot[];
   inputReadError: string | null;
+  queuedInputCount: number;
   unknownInput: boolean;
   onCheckInputStatus(): void;
   canBranch: boolean;
@@ -3881,8 +3892,15 @@ function AgentChatPanel({
   activeRunModel: { id: string; name: string; model: string } | null;
   activeInputTarget: { runId: number; material: string; selection: string | null } | null;
   selectedModelId: string | null;
-  modelName: string | null;
-  modelId: string | null;
+  assistantModels: readonly ModelProfile[];
+  thinkingLevels: readonly AssistantThinkingLevel[];
+  thinkingLevel: AssistantThinkingLevel | undefined;
+  onModelChange(id: string): void;
+  onThinkingChange(level: AssistantThinkingLevel | undefined): void;
+  modelControlsDisabled: boolean;
+  modelNotice: string | null;
+  onOpenModels(): void;
+  onQuickStart(target: 'personal' | 'workspace' | 'research'): void;
   contextName: string | null;
   researchContext: boolean;
   goalMode: 'answer' | 'save-candidate';
@@ -3900,128 +3918,140 @@ function AgentChatPanel({
     if (commandPending) return;
     if (!/^\/invoice-assist(?:\s|$)/.test(input)) { onSend(); return; }
     const token = ++commandOwner.current; setCommandError(null);
-    if (input.trim() !== '/invoice-assist') { setCommandError('invoice-assist is a diagnostic command and takes no arguments.'); return; }
-    if (!hostReady || busy || selectedSessionId === null) { setCommandError('Choose an idle conversation with invoice-assist loaded. Your draft is retained.'); return; }
+    if (input.trim() !== '/invoice-assist') { setCommandError('请输入 /invoice-assist，无需附加内容。'); return; }
+    if (!hostReady || busy || selectedSessionId === null) { setCommandError('请选择已启用发票助手且未在处理请求的会话。草稿已保留。'); return; }
     const draft = input; setCommandPending(true);
     try {
       const loaded = await window.flowmate.querySessionExtensions({ sessionId: selectedSessionId });
       if (commandOwner.current !== token) return;
       const instance = loaded.ok ? loaded.data.instances.find(item => item.state === 'active' && item.ref.id === 'invoice-assist'
         && item.registeredCommands.includes('invoice-assist')) : null;
-      if (!instance) { setCommandError('The diagnostic command is not registered in this conversation.'); return; }
+      if (!instance) { setCommandError('当前会话无法使用发票助手检查。'); return; }
       const result = await window.flowmate.executeExtensionCommand({ sessionId: selectedSessionId, expectedInstanceId: instance.instanceId,
         name: 'invoice-assist', arguments: '' });
       if (commandOwner.current !== token) return;
-      if (result.ok) { if (currentDraft.current === draft) onInputChange(''); setCommandError('Diagnostic confirmed.'); } else setCommandError(result.error.message);
-    } catch { if (commandOwner.current === token) setCommandError('Command receipt is unknown. Your draft is retained.'); }
+      if (result.ok) { if (currentDraft.current === draft) onInputChange(''); setCommandError('检查已完成。'); } else setCommandError(errorMessage(result));
+    } catch { if (commandOwner.current === token) setCommandError('检查结果待确认，草稿已保留。'); }
     finally { if (commandOwner.current === token) setCommandPending(false); }
   }
   const childParent = activeAgentSessionId === selectedSessionId && activeAgentRunId !== null ? activeAgentRunId
     : [...messages].reverse().find(message => message.runId !== null && ownsRun(message.runId))?.runId
       ?? [...turns].reverse().find(turn => turn.sessionId === selectedSessionId)?.runId;
-  const title = selectedSession ? chatTitle(selectedSession.title) : 'New conversation';
-  const emptyHint = contextName ? 'Ask about your selected material, or continue the conversation.'
-    : 'Start a conversation, explore a question, or work with your documents.';
-  return <section className={`agent-chat-panel ${presentation === 'main' ? 'main' : ''} ${collapsed ? 'collapsed' : ''}`}
-    data-testid="agent-chat-panel" role={presentation === 'main' ? 'main' : 'complementary'} aria-label="Assistant"
-    onKeyDown={(event) => { if (event.key === 'Escape' && presentation === 'sidebar' && !collapsed && window.innerWidth < 1080) onToggle(); }}>
-    <div className="chat-collapsed-controls" hidden={!collapsed}>
-      <button className="chat-expand" type="button" onClick={onToggle} aria-label="Open Assistant" aria-expanded={false} title="Open Assistant"><span aria-hidden="true">‹</span><b>Assistant</b></button>
-      {busy && <button className="chat-collapsed-stop" type="button" onClick={onCancel} disabled={cancelPending} aria-label={cancelPending ? 'Stopping…' : 'Stop'} title={cancelPending ? 'Stopping…' : 'Stop active run'}>■</button>}
-    </div>
-    <div className="chat-panel-content" hidden={collapsed}>
+  const title = selectedSession ? chatTitle(selectedSession.title) : '新对话';
+  const displayedMessages = messages.filter(message => message.role !== 'toolResult' && message.blocks.some(block => block.type === 'text'));
+  const emptyHint = contextName ? '可以询问当前选中的资料，或继续对话。'
+    : presentation === 'main' ? '输入问题，或选择一个入口开始工作。' : '输入消息以使用助手。';
+  const assistantControls = <>
     <header className="chat-panel-head">
-      <div><h2>{presentation === 'main' ? title : 'Assistant'}</h2>
-        {presentation === 'sidebar' && <span className="chat-current-title">{title}</span>}</div>
-      {presentation === 'sidebar' && <button className="chat-collapse" type="button" onClick={onToggle} aria-label="Close Assistant" aria-expanded={true} title="Close Assistant">›</button>}
+      <div><h2>助手</h2></div>
+      {assistantModels.length > 0 && <div className="chat-model-selectors">
+        <label>模型<select value={assistantModels.some(model => model.id === selectedModelId) ? selectedModelId ?? '' : ''}
+          disabled={modelControlsDisabled} onChange={event => onModelChange(event.target.value)}>
+          <option value="" disabled>选择模型</option>
+          {assistantModels.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}
+        </select></label>
+        <label>思考强度<select value={thinkingLevel ?? ''} disabled={modelControlsDisabled || !thinkingLevels.some(level => level !== 'off')}
+          onChange={event => onThinkingChange(thinkingLevels.find(level => level === event.target.value))}>
+          <option value="">{thinkingLevels.some(level => level !== 'off') ? '沿用现有设置' : '不可调整'}</option>
+          {thinkingLevels.some(level => level !== 'off') && thinkingLevels.map(level => <option key={level} value={level}>{thinkingLabels[level]}</option>)}
+        </select></label>
+      </div>}
     </header>
+    {modelNotice && <p className="chat-save-feedback" role="status">{modelNotice}</p>}
+    {contextName && <div className="chat-object-context">{contextName}</div>}
+    {assistantModels.length === 0 && <div className="chat-model-row"><button className="text-button" type="button" onClick={onOpenModels}>前往模型设置</button></div>}
+  </>;
+  return <><section className={`agent-chat-panel ${presentation === 'main' ? 'main' : ''}`}
+    data-testid="agent-chat-panel" role={presentation === 'main' ? 'main' : 'complementary'} aria-label="助手">
+    {presentation === 'main' ? <header className="chat-panel-head"><div><h2>{title}</h2></div></header> : assistantControls}
+    {evaluationStatusControl}
     {notice && <div className={`notice ${notice.tone}`} role="status">{notice.message}</div>}
-    {runtimeStatus}
-    <div className="chat-model-row"><span className={`status-dot ${modelName ? 'is-ready' : 'is-error'}`} /><div><strong>{modelName ?? 'Set up a model in Settings'}</strong></div></div>
     {selectedSession && <div className="chat-session-state"><span className={`status-dot ${selectedSession.availability === 'ready' ? 'is-ready' : selectedSession.availability === 'busy' ? 'is-warning' : 'is-error'}`} />
-      <button className="text-button" type="button" onClick={onSessionDetails}>Session details</button>
-      <span>{selectedSession.deletePending ? 'Delete incomplete · retry Delete in Chats' : selectedSession.status === 'archived' ? 'Archived · unarchive in Chats to continue'
-        : selectedSession.historyState === 'legacy-read-only' ? 'Read only · older conversation' : selectedSession.historyState === 'invalid' ? 'History cannot be restored' : selectedSession.availability === 'ready' ? 'Ready' : selectedSession.availability === 'busy' ? 'Responding' : selectedSession.availability === 'unusable' ? 'Cannot continue' : 'Unavailable'}</span>
+      <button className="text-button" type="button" onClick={onSessionDetails}>会话详情</button>
+      <span>{selectedSession.deletePending ? '删除结果待确认，请在会话列表重试' : selectedSession.status === 'archived' ? '已归档，可在会话列表恢复'
+        : selectedSession.historyState === 'legacy-read-only' ? '旧版会话，仅供查阅' : selectedSession.historyState === 'invalid' ? '无法恢复历史' : selectedSession.availability === 'ready' ? '就绪' : selectedSession.availability === 'busy' ? '正在回复' : selectedSession.availability === 'unusable' ? '无法继续' : '不可用'}</span>
     </div>}
     {activeAgentRunId !== null && activeAgentSessionId !== null && activeAgentSessionId !== selectedSessionId
-      && <div className="chat-active-run">Another conversation is responding. You can draft a message here.</div>}
-    {busy && activeRunModel && <div className="chat-run-model">Responding with {activeRunModel.name}{selectedModelId !== activeRunModel.id && <span>Your new model choice will apply next time.</span>}</div>}
+      && <div className="chat-active-run">另一段对话正在回复。你可以先在这里编辑草稿。</div>}
+    {busy && activeRunModel && <div className="chat-run-model">正在使用 {activeRunModel.name} 回复{selectedModelId !== activeRunModel.id && <span>下次发送时使用新模型。</span>}</div>}
     <div className="chat-transcript" ref={transcriptRef} role="log" aria-live="polite" aria-relevant="additions text">
       <div className="chat-history-actions">
-        {hasOlderRuns && <button type="button" className="chat-more-runs" onClick={onLoadOlderRuns} disabled={historyLoading}>Earlier messages</button>}
+        {hasOlderRuns && <button type="button" className="chat-more-runs" onClick={onLoadOlderRuns} disabled={historyLoading}>更早的消息</button>}
         {selectedSessionId !== null && <button type="button" className="chat-more-runs" onClick={onRefreshHistory} disabled={historyLoading}>
-          {historyLoading ? 'Loading history…' : 'Refresh history'}</button>}
+          {historyLoading ? '正在加载历史…' : '刷新历史'}</button>}
       </div>
       {historyError && <p className="chat-error" role="alert">{historyError}</p>}
-      {unconfirmedCount > 0 && <p className="chat-save-feedback" role="status">{unconfirmedCount} {unconfirmedCount === 1 ? 'message has' : 'messages have'} not been confirmed as saved. Refresh history to check.</p>}
-      {messages.length === 0 && turns.length === 0 && !historyLoading && <div className="chat-empty"><span className="chat-empty-mark" aria-hidden="true">F</span><strong>{researchContext ? 'Explore your research question' : 'How can I help?'}</strong><p>{researchContext ? 'Create or select a research task to plan an investigation, refine its scope, or discuss a saved report.' : emptyHint}</p></div>}
-      {messages.map((message) => <article className="chat-turn native-message" data-testid="chat-turn"
+      {unconfirmedCount > 0 && <p className="chat-save-feedback" role="status">有 {unconfirmedCount} 条消息的保存结果待确认，请刷新历史。</p>}
+      {displayedMessages.length === 0 && turns.length === 0 && !historyLoading && <div className="chat-empty"><strong>{researchContext ? '从研究问题开始' : '今天想做什么？'}</strong><p>{researchContext ? '选择一项研究来完善计划或讨论已保存的报告。' : emptyHint}</p>
+        {presentation === 'main' && selectedSessionId === null && <div className="chat-start-actions" data-testid="assistant-start-actions">
+          <button className="secondary-button" type="button" onClick={() => onQuickStart('personal')}>{pageLabels.personal}</button>
+          <button className="secondary-button" type="button" onClick={() => onQuickStart('workspace')}>{pageLabels.workspace}</button>
+          <button className="secondary-button" type="button" onClick={() => onQuickStart('research')}>{pageLabels.research}</button>
+        </div>}
+      </div>}
+      {displayedMessages.map((message) => <article className="chat-turn native-message" data-testid="chat-turn"
         data-message-role={message.role} data-message-entry={message.entryId ?? undefined}
         data-message-run={message.runId ?? undefined} data-message-ordinal={message.liveOrdinal ?? undefined}
         data-persistence={message.persistence} key={message.entryId ? `entry:${message.entryId}` : `live:${message.runId}:${message.liveOrdinal}`}>
-        <div className={message.role === 'user' ? 'chat-user-message' : message.role === 'toolResult' ? 'chat-tool-result'
+        <div className={message.role === 'user' ? 'chat-user-message'
           : `chat-assistant-message ${message.phase === 'streaming' ? 'sending' : message.stopReason === 'aborted' ? 'cancelled' : message.stopReason === 'error' ? 'failed' : 'completed'}`}>
-          <span className="chat-speaker">{message.role === 'user' ? 'YOU' : message.role === 'toolResult' ? 'TOOL RESULT' : 'ASSISTANT'}</span>
-          {message.role === 'toolResult' && <div className="chat-tool-identity"><strong>{message.toolName}</strong><small>{message.toolCallId}</small></div>}
-          {message.blocks.map((block, index) => block.type === 'text' ? <p key={index}>{block.text}</p>
-            : <div className="chat-tool-call" key={`${block.id}:${index}`}><strong>{block.name}</strong><small>{block.id}</small></div>)}
-          {message.phase === 'streaming' && <div className="chat-pending"><span className="loader-ring" />Responding…</div>}
-          {message.truncated && <p className="chat-save-feedback">This message is shortened for display. Its full saved content is preserved.</p>}
-          <span className={`chat-message-save ${message.persistence}`}>
-            {message.persistence === 'saved' ? 'Saved' : message.persistence === 'failed' ? 'Save failed' : 'Waiting to save'}
-          </span>
+          <span className="chat-speaker">{message.role === 'user' ? '你' : '助手'}</span>
+          {message.blocks.map((block, index) => block.type === 'text' && <p key={index}>{block.text}</p>)}
+          {message.phase === 'streaming' && <div className="chat-pending"><span className="loader-ring" />正在回复…</div>}
+          {message.truncated && <p className="chat-save-feedback">此处显示的是消息节选，已保存的完整内容仍保留。</p>}
+          {message.persistence !== 'saved' && <span className={`chat-message-save ${message.persistence}`}>
+            {message.persistence === 'failed' ? '保存失败' : '等待保存'}
+          </span>}
           {message.role === 'assistant' && message.persistence === 'saved' && message.entryId !== null
             && message.phase === 'ended' && message.stopReason === 'stop' && !message.blocks.some(block => block.type === 'toolCall')
-            && <button className="text-button" type="button" disabled={!canBranch} onClick={() => onBranch(message.entryId!)}>Continue from this reply</button>}
+            && <button className="text-button" type="button" disabled={!canBranch} onClick={() => onBranch(message.entryId!)}>从此回复继续</button>}
         </div>
       </article>)}
       {selectedSession?.historyState !== 'legacy-read-only' && turns.filter((turn) => turn.status === 'sending').map((turn) =>
-        <div className="chat-input-intent" key={turn.id}><span>Submitting your message…</span><p>{turn.prompt}</p></div>)}
-      {selectedSession?.historyState === 'legacy-read-only' && turns.length > 0 && <p className="chat-save-feedback">Earlier conversation summaries · full message history is unavailable</p>}
+        <div className="chat-input-intent" key={turn.id}><span>正在提交消息…</span><p>{turn.prompt}</p></div>)}
+      {selectedSession?.historyState === 'legacy-read-only' && turns.length > 0 && <p className="chat-save-feedback">仅能查看旧会话摘要，完整消息历史不可用。</p>}
       {selectedSession?.historyState === 'legacy-read-only' && turns.map((turn) => <article className="chat-turn" data-testid="legacy-run-summary" key={turn.id}>
-        <div className="chat-user-message"><span className="chat-speaker">YOU</span><p>{turn.prompt}</p></div>
+        <div className="chat-user-message"><span className="chat-speaker">你</span><p>{turn.prompt}</p></div>
         <div className={`chat-assistant-message ${turn.status}`}>
-          <span className="chat-speaker">ASSISTANT</span>
+          <span className="chat-speaker">助手</span>
           {turn.response && <p>{turn.response}</p>}
-          {turn.status === 'sending' && <div className="chat-pending"><span className="loader-ring" />{turn.progress ?? 'Responding…'}</div>}
-          {turn.status !== 'sending' && !turn.response && <p>{turn.status === 'cancelled' ? 'Request cancelled.' : 'No response was returned.'}</p>}
+          {turn.status === 'sending' && <div className="chat-pending"><span className="loader-ring" />{turn.progress ?? '正在回复…'}</div>}
+          {turn.status !== 'sending' && !turn.response && <p>{turn.status === 'cancelled' ? '请求已取消。' : '未收到回复。'}</p>}
           {turn.error && <p className="chat-error">{turn.error}</p>}
         </div>
       </article>)}
       {busy && activeAgentSessionId === selectedSessionId && !messages.some((message) => message.phase === 'streaming')
-        && <div className="chat-pending"><span className="loader-ring" />Responding…</div>}
+        && <div className="chat-pending"><span className="loader-ring" />正在回复…</div>}
       {runFeedbacks.map((item) => <div key={item.runId}>
         <p className={item.status === 'failed' ? 'chat-error' : 'chat-save-feedback'}>
-          {item.status === 'cancelled' ? 'Request cancelled.' : item.error ?? 'The request failed.'}</p>
-        {item.limits && <p className="chat-save-feedback">{item.limits}</p>}
+          {item.status === 'cancelled' ? '请求已取消。' : item.error ?? '请求失败。'}</p>
       </div>)}
     </div>
-    {savedInputs.length > 0 && <section className="chat-save-feedback" aria-label="Saved inputs"><strong>Saved inputs</strong>
-      {savedInputs.map(saved => <div key={saved.inputId}><span>{saved.mode} · {saved.status}</span><p>{saved.content.text}</p></div>)}
-    </section>}
+    {queuedInputCount > 0 && <p className="chat-save-feedback" role="status">有 {queuedInputCount} 条消息等待处理。</p>}
     {inputReadError && <p className="chat-save-feedback" role="alert">{inputReadError}</p>}
-    {unknownInput && <div className="chat-save-feedback" role="status">The original input receipt is unknown. Your draft is preserved.
-      <button className="text-button" type="button" onClick={onCheckInputStatus}>Check input status</button></div>}
+    {unknownInput && <div className="chat-save-feedback" role="status">原消息的提交结果待确认，草稿已保留。
+      <button className="text-button" type="button" onClick={onCheckInputStatus}>检查提交状态</button></div>}
     {childParent != null && selectedSessionId !== null && <Subagents compact busy={busy && activeAgentSessionId === selectedSessionId}
       key={`${hostEpoch}:${selectedSessionId}:${childParent}`} parentRunId={childParent} parentSessionId={selectedSessionId}
       hostEpoch={hostEpoch} ready={hostReady} refreshToken={`${busy}:${messages.length}:${turns.length}`}
       onObserve={() => onSessionDetails()} />}
     {commandError && <p className="chat-save-feedback" role="status">{commandError}</p>}
     <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); void send(); }}>
-      {(activeInputTarget ? activeInputTarget.material !== 'General conversation' : Boolean(contextName)) && <div className="chat-context">{activeInputTarget ? `Responding to ${activeInputTarget.material}${activeInputTarget.selection && activeInputTarget.selection !== 'No selection' ? ` · ${activeInputTarget.selection}` : ''}`
-        : `Working with ${contextName}`}</div>}
+      {(activeInputTarget ? activeInputTarget.material !== '普通对话' : presentation === 'main' && Boolean(contextName)) && <div className="chat-context">{activeInputTarget ? `正在使用：${activeInputTarget.material}${activeInputTarget.selection && activeInputTarget.selection !== '未选中内容' ? ` · ${activeInputTarget.selection}` : ''}`
+        : `正在使用：${contextName}`}</div>}
       {sessionHint && <p className="chat-config-hint">{sessionHint}</p>}
-      {(selectedSession?.historyState === 'legacy-read-only' || selectedSession?.historyState === 'invalid') && input.trim() && <button className="secondary-button" type="button" disabled={!canNewChatAndSend} onClick={onNewChatAndSend}>New chat and send</button>}
-      {canGenerate && <button className={`generate-toggle ${goalMode === 'save-candidate' ? 'selected' : ''}`} type="button" aria-pressed={goalMode === 'save-candidate'} onClick={() => onGoalModeChange(goalMode === 'save-candidate' ? 'answer' : 'save-candidate')}>Generate result {goalMode === 'save-candidate' ? 'for next message' : ''}</button>}
+      {(selectedSession?.historyState === 'legacy-read-only' || selectedSession?.historyState === 'invalid') && input.trim() && <button className="secondary-button" type="button" disabled={!canNewChatAndSend} onClick={onNewChatAndSend}>新建对话并发送</button>}
+      {canGenerate && <button className={`generate-toggle ${goalMode === 'save-candidate' ? 'selected' : ''}`} type="button" aria-pressed={goalMode === 'save-candidate'} onClick={() => onGoalModeChange(goalMode === 'save-candidate' ? 'answer' : 'save-candidate')}>生成结果 {goalMode === 'save-candidate' ? '用于下一条消息' : ''}</button>}
       <InputCommands input={input} onChange={onInputChange} onSend={() => void send()} composerRef={composerRef}
         sessionId={selectedSessionId} ready={hostReady} busy={busy} />
-      <div className="chat-composer-foot"><span>{busy ? 'Choose how to add this input' : 'Enter to send · Shift+Enter for a new line'}</span>
-        {busy ? <><button className="secondary-button" type="button" disabled={!canAppend || !input.trim()} onClick={() => onAppend('steer')}>Steer</button>
-          <button className="secondary-button" type="button" disabled={!canAppend || !input.trim()} onClick={() => onAppend('followUp')}>Follow up</button>
-          <button className="secondary-button cancel-button" type="button" onClick={onCancel} disabled={cancelPending}>{cancelPending ? 'Stopping…' : 'Stop'}</button></>
-          : <button className="primary-button" type="submit" disabled={!enabled || !input.trim()}>Send <span aria-hidden="true">↗</span></button>}
+      <div className="chat-composer-foot"><span>{busy ? '选择如何追加消息' : '回车发送，Shift+回车换行'}</span>
+        {busy ? <><button className="secondary-button" type="button" disabled={!canAppend || !input.trim()} onClick={() => onAppend('steer')}>补充当前回复</button>
+          <button className="secondary-button" type="button" disabled={!canAppend || !input.trim()} onClick={() => onAppend('followUp')}>排队追问</button>
+          <button className="secondary-button cancel-button" type="button" onClick={onCancel} disabled={cancelPending}>{cancelPending ? '正在停止…' : '停止'}</button></>
+          : <button className="primary-button" type="submit" disabled={!enabled || !input.trim()}>发送 <span aria-hidden="true">↗</span></button>}
       </div>
     </form>
-    </div>
-  </section>;
+  </section>
+    {presentation === 'main' && <aside className="assistant-settings" aria-label="助手">{assistantControls}{runtimeStatus}</aside>}
+  </>;
 }

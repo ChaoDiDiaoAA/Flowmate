@@ -100,19 +100,19 @@ export function savePersonalDraft(storage: Pick<Storage, 'setItem'>, draft: Pers
 }
 export function executionDecisionText(value: InvoiceWorkExecutionDecision): string {
   switch (value.kind) {
-    case 'accepted': return `Execution authorized; attempt ${value.attempt.attemptId} admitted. This is not a completion receipt.`;
-    case 'queued': return `Execution authorized; attempt ${value.attempt.attemptId} is queued.`;
-    case 'pending-boundary': return `Input saved and execution authorized for the next valid phase boundary of attempt ${value.attempt.attemptId}.`;
-    case 'existing': return `The original attempt ${value.attempt.attemptId} already exists. No second execution was created.`;
-    case 'waiting': return `Saved; no new execution authorization. ${value.reason}`;
-    case 'blocked': return `Saved; execution is blocked. ${value.reason.message}`;
+    case 'accepted': return '已获准执行，结果待确认。';
+    case 'queued': return '已获准执行，正在排队。';
+    case 'pending-boundary': return '内容已保存，将在当前处理完成适当步骤后继续。';
+    case 'existing': return '原请求已在处理。';
+    case 'waiting': return '已保存，等待继续处理。';
+    case 'blocked': return '已保存，当前无法继续执行。';
   }
 }
 export function personalReceiptText(value: PersonalWriteReceipt): string {
   if ('proposalId' in value) return value.decision === 'approve'
-    ? 'Request approved. Execution is not yet confirmed.' : 'Request rejected; it will not be dispatched.';
-  if (!('operation' in value)) return value.stopConfirmed ? 'The original attempt has stopped.' : 'Stop requested. Actual execution stop is not yet confirmed.';
-  if (value.operation === 'cancelWork') return 'The Work is cancelled. Check its task for actual stop confirmation.';
-  if (value.operation === 'disposeItem') return `Invoice disposition saved: ${value.disposition}.`;
-  return (value.operation === 'supplement' ? 'Supplement saved. ' : 'Original request saved. ') + executionDecisionText(value.execution);
+    ? '已批准请求，执行结果待确认。' : '已拒绝请求，将不会执行。';
+  if (!('operation' in value)) return value.stopConfirmed ? '已确认停止。' : '已请求停止，结果待确认。';
+  if (value.operation === 'cancelWork') return '已取消事项。可查看执行记录以核对停止结果。';
+  if (value.operation === 'disposeItem') return `已保存处置：${{ accepted: '通过', rejected: '拒绝', excluded: '排除' }[value.disposition]}。`;
+  return (value.operation === 'supplement' ? '补充材料已保存。' : '原请求已保存。') + executionDecisionText(value.execution);
 }

@@ -1,31 +1,49 @@
 import { expect, test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import * as evaluation from '../../apps/desktop/renderer/src/evaluation.tsx';
+import { EvaluationScores } from '../../apps/desktop/renderer/src/evaluation.tsx';
 import type { EvaluationScoreView } from '@flowmate/contracts';
 
-test('formal scores, additional diagnostics and hard constraints render separately without replacing unknown values', () => {
-  const base: EvaluationScoreView = { trialId: 'trial-1', caseId: 'case-1', repetition: 1, metricId: 'task-success', name: 'Task success',
-    version: 1, method: 'deterministic', required: true, status: 'UNJUDGEABLE', value: null, reason: 'Synthetic missing fact',
-    reasonTruncated: false, evidence: [], evaluatorId: 'task-completion', evaluatorVersion: 1, category: 'formal', applicabilityReason: 'Declared target',
-    statistics: { unit: 'Trial', numerator: null, denominator: 0, missing: null } };
-  const component = Reflect.get(evaluation, 'EvaluationScores');
-  expect(component).toBeFunction();
-  const html = renderToStaticMarkup(createElement(component, { scores: [base,
-    { ...base, metricId: 'diagnostic-latency', category: 'diagnostic' }, { ...base, metricId: 'closed', category: 'guardrail' }] }));
-  const formal = html.slice(html.indexOf('aria-label="Formal metric scores"'), html.indexOf('aria-label="Additional diagnostics"'));
-  expect(formal).toContain('task-success'); expect(formal).not.toContain('diagnostic-latency'); expect(formal).not.toContain('>closed<');
-  expect(html).toContain('aria-label="Additional diagnostics"'); expect(html).toContain('aria-label="Hard constraints"');
-  expect(html).toContain('unknown'); expect(html).toContain('&quot;numerator&quot;: null'); expect(html).toContain('&quot;denominator&quot;: 0');
+const unmeasuredScore: EvaluationScoreView = {
+  trialId: 'trial-1', caseId: 'case-1', repetition: 1, metricId: 'task-success', name: '任务完成情况',
+  version: 1, method: 'deterministic', required: true, status: 'UNJUDGEABLE', value: null, reason: '缺少判断依据',
+  reasonTruncated: false, evidence: [], evaluatorId: 'task-completion', evaluatorVersion: 1, category: 'formal',
+  applicabilityReason: '适用于所选用例', statistics: { unit: 'Trial', numerator: null, denominator: 0, missing: null },
+};
+
+test('评测指标与必需约束分开展示，未测得分保持为空', () => {
+  const html = renderToStaticMarkup(createElement(EvaluationScores, { scores: [unmeasuredScore,
+    { ...unmeasuredScore, metricId: 'diagnostic-latency', name: '内部延时统计', category: 'diagnostic' },
+    { ...unmeasuredScore, metricId: 'constraint-closed', name: '必须确认停止', category: 'guardrail' }] }));
+  const formalSection = html.match(/<section aria-label="评测指标">(.*?)<\/section>/u)?.[1] ?? '';
+  const constraintSection = html.match(/<section aria-label="必需约束">(.*?)<\/section>/u)?.[1] ?? '';
+  expect(formalSection).toContain('任务完成情况');
+  expect(formalSection).toContain('无法评分 · 必需');
+  expect(formalSection).toContain('缺少判断依据');
+  expect(formalSection).not.toContain('0%');
+  expect(formalSection).not.toContain('必须确认停止');
+  expect(constraintSection).toContain('必须确认停止');
+  expect(constraintSection).not.toContain('任务完成情况');
+  for (const hidden of ['内部延时统计', 'task-success', 'constraint-closed', 'diagnostic-latency', 'task-completion', 'numerator', 'denominator']) {
+    expect(html).not.toContain(hidden);
+  }
 });
 
-test('semantic scores show their shared Judge task and calibration scope without implying acceptance',()=>{
-  const score:EvaluationScoreView={trialId:'trial-1',caseId:'case-1',repetition:1,metricId:'tool-selection',name:'Tool selection',version:1,
-    method:'llm-judge',required:true,status:'FAIL',value:0,reason:'Wrong tool',reasonTruncated:false,evidence:['judge-response'],
-    evaluatorId:'tool-selection',evaluatorVersion:2,category:'formal',applicabilityReason:'Case selected',statistics:{unit:'决策点',numerator:0,denominator:1,missing:0},
-    judge:{callId:'shared-judge-task',criterion:1},calibration:{state:'version-mismatch',reference:'old-calibration',kind:'engineering-fixture',
-      acceptance:'not-assessed',metricIds:['tool-selection','tool-arguments'],reason:'The selected Evaluator version changed'}};
-  const html=renderToStaticMarkup(createElement(evaluation.EvaluationScores,{scores:[score]}));
-  expect(html).toContain('shared-judge-task');expect(html).toContain('version-mismatch');expect(html).toContain('old-calibration');
-  expect(html).toContain('tool-arguments');expect(html).toContain('not-assessed');
+test('语义评分显示真实零分和业务原因，隐藏评审追踪信息', () => {
+  const semanticScore: EvaluationScoreView = {
+    ...unmeasuredScore, metricId: 'tool-selection', evaluatorId: 'semantic-tool-selection', name: '工具选择',
+    method: 'llm-judge', status: 'FAIL', value: 0, reason: '选用了不适用的工具', evidence: ['judge-response'],
+    judge: { callId: 'shared-judge-task', criterion: 1 },
+    calibration: { state: 'version-mismatch', reference: 'old-calibration', kind: 'engineering-fixture',
+      acceptance: 'not-assessed', metricIds: ['tool-selection', 'tool-arguments'], reason: '内部校准记录已过期' },
+  };
+  const html = renderToStaticMarkup(createElement(EvaluationScores, { scores: [semanticScore] }));
+  expect(html).toContain('工具选择');
+  expect(html).toContain('未通过 · 0% · 必需');
+  expect(html).toContain('选用了不适用的工具');
+  expect(html).toContain('适用于所选用例');
+  for (const hidden of ['shared-judge-task', 'version-mismatch', 'old-calibration', 'tool-selection', 'tool-arguments',
+    'not-assessed', 'judge-response', '内部校准记录已过期']) {
+    expect(html).not.toContain(hidden);
+  }
 });

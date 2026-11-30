@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { createConnection, type Socket } from 'node:net';
 import { isAbsolute, resolve } from 'node:path';
 import { z } from 'zod';
-import { AppErrorSchema, InvoiceFormApplicationReceiptSchema, InvoiceFormBridgeRequestSchema, RuntimeEventsWakeSchema,
+import { AppErrorSchema, AssistantThinkingLevelSchema, InvoiceFormApplicationReceiptSchema, InvoiceFormBridgeRequestSchema, RuntimeEventsWakeSchema,
   appError, fail, ok, type InvoiceFormApplicationReceipt, type InvoiceFormBridgeRequest, type Result } from '@flowmate/contracts';
 import type { ServiceInstallation } from '../../../packages/shared/src/service-layout.ts';
 import { parseHostCommand, parseCompactionNotification, type HostCommand, type HostEvent, type HostResponse } from '../../host/protocol.ts';
@@ -21,6 +21,7 @@ import type { DesktopBridgeRequest, DesktopBridgeResult } from '@flowmate/contra
 const maxInboundFrameBytes = 14 * 1024 * 1024 + 64 * 1024;
 const maxOutboundFrameBytes = 1_100_000;
 const stateSchema = z.object({ version: z.literal(1), ready: z.boolean(), host: z.enum(['starting', 'ready', 'closing', 'error']),
+  modelThinkingLevels: z.record(z.string().regex(/^[a-zA-Z0-9._-]{1,64}$/), z.array(AssistantThinkingLevelSchema).max(7)).optional(),
   appVersion: z.string().min(1).max(128), userDataPath: z.string().max(32767), settings: z.unknown().optional().transform((value, context) => {
     if (value === undefined) return undefined;
     const result = validateProductSettings(value); if (result.ok) return result.data;

@@ -22,9 +22,10 @@ import { isExtensionHostCommand, parseExtensionHostResult, matchesExtensionRespo
 import { isSubagentHostCommand, parseSubagentHostResult, matchesSubagentResponse } from '../../host/protocol.ts';
 import { isPersonalAgentHostCommand, parsePersonalAgentHostResult, matchesPersonalAgentResponse } from '../../host/protocol.ts';
 import { createDesktopReceiver } from './desktop-receiver.ts';
-import type { DesktopBridgeRequest, DesktopBridgeResult } from '@flowmate/contracts';
+import type { DesktopBridgeRequest, DesktopBridgeResult, DesktopState } from '@flowmate/contracts';
 
-export type HostState = { version: 1; ready: boolean; host: 'starting' | 'ready' | 'closing' | 'error'; settings?: unknown; appVersion?: string; userDataPath: string };
+export type HostState = { version: 1; ready: boolean; host: 'starting' | 'ready' | 'closing' | 'error'; settings?: unknown;
+  appVersion?: string; userDataPath: string; modelThinkingLevels?: DesktopState['modelThinkingLevels'] };
 const capturedTraceSchema = z.object({ version: z.literal(1), type: z.literal('evaluation_trace_available'),
   traceId: z.string().uuid(), workspaceRoot: z.string().refine(isAbsolute) }).strict();
 type CapturedTrace = Pick<z.infer<typeof capturedTraceSchema>, 'traceId' | 'workspaceRoot'>;

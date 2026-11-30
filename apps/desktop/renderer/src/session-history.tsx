@@ -25,10 +25,10 @@ function useHistoryRead<T>(identity: HistoryIdentity) {
       const result = await query();
       if (!current()) return null;
       if (!result.ok) state.current = failHistoryRead(state.current, lease, historyError(result.error.code));
-      else if (!validate(result.data)) state.current = failHistoryRead(state.current, lease, 'History is unavailable.');
+      else if (!validate(result.data)) state.current = failHistoryRead(state.current, lease, '暂无法读取历史。');
       else { state.current = acceptHistoryRead(state.current, lease, result.data); return result.data; }
       return null;
-    } catch { if (current()) state.current = failHistoryRead(state.current, lease, 'History is unavailable.'); return null; }
+    } catch { if (current()) state.current = failHistoryRead(state.current, lease, '暂无法读取历史。'); return null; }
     finally { if (current()) { state.current = finishHistoryRead(state.current, lease); render(n => n + 1); } }
   }
   function invalidate() { state.current = invalidateHistoryRead(state.current, ++sequence.current); render(n => n + 1); }
@@ -36,7 +36,7 @@ function useHistoryRead<T>(identity: HistoryIdentity) {
 }
 export function SessionHistory(props: Props) {
   const [opened, setOpened] = useState(Boolean(props.readOnly)), [entryId, setEntryId] = useState<string | null>(null), [generation, setGeneration] = useState(0);
-  const [title, setTitle] = useState('Forked chat'), [confirming, setConfirming] = useState(!props.readOnly && props.initialForkRequest !== null),
+  const [title, setTitle] = useState('会话分支'), [confirming, setConfirming] = useState(!props.readOnly && props.initialForkRequest !== null),
     [frozen, setFrozen] = useState(props.readOnly ? null : props.initialForkRequest);
   const [notice, setNotice] = useState<string | null>(null), [pending, setPending] = useState(false);
   const [detailRefresh, setDetailRefresh] = useState(0);
@@ -70,7 +70,7 @@ export function SessionHistory(props: Props) {
     await details.read(JSON.stringify(input), async () => {
       const result = await window.flowmate.querySessionHistoryEntry(input);
       if (!result.ok) return result;
-      if (!matchesHistoryDetail(page, input, result.data)) return { ok: false, error: { code: 'internal_error', category: 'internal', retryable: false, message: 'History is unavailable.' } };
+      if (!matchesHistoryDetail(page, input, result.data)) return { ok: false, error: { code: 'internal_error', category: 'internal', retryable: false, message: '暂无法读取历史。' } };
       return { ok: true, data: { detail: result.data, chunks: result.data.part ? [...prior, result.data.part] : prior } };
     });
   }
@@ -82,7 +82,7 @@ export function SessionHistory(props: Props) {
     let forkInput = frozen;
     if (kind === 'fork' && !forkInput) {
       try { forkInput = freezeForkRequest({ sourceSessionId: props.sessionId, expected: page.commit, targetEntryId: selected!.entryId, title, clientOperationId: crypto.randomUUID() }); }
-      catch { setNotice('Session history request is invalid.'); return; }
+      catch { setNotice('会话历史请求不正确。'); return; }
       setFrozen(forkInput);
       props.onForkRequest(forkInput);
     }
@@ -95,50 +95,52 @@ export function SessionHistory(props: Props) {
         const result = await window.flowmate.branchSession({ sessionId: props.sessionId, expectedCommitRevision: page.commit.commitRevision,
           expectedLeafId: page.commit.leafId, expectedEntryCount: page.commit.entryCount, targetEntryId: selected!.entryId });
         if (!current()) return;
-        if (!result.ok) { setNotice(result.error.message); return; }
-        props.onBranch(props.sessionId); setNotice('Chat position saved.'); await load();
+        if (!result.ok) { setNotice('未能确认原操作，请刷新历史后重试。'); return; }
+        props.onBranch(props.sessionId); setNotice('已保存对话位置。'); await load();
       } else {
         const result = await window.flowmate.forkSession(forkInput!);
         if (!current()) return;
-        if (!result.ok) { setNotice(result.error.message); return; }
+        if (!result.ok) { setNotice('未能确认原操作，请刷新历史后重试。'); return; }
         const selectedTarget = await props.onFork(result.data, current);
         if (selectedTarget) props.onForkRequest(null);
-        if (current()) setNotice(selectedTarget ? 'Forked chat selected.' : `Forked chat ${result.data.session.sessionId} is saved. Workspace selection was not confirmed.`);
+        if (current()) setNotice(selectedTarget ? '已打开新会话分支。' : '分支已保存，工作区选择结果待确认。');
       }
-    } catch { if (current()) setNotice(kind === 'fork' ? 'The fork receipt is unknown. Retry the same fork request to check its result.' : 'History is unavailable.'); }
+    } catch { if (current()) setNotice(kind === 'fork' ? '分支结果待确认，可再次检查原请求。' : '暂无法读取历史。'); }
     finally { if (current()) setPending(false); }
   }
-  return <section className="session-history"><h3>History</h3>
-    <button className="secondary-button" onClick={() => setOpened(value => !value)}>{opened ? 'Hide history' : 'Browse history'}</button>
-    {opened && <><button className="text-button" disabled={!props.hostReady || pages.state.pending} onClick={() => { details.invalidate(); setGeneration(n => n + 1); void load(); }}>Reload history</button>
-      {(!props.hostReady || pages.state.error) && <p className="notice bad" role="alert">{pages.state.error ?? 'History is unavailable.'}</p>}
+  return <section className="session-history"><h3>会话历史</h3>
+    <button className="secondary-button" onClick={() => setOpened(value => !value)}>{opened ? '收起历史' : '浏览历史'}</button>
+    {opened && <><button className="text-button" disabled={!props.hostReady || pages.state.pending} onClick={() => { details.invalidate(); setGeneration(n => n + 1); void load(); }}>刷新历史</button>
+      {(!props.hostReady || pages.state.error) && <p className="notice bad" role="alert">暂无法读取历史，请刷新后重试。</p>}
       {!pages.state.error && page && (page.session.historyState === 'invalid' || page.session.availability === 'unusable' || page.session.availability === 'history-unavailable')
-        && <p className="notice bad" role="alert">{props.readOnly ? 'Model use is blocked. Saved history below remains read-only.' : 'History is unavailable.'}</p>}
-      {pages.state.pending && <p role="status">Loading history…</p>}
-      {page && <><p>Saved revision {page.commit.commitRevision} · Current position {page.commit.leafId ?? 'Empty'} · {page.commit.entryCount} entries</p>
-        <ol className="history-tree">{page.items.map(item => <li key={item.entryId} data-parent-id={item.parentId ?? ''}>
+        && <p className="notice bad" role="alert">{props.readOnly ? '模型使用受限，已保存历史仍可查看。' : '暂无法读取历史。'}</p>}
+      {pages.state.pending && <p role="status">正在读取历史…</p>}
+      {page && <>
+        <ol className="history-tree">{page.items.filter(item => ['message', 'branch_summary', 'compaction', 'custom_message'].includes(item.type)).map(item => <li key={item.entryId} data-parent-id={item.parentId ?? ''}>
           <button className="text-button" data-testid={`history-entry-${item.entryId}`} aria-pressed={entryId === item.entryId} onClick={() => setEntryId(item.entryId)}>
-            {item.sequence + 1} · {item.type} · {item.preview || 'No text'}{item.truncated ? '…' : ''}</button>
-          <p>Entry {item.entryId} · Parent {item.parentId ?? 'Root'} · {item.isLeaf ? 'Current position' : item.isCurrentPath ? 'Current path' : 'Other branch'}</p>
-          <button className="text-button" onClick={() => props.onOwner(item.originSessionId, item.originRunId)}>Source Session {item.originSessionId}{item.originRunId === null ? '' : ` / Run ${item.originRunId}`}</button>
-          {!item.canSelect && <p>Read only · {item.cannotSelectReason}</p>}</li>)}</ol>
-        {page.nextAfterSequence !== null && <button className="secondary-button" disabled={pages.state.pending} onClick={() => void load(page.nextAfterSequence!)}>More history</button>}
+            {new Date(item.timestamp).toLocaleString('zh-CN')} · {item.type === 'message' ? '会话消息' : item.type === 'custom_message' ? '附加消息' : '会话摘要'}</button>
+          <p>{item.isLeaf ? '当前位置' : item.isCurrentPath ? '当前对话' : '其他分支'}</p>
+          <button className="text-button" onClick={() => props.onOwner(item.originSessionId, item.originRunId)}>查看来源</button>
+          {!item.canSelect && <p>此处只读</p>}</li>)}</ol>
+        {page.nextAfterSequence !== null && <button className="secondary-button" disabled={pages.state.pending} onClick={() => void load(page.nextAfterSequence!)}>更多历史</button>}
       </>}
-      {details.state.error && <p className="notice bad" role="alert">{details.state.error}</p>}
-      {details.state.pending && <p role="status">Loading entry…</p>}
-      {selected && <section aria-label="History entry"><h4>{selected.type} · Entry {selected.entryId}</h4>
-        {details.state.data && <><dl className="activity-facts">{Object.entries(details.state.data.detail.fields).map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value === null ? 'Not recorded' : typeof value === 'object' && !Array.isArray(value) && 'text' in value ? String(value.text) : Array.isArray(value) ? value.join(', ') : String(value)}</dd></div>)}</dl>
-          <pre data-testid="history-text">{details.state.data.chunks.map(chunk => chunk.text).join('')}</pre>
-          {details.state.data.detail.next && <button className="secondary-button" disabled={details.state.pending} onClick={() => void loadDetail(details.state.data!.detail.next!)}>More text</button>}</>}
-        {!props.readOnly && <><button className="secondary-button" disabled={!selected.canSelect || pending || !props.hostReady || !!pages.state.error || !!details.state.error} onClick={() => void manage('branch')}>Continue here</button>
-        <button className="secondary-button" disabled={!selected.canSelect || pending || !props.hostReady || !!pages.state.error} onClick={() => setConfirming(true)}>Fork chat</button>
+      {details.state.error && <p className="notice bad" role="alert">暂无法读取所选记录。</p>}
+      {details.state.pending && <p role="status">正在读取记录…</p>}
+      {selected && <section aria-label="历史记录"><h4>所选记录</h4>
+        {details.state.data && <>
+          {details.state.data.detail.fields.type !== 'message' || ['user', 'assistant'].includes(details.state.data.detail.fields.role)
+            ? <pre data-testid="history-text">{details.state.data.chunks.filter(chunk => chunk.kind === 'text' || chunk.kind === 'summary').map(chunk => chunk.text).join('')}</pre>
+            : <p>此处没有可显示的会话正文。</p>}
+          {details.state.data.detail.next && <button className="secondary-button" disabled={details.state.pending} onClick={() => void loadDetail(details.state.data!.detail.next!)}>更多正文</button>}</>}
+        {!props.readOnly && <><button className="secondary-button" disabled={!selected.canSelect || pending || !props.hostReady || !!pages.state.error || !!details.state.error} onClick={() => void manage('branch')}>从此处继续</button>
+        <button className="secondary-button" disabled={!selected.canSelect || pending || !props.hostReady || !!pages.state.error} onClick={() => setConfirming(true)}>创建会话分支</button>
         </>}
       </section>}
-      {!props.readOnly && confirming && <div className="history-fork"><label>Fork title<input aria-label="Fork title" value={title} onChange={event => setTitle(event.target.value)} /></label>
-        <button className="primary-button" disabled={pending || !props.hostReady} onClick={() => void manage('fork')}>{frozen ? 'Retry same fork' : 'Confirm fork'}</button>
-        {frozen && <p>Retry uses the originally confirmed entry, saved revision and title.</p>}
+      {!props.readOnly && confirming && <div className="history-fork"><label>分支名称<input aria-label="分支名称" value={title} onChange={event => setTitle(event.target.value)} /></label>
+        <button className="primary-button" disabled={pending || !props.hostReady} onClick={() => void manage('fork')}>{frozen ? '检查原分支请求' : '确认创建分支'}</button>
+        {frozen && <p>再次检查会沿用上一次确认的记录和分支名称。</p>}
         {frozen && <button className="text-button" disabled={pending || !props.hostReady || !selected?.canSelect}
-          onClick={() => { operation.current++; setFrozen(null); props.onForkRequest(null); setNotice(null); }}>Start new fork</button>}
+          onClick={() => { operation.current++; setFrozen(null); props.onForkRequest(null); setNotice(null); }}>新建分支请求</button>}
       </div>}
       {notice && <p role="status">{notice}</p>}
     </>}

@@ -32,7 +32,7 @@ async function fixture(withSteer = false, live = false) {
     args: [join(repository, 'out/main/index.js')], env: { ...cleanEnvironment(), FLOWMATE_TEST_MODE: '1', FLOWMATE_TEST_USER_DATA_ROOT: userData }, timeout: 30_000 });
   const page = await app.firstWindow();
   try {
-  await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor({ timeout: 20_000 });
+  await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20_000 });
   const seed = await page.evaluate(async baseUrl => {
     const state = await window.flowmate.getState(); if (!state.ok) throw new Error(state.error.code);
     const settings = await window.flowmate.saveSettings({ ...state.data.settings, models: [{ id: 'context-ui', credentialRef: '00000000000000000000000000000002', name: 'Context UI',
@@ -53,7 +53,7 @@ async function fixture(withSteer = false, live = false) {
     if (!extra.ok) throw new Error(extra.error.code); release(); }
   if (!live) await expect.poll(() => page.evaluate(() => window.flowmate.queryRuntimeState())).toMatchObject({ ok: true, data: { active: null } });
   await page.reload();
-  await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor();
+  await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
   return { app, page, userData, seed, provider, requests: () => requests, release };
   } catch (error) { const failure = error instanceof Error ? error : new Error(String(error));
     release(); await provider.stop(); await closeDesktopFixture(app, userData, failure); throw failure; }
@@ -64,23 +64,23 @@ it('opens the original Session Context through the real public chain without exe
   try {
     const baseline = await f.page.evaluate(() => window.flowmate.readWorkspace());
     expect(f.requests()).toBe(1);
-    const entry = f.page.getByRole('button', { name: 'Session details', exact: true });
+    const entry = f.page.getByRole('button', { name: '会话详情', exact: true });
     await expect(entry).toHaveCount(1, { timeout: 3000 });
     await entry.focus(); await f.page.keyboard.press('Enter');
-    const panel = f.page.getByRole('dialog', { name: 'Session details', exact: true });
+    const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true });
     await expect(panel).toBeVisible();
-    await expect(panel.getByRole('heading', { name: 'Context', exact: true })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: '当时使用的资料', exact: true })).toBeVisible();
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Original user context');
-    await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Input consumed');
+    await expect(panel.getByTestId('context-snapshot-detail')).not.toContainText('Input consumed');
     const request = panel.getByTestId('context-request').first();
-    for (const label of ['Request context observed', 'Payload observed', 'Transport call observed', 'Response observed']) await expect(request).toContainText(label);
-    await expect(request).toContainText('context-ui-response');
-    await panel.getByRole('button', { name: 'Close details', exact: true }).focus();
+    await expect(request).toContainText('查看本次使用的资料');
+    await expect(request).not.toContainText('context-ui-response');
+    await panel.getByRole('button', { name: '关闭详情', exact: true }).focus();
     await f.page.keyboard.press('Shift+Tab');
     expect(await panel.evaluate(element => element.contains(document.activeElement))).toBe(true);
     await f.page.keyboard.press('Tab');
-    await expect(panel.getByRole('button', { name: 'Close details', exact: true })).toBeFocused();
-    await panel.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await expect(panel.getByRole('button', { name: '关闭详情', exact: true })).toBeFocused();
+    await panel.getByRole('button', { name: '刷新', exact: true }).click();
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Original user context');
     await f.page.keyboard.press('Escape'); await expect(panel).toHaveCount(0);
     await expect(entry).toBeFocused();
@@ -100,32 +100,32 @@ it('rejects late original Host replies without clearing the new Run and retains 
     const second = await f.page.evaluate(sessionId => window.flowmate.submitInput({ sessionId, clientSequence: 2, mode: 'prompt', text: 'Second Run context', modelId: 'context-ui' }), f.seed.sessionId);
     if (!second.ok) throw new Error(second.error.code);
     await expect.poll(() => f.page.evaluate(() => window.flowmate.queryRuntimeState())).toMatchObject({ ok: true, data: { active: null } });
-    await f.page.reload(); await f.page.getByRole('button', { name: 'Session details', exact: true }).click();
-    const panel = f.page.getByRole('dialog', { name: 'Session details', exact: true });
+    await f.page.reload(); await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
+    const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true });
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Second Run context');
     const baseline = await f.page.evaluate(() => window.flowmate.readWorkspace());
     await installReadGate(f.app, f.userData);
     await f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').hold(2));
-    await panel.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await panel.getByRole('button', { name: '刷新', exact: true }).click();
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(1);
-    await panel.getByLabel('Historical Run', { exact: true }).selectOption(String(f.seed.runId));
+    await panel.getByLabel('处理记录', { exact: true }).selectOption(String(f.seed.runId));
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(2);
     await f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').release(0));
     await expect(panel.getByTestId('context-snapshot-detail')).toHaveCount(0);
-    await expect(panel.getByRole('status')).toContainText('Loading context');
+    await expect(panel.getByRole('status')).toContainText('正在加载资料');
     await f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').release(1));
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Original user context');
     await expect(panel).not.toContainText('Second Run context');
     await f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').fail());
-    await panel.getByRole('button', { name: 'Refresh', exact: true }).click();
-    await expect(panel.getByRole('alert')).toContainText('Context query could not be completed');
+    await panel.getByRole('button', { name: '刷新', exact: true }).click();
+    await expect(panel.getByRole('alert')).toContainText('无法读取已保存的资料');
     await expect(panel).not.toContainText('PRIVATE-CONTEXT');
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Original user context');
     await f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').fail());
-    await panel.getByLabel('Historical Run', { exact: true }).selectOption(String(second.data.runId));
-    await expect(panel.getByRole('alert')).toContainText('Context query could not be completed');
+    await panel.getByLabel('处理记录', { exact: true }).selectOption(String(second.data.runId));
+    await expect(panel.getByRole('alert')).toContainText('无法读取已保存的资料');
     await expect(panel.getByTestId('context-snapshot-detail')).toHaveCount(0);
-    await panel.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await panel.getByRole('button', { name: '刷新', exact: true }).click();
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Second Run context');
     expect(await f.page.evaluate(() => window.flowmate.readWorkspace())).toEqual(baseline);
     expect(f.requests()).toBe(2);
@@ -227,7 +227,7 @@ async function denseFixture() {
   const desktopProcess = app.process();
   deferCleanup(async () => { if (desktopProcess.exitCode === null && desktopProcess.signalCode === null) {
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate')?.restore()).catch(() => {}); await closeDesktopFixture(app, userData); } });
-  const page = await app.firstWindow(); await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor({ timeout: 20_000 });
+  const page = await app.firstWindow(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20_000 });
   return { app, page, userData, seed, provider, requests: () => requests, rows, tables };
 }
 
@@ -237,16 +237,16 @@ it('P9 T08 forks through History while preserving real invoice Job candidates an
   try {
     const baseline = await f.page.evaluate(() => window.flowmate.readWorkspace()); if (!baseline.ok) throw new Error(baseline.error.code);
     const requests = f.requests();
-    await f.page.getByRole('textbox', { name: 'Message to model' }).fill('Keep the current invoice draft');
-    await f.page.getByRole('button', { name: 'Session details', exact: true }).click();
-    const panel = f.page.getByRole('dialog', { name: 'Session details', exact: true }); await panel.getByRole('button', { name: 'Browse history' }).click();
+    await f.page.getByRole('textbox', { name: '消息输入框' }).fill('Keep the current invoice draft');
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
+    const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true }); await panel.getByRole('button', { name: '浏览历史' }).click();
     const history = await f.page.evaluate(id => window.flowmate.querySessionHistory({ sessionId: id }), f.seed.otherSessionId);
     if (!history.ok) throw new Error(history.error.code);
     const entry = history.data.items.find(item => item.canSelect && item.isLeaf)!;
-    await panel.getByTestId(`history-entry-${entry.entryId}`).click(); await panel.getByRole('button', { name: 'Fork chat', exact: true }).click();
-    await panel.getByLabel('Fork title').fill('Independent invoice chat'); await panel.getByRole('button', { name: 'Confirm fork' }).click();
+    await panel.getByTestId(`history-entry-${entry.entryId}`).click(); await panel.getByRole('button', { name: '创建会话分支', exact: true }).click();
+    await panel.getByLabel('分支名称').fill('Independent invoice chat'); await panel.getByRole('button', { name: '确认创建分支' }).click();
     await expect(panel).toHaveCount(0);
-    await expect(f.page.getByRole('textbox', { name: 'Message to model' })).toHaveValue('');
+    await expect(f.page.getByRole('textbox', { name: '消息输入框' })).toHaveValue('');
     const workspace = await f.page.evaluate(() => window.flowmate.readWorkspace()); if (!workspace.ok) throw new Error(workspace.error.code);
     expect(workspace.data.sessionId).not.toBe(f.seed.otherSessionId);
     expect(workspace.data).toEqual({ ...baseline.data, sessionId: workspace.data.sessionId, revision: baseline.data.revision + 1, updatedAt: workspace.data.updatedAt });
@@ -264,18 +264,18 @@ it('starts a new snapshot refresh while the previous snapshot refresh is still p
   const f = await fixture(true); let failure: Error | undefined;
   try {
     const baseline = await f.page.evaluate(() => window.flowmate.readWorkspace());
-    await f.page.getByRole('button', { name: 'Session details', exact: true }).click();
-    const panel = f.page.getByRole('dialog', { name: 'Session details', exact: true });
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
+    const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true });
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Second snapshot context');
     const snapshots = await f.page.evaluate(seed => window.flowmate.listContextSnapshots({ sessionId: seed.sessionId, runId: seed.runId }), f.seed);
     if (!snapshots.ok || snapshots.data.items.length !== 2) throw new Error('Two real snapshot inputs are required.');
     const original = snapshots.data.items[1]!;
     await installReadGate(f.app, f.userData); await f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').hold(3));
-    await panel.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await panel.getByRole('button', { name: '刷新', exact: true }).click();
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(1);
-    await panel.getByRole('button', { name: `Snapshot ${original.id} · prompt`, exact: true }).click();
+    await panel.getByTestId(`context-snapshot-option-${original.id}`).click();
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(2);
-    await panel.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await panel.getByRole('button', { name: '刷新', exact: true }).click();
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(3);
     await f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').release(0));
     await expect(panel.getByTestId('context-snapshot-detail')).toHaveCount(0);
@@ -298,14 +298,14 @@ it('keeps an explicit original request snapshot when its first summary reply arr
     const original = summaries.data.items[1]!;
     await installReadGate(f.app, f.userData);
     await f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').hold(1, 'list_context_snapshots'));
-    await f.page.getByRole('button', { name: 'Session details', exact: true }).click();
-    const panel = f.page.getByRole('dialog', { name: 'Session details', exact: true });
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
+    const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true });
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(1);
-    await panel.locator('[data-request-sequence="1"] .context-bindings > button').click();
+    await panel.locator('[data-request-sequence="1"]').getByRole('button', { name: '查看本次使用的资料', exact: true }).click();
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Original user context');
     await f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').release(0));
     await expect(panel.locator('.context-snapshots button')).toHaveCount(2);
-    await expect(panel.locator('.context-snapshots').getByRole('button', { name: `Snapshot ${original.id} · prompt`, exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(panel.getByTestId(`context-snapshot-option-${original.id}`)).toHaveAttribute('aria-pressed', 'true');
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Original user context');
     expect(await f.page.evaluate(() => window.flowmate.readWorkspace())).toEqual(baseline); expect(f.requests()).toBe(2);
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
@@ -317,15 +317,15 @@ it('refreshes selected Context after newly applied real P6 Input and terminal fa
   const f = await fixture(true, true); let failure: Error | undefined;
   try {
     const baseline = await f.page.evaluate(() => window.flowmate.readWorkspace());
-    await f.page.getByRole('button', { name: 'Session details', exact: true }).click();
-    const panel = f.page.getByRole('dialog', { name: 'Session details', exact: true });
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
+    const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true });
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Original user context');
     await expect(panel.getByTestId('context-request')).toHaveCount(1);
     const extra = await f.page.evaluate(seed => window.flowmate.submitInput({ sessionId: seed.sessionId, runId: seed.runId,
       clientSequence: 2, mode: 'steer', text: 'P6 later context' }), f.seed);
     if (!extra.ok) throw new Error(extra.error.code);
     f.release();
-    await expect(panel.getByRole('button', { name: /^Snapshot \d+ ·/ })).toHaveCount(2);
+    await expect(panel.getByTestId(/^context-snapshot-option-/)).toHaveCount(2);
     await expect(panel.getByTestId('context-request')).toHaveCount(2);
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Original user context');
     // A saved Context binding precedes the Provider's actual HTTP reception.
@@ -340,32 +340,33 @@ it('invalidates Context during real Host exit and reads the same saved facts aft
   let relaunched: ElectronApplication | undefined;
   try {
     const baseline = await f.page.evaluate(() => window.flowmate.readWorkspace());
-    await f.page.getByRole('button', { name: 'Session details', exact: true }).click();
-    const panel = f.page.getByRole('dialog', { name: 'Session details', exact: true });
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
+    const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true });
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Original user context');
     await installReadGate(f.app, f.userData);
     await f.app.evaluate(() => { const gate = Reflect.get(globalThis, 'contextReadGate'); gate.hold(1); gate.holdHostClose(); });
-    await panel.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await panel.getByRole('button', { name: '刷新', exact: true }).click();
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(1);
     // Main performs its normal Host close. Only the original close acknowledgement and stdout end are delayed;
     // the actual child exit and Main's unavailable broadcast occur through the production lifecycle.
     await f.app.evaluate(({ app }) => { setImmediate(() => app.quit()); });
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').closeReplies.length)).toBe(1);
-    await expect(panel.getByRole('alert')).toContainText('Host is unavailable');
+    await expect(panel.getByRole('alert')).toContainText('工作台暂不可用');
     await expect(panel.getByTestId('context-snapshot-detail')).toHaveCount(0);
     await f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').release(0));
     await expect(panel.getByTestId('context-snapshot-detail')).toHaveCount(0);
-    await expect(panel.getByRole('button', { name: 'Refresh', exact: true })).toBeDisabled();
+    await expect(panel.getByRole('button', { name: '刷新', exact: true })).toBeDisabled();
     expect(f.requests()).toBe(1);
     const closed = new Promise<void>(resolveExit => f.app.process().once('exit', () => resolveExit()));
     await f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').finishClose());
     await closed; await f.app.close(); firstClosed = true;
     relaunched = await electron.launch({ executablePath: join(repository, 'node_modules/electron/dist/electron.exe'), args: [join(repository, 'out/main/index.js')],
       env: { ...cleanEnvironment(), FLOWMATE_TEST_MODE: '1', FLOWMATE_TEST_USER_DATA_ROOT: f.userData }, timeout: 30_000 });
-    const page = await relaunched.firstWindow(); await page.getByRole('button', { name: 'Invoices', exact: true }).click(); await page.getByRole('heading', { name: 'Invoices', exact: true }).waitFor();
-    await page.getByRole('button', { name: 'Session details', exact: true }).click();
+    const page = await relaunched.firstWindow(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await page.getByRole('button', { name: '会话详情', exact: true }).click();
     await expect(page.getByTestId('context-snapshot-detail')).toContainText('Original user context');
-    await expect(page.getByTestId('context-request')).toContainText('context-ui-response');
+    await expect(page.getByTestId('context-request')).toContainText('查看本次使用的资料');
+    await expect(page.getByTestId('context-request')).not.toContainText('context-ui-response');
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toEqual(baseline);
     expect(f.requests()).toBe(1);
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
@@ -383,19 +384,18 @@ it('pages real original snapshots requests and Tool model human bases without ch
   try {
     const baseline = await f.page.evaluate(() => window.flowmate.readWorkspace()), http = f.requests();
     await installReadGate(f.app, f.userData);
-    await f.page.getByRole('navigation', { name: 'Workspace navigation' }).getByRole('button', { name: 'Activity', exact: true }).click();
-    await f.page.getByLabel('Conversation', { exact: true }).selectOption(String(f.seed.sessionId));
-    await f.page.getByLabel('Processing request', { exact: true }).selectOption(String(f.seed.runId));
-    await f.page.getByRole('button', { name: 'Save invoice candidate', exact: false }).click();
-    await f.page.getByRole('button', { name: 'View original context basis', exact: true }).click();
-    const panel = f.page.getByRole('dialog', { name: 'Session details', exact: true });
+    await f.page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '活动记录', exact: true }).click();
+    await f.page.getByLabel('选择会话', { exact: true }).selectOption(String(f.seed.sessionId));
+    await f.page.getByLabel('处理请求', { exact: true }).selectOption(String(f.seed.runId));
+    await f.page.getByRole('button', { name: '查看所用资料', exact: true }).click();
+    const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true });
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Original invoice request');
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Original invoice 000001');
-    await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Truncated');
-    await expect(panel.locator(`[data-request-sequence="${f.seed.originalContext.requestSequence}"]`)).toContainText('Request context observed');
-    await expect(panel.getByRole('button', { name: /^Snapshot \d+ ·/ })).toHaveCount(20);
-    await panel.getByRole('button', { name: 'Earlier snapshots', exact: true }).click();
-    await expect(panel.getByRole('button', { name: /^Snapshot \d+ ·/ })).toHaveCount(22);
+    await expect(panel.getByTestId('context-snapshot-detail')).toContainText('以下为当时使用的摘录');
+    await expect(panel.locator(`[data-request-sequence="${f.seed.originalContext.requestSequence}"]`)).toContainText('查看本次使用的资料');
+    await expect(panel.getByTestId(/^context-snapshot-option-/)).toHaveCount(20);
+    await panel.getByRole('button', { name: '更早的资料', exact: true }).click();
+    await expect(panel.getByTestId(/^context-snapshot-option-/)).toHaveCount(22);
     const page = await f.page.evaluate(seed => window.flowmate.listContextRequests({ sessionId: seed.sessionId, runId: seed.runId }), f.seed);
     if (!page.ok || !page.data.items[0]) throw new Error('Actual original Run request page is required.');
     const newest = page.data.items[0].binding, tool = newest.includedToolResults.find(item => item.nativeToolCallId === 'context-dense-2');
@@ -404,46 +404,48 @@ it('pages real original snapshots requests and Tool model human bases without ch
       Element.prototype.scrollIntoView = function (options) { Reflect.set(window, 'contextScrolledTo', this.id); Reflect.apply(scroll, this, [options]); }; });
     const currentRequest = panel.locator(`[data-request-sequence="${newest.requestSequence}"]`);
     await f.page.evaluate(() => Reflect.set(window, 'contextScrolledTo', null));
-    await currentRequest.locator('.context-bindings > button').click();
+    await currentRequest.getByRole('button', { name: '查看本次使用的资料', exact: true }).click();
     await expect.configure({ soft: true }).poll(() => f.page.evaluate(() => String(Reflect.get(window, 'contextScrolledTo') ?? ''))).toMatch(new RegExp(`-${newest.requestSequence}$`));
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Original steer 22');
     // A manual snapshot selection clears the request pin; Refresh therefore reads only its first real page.
-    await panel.getByRole('button', { name: `Snapshot ${newest.snapshotId} · steer`, exact: true }).click();
-    await panel.getByRole('button', { name: 'Refresh', exact: true }).click();
+    await panel.getByTestId(`context-snapshot-option-${newest.snapshotId}`).click();
+    await panel.getByRole('button', { name: '刷新', exact: true }).click();
     await expect(panel.getByTestId('context-request')).toHaveCount(20);
     await expect(panel.locator(`[data-request-sequence="${tool.context.requestSequence}"]`)).toHaveCount(0);
     await f.page.evaluate(() => Reflect.set(window, 'contextScrolledTo', null));
-    await currentRequest.getByRole('button', { name: `Snapshot ${tool.context.snapshotId} / Request ${tool.context.requestSequence}`, exact: true }).click();
+    await currentRequest.getByRole('button', { name: `查看相关结果的来源 ${newest.includedToolResults.indexOf(tool) + 1}`, exact: true }).click();
     await expect.configure({ soft: true }).poll(() => f.page.evaluate(() => String(Reflect.get(window, 'contextScrolledTo') ?? ''))).toMatch(new RegExp(`-${tool.context.requestSequence}$`));
     await expect(panel.getByTestId('context-request')).toHaveCount(22);
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Original steer 2');
-    await panel.getByRole('button', { name: 'Close details', exact: true }).click();
+    await panel.getByRole('button', { name: '关闭详情', exact: true }).click();
     // This original Job was hidden through the public seed API; existing saved-result navigation therefore reads the historical Job without selecting it.
-    await f.page.getByTestId('processing-details').getByRole('button', { name: 'View saved result', exact: true }).first().click();
-    await f.page.locator('.route-row').filter({ hasText: 'Result 1' }).getByRole('button', { name: 'View', exact: true }).click();
+    await f.page.getByTestId('processing-details').getByRole('button', { name: '查看已保存结果', exact: true }).first().click();
+    await f.page.locator('.route-row').filter({ hasText: '结果 1' }).getByRole('button', { name: '查看', exact: true }).click();
     await f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').hold(1, 'query_run'));
-    await f.page.getByRole('button', { name: 'View original context basis', exact: true }).click();
+    await f.page.getByRole('button', { name: '查看原请求所用资料', exact: true }).click();
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(1);
-    await f.page.getByRole('button', { name: 'Session details', exact: true }).click();
+    if (await f.page.getByRole('button', { name: '打开助手', exact: true }).isVisible()) await f.page.getByRole('button', { name: '打开助手', exact: true }).click();
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Other current context');
     await f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').release(0));
-    await expect(panel.getByLabel('Historical Run', { exact: true })).toHaveValue(String(f.seed.otherRunId));
+    await expect(panel.getByLabel('处理记录', { exact: true })).toHaveValue(String(f.seed.otherRunId));
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Other current context');
-    await panel.getByRole('button', { name: 'Close details', exact: true }).click();
-    await f.page.getByRole('button', { name: 'View original context basis', exact: true }).click();
+    await panel.getByRole('button', { name: '关闭详情', exact: true }).click();
+    await f.page.getByRole('button', { name: '查看原请求所用资料', exact: true }).click();
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Original invoice request');
-    await panel.getByRole('button', { name: 'Close details', exact: true }).click();
-    await f.page.locator('.route-row').filter({ hasText: 'Result 2' }).getByRole('button', { name: 'View', exact: true }).click();
+    await panel.getByRole('button', { name: '关闭详情', exact: true }).click();
+    await f.page.locator('.route-row').filter({ hasText: '结果 2' }).getByRole('button', { name: '查看', exact: true }).click();
     await f.app.evaluate(() => { const gate = Reflect.get(globalThis, 'contextReadGate'); gate.hold(1, 'query_job_candidate'); gate.fail(); });
-    await f.page.getByRole('button', { name: 'View original context basis', exact: true }).click();
+    await f.page.getByRole('button', { name: '查看原请求所用资料', exact: true }).click();
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(2);
-    await f.page.getByRole('button', { name: 'Session details', exact: true }).click();
+    if (await f.page.getByRole('button', { name: '打开助手', exact: true }).isVisible()) await f.page.getByRole('button', { name: '打开助手', exact: true }).click();
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Other current context');
     await f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').release(1));
     await expect(panel.getByRole('alert')).toHaveCount(0);
-    await expect(panel.getByLabel('Historical Run', { exact: true })).toHaveValue(String(f.seed.otherRunId));
-    await panel.getByRole('button', { name: 'Close details', exact: true }).click();
-    await f.page.getByRole('button', { name: 'View original context basis', exact: true }).click();
+    await expect(panel.getByLabel('处理记录', { exact: true })).toHaveValue(String(f.seed.otherRunId));
+    await panel.getByRole('button', { name: '关闭详情', exact: true }).click();
+    await f.page.getByRole('button', { name: '查看原请求所用资料', exact: true }).click();
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Original invoice request');
     expect(await f.page.evaluate(() => window.flowmate.readWorkspace())).toEqual(baseline);
     expect(f.requests()).toBe(http);

@@ -47,7 +47,7 @@ export function acceptWorkspaceSnapshot(state: WorkspaceState, hostEpoch: number
         || snapshot.activeView !== state.confirmed.activeView
         || !sameWorkspaceSelection(snapshot.selection, state.confirmed.selection)))) return state;
   return { ...state, confirmed: snapshot, status: snapshot.invalidReferences.length ? 'blocked' : 'ready', pending: null,
-    message: snapshot.invalidReferences.length ? 'Workspace recovery blocked. Refresh the workspace after repairing its material.' : null };
+    message: snapshot.invalidReferences.length ? '工作区中的资料已失效。修复资料后请刷新工作区。' : null };
 }
 export function failWorkspaceRequest(state: WorkspaceState, hostEpoch: number, requestToken: number,
   message: string, status: 'error' | 'conflict' | 'unknown' | 'blocked'): WorkspaceState {
@@ -57,11 +57,20 @@ export function failWorkspaceRequest(state: WorkspaceState, hostEpoch: number, r
 export function workspaceReady(state: WorkspaceState): boolean {
   return state.status === 'ready' && state.confirmed !== null && state.confirmed.invalidReferences.length === 0;
 }
+export const invoiceFieldLabels: Readonly<Record<string, string>> = {
+  invoiceNumber: '发票号码', issueDate: '开票日期', sellerName: '销售方名称', sellerTaxId: '销售方纳税人识别号',
+  buyerName: '购买方名称', buyerTaxId: '购买方纳税人识别号', currency: '币种', netAmount: '金额', taxAmount: '税额',
+  totalAmount: '价税合计', description: '项目名称', quantity: '数量', unit: '单位', unitPrice: '单价', taxRate: '税率',
+};
+
 export function selectionLabel(selection: WorkspaceSelection | null): string {
-  if (!selection) return 'No selection';
-  if (selection.kind === 'line') return `Line ${selection.lineIndex + 1}`;
-  if (selection.kind === 'source') return `${selection.page ? `Page ${selection.page}` : 'Source'}${selection.block ? ` · Block ${selection.block}` : ''}`;
+  if (!selection) return '未选中内容';
+  if (selection.kind === 'line') return `第 ${selection.lineIndex + 1} 行`;
+  if (selection.kind === 'source') {
+    if (selection.page === undefined) return '选中的来源片段';
+    return selection.block ? `第 ${selection.page} 页的片段` : `第 ${selection.page} 页`;
+  }
   const parts = selection.fieldPath.split('.');
-  const field = parts.at(-1)!.replace(/([A-Z])/g, ' $1').replace(/^./, c => c.toUpperCase());
-  return `${parts[0] === 'lines' ? `Line ${Number(parts[1]) + 1} · ` : ''}${field}`;
+  const field = invoiceFieldLabels[parts.at(-1)!] ?? '所选字段';
+  return `${parts[0] === 'lines' ? `第 ${Number(parts[1]) + 1} 行 · ` : ''}${field}`;
 }
