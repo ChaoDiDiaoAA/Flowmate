@@ -3507,7 +3507,11 @@ export function App() {
         </section>
         {page === 'conversation' ? null : page === 'evaluation' ? <EvaluationPage desktop={state} control={evaluationView.control} revision={() => evaluationViewRef.current.revision}
           sidebar={evaluationSidebar} onStop={() => void stopEvaluation()}
-          onControl={receiveEvaluationControl} onModels={() => navigate('models')} /> : page === 'prompts' ? null : page === 'workspace' && openingPersonalInvoice ? (
+          onControl={receiveEvaluationControl} onModelSettingsSaved={async () => {
+            const next = await window.flowmate.getState();
+            if (!next.ok) throw Error('Saved evaluation settings unavailable');
+            receiveDesktopState(next.data);
+          }} /> : page === 'prompts' ? null : page === 'workspace' && openingPersonalInvoice ? (
           <section className="page-content"><p role="status">正在打开事项中的发票…</p></section>
         ) : page === 'workspace' ? (
           <InvoicesPage key={workspaceHostEpoch.current}
@@ -3842,7 +3846,7 @@ export function App() {
       {page === 'evaluation' && <>
         <div className="invoice-work-sidebar-switch" role="group" aria-label="评测右栏视图">
           <button type="button" aria-pressed={!evaluationChatOpen} onClick={() => setEvaluationChatOpen(false)}>评测跟进</button>
-          <button type="button" aria-pressed={evaluationChatOpen} onClick={() => setEvaluationChatOpen(true)}>普通对话</button>
+          <button type="button" aria-pressed={evaluationChatOpen} onClick={() => setEvaluationChatOpen(true)}>Agent Copilot</button>
         </div>
         <div ref={setEvaluationSidebar} className="invoice-work-sidebar-body" hidden={evaluationChatOpen} />
       </>}
@@ -3887,7 +3891,7 @@ export function App() {
       <AgentChatPanel
         key={`chat:${workspaceHostEpoch.current}`}
         hidden={page === 'chats' || page === 'skills' && !skillsChatOpen || page === 'extensions' && !extensionChatOpen || instructionPageOpen && !instructionChatOpen || invoicePageOpen && !invoiceSidebarChat || modelPageOpen && !modelChatOpen || page === 'research' && !researchChatOpen || page === 'activity' && !activityChatOpen || page === 'evaluation' && !evaluationChatOpen || page === 'openviking' && !openVikingChatOpen}
-        showHiddenModelControls={!instructionPageOpen && page !== 'skills' && page !== 'extensions' && page !== 'openviking' && page !== 'personal' && !workbenchOpen}
+        showHiddenModelControls={!instructionPageOpen && page !== 'skills' && page !== 'extensions' && page !== 'openviking' && page !== 'personal' && page !== 'evaluation' && !workbenchOpen}
         conversation={conversationOpen}
         evaluationStatusControl={conversationOpen ? evaluationStatusControl : null}
         notice={conversationOpen || page === 'research' || page === 'workspace-detail' || page === 'personal' ? notice : null}

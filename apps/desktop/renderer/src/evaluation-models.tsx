@@ -3,14 +3,15 @@ import { EvaluationApiSchema, EvaluationHttpJudgeConnectionSchema, SaveEvaluatio
   type EvaluationCodexModels, type EvaluationConfigurationSnapshot, type EvaluationSettings } from '../../../../packages/contracts/src/evaluation.ts';
 
 type Props = { revision: number; settings: EvaluationSettings | undefined;
-  credentials: EvaluationConfigurationSnapshot['credentials'] | undefined; ready: boolean; onSaved(): Promise<void> };
+  credentials: EvaluationConfigurationSnapshot['credentials'] | undefined; ready: boolean; onSaved(): Promise<void>;
+  inEvaluationCenter?: boolean };
 const defaultJudgeTimeout = EvaluationHttpJudgeConnectionSchema.shape.timeoutMs.parse(undefined);
 const apiLabels = { 'openai-completions': 'OpenAI Chat', 'openai-responses': 'OpenAI Responses',
   'anthropic-messages': 'Anthropic', 'google-generative-ai': 'Google Gemini' };
 const effortLabels = { none: '关闭', minimal: '最低', low: '低', medium: '中', high: '高', xhigh: '很高', max: '最高' };
 type CodexEffort = keyof typeof effortLabels;
 
-function EvaluationModelForm({ role, revision, settings, credentials, ready, onSaved }: Props & { role: 'agent' | 'judge' }) {
+function EvaluationModelForm({ role, revision, settings, credentials, ready, onSaved, inEvaluationCenter }: Props & { role: 'agent' | 'judge' }) {
   const profile = settings?.[role] ?? null, label = role === 'agent' ? '执行模型' : '评分模型';
   const savedNative = profile && 'provider' in profile ? profile : null;
   const savedHttp = profile && 'api' in profile ? profile : null;
@@ -34,6 +35,7 @@ function EvaluationModelForm({ role, revision, settings, credentials, ready, onS
   const [timeout, setTimeout] = useState(String(currentTimeout)), [apiKey, setApiKey] = useState('');
   const [saving, setSaving] = useState(false), savingRef = useRef(false);
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
+  const [confirmClear, setConfirmClear] = useState(false);
   useEffect(() => {
     setApi(savedNative ? 'codex-cli' : savedHttp?.api ?? EvaluationApiSchema.options[0]); setBaseUrl(savedHttp?.baseUrl ?? ''); setModel(savedHttp?.model ?? '');
     setExecutable(savedNative?.executable ?? 'codex'); setEffort(savedNative?.reasoningEffort);
@@ -69,7 +71,7 @@ function EvaluationModelForm({ role, revision, settings, credentials, ready, onS
     try {
       const result = await window.flowmate.saveEvaluationSettings(parsed.data);
       acknowledged = result.ok;
-      if (result.ok) { setApiKey(''); setMessage({ error: false, text: `${label}配置${clear ? '已清除' : '已保存'}。` }); }
+      if (result.ok) { setApiKey(''); setConfirmClear(false); setMessage({ error: false, text: `${label}配置${clear ? '已清除' : '已保存'}。` }); }
       else setMessage({ error: true, text: '配置保存失败，请核对设置后重试。' });
       await onSaved();
     } catch {
@@ -123,8 +125,15 @@ function EvaluationModelForm({ role, revision, settings, credentials, ready, onS
     {native && role === 'agent' && catalog && !catalogLoading && !modelOptions.length
       && <p className="notice bad" role="alert">本机 Codex 目录中暂无可用于执行评测的模型。</p>}
     {message && <div className={`notice ${message.error ? 'bad' : 'good'}`} role={message.error ? 'alert' : 'status'}>{message.text}</div>}
+    {confirmClear && <div className="notice" role="group" aria-label={`确认清除${label}`}>
+      <p>清除后，后续评测可能需要重新配置{label}。</p>
+      <button type="button" className="text-button" disabled={saving} onClick={() => setConfirmClear(false)}>取消</button>
+      <button type="button" className="secondary-button" disabled={saving || !ready || !profile} onClick={() => void save(true)}>确认清除</button>
+    </div>}
     <div className="evaluation-model-actions">
-      <button className="text-button danger-text" type="button" disabled={saving || !ready || !profile} onClick={() => void save(true)}>清除{label}</button>
+      <button className="text-button danger-text" type="button" disabled={saving || !ready || !profile} onClick={() => {
+        if (inEvaluationCenter) setConfirmClear(true); else void save(true);
+      }}>清除{label}</button>
       {native && <button className="text-button" type="button" disabled={saving || catalogLoading}
         onClick={() => refreshCatalog(value => value + 1)}>刷新 Codex 模型</button>}
       <button className="text-button" type="button" disabled={saving} onClick={() => { void onSaved()
@@ -135,6 +144,24 @@ function EvaluationModelForm({ role, revision, settings, credentials, ready, onS
   </form>;
 }
 export function EvaluationModels(props: Props) {
+  const [activeRole, setActiveRole] = useState<'agent' | 'judge'>('agent');
+  if (props.inEvaluationCenter) return <section className="eval-model-configuration" aria-label="配置评测模型">
+    <header className="eval-view-heading"><h2>配置评测模型</h2>
+      <p>执行模型和评分模型分别保存，用于之后发起的评测。</p></header>
+    <div className="eval-tabs" role="tablist" aria-label="评测模型角色">
+      {(['agent', 'judge'] as const).map(role => <button key={role} type="button" role="tab" id={`eval-model-tab-${role}`}
+        aria-controls={`eval-model-role-${role}`} aria-selected={activeRole === role} tabIndex={activeRole === role ? 0 : -1}
+        onClick={() => setActiveRole(role)} onKeyDown={event => {
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+          const next = event.key === 'Home' ? 'agent' : event.key === 'End' ? 'judge' : role === 'agent' ? 'judge' : 'agent';
+          event.preventDefault(); setActiveRole(next); document.getElementById(`eval-model-tab-${next}`)?.focus();
+        }}>{role === 'agent' ? '执行模型' : '评分模型'}</button>)}
+    </div>
+    {(['agent', 'judge'] as const).map(role => <div key={role} className="panel" id={`eval-model-role-${role}`} role="tabpanel"
+      aria-labelledby={`eval-model-tab-${role}`} hidden={activeRole !== role}>
+      <EvaluationModelForm role={role} {...props} />
+    </div>)}
+  </section>;
   return <section className="evaluation-models">
     <header className="model-manager-heading"><h2>评测模型</h2></header>
     <p>评测使用独立模型连接。保存设置不会发起模型请求。</p>

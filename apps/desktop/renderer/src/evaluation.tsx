@@ -6,13 +6,14 @@ import { EvaluationPreviewRequestSchema, type EvaluationCatalog, type Evaluation
 import type { DesktopState } from '@flowmate/contracts';
 import type { z } from 'zod';
 import { evaluationBusy } from './evaluation-state.ts';
+import { EvaluationModels } from './evaluation-models.tsx';
 import './evaluation-workbench.css';
 
 type Catalog = Extract<EvaluationCatalog, { view: 'list' }>;
 type CaseView = Extract<EvaluationCatalog, { view: 'case' }>;
 type Props = { desktop: DesktopState | null; control: EvaluationControlState | null;
   sidebar?: HTMLElement | null; onStop(): void;
-  revision(): number; onControl(value: EvaluationControlState, revision: number): void; onModels(): void };
+  revision(): number; onControl(value: EvaluationControlState, revision: number): void; onModelSettingsSaved(): Promise<void> };
 const id = () => crypto.randomUUID();
 const evaluationStatuses: Record<string, string> = {
   idle: '未开始', preparing: '正在准备', running: '正在评测', cancelling: '正在停止', finished: '已结束',
@@ -135,7 +136,7 @@ function RunQuality({ summary, onFailure, breakdown = false }: {
     <dl className="eval-quality-grid">
       <div><dt>门禁通过率</dt><dd className="eval-quality-value">{judged ? percent.format(outcomes.passed / judged) : '—'}</dd>
         <dd className="eval-secondary">{judged ? `${outcomes.passed} / ${judged} 次已判定通过` : '暂无已判定试验'} · 计划 {summary.plannedTrials} 次</dd>
-        {gaps && <dd className="eval-secondary">{gaps}</dd>}</div>
+        </div>
       <div><dt>综合质量得分</dt><dd className="eval-quality-value">{quality.score === null ? '—' : qualityNumber.format(quality.score) + ' 分'}</dd>
         <dd className="eval-secondary">{scoreNotes}</dd>
         {quality.score !== null && incomplete && <dd className="eval-secondary">仅基于已计分项{summary.scoring === 'pending' ? ' · 评分尚未完成' : ''}</dd>}</div>
@@ -148,6 +149,11 @@ function RunQuality({ summary, onFailure, breakdown = false }: {
         </ul> : <span className="eval-secondary">{summary.evidenceComplete === false || summary.scoring !== 'complete' ? '暂无可确认的失败模式' : '未发现失败模式'}</span>}
       </dd></div>
     </dl>
+    <div className="eval-quality-coverage" aria-label="本次数据覆盖">
+      <span>{outcomes.passed} 次通过 · {outcomes.failed} 次未通过</span>
+      {gaps && <span>{gaps}</span>}
+      {incomplete && <EvaluationStatus label="结果或评分部分完成" tone="warning" />}
+    </div>
     {breakdown && quality.metrics.length > 0 && <details className="eval-quality-breakdown"><summary>计分明细</summary>
       <div className="evaluation-table-wrap"><table aria-label="各指标计分覆盖"><thead><tr><th>指标</th><th>已计分</th><th>未计分</th></tr></thead>
         <tbody>{quality.metrics.map(metric => <tr key={JSON.stringify([metric.metricId, metric.version])}>
@@ -157,9 +163,10 @@ function RunQuality({ summary, onFailure, breakdown = false }: {
   </section>;
 }
 
-function SavedResult({ executionId, initialTrial = '', blocked, failures = false, initialFailureMode = 'all', onFailure }: {
+function SavedResult({ executionId, initialTrial = '', blocked, failures = false, initialFailureMode = 'all', onFailure, onTrialRead }: {
   executionId: string; initialTrial?: string; blocked: boolean; failures?: boolean; initialFailureMode?: EvaluationFailureMode | 'all';
   onFailure?(mode: EvaluationFailureMode): void;
+  onTrialRead?(trial: EvaluationResult['trial']): void;
 }) {
   const [result, setResult] = useState<EvaluationResult | null>(null), [view, setView] = useState<EvaluationResult['view']>('summary');
   const [trialId, setTrialId] = useState(''), [trialOptions, setTrialOptions] = useState<EvaluationResult['trials']>([]);
@@ -175,6 +182,7 @@ function SavedResult({ executionId, initialTrial = '', blocked, failures = false
       if (ticket !== generation.current) return false;
       if (!response.ok) { setMessage(evaluationMessage(response.error.message)); return false; }
       setResult(response.data); setView(nextView); setTrialId(nextTrial); setNeedsReceiptRead(false);
+      onTrialRead?.(nextTrial ? response.data.trial : undefined);
       setFailureFilter(nextFilter);
       if (nextView === 'summary' && !nextTrial) setTrialOptions(response.data.trials);
       return true;
@@ -273,7 +281,7 @@ function LatestRunQuality({ run, onFailure }: { run: RunItem; onFailure(mode: Ev
 type CaseItem = Catalog['items'][number];
 type Pair = { name: string; repetition: number; left: string; right: string; leftTrial?: string; rightTrial?: string };
 type Tab = 'overview' | 'cases' | 'runs' | 'models' | 'failures';
-type Detail = { kind: 'setup' } | { kind: 'case'; item: CaseItem; fromSetup: boolean } | { kind: 'run'; executionId: string; trialId?: string };
+type Detail = { kind: 'setup'; quick?: true } | { kind: 'case'; item: CaseItem; fromSetup: boolean } | { kind: 'run'; executionId: string; trialId?: string };
 const tabs: Array<{ key: Tab; label: string }> = [
   { key: 'overview', label: '概览' }, { key: 'cases', label: '用例' }, { key: 'runs', label: '运行记录' },
   { key: 'models', label: '模型对比' }, { key: 'failures', label: '失败复盘' },
@@ -283,6 +291,20 @@ const datasetName = (name: string) => ({ 'flowmate-agent-v1': 'Flowmate Agent', 
 const datasetKey = (id: string, version: number) => id + '/v' + version;
 const smokeScope = '@smoke';
 const smokeSourceDatasets = ['flowmate-agent-v1', 'flowmate-research-v1'];
+function EvaluationCaseReading({ item }: { item: CaseView }) {
+  if (item.page.offset !== 0 || item.summaryTruncated || !item.text.startsWith(item.summary))
+    return <div className="eval-reading"><pre className="evaluation-text">{item.text}</pre></div>;
+  const body = item.summary.replace(/^任务要求\n/, '');
+  const requirementIndex = body.indexOf('\n预期结果\n• ');
+  const task = requirementIndex < 0 ? body : body.slice(0, requirementIndex);
+  const requirements = requirementIndex < 0 ? '' : body.slice(requirementIndex + '\n预期结果\n'.length);
+  const materials = item.text.slice(item.summary.length).trim().replace(/^材料\n+/, '');
+  return <div className="eval-case-reading">
+    <section className="eval-reading"><h3>任务要求</h3><pre className="evaluation-text">{task}</pre></section>
+    {materials && <section className="eval-reading"><h3>评测材料</h3><pre className="evaluation-text">{materials}</pre></section>}
+    {requirements && <section className="eval-reading"><h3>预期结果</h3><pre className="evaluation-text">{requirements}</pre></section>}
+  </div>;
+}
 const thinkingName = (value?: string | null) => value ? ({
   none: '关闭', off: '关闭', minimal: '最低', low: '低', medium: '中', high: '高', xhigh: '很高', max: '最高',
 })[value] ?? '未知档位' : '档位未记录';
@@ -426,18 +448,21 @@ function CompareResults({ items, onPair, onOpen, smoke }: {
   </section>;
 }
 
-export function EvaluationPage({ desktop, control, revision, onControl, onModels, onStop, sidebar }: Props) {
+export function EvaluationPage({ desktop, control, revision, onControl, onModelSettingsSaved, onStop, sidebar }: Props) {
   const [catalog, setCatalog] = useState<CaseItem[] | null>(null), [executions, setExecutions] = useState<RunItem[] | null>(null);
   const [dataset, setDataset] = useState(''), [tab, setTab] = useState<Tab>('overview'), [detail, setDetail] = useState<Detail | null>(null);
   const [datasetId, setDatasetId] = useState('all'), [selection, setSelection] = useState('smoke'), [caseId, setCaseId] = useState('');
   const [repeat, setRepeat] = useState('1'), [judge, setJudge] = useState('auto');
   const [preview, setPreview] = useState<EvaluationPreview | null>(null);
+  const [modelsOpen, setModelsOpen] = useState(false);
+  const modelReturn = useRef<{ element: HTMLElement; scroll: number } | null>(null);
   const [inspected, setInspected] = useState<CaseView | null>(null), [message, setMessage] = useState<string | null>(null);
   const [catalogError, setCatalogError] = useState(false), [historyError, setHistoryError] = useState(false);
   const [caseQuery, setCaseQuery] = useState(''), [caseCategory, setCaseCategory] = useState(''), [smokeOnly, setSmokeOnly] = useState(false);
   const [caseOffset, setCaseOffset] = useState(0), [runOffset, setRunOffset] = useState(0), [failedRun, setFailedRun] = useState('');
   const [failedMode, setFailedMode] = useState<EvaluationFailureMode | 'all'>('all');
   const [pairedCase, setPairedCase] = useState<Pair | null>(null);
+  const [viewedTrial, setViewedTrial] = useState<{ executionId: string; trial: NonNullable<EvaluationResult['trial']> } | null>(null);
   const [working, setWorking] = useState(false), gate = useRef(false), generation = useRef(0), caseReadSequence = useRef(0);
   const readSequence = useRef(0), historySequence = useRef(0);
   const title = useRef<HTMLHeadingElement>(null), detailStart = useRef<HTMLButtonElement>(null);
@@ -470,7 +495,8 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModels
     && (!caseCategory || item.category === caseCategory) && (!smokeOnly || item.smoke));
   const runs = smokeSelected ? smokeRuns : (executions ?? []).filter(item => item.summary
     ? datasetKey(item.summary.dataset.id, item.summary.dataset.version) === activeKey : activeKey === 'unclassified');
-  const topRun = runs[0], sourceCases = (catalog ?? []).filter(item => item.datasetId === datasetId);
+  const topRun = runs.find(item => item.summary !== null) ?? runs[0];
+  const sourceCases = (catalog ?? []).filter(item => item.datasetId === datasetId);
   const smokeCount = allCases.filter(item => item.smoke).length;
   const setup = detail?.kind === 'setup';
   const smokeSetup = datasetId === smokeScope;
@@ -520,12 +546,12 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModels
     }
   }, [desktop?.settings.revision, preview?.settings.revision]);
   useLayoutEffect(() => {
-    if (!detail) return;
+    if (!detail && !modelsOpen) return;
     const start = detailStart.current;
     const main = start?.closest('main');
     if (main) main.scrollTop = 0;
     start?.focus({ preventScroll: true });
-  }, [detail?.kind]);
+  }, [detail?.kind, modelsOpen]);
   async function action(work: () => Promise<void>) {
     if (gate.current) return; gate.current = true; setWorking(true); setMessage(null);
     try { await work(); } catch (error) { setMessage(errorText(error)); }
@@ -545,13 +571,24 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModels
     setMessage(null); setDetail(next);
   }
   function goBack() {
+    if (modelsOpen) {
+      setModelsOpen(false);
+      requestAnimationFrame(() => {
+        const target = modelReturn.current, main = title.current?.closest('main');
+        if (target && main) main.scrollTop = target.scroll;
+        target?.element.focus({ preventScroll: true });
+        modelReturn.current = null;
+      });
+      return;
+    }
     setMessage(null); setInspected(null); caseReadSequence.current++;
     if (detail?.kind === 'case' && detail.fromSetup) { setDetail({ kind: 'setup' }); return; }
     setDetail(null); focusOrigin();
+    setViewedTrial(null);
   }
   function openRun(executionId: string, trialId?: string) { open({ kind: 'run', executionId, trialId }); }
   function selectTab(next: Tab) {
-    setTab(next); setDetail(null); setPairedCase(null); setInspected(null); caseReadSequence.current++; setMessage(null);
+    setModelsOpen(false); setTab(next); setDetail(null); setPairedCase(null); setViewedTrial(null); setInspected(null); caseReadSequence.current++; setMessage(null);
   }
   function openFailure(executionId: string, mode: EvaluationFailureMode) {
     setFailedRun(executionId); setFailedMode(mode); selectTab('failures');
@@ -559,8 +596,8 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModels
   }
   function chooseDataset(value: string) {
     setDataset(value); setCaseQuery(''); setCaseCategory(''); setSmokeOnly(false); setCaseOffset(0); setRunOffset(0); setFailedRun('');
-    setFailedMode('all');
-    setDetail(null); setInspected(null); caseReadSequence.current++; setPairedCase(null);
+    setFailedMode('all'); setModelsOpen(false);
+    setDetail(null); setInspected(null); caseReadSequence.current++; setPairedCase(null); setViewedTrial(null);
     change(() => {});
   }
   function startSetup(trigger: HTMLElement, smokeAll = false) {
@@ -569,9 +606,23 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModels
     if (smokeAll && !smokeSelected) chooseDataset(smokeScope);
     change(() => {
       setDatasetId(useSmoke ? smokeScope : ready?.id ?? 'all');
-      setSelection('smoke'); setRepeat(useSmoke ? '2' : '1'); setCaseId('');
+      setSelection('smoke'); setRepeat(useSmoke ? '2' : '1'); setCaseId(''); setJudge('auto');
     });
-    open({ kind: 'setup' }, trigger);
+    setModelsOpen(false);
+    open(smokeAll ? { kind: 'setup', quick: true } : { kind: 'setup' }, trigger);
+    if (smokeAll) void action(() => makePreview({ datasetId: 'all', selection: 'smoke', repeat: 2, judge: 'auto', configuration: {} }));
+  }
+  function configureModels(trigger: HTMLElement) {
+    modelReturn.current = { element: trigger, scroll: title.current?.closest('main')?.scrollTop ?? 0 };
+    generation.current++;
+    setPreview(null);
+    setMessage(null);
+    setModelsOpen(true);
+  }
+  function prepareCase(item: CaseItem) {
+    if (blocked || working || !runnable.some(entry => entry.id === item.datasetId && entry.version === item.datasetVersion)) return;
+    change(() => { setDatasetId(item.datasetId); setSelection('case'); setCaseId(item.caseId); setRepeat('1'); setJudge('auto'); });
+    setDetail({ kind: 'setup' });
   }
   async function inspect(item: CaseItem, offset = 0) {
     const ticket = ++caseReadSequence.current;
@@ -588,9 +639,9 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModels
     open({ kind: 'case', item, fromSetup }, trigger);
     void inspect(item);
   }
-  async function makePreview() {
+  async function makePreview(input?: z.input<typeof EvaluationPreviewRequestSchema>) {
     const ticket = generation.current;
-    const request = EvaluationPreviewRequestSchema.safeParse({ datasetId: smokeSetup ? 'all' : datasetId, selection,
+    const request = EvaluationPreviewRequestSchema.safeParse(input ?? { datasetId: smokeSetup ? 'all' : datasetId, selection,
       ...(selection === 'case' ? { caseId } : {}), repeat: Number(repeat), judge, configuration: {} });
     if (!request.success) { setMessage('请检查评测集、用例和试验次数。'); return; }
     const result = await window.flowmate.previewEvaluation(request.data);
@@ -605,33 +656,49 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModels
     try {
       const result = await window.flowmate.startEvaluation(request);
       if (ticket !== generation.current) return;
-      if (result.ok) onControl(result.data, current); else setMessage(evaluationMessage(result.error.message));
+      if (result.ok) {
+        onControl(result.data, current);
+        selectTab('overview');
+        requestAnimationFrame(() => {
+          const main = title.current?.closest('main');
+          if (main) main.scrollTop = 0;
+          title.current?.focus({ preventScroll: true });
+        });
+      } else setMessage(evaluationMessage(result.error.message));
     } catch (error) { if (ticket !== generation.current) return; setMessage(errorText(error)); }
     const queryRevision = revision(), refreshed = await window.flowmate.queryEvaluationControl({ requestId: request.requestId });
     if (ticket === generation.current && refreshed.ok) onControl(refreshed.data, queryRevision);
   }
-  const showProgress = control && control.state !== 'idle';
+  const showProgress = control && (blocked || !detail && !modelsOpen && tab === 'overview' && control.state !== 'idle');
   const phase = control?.progress?.phase, recentProgress = control?.progress;
   const failureTarget = failedRun ? executions?.find(item => item.executionId === failedRun) ??
     { executionId: failedRun, summary: null } : topRun;
   const scopedCase = detail?.kind === 'case' ? detail.item : null;
   const scopedRun = detail?.kind === 'run' ? executions?.find(item => item.executionId === detail.executionId) : null;
+  const browsing = !detail && !modelsOpen;
+  const quickSetup = detail?.kind === 'setup' && detail.quick;
+  const followedExecutionId = detail?.kind === 'run' ? detail.executionId : tab === 'failures' ? failureTarget?.executionId : undefined;
+  const followedTrial = viewedTrial && viewedTrial.executionId === followedExecutionId ? viewedTrial.trial : null;
+  function followTrial(executionId: string, trial: EvaluationResult['trial']) {
+    setViewedTrial(trial ? { executionId, trial } : null);
+  }
   function listPage(total: number, offset: number) {
     return { total, offset, limit: 20, nextOffset: offset + 20 < total ? offset + 20 : null, complete: offset + 20 >= total, unit: 'rows' as const };
   }
 
   return <section className="page-content evaluation-page eval-workbench">
-    <header className="page-heading eval-workbench-heading"><h1 ref={title} tabIndex={-1}>评测</h1>
+    <header className="page-heading eval-workbench-heading"><h1 ref={title} tabIndex={-1}>评测中心</h1>
       <div className="button-row">
-        <button className="secondary-button" onClick={onModels}>配置评测模型</button>
-        {readyForAll && <button className="secondary-button" disabled={blocked}
-          onClick={event => startSetup(event.currentTarget, true)}>快速检查</button>}
-        <button className="primary-button" disabled={!canStartSetup || blocked} onClick={event => startSetup(event.currentTarget)}>新建评测</button>
+        <button className="secondary-button" disabled={modelsOpen || working} onClick={event => configureModels(event.currentTarget)}>配置评测模型</button>
+        <button className="secondary-button" disabled={!readyForAll || blocked || working || modelsOpen}
+          title={!readyForAll ? 'Agent 与深度研究评测集均可用时才能开始快速检查' : undefined}
+          onClick={event => startSetup(event.currentTarget, true)}>快速检查</button>
+        <button className="primary-button" disabled={!canStartSetup || blocked || working || modelsOpen} onClick={event => startSetup(event.currentTarget)}>新建评测</button>
       </div>
     </header>
     <div className="eval-workbench-toolbar">
     <div className="eval-dataset-bar">
-      <label className="field"><span>评测集</span><select aria-label="评测集" value={activeKey} disabled={!datasets.size && !unclassified && !smokeAvailable || setup} onChange={event => chooseDataset(event.target.value)}>
+      <label className="field"><span>评测集</span><select aria-label="评测集" value={activeKey} disabled={!browsing || !datasets.size && !unclassified && !smokeAvailable} onChange={event => chooseDataset(event.target.value)}>
         {!datasets.size && !unclassified && !smokeAvailable && <option value="">暂无可用评测集</option>}
         {smokeAvailable && <option value={smokeScope}>Smoke</option>}
         {[...datasets].map(([key, item]) => <option key={key} value={key}>{datasetName(item.id)} · v{item.version}{item.runnable ? '' : ' · 仅可回看'}</option>)}
@@ -639,7 +706,7 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModels
       </select></label>
       <button className="secondary-button" onClick={() => { void catalogRead(); void historyRead(); }}>刷新</button>
     </div>
-    <div className="eval-tabs" role="tablist" aria-label="评测视图">
+    <div className="eval-tabs" role="tablist" aria-label="评测视图" hidden={!browsing}>
       {tabs.map((item, index) => <button key={item.key} type="button" id={'eval-tab-' + item.key} role="tab"
         aria-selected={tab === item.key} aria-controls="eval-workbench-content" tabIndex={tab === item.key ? 0 : -1} onClick={() => selectTab(item.key)}
         onKeyDown={event => {
@@ -652,30 +719,52 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModels
     {message && <div className="notice bad" role="status">{message}</div>}
     {(catalogError || historyError) && <p role="alert">{catalogError ? '无法更新评测集。' : ''}{historyError ? '无法更新运行记录。' : ''} 可再次刷新。</p>}
 
-    {detail && <button ref={detailStart} className="text-button eval-back" onClick={goBack}>{detail.kind === 'case' && detail.fromSetup ? '返回评测设置' : '返回列表'}</button>}
-    <div id="eval-workbench-content" role="tabpanel" aria-labelledby={detail ? undefined : 'eval-tab-' + tab} hidden={Boolean(detail)}>
+    {!browsing && <button ref={detailStart} className="text-button eval-back" disabled={working} onClick={goBack}>
+      {detail?.kind === 'case' && detail.fromSetup || modelsOpen && setup ? '返回评测设置' : modelsOpen ? '返回评测' : '返回列表'}</button>}
+    {modelsOpen && <EvaluationModels inEvaluationCenter revision={desktop?.settings.revision ?? 0} settings={desktop?.settings.evaluation}
+      credentials={desktop?.evaluationCredentials} ready={Boolean(desktop?.ready)} onSaved={onModelSettingsSaved} />}
+    <div id="eval-workbench-content" role="tabpanel" aria-labelledby={browsing ? 'eval-tab-' + tab : undefined} hidden={!browsing}>
       {tab === 'overview' && <section className="eval-overview eval-view-stack" aria-label="评测概览">
-        <header className="eval-view-heading"><h2>{activeTitle ?? '评测概览'}</h2>
+        <header className="eval-view-heading"><h2>{activeTitle ? activeTitle + ' 概览' : '评测概览'}</h2>
           {(smokeSelected || activeDataset) && <span>{activeDataset && 'v' + activeDataset.version + ' · '}
             <EvaluationStatus label={canStartSetup ? '可运行' : '仅可回看'} tone={canStartSetup ? 'positive' : 'neutral'} /></span>}</header>
+        {blocked && control && <section className="panel eval-active-run" aria-label="运行阶段">
+          <header className="eval-view-heading"><h3>当前运行</h3><OutcomeStatus status={control.state} /></header>
+          {recentProgress?.datasetId && <p className="eval-secondary">{datasetName(recentProgress.datasetId)}</p>}
+          {phase && <ol className="eval-phase-row">
+            {Object.entries(evaluationPhase).map(([key, label]) => <li key={key} aria-current={key === phase ? 'step' : undefined}>{label}</li>)}
+          </ol>}
+          {control.stop === 'unconfirmed' && <p className="eval-secondary">请刷新原运行状态，已保存的评测结果仍可查看。</p>}
+        </section>}
         {!catalog && !executions && !catalogError && !historyError ? <p role="status">正在读取评测集和运行记录…</p> : <>
           {!smokeSelected && !activeDataset && <p>{unclassified ? '部分历史结果无法读取完整的评测集信息。' : '暂无已注册的评测集。已有历史结果会按所属评测集显示。'}</p>}
-          {(smokeSelected || activeDataset) && <section className="panel eval-view-surface" aria-label="评测集概况">
-            <dl className="eval-overview-facts"><div><dt>可用用例</dt><dd>{allCases.length}</dd></div>
-              {!smokeSelected && <div><dt>快速检查用例</dt><dd>{smokeCount}</dd></div>}
-              <div><dt>已保存运行</dt><dd>{runs.length}</dd></div></dl>
+          {(smokeSelected || activeDataset) && <section className="eval-dataset-overview" aria-label="评测集概况">
+            <dl className="eval-overview-facts"><div><dt>可用用例</dt><dd>{catalog === null ? '—' : allCases.length}</dd></div>
+              {!smokeSelected && <div><dt>快速检查用例</dt><dd>{catalog === null ? '—' : smokeCount}</dd></div>}
+              <div><dt>已保存运行</dt><dd>{executions === null ? '—' : runs.length}</dd></div></dl>
             <div className="eval-view-actions">
               {allCases.length > 0 && <button className="text-button" onClick={() => selectTab('cases')}>浏览用例</button>}
               {runs.length > 0 && <button className="text-button" onClick={() => selectTab('runs')}>查看运行记录</button>}
             </div>
           </section>}
-          <section className="panel eval-view-surface eval-latest" aria-label="最近运行">
-            <header className="eval-view-heading"><h3>最近运行</h3>
+          <section className="eval-view-surface eval-latest" aria-label="最近运行">
+            <header className="eval-view-heading"><h3>本次评测指标</h3>
               {topRun && <button className="text-button" onClick={() => openRun(topRun.executionId)}>查看结果</button>}</header>
             {topRun ? <><p className="eval-run-meta">{topRun.summary ? datasetName(topRun.summary.dataset.id) + ' · ' : ''}{runDescription(topRun.summary)}</p>
-              {!detail && <LatestRunQuality key={topRun.executionId} run={topRun} onFailure={mode => openFailure(topRun.executionId, mode)} />}
-            </> : <p className="eval-secondary">暂无评测记录。</p>}
+              {browsing && <LatestRunQuality key={topRun.executionId} run={topRun} onFailure={mode => openFailure(topRun.executionId, mode)} />}
+            </> : <div className="panel eval-empty"><p className="eval-secondary">暂无评测记录。</p></div>}
           </section>
+          {runs.length > 0 && <section aria-label="最近保存的运行" className="eval-overview-recent">
+            <header className="eval-view-heading"><h3>最近运行</h3><button className="text-button" onClick={() => selectTab('runs')}>查看全部</button></header>
+            <div className="evaluation-table-wrap"><table><thead><tr><th>执行模型</th><th>来源评测集</th><th>评分</th><th>运行时间</th></tr></thead>
+              <tbody>{runs.slice(0, 3).map(run => <tr key={run.executionId}>
+                <td><button className="text-button" onClick={() => openRun(run.executionId)}>{run.summary?.executionModel?.name ?? '执行模型未知'}</button></td>
+                <td>{run.summary ? datasetName(run.summary.dataset.id) : '—'}</td>
+                <td><OutcomeStatus status={run.summary?.scoring} /></td>
+                <td>{run.summary ? <time dateTime={run.summary.startedAt}>{new Date(run.summary.startedAt).toLocaleString('zh-CN')}</time> : '—'}</td>
+              </tr>)}</tbody>
+            </table></div>
+          </section>}
         </>}
       </section>}
       {tab === 'cases' && <section className="panel eval-view-surface eval-case-index" aria-label="评测用例">
@@ -689,11 +778,11 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModels
         </div>
         {caseMatches.length === 0 && <p>{allCases.length ? '没有符合条件的用例。' : '这个评测集没有可读取的用例。'}</p>}
         {caseMatches.length > 0 && <div className="eval-case-list">
-          <div className="eval-case-columns" aria-hidden="true"><span>用例</span><span>分类</span><span>范围</span></div>
+        <div className="eval-case-columns" aria-hidden="true"><span>用例</span><span>{smokeSelected ? '分类与来源' : '分类'}</span><span>范围</span></div>
           <ul className="eval-rows">{caseMatches.slice(caseOffset, caseOffset + 20).map(item => <li key={item.caseId}>
             <button type="button" onClick={event => openCase(item, event.currentTarget)}>
-              <span><strong>{item.name}</strong>{smokeSelected && <small>{datasetName(item.datasetId)}</small>}</span>
-              <span className="eval-secondary">{item.category}</span>
+              <strong>{item.name}</strong>
+              <span className="eval-secondary">{item.category}{smokeSelected && <small>{datasetName(item.datasetId)}</small>}</span>
               <span>{item.smoke ? <EvaluationStatus label="Smoke" /> : <span className="eval-secondary">全部用例</span>}</span>
             </button></li>)}</ul>
         </div>}
@@ -702,7 +791,7 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModels
       {tab === 'runs' && <section className="panel eval-view-surface" aria-label="运行记录">
         <header className="eval-view-heading"><h2>运行记录</h2><span>{runs.length} 条</span></header>
         {runs.length > 0 && <div className="evaluation-table-wrap eval-run-table"><table aria-label="评测运行记录">
-          <thead><tr><th scope="col">执行模型</th>{smokeSelected && <th scope="col">来源评测集</th>}<th scope="col">范围</th><th scope="col">状态</th><th scope="col">运行时间</th></tr></thead>
+          <thead><tr><th scope="col">执行模型</th>{smokeSelected && <th scope="col">来源评测集</th>}<th scope="col">范围</th><th scope="col">执行</th><th scope="col">评分</th><th scope="col">运行时间</th></tr></thead>
           <tbody>{runs.slice(runOffset, runOffset + 20).map(({ executionId, summary }) =>
             <tr key={executionId}>
               <td><button type="button" className="text-button" onClick={() => openRun(executionId)}>
@@ -710,8 +799,9 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModels
                 {summary && <small>{thinkingName(summary.executionModel?.thinking)}</small>}</td>
               {smokeSelected && <td>{summary ? datasetName(summary.dataset.id) + ' · v' + summary.dataset.version : '—'}</td>}
               <td>{summary ? selectionName(summary.selection) : '—'}{summary && <small>{summary.plannedTrials} 次试验</small>}</td>
-              <td><EvaluationStatus label={summary?.scoring === 'complete' ? '评分完成' : '评分待完成'}
-                tone={summary?.scoring === 'complete' ? 'positive' : 'neutral'} /></td>
+              <td>{summary ? <EvaluationStatus label={summary.executionComplete ? '已完成' : '未完成'}
+                tone={summary.executionComplete ? 'positive' : 'warning'} /> : '—'}</td>
+              <td><OutcomeStatus status={summary?.scoring} /></td>
               <td>{summary ? <time dateTime={summary.startedAt}>{new Date(summary.startedAt).toLocaleString('zh-CN')}</time> : '—'}</td>
             </tr>)}</tbody>
         </table></div>}
@@ -721,19 +811,22 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModels
       {tab === 'models' && <CompareResults key={activeKey} items={runs.filter(item => item.summary !== null)} smoke={smokeSelected} onPair={setPairedCase} onOpen={openRun} />}
       {tab === 'failures' && <section className="panel eval-view-surface eval-review" aria-label="失败复盘"><header className="eval-view-heading"><h2 ref={failureHeading} tabIndex={-1}>失败复盘</h2></header>
         {failureTarget ? <>
-          <label className="field eval-review-picker"><span>查看运行</span><select aria-label="复盘运行" value={failureTarget.executionId} onChange={event => { setFailedRun(event.target.value); setFailedMode('all'); }}>
+          <label className="field eval-review-picker"><span>查看运行</span><select aria-label="复盘运行" value={failureTarget.executionId} onChange={event => { setFailedRun(event.target.value); setFailedMode('all'); setViewedTrial(null); }}>
             {!runs.some(item => item.executionId === failureTarget.executionId) &&
               <option value={failureTarget.executionId}>{failureTarget.summary ? executionLabel(failureTarget.summary) : '当前运行'}</option>}
             {runs.map(item => <option key={item.executionId} value={item.executionId}>{executionLabel(item.summary)}</option>)}
           </select></label>
           {!detail && <SavedResult key={failureTarget.executionId + '/' + failedMode} executionId={failureTarget.executionId}
-            failures initialFailureMode={failedMode} blocked={blocked || working} />}
+            failures initialFailureMode={failedMode} blocked={blocked || working} onTrialRead={trial => followTrial(failureTarget.executionId, trial)} />}
         </> : <p>这个评测集还没有可复盘的运行。</p>}
       </section>}
     </div>
-    {setup && <section className="panel eval-detail eval-setup" aria-label="评测设置">
-      <header className="eval-view-heading"><h2>评测设置</h2></header>
-      <fieldset className="form-grid eval-setup-fields" disabled={blocked || working}>
+    {setup && <section className="eval-detail eval-setup" aria-label="评测设置" hidden={modelsOpen}>
+      <header className="eval-view-heading"><h2>{quickSetup ? '快速检查' : '新建评测'}</h2>
+        <p>{quickSetup ? 'Smoke · 核对两套评测集的快速检查计划。' : '选择评测范围，预览后确认开始。'}</p>
+      </header>
+      {!quickSetup && <fieldset className="panel form-grid eval-setup-fields" disabled={blocked || working}>
+        <legend>任务范围</legend>
         <label className="field"><span>评测集</span><select aria-label="数据集" value={datasetId} onChange={event => change(() => {
           const value = event.target.value;
           setDatasetId(value); setCaseId('');
@@ -751,42 +844,68 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModels
         {selection === 'case' && <label className="field full"><span>用例</span><select aria-label="用例" value={caseId} onChange={event => change(() => setCaseId(event.target.value))}>
           <option value="">选择用例</option>{sourceCases.map(item => <option key={item.caseId} value={item.caseId}>{item.name}</option>)}
         </select></label>}
-        <label className="field"><span>每个用例的次数</span><input type="number" min={1} max={20} value={repeat} onChange={event => change(() => setRepeat(event.target.value))} /></label>
-        <label className="field"><span>评分模型使用方式</span><select aria-label="评分模型使用方式" value={judge} onChange={event => change(() => setJudge(event.target.value))}>
-          <option value="auto">自动</option><option value="required">适用时必需</option><option value="off">关闭（未测项目保持未测）</option>
-        </select></label>
-      </fieldset>
+      </fieldset>}
+      {!quickSetup && <section className="panel eval-setup-models" aria-label="本次使用的评测模型">
+        <h3>模型配置</h3>
+        <p>执行模型 · {desktop?.settings.evaluation?.agent?.model ?? '未配置'}</p>
+        <p className="eval-secondary">评分方式以本次预览为准。</p>
+      </section>}
+      {!quickSetup && <details className="panel eval-setup-details">
+        <summary>本次细节</summary>
+        <fieldset className="form-grid" disabled={blocked || working}>
+          <label className="field"><span>每个用例的次数</span><input type="number" min={1} max={20} value={repeat}
+            onChange={event => change(() => setRepeat(event.target.value))} /></label>
+          <label className="field"><span>评分模型使用方式</span><select aria-label="评分模型使用方式" value={judge}
+            onChange={event => change(() => setJudge(event.target.value))}>
+            <option value="auto">自动</option><option value="required">适用时必需</option><option value="off">关闭（未测项目保持未测）</option>
+          </select></label>
+        </fieldset>
+      </details>}
+      {quickSetup && working && !preview && <p role="status">正在核对快速检查计划…</p>}
       {preview && <section className="eval-preview" aria-label="评测预览"><h3>评测预览</h3>
         <p className="eval-preview-total">{preview.plan.caseCount} 个用例，计划 {preview.plan.total} 次试验。</p>
         <p>执行模型 {preview.settings.agent?.model ?? '未配置'} · {scoringDescription(preview)}</p>
-        {preview.issues.length > 0 && <p role="alert">当前评测设置有待处理的问题。请核对所选用例和评测模型。</p>}
+        {smokeSetup && <div className="evaluation-table-wrap"><table aria-label="快速检查来源">
+          <thead><tr><th scope="col">来源评测集</th><th scope="col">用例</th><th scope="col">计划试验</th></tr></thead>
+          <tbody>{preview.plan.datasets.map(source => <tr key={datasetKey(source.id, source.version)}>
+            <td>{datasetName(source.id)} · v{source.version}</td><td>{source.caseCount} 个</td><td>{source.total} 次</td>
+          </tr>)}</tbody>
+        </table></div>}
+        {preview.issues.length > 0 && <div role="alert">
+          <p>当前评测设置有待处理的问题。请核对所选用例和评测模型。</p>
+          <ul>{[...new Set(preview.issues.map(evaluationMessage))].map(issue => <li key={issue}>{issue}</li>)}</ul>
+        </div>}
       </section>}
       <footer className="eval-setup-actions">
-        {selection === 'case' && <button className="text-button" disabled={!caseId || blocked || working} onClick={event => {
+        <span className="eval-secondary">{preview?.ready ? '开始后会调用已配置模型。' : '预览只核对范围和配置。'}</span>
+        {!quickSetup && selection === 'case' && <button className="text-button" disabled={!caseId || blocked || working} onClick={event => {
           const item = sourceCases.find(value => value.caseId === caseId);
           if (item) openCase(item, event.currentTarget, true);
         }}>查看用例</button>}
         <div className="button-row">
           <button className="secondary-button" disabled={blocked || working || !runnable.length || smokeSetup && !readyForAll || selection === 'case' && !caseId}
-            onClick={() => void action(makePreview)}>预览评测</button>
+            onClick={() => void action(() => makePreview())}>预览评测</button>
           <button className="primary-button" disabled={!preview?.ready || blocked || working} onClick={() => void action(start)}>开始评测</button>
         </div>
       </footer>
     </section>}
-    {scopedCase && <section className="panel eval-detail" aria-label="用例内容"><header className="eval-view-heading"><h2>{inspected?.name ?? scopedCase.name}</h2>
+    {scopedCase && <section className="panel eval-detail" aria-label="用例内容" hidden={modelsOpen}><header className="eval-view-heading"><h2>{inspected?.name ?? scopedCase.name}</h2>
       <button className="text-button" onClick={() => void inspect(scopedCase)}>刷新用例</button>
       <p className="eval-secondary">{datasetName(scopedCase.datasetId)} · {scopedCase.category}{scopedCase.smoke ? ' · Smoke' : ''}</p></header>
       {inspected ? <>
-        <EvaluationStatus label={inspected.fileCount + ' 份可用材料'} />
+        <p className="eval-case-materials"><EvaluationStatus label={inspected.fileCount + ' 份可用材料'} />
+          <button type="button" className="secondary-button" disabled={blocked || working || !runnable.some(item => item.id === scopedCase.datasetId && item.version === scopedCase.datasetVersion)}
+            onClick={() => prepareCase(scopedCase)}>使用此用例新建</button></p>
         {inspected.gaps.length > 0 && <p role="alert">有 {inspected.gaps.length} 份用例材料缺失或不可用。</p>}
-        <div className="eval-reading"><pre className="evaluation-text">{inspected.text}</pre></div>
+        <EvaluationCaseReading item={inspected} />
         <Paging page={inspected.page} onPage={offset => void inspect(scopedCase, offset)} />
         <FeedbackPanel key={inspected.caseViewId} target={{ kind: 'case-quality', datasetId: inspected.datasetId, caseId: inspected.caseId }} caseViewId={inspected.caseViewId}
           writable={!inspected.summaryTruncated && inspected.page.offset === 0 && inspected.text.length >= inspected.summary.length} blocked={blocked || working} />
       </> : !message && <p role="status">正在读取用例…</p>}
     </section>}
-    {detail?.kind === 'run' && <SavedResult key={detail.executionId + '/' + (detail.trialId ?? '')} executionId={detail.executionId}
-      initialTrial={detail.trialId} blocked={blocked || working} onFailure={mode => openFailure(detail.executionId, mode)} />}
+    {detail?.kind === 'run' && <div hidden={modelsOpen}><SavedResult key={detail.executionId + '/' + (detail.trialId ?? '')} executionId={detail.executionId}
+      initialTrial={detail.trialId} blocked={blocked || working} onTrialRead={trial => followTrial(detail.executionId, trial)}
+      onFailure={mode => openFailure(detail.executionId, mode)} /></div>}
     {sidebar && createPortal(<section className="eval-followup" aria-label="评测跟进">
       <h2>评测跟进</h2>
       {showProgress && <section className="eval-followup-card" aria-label="评测进度">
@@ -799,18 +918,41 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModels
         </div>}
         {control.errors.length > 0 && <p role="alert">请核对运行状态和已保存结果。</p>}
         <div className="button-row"><button className="text-button" onClick={() => void controlRead()}>刷新进度</button>
-          {blocked && <button className="secondary-button" disabled={!['preparing', 'running'].includes(control.state)} onClick={onStop}>
+          {['preparing', 'running', 'cancelling'].includes(control.state) && <button className="secondary-button eval-stop" disabled={control.state === 'cancelling'} onClick={onStop}>
             {control.state === 'cancelling' ? '正在停止' : '停止评测'}</button>}</div>
-        {control.executionIds.map((executionId, index) => <button className="text-button" key={executionId}
-          data-testid={'evaluated-' + executionId} onClick={() => openRun(executionId)}>查看结果 {index + 1}</button>)}
+        {control.executionIds.map((executionId, index) => {
+          const saved = executions?.find(item => item.executionId === executionId)?.summary;
+          return <button className="text-button" key={executionId} data-testid={'evaluated-' + executionId}
+            onClick={() => { setModelsOpen(false); openRun(executionId); }}>
+            {saved ? datasetName(saved.dataset.id) + ' · 查看结果' : '查看结果 ' + (index + 1)}</button>;
+        })}
       </section>}
-      {scopedCase && <section className="eval-followup-card"><h3>{scopedCase.name}</h3><p>{inspected ? inspected.fileCount + ' 份可用材料' : '正在读取用例'}</p>
+      {modelsOpen && <section className="eval-followup-card"><h3>配置范围</h3><p>执行模型与评分模型分别保存。现有运行保留原配置。</p></section>}
+      {!modelsOpen && setup && <section className="eval-followup-card" aria-label="启动检查">
+        <h3>启动检查</h3>
+        <p>{preview ? `计划 ${preview.plan.total} 次试验` : '等待评测预览'}</p>
+        {preview && <><p>{preview.plan.caseCount} 个用例 · {preview.ready ? '可以开始' : '需要核对配置'}</p>
+          <p>执行模型 · {preview.settings.agent?.model ?? '未配置'}</p></>}
+      </section>}
+      {!modelsOpen && scopedCase && <section className="eval-followup-card"><h3>{scopedCase.name}</h3><p>{inspected ? inspected.fileCount + ' 份可用材料' : '正在读取用例'}</p>
         {topRun && <button className="text-button" onClick={() => openRun(topRun.executionId)}>查看本评测集最近运行</button>}</section>}
-      {detail?.kind === 'run' && <section className="eval-followup-card"><h3>当前结果</h3><p>{scopedRun ? runDescription(scopedRun.summary) : '查看中栏的已保存结果'}</p></section>}
-      {tab === 'models' && pairedCase && <section className="eval-followup-card" aria-label="两边用例证据"><h3>{pairedCase.name} · 第 {pairedCase.repetition} 次</h3>
+      {!modelsOpen && detail?.kind === 'run' && <section className="eval-followup-card"><h3>当前结果</h3><p>{scopedRun ? runDescription(scopedRun.summary) : '查看中栏的已保存结果'}</p>
+        <button className="text-button" onClick={() => { setFailedRun(detail.executionId); setFailedMode('all'); selectTab('failures'); }}>查看本次失败复盘</button>
+      </section>}
+      {!modelsOpen && followedTrial && <section className="eval-followup-card" aria-label="当前试验">
+        <h3>{followedTrial.caseName} · 第 {followedTrial.repetition} 次</h3>
+        <p><OutcomeStatus status={followedTrial.status} /></p>
+        {followedTrial.reason && <p>{followedTrial.reason}</p>}
+      </section>}
+      {!modelsOpen && tab === 'models' && pairedCase && <section className="eval-followup-card" aria-label="两边用例证据"><h3>{pairedCase.name} · 第 {pairedCase.repetition} 次</h3>
         <button className="text-button" onClick={() => openRun(pairedCase.left, pairedCase.leftTrial)}>查看基准用例结果</button>
         <button className="text-button" onClick={() => openRun(pairedCase.right, pairedCase.rightTrial)}>查看对照用例结果</button></section>}
-      {!showProgress && !scopedCase && detail?.kind !== 'run' && !pairedCase && <p>选择一个用例、运行或对比项，在这里查看相关信息。</p>}
+      {browsing && !pairedCase && <section className="eval-followup-card">
+        <h3>{tab === 'failures' ? '当前复盘运行' : activeTitle ?? '当前评测范围'}</h3>
+        {tab === 'failures' && failureTarget ? <p>{executionLabel(failureTarget.summary)}</p> : topRun
+          ? <><p>{executionLabel(topRun.summary)}</p><button className="text-button" onClick={() => openRun(topRun.executionId)}>查看本次结果</button></>
+          : <p>这个评测范围暂无可读运行。</p>}
+      </section>}
     </section>, sidebar)}
   </section>;
 }

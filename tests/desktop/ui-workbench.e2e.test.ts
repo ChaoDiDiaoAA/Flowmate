@@ -589,7 +589,7 @@ test('each desktop route fits its content at all acceptance sizes and restores t
         await expect(target).toBeFocused();
         await target.press('Enter');
         await expect(target).toHaveAttribute('aria-current', 'page');
-        const heading = name === 'Personal Agent' ? '连接云端工作区' : name === '工作区' ? '本地工作区' : name;
+        const heading = name === 'Personal Agent' ? '连接云端工作区' : name === '工作区' ? '本地工作区' : name === '评测' ? '评测中心' : name;
         await expect(main.getByRole('heading', { name: heading, exact: true, level: 1 })).toBeVisible();
         await expectThreeColumns();
         if (name === '发票') await expect(main.getByRole('region', { name: '发票列表', exact: true })).toBeVisible();

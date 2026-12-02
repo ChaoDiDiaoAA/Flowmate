@@ -66,11 +66,20 @@ test('Evaluation opens the registered catalog and reviews a Case without running
     const page = await app.firstWindow(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
     await page.getByRole('button', { name: '评测', exact: true }).focus();
     await page.getByRole('button', { name: '评测', exact: true }).press('Enter');
-    await expect(page.getByRole('heading', { name: '评测', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '评测中心', exact: true })).toBeVisible();
     await expect(page.getByTestId('evaluation-maintenance')).toHaveCount(0);
     await expect(page.getByText('维护评测样本与实验', { exact: true })).toHaveCount(0);
     await expect(page.getByText('暂无评测记录。', { exact: true })).toBeVisible();
     await expect(page.getByRole('region', { name: '评测跟进', exact: true })).toBeVisible();
+    const sidebar = page.getByRole('group', { name: '评测右栏视图', exact: true });
+    await sidebar.getByRole('button', { name: 'Agent Copilot', exact: true }).click();
+    const composer = page.getByRole('textbox', { name: '消息输入框', exact: true });
+    await composer.fill('保留普通对话草稿');
+    await sidebar.getByRole('button', { name: '评测跟进', exact: true }).click();
+    await expect(composer).toBeHidden();
+    await sidebar.getByRole('button', { name: 'Agent Copilot', exact: true }).click();
+    await expect(composer).toHaveValue('保留普通对话草稿');
+    await sidebar.getByRole('button', { name: '评测跟进', exact: true }).click();
     await expect(page.getByRole('combobox', { name: '评测集', exact: true })).toHaveValue('facility-test/v1');
     await page.getByRole('tab', { name: '用例', exact: true }).click();
     await page.getByRole('searchbox', { name: '查找用例' }).fill('Synthetic row');
@@ -170,8 +179,18 @@ test('Smoke is a separate desktop evaluation scope with its original cases, runs
     const setup = page.getByRole('region', { name: '评测设置', exact: true });
     await expect(setup.getByRole('combobox', { name: '数据集', exact: true }).locator('option:checked')).toHaveText('Smoke');
     await expect(setup.getByRole('combobox', { name: '范围', exact: true })).toHaveValue('smoke');
-    await expect(setup.getByRole('spinbutton', { name: '每个用例的次数', exact: true })).toHaveValue('2');
+    await expect(setup.getByRole('spinbutton', { name: '每个用例的次数', exact: true })).toBeHidden();
     await setup.getByRole('button', { name: '预览评测', exact: true }).click();
+    await expect(page.getByRole('region', { name: '评测预览', exact: true })).toContainText('7 个用例，计划 14 次试验。');
+    await expect(page.getByRole('table', { name: '快速检查来源', exact: true })).toContainText('深度研究');
+    await expect(page.getByRole('region', { name: '启动检查', exact: true })).toContainText('14 次');
+    await page.getByRole('button', { name: '配置评测模型', exact: true }).click();
+    const roles = page.getByRole('tablist', { name: '评测模型角色', exact: true });
+    await roles.getByRole('tab', { name: '评分模型', exact: true }).click();
+    await expect(page.getByRole('form', { name: '评测评分模型设置', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '返回评测设置', exact: true }).click();
+    await expect(setup.getByRole('combobox', { name: '数据集', exact: true }).locator('option:checked')).toHaveText('Smoke');
+    await page.getByRole('button', { name: '快速检查', exact: true }).click();
     await expect(page.getByRole('region', { name: '评测预览', exact: true })).toContainText('7 个用例，计划 14 次试验。');
     await expect.poll(() => page.evaluate(() => window.flowmate.queryEvaluationControl())).toMatchObject({ ok: true, data: { state: 'idle' } });
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
@@ -238,6 +257,7 @@ test('Evaluation compares two saved models in a history-only dataset and opens t
     await expect(page.getByRole('combobox', { name: '失败类别', exact: true })).toHaveValue('task');
     await page.getByRole('button', { name: '已保存测试用例 · 第 1 次', exact: true }).click();
     await expect(page.getByRole('cell', { name: '任务终点', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: '当前试验', exact: true })).toContainText('已保存测试用例 · 第 1 次');
     await page.getByRole('tab', { name: '模型对比', exact: true }).click();
     await page.getByLabel('基准结果', { exact: true }).selectOption('baseline-model');
     await page.getByLabel('对照结果', { exact: true }).selectOption('candidate-model');
@@ -439,6 +459,7 @@ test('Evaluation runs the real isolated Agent with zero Judge and keeps global c
     await page.getByLabel('数据集', { exact: true }).selectOption('facility-test');
     await page.getByLabel('范围', { exact: true }).selectOption('case');
     await page.getByLabel('用例', { exact: true }).selectOption('test-lines');
+    await page.getByText('本次细节', { exact: true }).click();
     await page.getByLabel('每个用例的次数', { exact: true }).fill('2');
     await page.getByRole('button', { name: '预览评测', exact: true }).click();
     await page.getByRole('button', { name: '开始评测', exact: true }).click();
@@ -464,6 +485,7 @@ test('Evaluation runs the real isolated Agent with zero Judge and keeps global c
     await page.getByTestId(`evaluated-${cancelledId}`).click();
     const cancelled = await page.evaluate(executionId => window.flowmate.queryEvaluationResult({ executionId, view: 'summary' }), cancelledId);
     expect(cancelled).toMatchObject({ ok: true, data: { summary: { executionComplete: false }, trials: [expect.anything(), { executionStatus: 'not-started', judgeGenerations: 0 }] } });
+    await page.getByRole('button', { name: '返回列表', exact: true }).click();
     await page.getByRole('tab', { name: '模型对比', exact: true }).click();
     await page.getByLabel('基准结果', { exact: true }).selectOption(executionId);
     await page.getByLabel('对照结果', { exact: true }).selectOption(cancelledId);
@@ -760,7 +782,8 @@ test('Models configures independent Evaluation Agent and Judge credentials witho
       await app.evaluate(({ BrowserWindow }, previous) => {
         BrowserWindow.getAllWindows()[0]?.webContents.send('flowmate:event', { type: 'host_state', state: { ...previous, ready: false } });
       }, originalState.data);
-      await expect(page.getByText('工作台正在连接。连接就绪后才能发送消息。', { exact: true })).toBeVisible();
+      await expect(agent.getByRole('button', { name: '保存执行模型', exact: true })).toBeDisabled();
+      await expect(judge.getByRole('button', { name: '保存评分模型', exact: true })).toBeDisabled();
       await expect(agent.getByText('密钥已安全保存。', { exact: true })).toBeVisible();
       await expect(judge.getByText('密钥已安全保存。', { exact: true })).toBeVisible();
       await app.evaluate(({ BrowserWindow }, current) => {
