@@ -166,7 +166,7 @@ test('the original service UI separates queued Work, active children, observed r
     await page.getByRole('group', { name: '事项视图' }).getByRole('button', { name: '时间线', exact: true }).click();
     await expect(page.getByRole('region', { name: '事项时间线', exact: true })).not.toContainText('已保存分工结果');
     const successfulCalls = wires.length, originalTimeline = await rpc({ type: 'invoice_work_timeline', input: { workId: successful.workId, limit: 100 } });
-    await page.reload(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
+    await page.reload(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'Personal Agent', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
     await select(page, successful.workId);
     expect(await task(successful.workId, successful.attemptId)).toEqual(complete);
     expect(await rpc({ type: 'invoice_work_timeline', input: { workId: successful.workId, limit: 100 } })).toEqual(originalTimeline);
@@ -205,7 +205,7 @@ test('the original service UI separates queued Work, active children, observed r
     await closeDesktopFixture(app, userData); app = null;
     app = await electron.launch({ executablePath: resolve(root, 'node_modules/electron/dist/electron.exe'), args: [resolve(root, 'out/main/index.js')],
       env: environment(userData), timeout: 30000 }); desktops.push(app.process()); page = await app.firstWindow();
-    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'Personal Agent', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
     await showTask(page, active.workId, active.attemptId);
     await expect(page.getByText('停止结果待确认，原请求及结果仍保留。', { exact: true })).toBeVisible();
     expect(await control<ChildStopSnapshot>({ type: 'snapshot' })).toEqual(beforeQueries);
@@ -270,7 +270,7 @@ test('a twelve-invoice Work shows seven reviews, three material requests and two
     await expect.poll(() => page.evaluate(() => window.flowmate.getState())).toMatchObject({ ok: true,
       data: { settings: { runtime: { budget: { maxModelCalls: 32, maxToolCalls: 100 }, timeoutMs: 300000 } } } });
     expect(requests).toBe(0);
-    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'Personal Agent', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
     await returnToWorkList(page);
     await page.getByRole('button', { name: '新建事项', exact: true }).click();
     await page.getByLabel('事项目标', { exact: true }).fill('Review twelve controlled original invoices; preserve missing buyer information and conflicting buyer evidence for human decisions.');
@@ -377,7 +377,7 @@ test('a twelve-invoice Work shows seven reviews, three material requests and two
     expect(groups).toEqual({ review: 7, supplement: 3, conflict: 2 });
     await closeDesktopFixture(app, userData); app = null;
     app = await electron.launch({ executablePath: resolve(root, 'node_modules/electron/dist/electron.exe'), args: [resolve(root, 'out/main/index.js')], env: environment(userData), timeout: 30000 });
-    page = await app.firstWindow(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
+    page = await app.firstWindow(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'Personal Agent', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
     await expect(page.getByTestId('invoice-work-detail-1')).toBeVisible();
     await returnToWorkDetail(page);
     await page.getByRole('button', { name: '刷新事项', exact: true }).click(); await expect(page.locator('.personal-items button')).toHaveCount(12);
@@ -609,7 +609,7 @@ test('Personal Agent creates only from its own module, recovers a lost receipt, 
     await installReadGate(app, userData); await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').fail(1, 'invoice_work_create'));
     await page.getByRole('button', { name: '提交事项', exact: true }).click();
     await expect(page.getByRole('heading', { name: '原请求待确认', exact: true })).toBeVisible();
-    await page.reload(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
+    await page.reload(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'Personal Agent', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
     await expect(page.getByRole('button', { name: '检查原回执', exact: true })).toBeVisible();
     await page.getByRole('button', { name: '检查原回执', exact: true }).click();
     await expect(page.getByTestId('invoice-work-detail-1')).toBeVisible();
@@ -719,7 +719,7 @@ test('a finished Work releases only a confirmed original acceptance and another 
     await release.click();
     await expect.poll(() => app!.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(1);
     await page.getByRole('button', { name: '模型', exact: true }).click();
-    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'Personal Agent', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
     await returnToWorkList(page);
     await page.getByRole('button', { name: '新建事项', exact: true }).click();
     await page.getByLabel('事项目标', { exact: true }).fill('A newer draft must survive the previous page response.');
@@ -1081,7 +1081,7 @@ test('a Personal Agent candidate uses an explicitly selected AgentSession for th
       if (!workspace.ok || workspace.data.sessionId === null) throw Error('Expected an explicitly created foreground Session.');
       const session = await window.flowmate.querySession(workspace.data.sessionId); if (!session.ok) throw Error(session.error.code); return session.data; });
     expect(selected).toMatchObject({ runtimeKind: 'agent_session', availability: 'ready' }); expect(selected.sessionId).not.toBe(original.conversation.sessionId); expect(requests).toHaveLength(2);
-    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'Personal Agent', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
     await expect(page.getByTestId('invoice-work-detail-1')).toBeVisible();
     await expect(page.getByRole('region', { name: '选中的发票' })).toBeVisible();
     await page.getByRole('button', { name: '查看原件并复核', exact: true }).click();

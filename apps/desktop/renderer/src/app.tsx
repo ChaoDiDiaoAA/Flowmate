@@ -3302,7 +3302,7 @@ export function App() {
         <nav aria-label="工作区导航">
           <span className="rail-caption">工作</span>
           {([
-            ['personal', pageLabels['personal']],
+            ['personal', 'Personal Agent'],
             ['workspace', pageLabels['workspace']],
             ['workspace-detail', pageLabels['workspace-detail']],
             ['tasks', pageLabels['tasks']],

@@ -29,7 +29,7 @@ test('opens a main conversation without execution and keeps one composer across 
   try {
     await page.setViewportSize({ width: 1500, height: 950 });
     await expect(page.getByRole('main', { name: '助手', exact: true })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: '工作区导航' }).getByRole('button').first()).toHaveAccessibleName('发票事项');
+    await expect(page.getByRole('navigation', { name: '工作区导航' }).getByRole('button').first()).toHaveAccessibleName('Personal Agent');
     await expect(page.locator('.workspace')).toBeHidden();
     const shortcuts = page.getByTestId('assistant-start-actions');
     await expect(shortcuts.getByRole('button', { name: '发票事项', exact: true })).toBeVisible();
@@ -65,7 +65,7 @@ test('opens a main conversation without execution and keeps one composer across 
     await expect(page.getByRole('separator', { name: '调整助手宽度', exact: true })).toBeVisible();
     await expect(input).toHaveValue('Keep this unsent home draft.');
     expect(await composer.evaluate(element => element === document.querySelector('[aria-label="消息输入框"]'))).toBe(true);
-    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click();
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'Personal Agent', exact: true }).click();
     await expect(page.getByRole('heading', { name: '发票事项', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '事项跟进', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(input).toBeHidden();
@@ -510,7 +510,7 @@ test('each desktop route fits its content at all acceptance sizes and restores t
   const { app, page, userData } = await launch();
   let failure: Error | undefined;
   try {
-    const destinations = ['发票事项', '发票', '工作区', '处理历史', '会话', '深度研究', '活动记录', '模型', '评测', '提示词', '技能', '扩展', 'OpenViking', '设置'];
+    const destinations = ['Personal Agent', '发票', '工作区', '处理历史', '会话', '深度研究', '活动记录', '模型', '评测', '提示词', '技能', '扩展', 'OpenViking', '设置'];
     await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
     const nav = page.getByTestId('workspace-sidebar');
     const assistant = page.getByRole('complementary', { name: '助手', exact: true });
@@ -552,7 +552,7 @@ test('each desktop route fits its content at all acceptance sizes and restores t
         await expect(target).toBeFocused();
         await target.press('Enter');
         await expect(target).toHaveAttribute('aria-current', 'page');
-        await expect(main.getByRole('heading', { name, exact: true, level: 1 })).toBeVisible();
+        await expect(main.getByRole('heading', { name: name === 'Personal Agent' ? '发票事项' : name, exact: true, level: 1 })).toBeVisible();
         await expectThreeColumns();
         if (name === '发票') await expect(main.getByRole('region', { name: '发票列表', exact: true })).toBeVisible();
         expect(await main.evaluate(el => el.scrollWidth <= el.clientWidth + 1), `${name} at ${size.width}px`).toBe(true);

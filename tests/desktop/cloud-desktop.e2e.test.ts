@@ -43,7 +43,7 @@ test('opening Personal Agent reconnects the previously saved cloud workspace wit
         return { ok: false, error: { code: 'storage_read_failed', category: 'storage', message: 'Controlled unavailable.', retryable: true } };
       });
     });
-    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click();
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'Personal Agent', exact: true }).click();
     const reconnect = page.getByRole('button', { name: '重新连接', exact: true });
     await expect(reconnect).toBeVisible();
     expect(await app.evaluate(() => Reflect.get(globalThis, 'cloudReconnectCounts')().connects)).toBe(1);
@@ -82,7 +82,7 @@ test('cloud workspace starts the configured local WebBridge without an environme
   try {
     const page = await app.firstWindow();
     await waitFor(() => page.evaluate(async () => { const state = await window.flowmate.getState(); return state.ok && state.data.ready; }));
-    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click();
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'Personal Agent', exact: true }).click();
     await page.getByRole('button', { name: '连接设置', exact: true }).click();
     await expect(page.getByText('浏览器读取已就绪。', { exact: true })).toBeVisible({ timeout: 30000 });
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
@@ -108,7 +108,7 @@ test('opening Personal Agent automatically starts the installed local KimiCU con
   try {
     const page = await app.firstWindow();
     await waitFor(() => page.evaluate(async () => { const state = await window.flowmate.getState(); return state.ok && state.data.ready; }));
-    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click();
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'Personal Agent', exact: true }).click();
     await page.getByRole('button', { name: '连接设置', exact: true }).click();
     await expect(page.getByRole('dialog', { name: '云端连接' })).toContainText('桌面操作已就绪。', { timeout: 10_000 });
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
@@ -312,7 +312,7 @@ test('desktop chooses cloud explicitly and creates work from the uploaded cloud 
         }
       });
     });
-    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click();
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'Personal Agent', exact: true }).click();
     await page.getByRole('button', { name: '云端工作区', exact: true }).click();
     await page.getByRole('button', { name: '连接设置', exact: true }).click();
     await page.getByLabel('云端工作区编号').fill('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');

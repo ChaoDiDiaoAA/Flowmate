@@ -138,7 +138,7 @@ test('service-mode Personal candidates use the original Fill bridge through an e
         { modelId: 'service-fill', apiKey: 'service-fill-synthetic-key' }); }, 'http://127.0.0.1:' + provider.port + '/v1')).toMatchObject({ ok: true });
     await holdOriginalServiceFill(app, fixture.installation.installationId);
     const sidebar = page.getByTestId('workspace-sidebar');
-    const invoiceWorks = sidebar.getByRole('button', { name: '发票事项', exact: true });
+    const invoiceWorks = sidebar.getByRole('button', { name: 'Personal Agent', exact: true });
     const localWorkspace = page.getByRole('button', { name: '本地工作区', exact: true });
     const reviewOriginalInvoice = page.getByRole('button', { name: '查看原件并复核', exact: true });
     const newChat = sidebar.getByRole('button', { name: '新建对话', exact: true });
