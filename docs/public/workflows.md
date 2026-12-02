@@ -97,7 +97,7 @@ flowchart LR
   Accept --> Export[JSON / CSV / Markdown export]
 ```
 
-1. Open **Invoices** from the left navigation, import the prepared material and inspect **Original / Parsed / Results**. The right-side Assistant accompanies the invoice workspace.
+1. Open **Invoices** from the left navigation. Select **Import invoices**. You can select multiple folders with prepared invoice material. After the import, see the result above the list. Expand the result to see which folders need attention. If you select one folder, Flowmate opens the invoice details.
 2. Click **Process this invoice**, then **Send** in Assistant. Processing and candidate saving have actual Run/ToolCall records.
 3. Select the candidate. Compare header fields, line items, amounts, uncertainties and source locations with the original and parsed evidence.
 4. Use **Fill with Agent** to invoke the real form operation, or **Edit** for human changes. Fill requires the original candidate/target/revision and a matching application receipt; a tool request alone does not prove the UI was filled.

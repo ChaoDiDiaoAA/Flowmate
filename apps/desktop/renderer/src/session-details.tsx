@@ -9,7 +9,8 @@ import { SessionCompaction } from './session-compaction.tsx';
 import type { ForkSessionRequest, ForkSessionResult } from '@flowmate/contracts';
 
 export type ContextBasis = Readonly<{ sessionId: number; runId: number; context: ContextReference }>;
-type Props = { sessionId: number; hostEpoch: number; hostReady: boolean; navigationToken: number;
+type Props = { sessionId: number; hostEpoch: number; hostReady: boolean; navigationToken: number; inline?: boolean; messageLabels?: ReadonlyMap<string, string>;
+  onReturnFromSource?: () => void;
   modelId: string | null; models: readonly { id: string; name: string }[]; onModelChange(id: string): void;
   initialForkRequest: ForkSessionRequest | null; onForkRequest(request: ForkSessionRequest | null): void;
   historySelectionToken: number; captureHistorySelection(): () => boolean;
@@ -49,12 +50,12 @@ export function ContextCollectionNotice({ page }: { page: ContextRequestsPage })
     {page.collection === 'collected' && page.items.length === 0 && <p>暂无资料记录。</p>}</>;
 }
 
-export function ContextSnapshotFacts({ detail, pendingCandidate, canQueryCandidate, onInspectCandidate }: {
-  detail: ContextSnapshotDetail; pendingCandidate: boolean; canQueryCandidate: boolean; onInspectCandidate(): void;
+export function ContextSnapshotFacts({ detail, pendingCandidate, canQueryCandidate, onInspectCandidate, businessOnly = false }: {
+  detail: ContextSnapshotDetail; pendingCandidate: boolean; canQueryCandidate: boolean; onInspectCandidate(): void; businessOnly?: boolean;
 }) {
   const { snapshot: saved, input } = detail, projection = saved.json.modelProjection;
   return <section data-testid="context-snapshot-detail" className="context-snapshot-detail"><h4>{shownAt(saved.createdAt)} 使用的资料</h4>
-    <p>{saved.json.text}</p>
+    {!businessOnly && <p>{saved.json.text}</p>}
     {projection.taskGoal && <p>任务目标：{projection.taskGoal}</p>}
     {saved.json.layers?.researchPreferences?.text && <p>研究偏好：{saved.json.layers.researchPreferences.text}</p>}
     {input.error && <p role="alert">本次处理遇到问题，已保留当时使用的资料。</p>}
@@ -65,12 +66,15 @@ export function ContextSnapshotFacts({ detail, pendingCandidate, canQueryCandida
       {fragment.truncated && <p>以下为当时使用的摘录。</p>}
       {fragment.windows.map(window => <pre key={`${window.start}:${window.end}`}>{window.text}</pre>)}
       {fragment.sources.map((source, index) => source.quote && <blockquote key={index}>第 {source.page} 页：{source.quote}</blockquote>)}</article>)}
-    {projection.issues.length > 0 && <><h4>问题与冲突</h4><ul>{projection.issues.map((issue, index) => <li key={index}>{issue.message}</li>)}</ul></>}
+    {projection.issues.length > 0 && (businessOnly ? <p>此请求的部分资料需要核对。</p>
+      : <><h4>问题与冲突</h4><ul>{projection.issues.map((issue, index) => <li key={index}>{issue.message}</li>)}</ul></>)}
     {projection.gaps.length > 0 && <p>部分材料未用于此请求。</p>}
   </section>;
 }
 
 export function SessionDetails(props: Props) {
+  const [tab, setTab] = useState<'materials' | 'branches'>(props.inline && props.initialRunId === undefined && props.initialForkRequest ? 'branches' : 'materials');
+  const inlineTabs = useRef<HTMLDivElement>(null);
   const [runId, setRunId] = useState<number | null>(props.basis?.runId ?? props.initialRunId ?? null);
   const [snapshotId, setSnapshotId] = useState<number | null>(props.basis?.context.snapshotId ?? props.initialSnapshotId ?? null);
   const [requestBasis, setRequestBasis] = useState<Pick<ContextBasis, 'runId' | 'context'> | null>(props.basis);
@@ -89,9 +93,10 @@ export function SessionDetails(props: Props) {
   const [ownerError, setOwnerError] = useState<string | null>(null);
   useEffect(() => { ownerAlive.current = true; return () => { ownerAlive.current = false; ownerRequest.current++; }; }, []);
   latest.current = refreshIdentity;
-  useEffect(() => { const previous = document.activeElement; closeButton.current?.focus();
+  useEffect(() => { if (props.inline) return; const previous = document.activeElement; closeButton.current?.focus();
     return () => { if (previous instanceof HTMLElement && previous.isConnected) previous.focus(); }; }, []);
   useEffect(() => {
+    if (props.inline) return;
     const keydown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') { event.stopPropagation(); props.onClose(); }
       if (event.key === 'Tab' && !dialog.current?.contains(document.activeElement)) { event.preventDefault(); closeButton.current?.focus(); }
@@ -179,6 +184,66 @@ export function SessionDetails(props: Props) {
       () => window.flowmate.queryJobCandidate({ jobId: saved.jobId!, candidateId: projection.candidate!.id }), value => value.candidate.jobId === saved.jobId
         && value.candidate.candidateId === projection.candidate!.id && value.candidate.sequence === projection.candidate!.sequence);
   }
+  const history = <SessionHistory sessionId={props.sessionId} hostEpoch={props.hostEpoch} navigationToken={props.navigationToken} hostReady={props.hostReady} compact={props.inline} messageLabels={props.messageLabels}
+      initialForkRequest={props.initialForkRequest} onForkRequest={props.onForkRequest} captureSelection={props.captureHistorySelection} selectionToken={props.historySelectionToken}
+      onBranch={props.onHistoryBranch} onFork={props.onHistoryFork} onOwner={(sessionId, runId) => void openOwner(sessionId, runId)} />;
+  const materials = <>
+    <h3>当时使用的资料</h3>
+    {props.sourceError && <p className="notice bad" role="alert">原资料不可用，请核对原记录。</p>}
+    {!props.hostReady && <p className="notice bad" role="alert">工作台暂不可用，请重新连接后查看已保存资料。</p>}
+    <ReadIssue error={runs.state.error} pending={runs.state.pending} />
+    {(!props.inline || runId !== null || !!runs.state.data?.items.length) && <div className="context-controls"><label>{props.inline ? '对话请求' : '处理记录'}<select aria-label={props.inline ? '对话请求' : '处理记录'} value={runId ?? ''} onChange={event => selectRun(Number(event.target.value))}>
+      {runId === null && <option value="" disabled>{props.inline ? '选择对话请求' : '选择处理记录'}</option>}{runId !== null && !runs.state.data?.items.some(item => item.runId === runId)
+        && <option value={runId}>当前记录</option>}{runs.state.data?.items.map(run => <option key={run.runId} value={run.runId}>
+          {props.inline && typeof run.input.text === 'string' && run.input.text.trim() ? `${run.input.text.trim().slice(0, 38)} · ` : ''}
+          {shownAt(run.createdAt)} · {processingNames[run.status] ?? '待确认'}</option>)}</select></label>
+      <button className="secondary-button" disabled={!props.hostReady || runId === null} onClick={() => void refresh()}>刷新</button>
+      {runs.state.data?.nextBeforeRunId != null && <button className="text-button" disabled={runs.state.pending} onClick={() => void loadRuns(runs.state.data!.nextBeforeRunId!)}>更早的处理记录</button>}</div>}
+    {props.inline && runs.state.error && <button type="button" className="text-button" disabled={!props.hostReady || runs.state.pending} onClick={() => void loadRuns()}>重试读取对话请求</button>}
+    {runs.state.data?.items.length === 0 && <p>这条会话还没有资料记录。</p>}
+    <ReadIssue error={snapshots.state.error} pending={snapshots.state.pending} />
+    <div className="context-snapshots">{snapshots.state.data?.items.map(snapshot => <button key={snapshot.id} className="secondary-button" data-testid={`context-snapshot-option-${snapshot.id}`} aria-pressed={snapshotId === snapshot.id}
+      onClick={() => selectSnapshot(snapshot.runId, snapshot.id)}>查看 {shownAt(snapshot.createdAt)} 的资料</button>)}</div>
+    {snapshots.state.data?.items.length === 0 && <p>此处理暂无资料记录。</p>}
+    {snapshots.state.data?.nextBeforeId != null && <button className="text-button" disabled={snapshots.state.pending} onClick={() => void loadSnapshots(snapshots.state.data!.nextBeforeId!)}>更早的资料</button>}
+    <ReadIssue error={detail.state.error} pending={detail.state.pending} />
+    {detail.state.data && <ContextSnapshotFacts detail={detail.state.data} pendingCandidate={candidate.state.pending} businessOnly={props.inline}
+      canQueryCandidate={props.hostReady} onInspectCandidate={() => void inspectCandidate()} />}
+    <ReadIssue error={candidate.state.error} pending={candidate.state.pending} />
+    {candidate.state.data && <section className="context-candidate"><h4>原发票结果</h4>
+      {Object.entries(candidate.state.data.candidate.fields).map(([name, value]) => <p key={name}>{invoiceFieldName(name)}：{value.normalized ?? value.raw ?? '—'}</p>)}
+      <button className="text-button" onClick={() => props.onOpenCandidateBasis(candidate.state.data!.candidate)}>查看原资料依据</button></section>}
+    {!props.inline && <RunResources identity={identity} ready={props.hostReady} refreshToken={props.refreshToken} />}
+    {(!props.inline || !!requests.state.data?.items.length) && <h3>相关资料记录</h3>}
+    <ReadIssue error={requests.state.error} pending={requests.state.pending} />
+    {requests.state.data && <ContextCollectionNotice page={requests.state.data} />}
+    {requests.state.data?.items.map(request => <div id={`context-request-${props.navigationToken}-${request.binding.requestSequence}`} key={request.binding.requestSequence}>
+      <ContextRequestFacts request={request} onSnapshot={(originRunId, id) => {
+        if (originRunId === runId) selectSnapshot(originRunId, id); else void openOwner(null, originRunId, undefined, id);
+      }} onRequestBasis={(originRunId, context) => {
+        if (originRunId === runId) selectRequestBasis(originRunId, context); else void openOwner(null, originRunId, context);
+      }} /></div>)}
+    {requests.state.data?.nextBeforeRequestSequence != null && <button className="text-button" disabled={requests.state.pending} onClick={() => void loadRequests(requests.state.data!.nextBeforeRequestSequence!)}>更早的资料记录</button>}
+  </>;
+  if (props.inline) return <section className="session-directory-sidebar" aria-label="会话详情">
+    <h2>会话详情</h2>
+    {props.onReturnFromSource ? <button type="button" className="text-button session-source-back" onClick={props.onReturnFromSource}>返回本会话资料</button>
+      : <div className="session-detail-tabs" role="tablist" aria-label="会话详情内容" ref={inlineTabs}>
+      {(['materials', 'branches'] as const).map(value => <button type="button" key={value} role="tab"
+        id={`session-detail-${value}`} aria-controls="session-detail-pane" aria-selected={tab === value} tabIndex={tab === value ? 0 : -1}
+        onClick={() => setTab(value)} onKeyDown={event => {
+          if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+          event.preventDefault();
+          const next = event.key === 'Home' || event.key !== 'End' && value === 'branches' ? 'materials' : 'branches';
+          setTab(next);
+          inlineTabs.current?.querySelector<HTMLButtonElement>(`#session-detail-${next}`)?.focus();
+        }}>{value === 'materials' ? '资料' : '分支'}</button>)}
+    </div>}
+    {ownerError && <p role="alert">无法打开原资料所属的会话。</p>}
+    {props.onReturnFromSource ? materials : <div role="tabpanel" id="session-detail-pane" aria-labelledby={`session-detail-${tab}`} tabIndex={0}>
+      {tab === 'materials' ? materials : history}
+    </div>}
+  </section>;
   return <div className="context-dialog-backdrop"><section ref={dialog} className="panel session-details" role="dialog" aria-modal="true" aria-label="会话详情"
     onKeyDown={event => {
       if (event.key === 'Escape') { event.stopPropagation(); props.onClose(); }
@@ -192,44 +257,10 @@ export function SessionDetails(props: Props) {
     }}>
     <div className="panel-head"><div><h2>会话详情</h2></div>
       <button ref={closeButton} className="secondary-button" onClick={props.onClose}>关闭详情</button></div>
-    <SessionHistory sessionId={props.sessionId} hostEpoch={props.hostEpoch} navigationToken={props.navigationToken} hostReady={props.hostReady}
-      initialForkRequest={props.initialForkRequest} onForkRequest={props.onForkRequest} captureSelection={props.captureHistorySelection} selectionToken={props.historySelectionToken}
-      onBranch={props.onHistoryBranch} onFork={props.onHistoryFork} onOwner={(sessionId, runId) => void openOwner(sessionId, runId)} />
+    {history}
     <SessionCompaction identity={identity} hostReady={props.hostReady} refreshToken={props.refreshToken}
       models={props.models} modelId={props.modelId} onModelChange={props.onModelChange} />
     {ownerError && <p role="alert">无法打开原资料所属的会话。</p>}
-    <h3>当时使用的资料</h3>
-    {props.sourceError && <p className="notice bad" role="alert">原资料不可用，请核对原记录。</p>}
-    {!props.hostReady && <p className="notice bad" role="alert">工作台暂不可用，请重新连接后查看已保存资料。</p>}
-    <ReadIssue error={runs.state.error} pending={runs.state.pending} />
-    <div className="context-controls"><label>处理记录<select aria-label="处理记录" value={runId ?? ''} onChange={event => selectRun(Number(event.target.value))}>
-      {runId === null && <option value="">选择处理记录</option>}{runId !== null && !runs.state.data?.items.some(item => item.runId === runId)
-        && <option value={runId}>当前记录</option>}{runs.state.data?.items.map(run => <option key={run.runId} value={run.runId}>{shownAt(run.createdAt)} · {processingNames[run.status] ?? '待确认'}</option>)}</select></label>
-      <button className="secondary-button" disabled={!props.hostReady || runId === null} onClick={() => void refresh()}>刷新</button>
-      {runs.state.data?.nextBeforeRunId != null && <button className="text-button" disabled={runs.state.pending} onClick={() => void loadRuns(runs.state.data!.nextBeforeRunId!)}>更早的处理记录</button>}</div>
-    {runs.state.data?.items.length === 0 && <p>暂无处理记录。</p>}
-    <ReadIssue error={snapshots.state.error} pending={snapshots.state.pending} />
-    <div className="context-snapshots">{snapshots.state.data?.items.map(snapshot => <button key={snapshot.id} className="secondary-button" data-testid={`context-snapshot-option-${snapshot.id}`} aria-pressed={snapshotId === snapshot.id}
-      onClick={() => selectSnapshot(snapshot.runId, snapshot.id)}>查看 {shownAt(snapshot.createdAt)} 的资料</button>)}</div>
-    {snapshots.state.data?.items.length === 0 && <p>此处理暂无资料记录。</p>}
-    {snapshots.state.data?.nextBeforeId != null && <button className="text-button" disabled={snapshots.state.pending} onClick={() => void loadSnapshots(snapshots.state.data!.nextBeforeId!)}>更早的资料</button>}
-    <ReadIssue error={detail.state.error} pending={detail.state.pending} />
-    {detail.state.data && <ContextSnapshotFacts detail={detail.state.data} pendingCandidate={candidate.state.pending}
-      canQueryCandidate={props.hostReady} onInspectCandidate={() => void inspectCandidate()} />}
-    <ReadIssue error={candidate.state.error} pending={candidate.state.pending} />
-    {candidate.state.data && <section className="context-candidate"><h4>原发票结果</h4>
-      {Object.entries(candidate.state.data.candidate.fields).map(([name, value]) => <p key={name}>{invoiceFieldName(name)}：{value.normalized ?? value.raw ?? '—'}</p>)}
-      <button className="text-button" onClick={() => props.onOpenCandidateBasis(candidate.state.data!.candidate)}>查看原资料依据</button></section>}
-    <RunResources identity={identity} ready={props.hostReady} refreshToken={props.refreshToken} />
-    <h3>相关资料记录</h3>
-    <ReadIssue error={requests.state.error} pending={requests.state.pending} />
-    {requests.state.data && <ContextCollectionNotice page={requests.state.data} />}
-    {requests.state.data?.items.map(request => <div id={`context-request-${props.navigationToken}-${request.binding.requestSequence}`} key={request.binding.requestSequence}>
-      <ContextRequestFacts request={request} onSnapshot={(originRunId, id) => {
-        if (originRunId === runId) selectSnapshot(originRunId, id); else void openOwner(null, originRunId, undefined, id);
-      }} onRequestBasis={(originRunId, context) => {
-        if (originRunId === runId) selectRequestBasis(originRunId, context); else void openOwner(null, originRunId, context);
-      }} /></div>)}
-    {requests.state.data?.nextBeforeRequestSequence != null && <button className="text-button" disabled={requests.state.pending} onClick={() => void loadRequests(requests.state.data!.nextBeforeRequestSequence!)}>更早的资料记录</button>}
+    {materials}
   </section></div>;
 }

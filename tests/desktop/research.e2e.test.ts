@@ -16,12 +16,78 @@ function environment(userData: string) {
 }
 
 async function selectSavedResearch(page: Page, title: string) {
-  const research = page.getByRole('complementary', { name: '研究列表', exact: true });
-  const picker = research.locator('.research-task-picker > summary');
+  const research = page.getByRole('region', { name: '研究列表', exact: true });
+  const detail = page.getByRole('region', { name: '研究详情', exact: true });
+  if (await detail.getByRole('heading', { name: title, exact: true }).isVisible()) return;
   await expect(research).toBeVisible();
-  if (await picker.isVisible()) await picker.click();
   await research.getByRole('button', { name: title }).first().click();
 }
+
+test('research browsing keeps two research drafts and the ordinary conversation independent', async () => {
+  test.setTimeout(60_000);
+  const userData = await mkdtemp(join(tmpdir(), 'flowmate-research-browse-'));
+  const app = await electron.launch({ executablePath: join(root, 'node_modules/electron/dist/electron.exe'),
+    args: [join(root, 'out/main/index.js')], env: environment(userData), timeout: 30_000 });
+  let failure: Error | undefined;
+  try {
+    const page = await app.firstWindow();
+    const composer = page.getByRole('textbox', { name: '消息输入框', exact: true });
+    await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await composer.fill('普通会话草稿');
+    const expected = await page.evaluate(() => window.flowmate.readWorkspace());
+    const nav = page.getByRole('navigation', { name: '工作区导航', exact: true });
+    await nav.getByRole('button', { name: '深度研究', exact: true }).click();
+    async function create(title: string) {
+      await page.getByRole('button', { name: '新建研究', exact: true }).click();
+      await page.getByRole('textbox', { name: '研究问题', exact: true }).fill(title);
+      await page.getByRole('button', { name: '创建研究', exact: true }).click();
+      await expect(page.getByRole('region', { name: '研究跟进', exact: true })).toContainText(title);
+      await expect(composer).toBeHidden();
+    }
+    await create('研究 A 的问题');
+    await page.getByRole('button', { name: '研究会话', exact: true }).click();
+    await expect(composer).toHaveValue('研究 A 的问题');
+    await composer.fill('研究 A 的待发草稿');
+    await create('研究 B 的问题');
+    await page.getByRole('button', { name: '研究会话', exact: true }).click();
+    await expect(composer).toHaveValue('研究 B 的问题');
+    await composer.fill('研究 B 的待发草稿');
+    await page.getByRole('button', { name: '返回研究列表', exact: true }).click();
+    await installReadGate(app, userData);
+    await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').hold(1, 'query_research_task'));
+    await selectSavedResearch(page, '研究 B 的问题');
+    await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(1);
+    await page.getByRole('button', { name: '返回研究列表', exact: true }).click();
+    await selectSavedResearch(page, '研究 A 的问题');
+    await expect(page.getByRole('region', { name: '研究跟进', exact: true })).toContainText('研究 A 的问题');
+    await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').release(0));
+    await expect(page.getByRole('region', { name: '研究跟进', exact: true })).not.toContainText('研究 B 的问题');
+    expect(await page.evaluate(() => window.flowmate.readWorkspace())).toEqual(expected);
+    await page.getByRole('button', { name: '研究会话', exact: true }).click();
+    await expect(composer).toHaveValue('研究 A 的待发草稿');
+    await page.getByRole('button', { name: '返回研究列表', exact: true }).click();
+    await selectSavedResearch(page, '研究 B 的问题');
+    await page.getByRole('button', { name: '研究会话', exact: true }).click();
+    await expect(composer).toHaveValue('研究 B 的待发草稿');
+    await nav.getByRole('button', { name: '工作区', exact: true }).click();
+    await expect(composer).toHaveValue('普通会话草稿');
+    expect(await page.evaluate(() => window.flowmate.readWorkspace())).toEqual(expected);
+    const tasks = await page.evaluate(() => window.flowmate.listResearchTasks());
+    expect(tasks).toMatchObject({ ok: true, data: { items: [{ currentRunId: null }, { currentRunId: null }] } });
+    const linked = page.locator('.sidebar-chat').filter({ hasText: '研究 B 的问题' });
+    const linkedSessionId = await linked.getAttribute('data-session-id');
+    await nav.getByRole('button', { name: '会话', exact: true }).click();
+    await page.locator(`.chat-directory-row[data-session-id="${linkedSessionId}"] .chat-directory-open`).click();
+    await page.getByRole('button', { name: '打开关联研究', exact: true }).click();
+    await expect(page.getByRole('region', { name: '研究跟进', exact: true })).toContainText('研究 B 的问题');
+    await expect(composer).toBeHidden();
+    expect(await page.evaluate(() => window.flowmate.readWorkspace())).toEqual(expected);
+  } catch (error) { failure = error as Error; throw error; }
+  finally {
+    await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate')?.restore()).catch(() => {});
+    await closeDesktopFixture(app, userData, failure);
+  }
+});
 
 test('desktop web search defaults off and an enabled task can turn it off after the Host key is removed', async () => {
   test.setTimeout(60000);
@@ -48,6 +114,8 @@ test('desktop web search defaults off and an enabled task can turn it off after 
     await expect(page.getByLabel('local-policy.md', { exact: false })).toBeChecked();
     await page.getByRole('button', { name: '创建研究', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Find current deployment costs', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: '研究跟进', exact: true })).toContainText('Find current deployment costs');
+    await expect(page.getByRole('textbox', { name: '消息输入框', exact: true })).toBeHidden();
     const before = await page.evaluate(() => window.flowmate.listResearchTasks());
     expect(before).toMatchObject({ ok: true, data: { items: [{ sourcePolicy: { web: true, artifactIds: [expect.any(Number)] } }] } });
     if (!before.ok) throw Error(before.error.code);
@@ -129,9 +197,10 @@ test('research restores unfinished steps after relaunch and acquires them only a
     artifactId = created.artifactId;
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '深度研究', exact: true }).click();
     await selectSavedResearch(page, 'Checkpoint research');
+    await page.getByRole('button', { name: '研究会话', exact: true }).click();
     await page.getByRole('textbox', { name: '消息输入框', exact: true }).fill('Plan the selected local policy research.');
     await page.getByRole('button', { name: '发送', exact: true }).click();
-    await page.getByRole('button', { name: '确认研究计划', exact: true }).click();
+    await page.getByRole('button', { name: '确认并开始', exact: true }).click();
     await expect(page.getByRole('button', { name: '继续研究', exact: true })).toBeEnabled();
     await expect.poll(() => requests).toBe(5);
     const reports = await page.evaluate(researchId => window.flowmate.listResearchReports({ researchId }), created.task.researchId);
@@ -159,7 +228,7 @@ test('research restores unfinished steps after relaunch and acquires them only a
     await expect(resume).toBeEnabled({ timeout: 20000 });
     expect(requests).toBe(count);
     await resume.click();
-    await page.getByRole('button', { name: '计划', exact: true }).click();
+    await page.getByRole('tab', { name: '计划', exact: true }).click();
     await expect(page.getByRole('region', { name: '研究进度', exact: true })).toContainText('已取得 1 项资料，共 1 项');
     await expect.poll(() => requests).toBe(7);
     const sources = await page.evaluate(id => window.flowmate.listResearchSources({ researchId: id }), created.task.researchId);
@@ -167,8 +236,8 @@ test('research restores unfinished steps after relaunch and acquires them only a
     await installReadGate(app, userData);
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').fail(1, 'restore_workspace'));
     await page.reload();
-    await expect(page.getByRole('button', { name: '报告', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await page.getByRole('button', { name: '计划', exact: true }).click();
+    await expect(page.getByRole('tab', { name: '报告', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await page.getByRole('tab', { name: '计划', exact: true }).click();
     await expect(page.getByRole('region', { name: '研究进度', exact: true })).toContainText('已取得 1 项资料，共 1 项', { timeout: 20000 });
     expect(requests).toBe(7);
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').restore());
@@ -177,7 +246,7 @@ test('research restores unfinished steps after relaunch and acquires them only a
     await page.reload();
     const researchPage = page.getByRole('region', { name: '深度研究工作区', exact: true });
     await expect(researchPage.getByRole('alert')).toHaveText('上次的研究已不可用，请选择其他研究。');
-    await expect(page.getByRole('complementary', { name: '助手', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: '研究跟进', exact: true })).toBeVisible();
     await selectSavedResearch(page, 'Checkpoint research');
     await expect(researchPage.getByRole('heading', { name: 'Checkpoint research', exact: true })).toBeVisible();
     await expect(researchPage.getByText('上次的研究已不可用，请选择其他研究。')).toHaveCount(0);
@@ -267,16 +336,16 @@ test('research desktop creates and confirms a plan, reads local evidence, export
     await expect(page.getByText('还没有研究。写下一个问题即可开始。', { exact: true })).toBeVisible();
     expect(await page.evaluate(async () => {
       [...document.querySelectorAll('button')].find(button => button.textContent === '刷新研究')!.click();
-      await Promise.resolve(); return document.querySelector('.research-detail')?.getAttribute('aria-busy');
+      await Promise.resolve(); return document.querySelector('.research-list')?.getAttribute('aria-busy');
     })).toBe('true');
-    await expect(page.locator('.research-detail')).toHaveAttribute('aria-busy', 'false');
-    await expect(page.locator('.chat-empty')).toBeVisible();
+    await expect(page.locator('.research-list')).toHaveAttribute('aria-busy', 'false');
+    await expect(page.getByRole('region', { name: '研究跟进', exact: true })).toBeVisible();
     const newResearch = page.getByRole('button', { name: '新建研究', exact: true }); await newResearch.focus(); await newResearch.press('Enter');
-    await expect(page.getByRole('complementary', { name: '助手', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: '研究跟进', exact: true })).toBeVisible();
     await expect(page.getByLabel('研究问题', { exact: true })).toBeFocused();
     await expect(page.getByRole('switch', { name: '网页搜索' })).toBeEnabled();
     await expect(page.getByRole('switch', { name: '网页搜索' })).not.toBeChecked();
-    await expect(page.getByRole('complementary', { name: '研究列表', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: '研究列表', exact: true })).toBeHidden();
     await expect(page.getByRole('button', { name: '创建研究', exact: true })).toBeDisabled();
     await page.getByLabel('研究问题', { exact: true }).fill('Compare Agent deployments using team constraints');
     await page.locator('.research-scope > summary').click();
@@ -292,21 +361,22 @@ test('research desktop creates and confirms a plan, reads local evidence, export
     await page.locator('.research-scope > summary').click();
     await page.screenshot({ path: testInfo.outputPath('new-research.png') });
     await page.getByRole('button', { name: '创建研究', exact: true }).click();
+    await page.getByRole('button', { name: '研究会话', exact: true }).click();
     await expect(page.getByRole('complementary', { name: '助手', exact: true })).toBeVisible();
     const send = page.getByRole('button', { name: '发送', exact: true }); await expect(send).toBeEnabled(); await send.click();
-    const initialConfirm = page.getByRole('button', { name: '确认研究计划', exact: true }); await expect(initialConfirm).toBeEnabled({ timeout: 20000 });
+    const initialConfirm = page.getByRole('button', { name: '确认并开始', exact: true }); await expect(initialConfirm).toBeEnabled({ timeout: 20000 });
     expect(requests).toBe(2);
     const firstPlan = await page.evaluate(async () => { const tasks = await window.flowmate.listResearchTasks(); if (!tasks.ok) throw new Error(tasks.error.code); const task = tasks.data.items[0]!;
       const plan = await window.flowmate.queryResearchPlan({ researchId: task.researchId, planId: task.currentPlanId! }); if (!plan.ok) throw new Error(plan.error.code); return plan.data; });
     await page.getByLabel('计划修改', { exact: true }).fill('Make the local deployment constraint explicit before investigating.');
     await page.getByRole('button', { name: '修改计划', exact: true }).click();
-    const confirm = page.getByRole('button', { name: '确认研究计划', exact: true }); await expect(confirm).toBeEnabled({ timeout: 20000 }); expect(requests).toBe(4);
+    const confirm = page.getByRole('button', { name: '确认并开始', exact: true }); await expect(confirm).toBeEnabled({ timeout: 20000 }); expect(requests).toBe(4);
     expect(await page.evaluate(async plan => { const task = await window.flowmate.queryResearchTask(plan.researchId); if (!task.ok) throw new Error(task.error.code);
       return window.flowmate.submitInput({ sessionId: task.data.sessionId, clientSequence: 3, mode: 'prompt', text: 'Old confirmation must fail.', modelId: 'research-ui',
         research: { researchId: plan.researchId, phase: 'researching', plan: { planId: plan.planId, revision: plan.revision } } }); }, firstPlan)).toMatchObject({ ok: false, error: { code: 'research_plan_stale' } });
     await confirm.click();
     await expect(page.locator('.chat-transcript')).toContainText('The research report is saved.', { timeout: 20000 });
-    await page.getByRole('button', { name: '报告', exact: true }).click(); await expect(page.locator('.research-detail')).toContainText('Deployment must run locally.');
+    await page.getByRole('tab', { name: '报告', exact: true }).click(); await expect(page.locator('.research-detail')).toContainText('Deployment must run locally.');
     expect(reviewRequests).toBe(1);
     await expect(page.getByRole('region', { name: 'Semantic review', exact: true })).toHaveCount(0);
     await expect(page.getByRole('complementary', { name: '助手', exact: true })).toBeVisible();
@@ -319,12 +389,15 @@ test('research desktop creates and confirms a plan, reads local evidence, export
     await expect(reference).toContainText(finding);
     await reference.getByRole('button', { name: '查看保存的原文', exact: true }).click();
     await expect(page.getByRole('region', { name: '保存的原文', exact: true })).toContainText(finding);
-    await page.getByRole('button', { name: '报告', exact: true }).click();
-    await page.locator('.research-citations').getByRole('button', { name: '查看依据', exact: true }).first().click();
-    await expect(page.locator('.research-detail')).toContainText('有证据支持');
-    await page.locator('.research-claim-evidence').getByRole('button', { name: '查看原文', exact: true }).first().click();
+    await expect(page.getByRole('tabpanel', { name: '报告', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '返回研究跟进', exact: true }).click();
+    await markers.first().click();
+    await reference.getByRole('button', { name: '查看依据', exact: true }).click();
+    const followup = page.getByRole('region', { name: '研究跟进', exact: true });
+    await expect(followup).toContainText('有证据支持');
+    await followup.getByRole('button', { name: '查看原文', exact: true }).first().click();
     await expect(page.getByRole('region', { name: '保存的原文', exact: true })).toContainText(text);
-    await page.getByRole('button', { name: '报告', exact: true }).click();
+    await page.getByRole('tab', { name: '报告', exact: true }).click();
     const output = join(userData, 'research-report.md');
     await app.evaluate(({ dialog }, destination) => { dialog.showSaveDialog = (async () => ({ canceled: false, filePath: destination })) as typeof dialog.showSaveDialog; }, output);
     await page.locator('.research-report-footer').scrollIntoViewIfNeeded();
@@ -365,7 +438,7 @@ test('research desktop creates and confirms a plan, reads local evidence, export
     await expect(page.getByRole('status')).toContainText('已取消导出');
     await expect(page.getByRole('alert')).toHaveCount(0);
     await page.getByLabel('导出格式').selectOption('markdown');
-    await page.getByRole('button', { name: '继续提问', exact: true }).click();
+    await page.getByRole('button', { name: '在研究会话中提问', exact: true }).click();
     await expect(page.getByRole('textbox', { name: '消息输入框', exact: true })).toBeFocused();
     await page.getByRole('textbox', { name: '消息输入框', exact: true }).fill('Save an updated partial report using the existing evidence.');
     await page.getByRole('button', { name: '发送', exact: true }).click();
@@ -396,11 +469,12 @@ test('research desktop creates and confirms a plan, reads local evidence, export
       await page.getByLabel('主题').selectOption(theme);
       await page.getByRole('button', { name: '保存外观', exact: true }).click();
       await page.getByTestId('workspace-sidebar').getByRole('button', { name: '深度研究', exact: true }).click();
-      await expect(page.getByRole('button', { name: '报告', exact: true })).toHaveAttribute('aria-pressed', 'true');
-      for (const width of [800, 1280, 1920]) {
-        await page.setViewportSize({ width, height: 900 });
+      await expect(page.getByRole('tab', { name: '报告', exact: true })).toHaveAttribute('aria-selected', 'true');
+      for (const [width, height] of [[800, 700], [980, 720], [1280, 800], [1440, 900]] as const) {
+        await page.setViewportSize({ width, height });
         if (theme === 'system') await page.emulateMedia({ colorScheme: width === 800 ? 'dark' : 'light' });
         await expect(page.locator('.research-report-toolbar')).toBeVisible();
+        await expect(page.getByRole('region', { name: '研究跟进', exact: true })).toBeVisible();
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth)).toBe(true);
         await page.screenshot({ path: testInfo.outputPath(`report-${theme}-${width}.png`) });
         if (width === 800) {
@@ -421,6 +495,7 @@ test('research desktop creates and confirms a plan, reads local evidence, export
     }
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toEqual(before); const count = requests;
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click();
+    await page.getByRole('button', { name: '普通对话', exact: true }).click();
     await expect(page.getByRole('complementary', { name: '助手', exact: true })).toBeVisible();
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '深度研究', exact: true }).click();
     await page.getByRole('button', { name: '刷新研究', exact: true }).click(); expect(requests).toBe(count);
@@ -439,17 +514,19 @@ test('research desktop creates and confirms a plan, reads local evidence, export
     await page.getByRole('button', { name: '刷新研究', exact: true }).click();
     await expect.poll(() => app!.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(1);
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').release(0));
-    await expect(page.getByRole('button', { name: '报告', exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('complementary', { name: '助手', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: '报告', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('region', { name: '研究跟进', exact: true })).toBeVisible();
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').restore());
     await expect(page.locator('.research-detail')).toContainText(finding);
     expect(requests).toBe(count);
     expect(reviewRequests).toBe(2);
-    await page.getByRole('button', { name: '计划', exact: true }).click();
+    await page.getByRole('tab', { name: '计划', exact: true }).click();
     const taskWeb = page.getByRole('switch', { name: '网页搜索', exact: true });
     await expect(taskWeb).toBeEnabled();
     await expect(taskWeb).not.toBeChecked();
     await page.getByRole('button', { name: '会话', exact: true }).click();
+    await page.locator(`.chat-directory-row[data-session-id="${task.sessionId}"] .chat-directory-open`).click();
+    await page.getByRole('region', { name: '会话回看', exact: true }).getByRole('button', { name: '继续对话', exact: true }).click();
     await page.getByRole('textbox', { name: '消息输入框', exact: true }).fill('Summarize saved constraints without changing the plan.');
     await expect(page.getByRole('button', { name: '发送', exact: true })).toBeEnabled(); await page.getByRole('button', { name: '发送', exact: true }).click();
     await expect.poll(() => requests, { timeout: 10000 }).toBe(count + 1);
@@ -459,30 +536,34 @@ test('research desktop creates and confirms a plan, reads local evidence, export
     await page.getByRole('button', { name: '会话', exact: true }).click();
     const disposable = page.locator('.chat-directory-row.selected');
     await expect(disposable).not.toHaveAttribute('data-session-id', String(task.sessionId));
-    page.once('dialog', dialog => dialog.accept());
-    await disposable.getByRole('button', { name: '删除', exact: true }).click();
+    await disposable.locator('.chat-directory-open').click();
+    const preview = page.getByRole('region', { name: '会话回看', exact: true });
+    await preview.getByRole('button', { name: '永久删除会话', exact: true }).click();
+    await page.getByRole('dialog', { name: '永久删除会话', exact: true }).getByRole('button', { name: '确认删除请求', exact: true }).click();
     await expect(page.locator('.chat-directory-row.selected')).toHaveAttribute('data-session-id', String(task.sessionId));
     await expect.poll(async () => {
       const result = await page.evaluate(() => window.flowmate.readWorkspace()); return result.ok ? result.data.sessionId : 'unavailable';
     }).not.toBe(task.sessionId);
+    await page.locator(`.chat-directory-row[data-session-id="${task.sessionId}"] .chat-directory-open`).click();
+    await preview.getByRole('button', { name: '继续对话', exact: true }).click();
     await page.getByRole('textbox', { name: '消息输入框', exact: true }).fill('Continue the saved research after deleting a separate chat.');
     await expect(page.getByRole('button', { name: '发送', exact: true })).toBeEnabled(); await page.getByRole('button', { name: '发送', exact: true }).click();
     await expect.poll(() => requests, { timeout: 5000 }).toBe(count + 2);
     await expect(page.getByRole('button', { name: '停止', exact: true })).toHaveCount(0);
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '深度研究', exact: true }).click();
-    await page.getByRole('button', { name: '报告', exact: true }).click();
-    await page.getByRole('button', { name: '继续提问', exact: true }).click();
+    await page.getByRole('tab', { name: '报告', exact: true }).click();
+    await page.getByRole('button', { name: '在研究会话中提问', exact: true }).click();
     holdNext = true;
     await page.getByRole('textbox', { name: '消息输入框', exact: true }).fill('Investigate one more detail.');
     await page.getByRole('button', { name: '发送', exact: true }).click();
     await expect.poll(() => requests).toBe(count + 3);
     await expect(page.getByRole('complementary', { name: '助手', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '停止研究', exact: true })).toBeEnabled();
-    await page.getByRole('button', { name: '计划', exact: true }).click();
+    await page.getByRole('tab', { name: '计划', exact: true }).click();
     await expect(taskWeb).toBeDisabled();
     await expect(page.getByText('请等当前研究停止后再更改联网设置。', { exact: false })).toBeVisible();
     await page.getByRole('button', { name: '新建研究', exact: true }).click();
-    await expect(page.getByRole('button', { name: '停止', exact: true })).toBeEnabled();
+    await expect(page.getByRole('button', { name: '停止研究', exact: true })).toBeEnabled();
     await page.getByRole('button', { name: '取消', exact: true }).click();
     await page.getByRole('button', { name: '停止研究', exact: true }).click();
     await expect.poll(async () => {

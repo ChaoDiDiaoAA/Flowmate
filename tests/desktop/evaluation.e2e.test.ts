@@ -12,11 +12,10 @@ import { require as loadTypeScript } from 'tsx/cjs/api';
 import type { LocalReport } from '../../agent-eval/src/reports/store.ts';
 
 // Match the Worker's TypeScript/JSON loader when fixtures call its source services from Node.
-const { createCurationService } = loadTypeScript('../../agent-eval/src/curation/index.ts', import.meta.url) as typeof import('../../agent-eval/src/curation/index.ts');
-const { candidateFile, readTraceState, traceFile, updateTraceState } = loadTypeScript('../../agent-eval/src/curation/store.ts', import.meta.url) as typeof import('../../agent-eval/src/curation/store.ts');
 const { readFeedbackRecords } = loadTypeScript('../../agent-eval/src/review/local.ts', import.meta.url) as typeof import('../../agent-eval/src/review/local.ts');
-const { createArchive, archiveReference, writeArchivePart } = loadTypeScript('../../agent-eval/src/reports/archive.ts', import.meta.url) as typeof import('../../agent-eval/src/reports/archive.ts');
+const { createArchive, archiveReference, snapshotReference, writeArchivePart } = loadTypeScript('../../agent-eval/src/reports/archive.ts', import.meta.url) as typeof import('../../agent-eval/src/reports/archive.ts');
 const { readReport, reportPath, saveReport } = loadTypeScript('../../agent-eval/src/reports/store.ts', import.meta.url) as typeof import('../../agent-eval/src/reports/store.ts');
+const { markCodexExecutionModels } = loadTypeScript('../../apps/desktop/main/evaluation-codex-models.ts', import.meta.url) as typeof import('../../apps/desktop/main/evaluation-codex-models.ts');
 
 test.afterEach(cleanupResources);
 const repository = resolve(import.meta.dirname, '../..');
@@ -35,194 +34,6 @@ function desktopEnvironment(userData: string) {
     if (process.env[key]) env[key] = process.env[key]!;
   return { ...env, FLOWMATE_TEST_MODE: '1', FLOWMATE_TEST_USER_DATA_ROOT: userData };
 }
-function savedEvaluationTrace(root: string, traceId: string) {
-  const archive = createArchive(root, { selection: 'case' }), executionId = 'controlled-execution';
-  const report: LocalReport = { contract: 'flowmate-agent-run/v1', executionId, dataset: { id: 'facility-test', version: 1, subject: 'agent' },
-    selection: 'case', environment: 'controlled-ui', startedAt: '2026-10-28T00:00:00.000Z', endedAt: null, repeat: 1,
-    executionComplete: false, scoring: 'pending', manualReview: 'none', formalAcceptance: 'not-assessed', scoringConfiguration: { version: 1, judgeMode: 'off' },
-    export: { backend: 'local', status: 'disabled' }, trials: [{ caseId: 'test-lines', caseVersion: 1, caseName: 'Small controlled copy', category: 'task',
-      partition: 'full', repetition: 1, trialId: 'controlled-trial', traceId: traceId.replaceAll('-', ''), status: 'NOT_RUN', reason: 'Controlled original fixture',
-      counts: {}, execution: null, scores: [], judgeCalls: [], feedback: 'none' }] };
-  saveReport(archiveReference(archive.file, 'executions', executionId), report);
-  writeArchivePart(archiveReference(archive.file, 'snapshots', executionId), { dataset: 'facility-test', version: 1,
-    cases: [{ id: 'test-lines', version: 1 }], materials: [] });
-}
-
-test('评测维护 persists opt-in switches and saves Trace feedback without running models', async () => {
-  test.setTimeout(60_000);
-  const userData = await mkdtemp(join(tmpdir(), 'flowmate-evaluation-loop-')), root = evaluationFixture(userData);
-  const app = await electron.launch({ executablePath: join(repository, 'node_modules/electron/dist/electron.exe'),
-    args: [join(repository, 'out/main/index.js')], env: desktopEnvironment(userData), timeout: 30_000 });
-  let failure: Error | undefined;
-  try {
-    const page = await app.firstWindow(); await page.getByRole('button', { name: '评测', exact: true }).click();
-    await page.getByText('维护评测样本与实验', { exact: true }).click();
-    await expect(page.getByRole('heading', { name: '评测维护', exact: true })).toBeVisible();
-    const capture = page.getByLabel('收集会话样本', { exact: true });
-    await expect(capture).not.toBeChecked();
-    await expect(page.getByLabel('允许上传已收集样本', { exact: true })).not.toBeChecked();
-    await expect(page.getByLabel('自动提取候选用例', { exact: true })).not.toBeChecked();
-    await capture.check(); await page.getByRole('button', { name: '保存样本设置', exact: true }).click();
-    await page.getByRole('button', { name: '刷新设置', exact: true }).click();
-    await expect(capture).toBeChecked();
-    await expect(page.getByLabel('允许上传已收集样本', { exact: true })).not.toBeChecked();
-    await expect(page.getByRole('button', { name: '提取候选用例', exact: true })).toBeDisabled();
-    const traceId = '00000000-0000-4000-8000-000000000005', curation = createCurationService(root);
-    curation.saveTrace({ id: traceId, revision: 1, source: { kind: 'product', runId: 'synthetic-ui-run' }, entry: 'chats',
-      startedAt: '2026-10-28T00:00:00.000Z', endedAt: '2026-10-28T00:00:01.000Z', input: { prompt: 'Synthetic original input' }, output: 'Synthetic original answer',
-      status: 'completed', complete: true, gaps: [], configuration: {}, events: [], facts: {}, materials: [] });
-    await page.getByRole('button', { name: '刷新样本', exact: true }).click();
-    await page.getByTestId(`evaluation-sample-${traceId}`).click();
-    await page.getByLabel('复核人', { exact: true }).fill('synthetic-trace-reviewer');
-    await page.getByLabel('反馈说明', { exact: true }).fill('Synthetic successful answer review.');
-    await page.getByLabel('样本反馈', { exact: true }).selectOption('good');
-    await page.getByRole('button', { name: '保存样本反馈', exact: true }).click();
-    const target = { kind: 'trace-feedback', id: traceId, revision: 1 };
-    await expect.poll(() => curation.listFeedback(target).length).toBe(1);
-    expect(curation.listFeedback(target)[0])
-      .toMatchObject({ target: { kind: 'trace-feedback', id: traceId, revision: 1 }, source: 'human', verdict: 'good', reviewer: 'synthetic-trace-reviewer' });
-    await page.getByRole('button', { name: '候选用例', exact: true }).click();
-    await page.getByRole('button', { name: '刷新候选', exact: true }).click();
-    await expect(page.getByText('暂无候选草稿。', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: '对比实验', exact: true }).click();
-    expect(JSON.parse(await page.getByLabel('实验计划（JSON）').inputValue()).repeats).toBe(1);
-    await expect(page.getByRole('button', { name: '开始实验', exact: true })).toBeDisabled();
-    await expect(page.getByLabel('评分来源', { exact: true })).toHaveValue('original');
-    await expect(page.getByRole('button', { name: '重试失败评分', exact: true })).toBeDisabled();
-    await expect(page.getByRole('button', { name: '上传所选评分', exact: true })).toBeDisabled();
-    await page.getByLabel('评分运行编号', { exact: true }).fill('Run-missing-offline');
-    await page.getByRole('button', { name: '查看评分记录', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: '操作结果暂无法确认' })).toBeVisible();
-    await expect(page.getByRole('button', { name: '上传所选评分', exact: true })).toBeDisabled();
-    await app.evaluate(({ ipcMain }) => {
-      const channel = 'flowmate:evaluation-workflow';
-      const handlers = Reflect.get(ipcMain, '_invokeHandlers') as Map<string, (event: IpcMainInvokeEvent, input: unknown) => Promise<unknown>>;
-      const original = handlers.get(channel); if (!original) throw Error('Workflow handler unavailable');
-      ipcMain.removeHandler(channel);
-      ipcMain.handle(channel, (event, input) => {
-        if (input.action === 'score.list' && input.runId === 'saved-run') return { ok: true, data: {
-          action: input.action, exitCode: 0, data: { items: [{ runId: input.runId, revisionId: 'saved-revision', status: 'complete',
-            selectedTrials: 2, completedTrials: 2, blockedTrials: 0 }] },
-        } };
-        if (input.action === 'experiment.compare' && input.scoringRevision === 'saved-revision') return { ok: true, data: {
-          action: input.action, exitCode: 0, data: { comparisons: [{ status: 'comparable', reasons: [], metrics: [
-            { metricId: 'first', before: 0.25, after: 0.5, direction: 'up', delta: 0.25, applicable: true, evidenceRefs: [] },
-            { metricId: 'second', before: 0.25, after: 0.5, direction: 'down', delta: 0.25, applicable: true, evidenceRefs: [] },
-            { metricId: 'third', before: null, after: 0.5, direction: 'up', delta: null, applicable: true, evidenceRefs: [] },
-          ] }] },
-        } };
-        return original(event, input);
-      });
-    });
-    await page.getByLabel('评分运行编号', { exact: true }).fill('saved-run');
-    await page.getByRole('button', { name: '查看评分记录', exact: true }).click();
-    await page.getByLabel('评分来源', { exact: true }).selectOption('revision');
-    await page.getByLabel('已保存的评分记录', { exact: true }).selectOption({ label: '记录 1 · 已完成 · 2/2 项已评分' });
-    await page.getByLabel('实验编号', { exact: true }).fill('saved-experiment');
-    await page.getByRole('button', { name: '对比实验方案', exact: true }).click();
-    await expect(page.getByRole('list', { name: '实验对比结果' })).toContainText('改善 1 项，下降 1 项，持平 0 项，证据不足 1 项。');
-    await expect(page.getByText('saved-revision', { exact: true })).toHaveCount(0);
-    expect(existsSync(join(root, 'agent-eval/runs'))).toBe(false);
-    expect(existsSync(join(root, 'agent-eval/src/datasets/gold-candidates'))).toBe(false);
-  } catch (error) { failure = error as Error; }
-  finally { await closeDesktopFixture(app, userData, failure); }
-  if (failure) throw failure;
-});
-
-test('Loop exposes the installed repository restriction and disables writes while retaining saved reads', async () => {
-  test.setTimeout(60_000);
-  const userData = await mkdtemp(join(tmpdir(), 'flowmate-loop-unavailable-')), root = evaluationFixture(userData);
-  const app = await electron.launch({ executablePath: join(repository, 'node_modules/electron/dist/electron.exe'),
-    args: [join(repository, 'out/main/index.js')], env: desktopEnvironment(userData), timeout: 30_000 });
-  let failure: Error | undefined;
-  try {
-    const page = await app.firstWindow(); await page.getByRole('button', { name: '评测', exact: true }).waitFor({ timeout: 20_000 });
-    // Controlled IPC fixture presents the installed service's availability contract; no DOM or saved data is changed.
-    await app.evaluate(({ ipcMain }) => {
-      const channel = 'flowmate:evaluation-workflow';
-      const handlers = Reflect.get(ipcMain, '_invokeHandlers') as Map<string, (event: IpcMainInvokeEvent, input: unknown) => Promise<any>>;
-      const original = handlers.get(channel); if (!original) throw Error('Workflow handler unavailable');
-      ipcMain.removeHandler(channel);
-      ipcMain.handle(channel, async (event, input) => {
-        const reply = await original(event, input);
-        if ((input as { action: string }).action === 'settings.get' && reply.ok)
-          reply.data.data.workspace = { available: false, reason: 'Controlled installed boundary: 未连接项目工作区.' };
-        return reply;
-      });
-    });
-    await page.getByRole('button', { name: '评测', exact: true }).click();
-    await page.getByText('维护评测样本与实验', { exact: true }).click();
-    await expect(page.getByRole('alert')).toContainText('未连接项目工作区');
-    for (const label of ['收集会话样本', '允许上传已收集样本', '自动提取候选用例'])
-      await expect(page.getByLabel(label, { exact: true })).toBeDisabled();
-    await expect(page.getByRole('button', { name: '保存样本设置', exact: true })).toBeDisabled();
-    await expect(page.getByRole('button', { name: '提取候选用例', exact: true })).toBeDisabled();
-    await expect(page.getByRole('button', { name: '刷新样本', exact: true })).toBeEnabled();
-    await page.getByRole('button', { name: '候选用例', exact: true }).click();
-    await expect(page.getByRole('button', { name: '发布已批准的用例', exact: true })).toBeDisabled();
-    await expect(page.getByRole('button', { name: '刷新候选', exact: true })).toBeEnabled();
-    await page.getByRole('button', { name: '对比实验', exact: true }).click();
-    await expect(page.getByRole('button', { name: '开始实验', exact: true })).toBeDisabled();
-    await expect(page.getByRole('button', { name: '查看基准', exact: true })).toBeEnabled();
-    expect(existsSync(join(root, 'agent-eval/configs/observability.json'))).toBe(false);
-    expect(existsSync(join(root, 'agent-eval/src/datasets/gold-candidates'))).toBe(false);
-  } catch (error) { failure = error as Error; }
-  finally { await closeDesktopFixture(app, userData, failure); }
-  if (failure) throw failure;
-});
-
-test('large candidate originals must fully load before editing and saved platform evidence stays separate', async () => {
-  test.setTimeout(90_000);
-  const userData = await mkdtemp(join(tmpdir(), 'flowmate-large-record-ui-')), root = evaluationFixture(userData);
-  const traceId = '00000000-0000-4000-8000-000000000041', candidateId = '00000000-0000-4000-8000-000000000042';
-  const curation = createCurationService(root);
-  const originalMaterial = '原始资料\n' + 'x'.repeat(5 * 1024 * 1024) + '\n资料结尾';
-  const trace = curation.saveTrace({ id: traceId, revision: 1, source: { kind: 'product', runId: 'controlled-run' }, entry: 'chats',
-    startedAt: '2026-10-28T00:00:00.000Z', endedAt: '2026-10-28T00:00:01.000Z', input: { prompt: originalMaterial }, output: 'Local original answer',
-    status: 'completed', complete: true, gaps: [], configuration: {}, events: [], facts: {}, materials: [] });
-  const evaluationTraceId = '00000000-0000-4000-8000-000000000043', importedTraceId = '00000000-0000-4000-8000-000000000044';
-  savedEvaluationTrace(root, evaluationTraceId);
-  curation.saveTrace({ ...trace, id: importedTraceId, source: { kind: 'product' }, facts: { langfuseObservations: [] }, input: { prompt: 'Small controlled copy' } });
-  updateTraceState(root, traceId, state => { state.platformSnapshot = { readAt: '2026-10-28T00:00:02.000Z', trace: { ...trace, output: 'Separate platform answer' } }; });
-  const platformSnapshot = readTraceState(root, traceId).platformSnapshot!;
-  const originalTrace = readFileSync(traceFile(root, traceId), 'utf8');
-  curation.saveCandidate({ contract: 'flowmate-evaluation-candidate/v1', id: candidateId, revision: 1,
-    kind: 'bad', status: 'draft', traceRef: { id: traceId, revision: 1 }, sourceLabels: ['controlled-ui-proof'], reason: 'Original controlled reason',
-    review: { originalMaterial }, bindings: [], controlBindings: [] });
-  const app = await electron.launch({ executablePath: join(repository, 'node_modules/electron/dist/electron.exe'),
-    args: [join(repository, 'out/main/index.js')], env: desktopEnvironment(userData), timeout: 30_000 });
-  let failure: Error | undefined;
-  try {
-    const page = await app.firstWindow(); await page.getByRole('button', { name: '评测', exact: true }).click();
-    await page.getByText('维护评测样本与实验', { exact: true }).click();
-    await page.getByTestId(`evaluation-sample-${evaluationTraceId}`).click();
-    await expect(page.getByRole('button', { name: '上传样本', exact: true })).toBeDisabled();
-    await expect(page.getByRole('button', { name: '查看已保存的评测', exact: true })).toBeVisible();
-    await page.getByTestId(`evaluation-sample-${importedTraceId}`).click();
-    await expect(page.getByRole('button', { name: '上传样本', exact: true })).toBeDisabled();
-    await page.getByTestId(`evaluation-sample-${traceId}`).click();
-    await expect(page.locator('time[datetime="2026-10-28T00:00:02.000Z"]')).toBeVisible();
-    await expect(page.getByTestId('evaluation-maintenance')).not.toContainText('Separate platform answer');
-    await expect(page.getByTestId('evaluation-maintenance')).not.toContainText(traceId);
-    await page.getByRole('button', { name: '候选用例', exact: true }).click();
-    await page.getByRole('button', { name: '刷新候选', exact: true }).click();
-    await page.getByTestId(`evaluation-candidate-${candidateId}`).click();
-    await expect(page.getByRole('button', { name: '保存候选变更', exact: true })).toBeDisabled();
-    await page.getByRole('button', { name: '加载完整内容以编辑', exact: true }).click();
-    await expect(page.getByRole('button', { name: '保存候选变更', exact: true })).toBeEnabled({ timeout: 45_000 });
-    await page.getByLabel('编辑内容（JSON）', { exact: true }).fill('{"reason":"Updated controlled reason"}');
-    await page.getByRole('button', { name: '保存候选变更', exact: true }).click();
-    await expect(page.getByRole('region', { name: '已选候选用例' }).getByText('Updated controlled reason', { exact: true })).toBeVisible();
-    const saved = curation.readCandidate(candidateId);
-    expect(saved.reason).toBe('Updated controlled reason'); expect(saved.review?.originalMaterial).toBe(originalMaterial);
-    expect(readFileSync(traceFile(root, traceId), 'utf8')).toBe(originalTrace);
-    expect(readTraceState(root, traceId).platformSnapshot).toEqual(platformSnapshot);
-    expect(existsSync(candidateFile(root, candidateId))).toBe(true);
-  } catch (error) { failure = error as Error; }
-  finally { await closeDesktopFixture(app, userData, failure); }
-  if (failure) throw failure;
-});
-
 async function failNextDesktopRead(app: ElectronApplication, channel: 'flowmate:get-state' | 'flowmate:query-evaluation-result', message: string) {
   await app.evaluate(({ ipcMain }, fault) => {
     const handlers = Reflect.get(ipcMain, '_invokeHandlers') as Map<string, (event: IpcMainInvokeEvent, input: unknown) => Promise<unknown>>;
@@ -256,30 +67,46 @@ test('Evaluation opens the registered catalog and reviews a Case without running
     await page.getByRole('button', { name: '评测', exact: true }).focus();
     await page.getByRole('button', { name: '评测', exact: true }).press('Enter');
     await expect(page.getByRole('heading', { name: '评测', exact: true })).toBeVisible();
+    await expect(page.getByTestId('evaluation-maintenance')).toHaveCount(0);
+    await expect(page.getByText('维护评测样本与实验', { exact: true })).toHaveCount(0);
     await expect(page.getByText('暂无评测记录。', { exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: '评测跟进', exact: true })).toBeVisible();
+    await expect(page.getByRole('combobox', { name: '评测集', exact: true })).toHaveValue('facility-test/v1');
+    await page.getByRole('tab', { name: '用例', exact: true }).click();
+    await page.getByRole('searchbox', { name: '查找用例' }).fill('Synthetic row');
+    const originalCase = page.getByRole('button', { name: /Synthetic row task/ });
+    await originalCase.click();
+    await expect(page.getByRole('region', { name: '用例内容' })).toContainText('任务要求');
+    await page.getByRole('button', { name: '返回列表', exact: true }).click();
+    await expect(originalCase).toBeFocused();
+    await expect(page.getByRole('searchbox', { name: '查找用例' })).toHaveValue('Synthetic row');
     if (!await page.getByLabel('数据集', { exact: true }).isVisible()) await page.getByRole('button', { name: '新建评测', exact: true }).click();
     await page.getByLabel('数据集', { exact: true }).selectOption('facility-test');
     await page.getByLabel('范围', { exact: true }).selectOption('case');
     await page.getByLabel('用例', { exact: true }).selectOption('test-lines');
     await page.getByRole('button', { name: '查看用例', exact: true }).click();
-    await expect(page.getByRole('heading', { name: 'Synthetic row task', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: '用例内容', exact: true }).getByRole('heading', { name: 'Synthetic row task', exact: true })).toBeVisible();
     await page.getByRole('region', { name: '用例内容' }).getByLabel('复核人', { exact: true }).fill('synthetic-page-reviewer');
     await page.getByRole('region', { name: '用例内容' }).getByLabel('反馈说明', { exact: true }).fill('Synthetic UI review, not formal acceptance.');
     await page.getByRole('button', { name: '保存用例反馈', exact: true }).click();
     await expect(page.getByText('反馈已保存。', { exact: true })).toBeVisible();
-    await page.getByLabel('环境', { exact: true }).fill('synthetic-local');
+    await page.getByRole('button', { name: '返回评测设置', exact: true }).click();
+    await expect(page.getByText('运行选项', { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: '预览评测', exact: true }).click();
     await expect(page.getByRole('region', { name: '评测预览', exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(page.getByRole('button', { name: '预览评测', exact: true })).toBeEnabled();
-    await expect(page.getByText('当前评测设置有待处理的问题。请核对所选用例、模型和运行设置。', { exact: true })).toBeVisible();
+    await expect(page.getByText('当前评测设置有待处理的问题。请核对所选用例和评测模型。', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '开始评测', exact: true })).toBeDisabled();
     await expect(page.getByRole('region', { name: '评测预览' })).not.toContainText('synthetic-local');
     expect(readFeedbackRecords(root)[0])
       .toMatchObject({ reviewer: 'synthetic-page-reviewer', caseId: 'test-lines' });
     expect(existsSync(join(root, 'agent-eval/runs'))).toBe(false);
-    await page.setViewportSize({ width: 980, height: 760 });
-    const size = await page.locator('.workspace').evaluate(element => ({ width: element.clientWidth, content: element.scrollWidth }));
-    expect(size.content).toBeLessThanOrEqual(size.width + 1);
+    for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 980, height: 720 }]) {
+      await page.setViewportSize(size);
+      await expect(page.getByRole('region', { name: '评测跟进', exact: true })).toBeVisible();
+      const workspace = await page.locator('.workspace').evaluate(element => ({ width: element.clientWidth, content: element.scrollWidth }));
+      expect(workspace.content).toBeLessThanOrEqual(workspace.width + 1);
+    }
     await page.emulateMedia({ colorScheme: 'light' });
     const light = await page.locator('.evaluation-page .panel').first().evaluate(element => getComputedStyle(element).backgroundColor);
     await page.emulateMedia({ colorScheme: 'dark' });
@@ -290,6 +117,147 @@ test('Evaluation opens the registered catalog and reviews a Case without running
   if (failure) throw failure;
   const db = new Database(join(userData, 'data/app.sqlite'), { readonly: true });
   try { expect(db.query('SELECT count(*) AS count FROM runs').get()).toMatchObject({ count: 0 }); } finally { db.close(); }
+});
+
+test('Smoke is a separate desktop evaluation scope with its original cases, runs and preview', async () => {
+  const userData = await mkdtemp(join(tmpdir(), 'flowmate-smoke-scope-')), root = evaluationFixture(userData);
+  const benchmarkCases = [
+    { dataset: 'flowmate-agent-v1', cases: ['FM-001', 'FM-002', 'FM-027', 'FM-033', 'FM-046'] },
+    { dataset: 'flowmate-research-v1', cases: ['FM-051', 'FM-055'] },
+  ];
+  for (const { dataset, cases } of benchmarkCases) {
+    const directory = join(root, 'agent-eval/src/datasets', dataset);
+    const members = [...cases, dataset + '-full-case'];
+    mkdirSync(join(directory, 'cases'), { recursive: true });
+    writeFileSync(join(directory, 'dataset.json'), JSON.stringify({ ...manifest, id: dataset,
+      members: members.map(caseId => 'cases/' + caseId + '.json'), smoke: cases,
+      scoring: { ...manifest.scoring, judges: [] } }));
+    for (const caseId of members) {
+      writeFileSync(join(directory, 'cases', caseId + '.json'), JSON.stringify({ ...tasks[1], id: caseId, name: caseId }));
+    }
+  }
+  for (const [executionId, selection, datasetId] of [['saved-smoke', 'smoke', 'flowmate-agent-v1'],
+    ['saved-full', 'full', 'flowmate-agent-v1'], ['saved-custom-smoke', 'smoke', 'facility-test']] as const) {
+    const archive = createArchive(root, { selection }), reference = archiveReference(archive.file, 'executions', executionId);
+    const run: LocalReport = { contract: 'flowmate-agent-run/v1', executionId, dataset: { id: datasetId, version: 1, subject: 'agent' },
+      selection, environment: 'isolated', repeat: 1, startedAt: '2026-10-28T00:00:00.000Z', endedAt: '2026-10-28T00:00:01.000Z',
+      executionComplete: false, scoring: 'pending', manualReview: 'none', formalAcceptance: 'not-assessed',
+      scoringConfiguration: { version: 1, judgeMode: 'off' }, export: { backend: 'local', status: 'disabled' }, trials: [] };
+    writeArchivePart(snapshotReference(reference), { configuration: { model: executionId } });
+    saveReport(reference, run);
+  }
+
+  const app = await electron.launch({ executablePath: join(repository, 'node_modules/electron/dist/electron.exe'),
+    args: [join(repository, 'out/main/index.js')], env: desktopEnvironment(userData), timeout: 30_000 });
+  let failure: Error | undefined;
+  try {
+    const page = await app.firstWindow();
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '评测', exact: true }).click();
+    const selector = page.getByRole('combobox', { name: '评测集', exact: true });
+    await selector.selectOption({ label: 'Smoke' }, { timeout: 7_000 });
+    await expect(page.getByRole('region', { name: '评测概览', exact: true }).locator('dd').first()).toHaveText('7');
+    await page.getByRole('tab', { name: '用例', exact: true }).click();
+    const cases = page.getByRole('region', { name: '评测用例', exact: true });
+    await expect(cases.getByRole('listitem')).toHaveCount(7);
+    await expect(cases).toContainText('FM-055');
+    await expect(cases).not.toContainText('full-case');
+    await page.getByRole('tab', { name: '运行记录', exact: true }).click();
+    const history = page.getByRole('table', { name: '评测运行记录', exact: true });
+    await expect(history.getByRole('button', { name: 'saved-smoke', exact: true })).toBeVisible();
+    await expect(history.getByRole('button', { name: 'saved-full', exact: true })).toHaveCount(0);
+    await expect(history.getByRole('button', { name: 'saved-custom-smoke', exact: true })).toHaveCount(0);
+    await page.getByRole('button', { name: '新建评测', exact: true }).click();
+    const setup = page.getByRole('region', { name: '评测设置', exact: true });
+    await expect(setup.getByRole('combobox', { name: '数据集', exact: true }).locator('option:checked')).toHaveText('Smoke');
+    await expect(setup.getByRole('combobox', { name: '范围', exact: true })).toHaveValue('smoke');
+    await expect(setup.getByRole('spinbutton', { name: '每个用例的次数', exact: true })).toHaveValue('2');
+    await setup.getByRole('button', { name: '预览评测', exact: true }).click();
+    await expect(page.getByRole('region', { name: '评测预览', exact: true })).toContainText('7 个用例，计划 14 次试验。');
+    await expect.poll(() => page.evaluate(() => window.flowmate.queryEvaluationControl())).toMatchObject({ ok: true, data: { state: 'idle' } });
+  } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
+  finally { await closeDesktopFixture(app, userData, failure); }
+});
+
+test('Evaluation compares two saved models in a history-only dataset and opens the paired answer', async ({}, testInfo) => {
+  const userData = await mkdtemp(join(tmpdir(), 'flowmate-history-model-pair-')), root = evaluationFixture(userData);
+  const archive = createArchive(root, { selection: 'full' });
+  for (const [model, grade] of [['baseline-model', 'FAIL'], ['candidate-model', 'PASS']] as const) {
+    const identity = { executionId: model, trialId: model + '-trial', caseId: 'saved-case', caseVersion: 1 };
+    const at = '2026-10-28T00:00:00.000Z', end = '2026-10-28T00:00:01.000Z';
+    const dataset = { id: 'history-only', version: 1, subject: 'agent' as const };
+    const report: LocalReport = { contract: 'flowmate-agent-run/v1', executionId: model, executionKind: 'controlled',
+      dataset, selection: 'full', environment: 'test', startedAt: at, endedAt: end, repeat: 1, executionComplete: true,
+      scoring: 'complete', manualReview: 'none', formalAcceptance: 'not-assessed', scoringConfiguration: { version: 1, judgeMode: 'off' },
+      export: { backend: 'local', status: 'disabled' }, trials: [{ trialId: identity.trialId, caseId: identity.caseId,
+        caseVersion: identity.caseVersion, caseName: '已保存测试用例', category: 'test', partition: 'smoke',
+        caseConditions: { task: { id: identity.caseId, version: 1 } }, repetition: 1,
+        traceId: grade === 'PASS' ? '1'.repeat(32) : '2'.repeat(32), status: grade, reason: 'Synthetic comparison',
+        counts: { [grade]: 1 }, execution: { identity, started: true, status: 'completed', endpointReached: true,
+          input: { prompt: 'Synthetic input', materials: [] }, answer: '原始回答来自 ' + model, artifacts: [],
+          observations: [], evidence: {}, configuration: { model }, usage: {}, startedAt: at, endedAt: end },
+        scores: [{ metricId: 'task-result', name: '任务终点', version: 1, method: 'deterministic', required: true,
+          value: grade === 'PASS' ? 1 : 0, status: grade, reason: 'Synthetic recorded outcome', evidence: [] }], judgeCalls: [], feedback: 'none' }] };
+    const reference = archiveReference(archive.file, 'executions', model);
+    writeArchivePart(snapshotReference(reference), { dataset: dataset.id, repeat: 1, cases: [{ id: identity.caseId, version: 1 }], scoring: {},
+      configuration: { model, api: 'openai-completions', baseUrl: 'https://synthetic.invalid/v1', reasoning: 'low' },
+      runtimeSource: { runtime: { node: 'synthetic', platform: 'win32', arch: 'x64' }, files: [{ path: 'fixture', text: 'isolated' }] } });
+    saveReport(reference, report);
+  }
+  const app = await electron.launch({ executablePath: join(repository, 'node_modules/electron/dist/electron.exe'),
+    args: [join(repository, 'out/main/index.js')], env: desktopEnvironment(userData), timeout: 30_000 });
+  let failure: Error | undefined;
+  try {
+    const page = await app.firstWindow();
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '评测', exact: true }).click();
+    await page.getByRole('combobox', { name: '评测集', exact: true }).selectOption('history-only/v1');
+    await expect(page.getByRole('combobox', { name: '评测集', exact: true }).locator('option:checked')).toContainText('仅可回看');
+    await expect(page.getByRole('button', { name: '新建评测', exact: true })).toBeDisabled();
+    const overview = page.getByRole('region', { name: '最近运行', exact: true });
+    await expect(overview.getByRole('region', { name: '本次评测指标', exact: true })).toContainText('门禁通过率');
+    await expect(overview).toContainText('综合质量得分');
+    await page.getByRole('tab', { name: '运行记录', exact: true }).click();
+    const runs = page.getByRole('table', { name: '评测运行记录', exact: true });
+    await expect(runs.getByRole('columnheader', { name: '执行模型', exact: true })).toBeVisible();
+    await expect(runs.getByRole('button', { name: 'candidate-model', exact: true })).toBeVisible();
+    await runs.getByRole('button', { name: 'baseline-model', exact: true }).click();
+    const quality = page.getByRole('region', { name: '本次评测指标', exact: true });
+    await expect(quality).toContainText('0.0 分');
+    await expect(quality).toContainText('0 / 1 次');
+    for (const colorScheme of ['light', 'dark'] as const) {
+      await page.emulateMedia({ colorScheme });
+      for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 980, height: 720 }]) {
+        await page.setViewportSize(size);
+        const width = await quality.evaluate(element => ({ client: element.clientWidth, scroll: element.scrollWidth }));
+        expect(width.scroll).toBeLessThanOrEqual(width.client + 1);
+      }
+    }
+    await page.screenshot({ path: testInfo.outputPath('evaluation-quality.png') });
+    await quality.getByRole('button', { name: /任务未达标/ }).press('Enter');
+    await expect(page.getByRole('combobox', { name: '复盘运行', exact: true })).toHaveValue('baseline-model');
+    await expect(page.getByRole('region', { name: '待复盘用例', exact: true })).toContainText('已保存测试用例');
+    await expect(page.getByRole('combobox', { name: '失败类别', exact: true })).toHaveValue('task');
+    await page.getByRole('button', { name: '已保存测试用例 · 第 1 次', exact: true }).click();
+    await expect(page.getByRole('cell', { name: '任务终点', exact: true })).toBeVisible();
+    await page.getByRole('tab', { name: '模型对比', exact: true }).click();
+    await page.getByLabel('基准结果', { exact: true }).selectOption('baseline-model');
+    await page.getByLabel('对照结果', { exact: true }).selectOption('candidate-model');
+    await page.getByRole('button', { name: '查看对比', exact: true }).click();
+    const metric = page.getByRole('row').filter({ has: page.getByRole('cell', { name: '任务终点', exact: true }) });
+    const delta = metric.getByRole('cell', { name: /\+100\.0 个百分点/ });
+    await expect(delta).toBeVisible();
+    await expect(page.getByRole('columnheader', { name: /candidate-model.*对照结果/ })).toBeVisible();
+    await expect(page.getByText(/受控测试结果/)).toBeVisible();
+    await page.getByRole('button', { name: '已保存测试用例 · 第 1 次', exact: true }).click();
+    await expect(page.getByRole('region', { name: '两边用例证据', exact: true })).toBeVisible();
+    await page.screenshot({ path: testInfo.outputPath('evaluation-model-comparison.png') });
+    await page.getByRole('button', { name: '查看对照用例结果', exact: true }).click();
+    await page.getByLabel('结果视图', { exact: true }).selectOption('answer');
+    await expect(page.getByRole('region', { name: '原回答', exact: true })).toContainText('原始回答来自 candidate-model');
+    await page.getByRole('button', { name: '返回列表', exact: true }).click();
+    await expect(delta).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.flowmate.queryEvaluationControl())).toMatchObject({ ok: true, data: { state: 'idle' } });
+  } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
+  finally { await closeDesktopFixture(app, userData, failure); }
 });
 
 test('Evaluation runs the real isolated Agent with zero Judge and keeps global control while another page is open', async ({}, testInfo) => {
@@ -349,7 +317,7 @@ test('Evaluation runs the real isolated Agent with zero Judge and keeps global c
   try {
     const page = await app.firstWindow(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
     await page.getByRole('button', { name: '模型', exact: true }).click();
-    await page.getByText('评测模型', { exact: true }).click();
+    await page.getByRole('tab', { name: '评测模型', exact: true }).click();
     const form = page.getByRole('form', { name: '评测执行模型设置' });
     await form.getByLabel('服务地址', { exact: true }).fill(`http://127.0.0.1:${server.port}/v1`);
     await form.getByLabel('模型标识', { exact: true }).fill('openai/gpt-4o-mini');
@@ -365,8 +333,10 @@ test('Evaluation runs the real isolated Agent with zero Judge and keeps global c
     await expect(page.getByText('1 个用例，计划 1 次试验。', { exact: true })).toBeVisible({ timeout: 30_000 });
     await page.getByRole('button', { name: '开始评测', exact: true }).click({ trial: true });
     const updated = await page.evaluate(async () => {
-      const state = await window.flowmate.getState(); if (!state.ok || !state.data.settings.evaluation?.agent) throw Error('Synthetic Agent config unavailable');
-      const { credentialRef, ...connection } = state.data.settings.evaluation.agent;
+      const state = await window.flowmate.getState();
+      const agent = state.ok ? state.data.settings.evaluation?.agent : null;
+      if (!state.ok || !agent || !('credentialRef' in agent)) throw Error('Synthetic Agent config unavailable');
+      const { credentialRef, ...connection } = agent;
       const saved = await window.flowmate.saveEvaluationSettings({ expectedRevision: state.data.settings.revision, role: 'agent', connection });
       if (!saved.ok) throw Error(saved.error.message); return window.flowmate.getState();
     });
@@ -438,7 +408,10 @@ test('Evaluation runs the real isolated Agent with zero Judge and keeps global c
     await expect(result.getByRole('button', { name: '上传或重发报告', exact: true })).toBeDisabled();
     await expect.poll(() => batches.length).toBe(1); expect(requests).toBe(1);
     releaseUpload();
-    await expect.poll(() => readReport(reportPath(root, executionId)).export.status).toBe('partial');
+    // The exporter writes partial receipts before individual submissions as well.
+    await expect.poll(() => readReport(reportPath(root, executionId)).export).toMatchObject({
+      status: 'partial', error: expect.stringMatching(/^Remote visibility unconfirmed/),
+    });
     await result.getByRole('button', { name: '刷新结果', exact: true }).click();
     await expect(result.getByText('导出状态：部分完成', { exact: true })).toBeVisible();
     const firstBatches = batches.length, originalIds = new Set(batches.flat()), firstReads = observationReads; partial = false;
@@ -473,6 +446,8 @@ test('Evaluation runs the real isolated Agent with zero Judge and keeps global c
     await app.evaluate(() => Reflect.get(globalThis, 'evaluationStartReplyGate').release());
     await page.evaluate(async () => { await window.flowmate.getState(); await new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))); });
     await expect(page.getByRole('button', { name: '评测：处理中', exact: true })).toBeVisible();
+    await page.setViewportSize({ width: 980, height: 420 });
+    await expect(page.getByText('运行选项', { exact: true })).toHaveCount(0);
     const scrolled = await page.locator('.workspace').evaluate(element => { element.scrollTop = element.scrollHeight; return element.scrollTop; });
     expect(scrolled).toBeGreaterThan(0);
     await expect(page.getByRole('region', { name: '全局评测控制' }).getByRole('button', { name: '停止评测', exact: true })).toBeInViewport();
@@ -489,11 +464,11 @@ test('Evaluation runs the real isolated Agent with zero Judge and keeps global c
     await page.getByTestId(`evaluated-${cancelledId}`).click();
     const cancelled = await page.evaluate(executionId => window.flowmate.queryEvaluationResult({ executionId, view: 'summary' }), cancelledId);
     expect(cancelled).toMatchObject({ ok: true, data: { summary: { executionComplete: false }, trials: [expect.anything(), { executionStatus: 'not-started', judgeGenerations: 0 }] } });
-    await page.getByText('对比已保存的评测', { exact: true }).click();
-    await page.getByLabel('对比前', { exact: true }).selectOption(executionId);
-    await page.getByLabel('对比后', { exact: true }).selectOption(cancelledId);
-    await page.getByRole('button', { name: '对比结果', exact: true }).click();
-    await expect(page.getByText(/评测条件不同/)).toBeVisible();
+    await page.getByRole('tab', { name: '模型对比', exact: true }).click();
+    await page.getByLabel('基准结果', { exact: true }).selectOption(executionId);
+    await page.getByLabel('对照结果', { exact: true }).selectOption(cancelledId);
+    await page.getByRole('button', { name: '查看对比', exact: true }).click();
+    await expect(page.getByText(/仅并列查看/)).toBeVisible();
     expect(requests).toBe(2); expect(batches).toHaveLength(completedBatches);
     const originalReport = JSON.stringify(readReport(reportPath(root, executionId)));
     await killOwnedEvaluationWorker(app, root);
@@ -675,6 +650,67 @@ test('P16 public desktop operations inspect and review an isolated Case while mi
   try { expect(db.query('SELECT count(*) AS count FROM runs').get()).toMatchObject({ count: 0 }); } finally { db.close(); }
 });
 
+test('Models selects local Codex execution and scoring models independently without running them', async () => {
+  test.setTimeout(90_000);
+  const userData = await mkdtemp(join(tmpdir(), 'flowmate-codex-models-'));
+  evaluationFixture(userData);
+  const codexHome = join(userData, 'codex-account-fixture');
+  mkdirSync(codexHome);
+  const claims = Buffer.from(JSON.stringify({ exp: 4_102_444_800 })).toString('base64url');
+  const token = `synthetic.${claims}.fixture`;
+  writeFileSync(join(codexHome, 'auth.json'), JSON.stringify({ auth_mode: 'chatgpt', tokens: { access_token: token } }));
+  const catalogPath = join(codexHome, 'catalog.json');
+  writeFileSync(catalogPath, JSON.stringify({ models: [{ slug: 'gpt-6.2-astra', context_window: 272000,
+    input_modalities: ['text'], supported_reasoning_levels: [{ effort: 'medium' }, { effort: 'max' }] }] }));
+  const codexCatalog = markCodexExecutionModels({ executable: 'C:/synthetic/codex.exe', catalogPath, models: [
+    { id: 'codex-default', name: 'Codex 默认测试模型', isDefault: true, efforts: ['low', 'high'], defaultEffort: 'low' },
+    { id: 'gpt-6.2-astra', name: 'GPT-6.2 Astra', isDefault: false, efforts: ['medium', 'max'], defaultEffort: 'medium' },
+  ] }, []);
+  const app = await electron.launch({ executablePath: join(repository, 'node_modules/electron/dist/electron.exe'),
+    args: [join(repository, 'out/main/index.js')], env: { ...desktopEnvironment(userData), CODEX_HOME: codexHome }, timeout: 30_000 });
+  let failure: Error | undefined;
+  try {
+    const page = await app.firstWindow();
+    await app.evaluate(({ ipcMain }, codexCatalog) => {
+      const channel = 'flowmate:list-evaluation-codex-models';
+      ipcMain.removeHandler(channel);
+      ipcMain.handle(channel, () => ({ ok: true, data: codexCatalog }));
+    }, codexCatalog);
+    page.setDefaultTimeout(10_000);
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => window.flowmate.getState()), { timeout: 20_000 })
+      .toMatchObject({ ok: true, data: { ready: true } });
+    await page.getByRole('button', { name: '模型', exact: true }).click();
+    await page.getByRole('tab', { name: '评测模型', exact: true }).click();
+    const agent = page.getByRole('form', { name: '评测执行模型设置' });
+    await agent.getByRole('combobox', { name: '接口类型', exact: true }).selectOption('codex-cli', { timeout: 5_000 });
+    const agentModel = agent.getByRole('combobox', { name: 'Codex 模型', exact: true });
+    await expect(agentModel).toHaveValue('gpt-6.2-astra');
+    await expect(agentModel.locator('option[value="codex-default"]')).toHaveCount(0);
+    await expect(agent.getByRole('combobox', { name: '思考强度', exact: true })).toHaveValue('medium');
+    await agent.getByRole('combobox', { name: '思考强度', exact: true }).selectOption('max');
+    await agent.getByRole('button', { name: '保存执行模型', exact: true }).click();
+    await expect(agent.getByText('执行模型配置已保存。')).toBeVisible();
+    const judge = page.getByRole('form', { name: '评测评分模型设置' });
+    await judge.getByRole('combobox', { name: '接口类型', exact: true }).selectOption('codex-cli');
+    const model = judge.getByRole('combobox', { name: 'Codex 模型', exact: true });
+    const effort = judge.getByRole('combobox', { name: '思考强度', exact: true });
+    await expect(model).toHaveValue('codex-default', { timeout: 5_000 });
+    await expect(effort).toHaveValue('low');
+    await effort.selectOption('high');
+    await judge.getByRole('button', { name: '保存评分模型', exact: true }).click();
+    await expect(judge.getByText('评分模型配置已保存。')).toBeVisible();
+    await expect.poll(() => page.evaluate(() => window.flowmate.getState())).toMatchObject({ ok: true, data: {
+      evaluationCredentials: { agent: 'configured', judge: 'configured' },
+      settings: { evaluation: { agent: { provider: 'codex-cli', model: 'gpt-6.2-astra', reasoningEffort: 'max', catalogPath },
+        judge: { provider: 'codex-cli', model: 'codex-default', reasoningEffort: 'high',
+          executable: 'C:/synthetic/codex.exe', catalogPath } } },
+    } });
+    expect(JSON.stringify(await page.evaluate(() => window.flowmate.getState()))).not.toContain(token);
+  } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
+  finally { await closeDesktopFixture(app, userData, failure); }
+});
+
 test('Models configures independent Evaluation Agent and Judge credentials without contacting either model', async ({}, testInfo) => {
   test.setTimeout(90_000);
   const userData = await mkdtemp(join(tmpdir(), 'flowmate-p16-models-ui-')); evaluationFixture(userData);
@@ -686,7 +722,7 @@ test('Models configures independent Evaluation Agent and Judge credentials witho
   try {
     const page = await app.firstWindow(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20_000 });
     await page.getByRole('button', { name: '模型', exact: true }).click();
-    await page.getByText('评测模型', { exact: true }).click();
+    await page.getByRole('tab', { name: '评测模型', exact: true }).click();
     const originalState = await page.evaluate(() => window.flowmate.getState()); expect(originalState.ok).toBe(true);
     const agent = page.getByRole('form', { name: '评测执行模型设置' }), judge = page.getByRole('form', { name: '评测评分模型设置' });
     await expect(agent).toBeVisible({ timeout: 5000 }); await expect(judge).toBeVisible();
@@ -711,10 +747,11 @@ test('Models configures independent Evaluation Agent and Judge credentials witho
       agent: { model: 'gpt-4o-mini' }, judge: { model: 'gpt-4o-mini', timeoutMs: 180000 } } },
       evaluationCredentials: { agent: 'configured', judge: 'configured' } } });
     if (saved.ok) {
-      const judgeProfile = saved.data.settings.evaluation?.judge;
+      const agentProfile = saved.data.settings.evaluation?.agent, judgeProfile = saved.data.settings.evaluation?.judge;
+      expect(agentProfile && 'credentialRef' in agentProfile).toBe(true);
       expect(judgeProfile && 'credentialRef' in judgeProfile).toBe(true);
-      if (judgeProfile && 'credentialRef' in judgeProfile)
-        expect(saved.data.settings.evaluation?.agent?.credentialRef).not.toBe(judgeProfile.credentialRef);
+      if (agentProfile && 'credentialRef' in agentProfile && judgeProfile && 'credentialRef' in judgeProfile)
+        expect(agentProfile.credentialRef).not.toBe(judgeProfile.credentialRef);
     }
     expect(JSON.stringify(saved)).not.toContain('synthetic-p16-agent-ui-key');
     expect(JSON.stringify(saved)).not.toContain('synthetic-p16-judge-ui-key');

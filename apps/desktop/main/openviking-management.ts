@@ -235,10 +235,11 @@ function needsUpload(request: Request): boolean {
     default: return false;
   }
 }
+const unresolved = (receipt: Receipt) => ['unknown', 'accepted', 'running'].includes(receipt.state);
 const summary = (receipt: Receipt): OpenVikingManagementReceipt =>
   ({ operationId: receipt.operationId, state: receipt.state, method: receipt.request.method,
-    ...(receipt.taskId ? { taskId: receipt.taskId } : {}) });
-const unresolved = (receipt: Receipt) => ['unknown', 'accepted', 'running'].includes(receipt.state);
+    ...(receipt.taskId ? { taskId: receipt.taskId } : {}),
+    ...(receipt.cloudOutputPath && unresolved(receipt) ? { canResumeOutput: true } : {}) });
 
 export function createDesktopOpenVikingManagement(owner: () => BrowserWindow | null | undefined, dataRoot: () => string) {
   let current: { id: string; connection: Connection } | undefined;
@@ -324,8 +325,11 @@ export function createDesktopOpenVikingManagement(owner: () => BrowserWindow | n
         await discardPendingUpload();
         if (current && isCloud(current.connection)) current.connection.close();
         current = { id: randomUUID(), connection };
-        const view: OpenVikingManagementView = { connectionId: current.id, role: connection.role, endpoint: connection.endpoint,
-          accountId: connection.role === 'S' ? null : connection.accountId };
+        const view: OpenVikingManagementView = {
+          connectionId: current.id, role: connection.role, endpoint: connection.endpoint,
+          accountId: connection.role === 'S' ? null : connection.accountId,
+          location: isCloud(connection) ? 'cloud' : 'local',
+        };
         return ok(view);
       } finally { busy = false; }
     },

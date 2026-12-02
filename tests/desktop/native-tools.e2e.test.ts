@@ -73,13 +73,10 @@ it('ordinary desktop Send executes SDK tools, freezes each Run directory, restor
   try {
     app = await electron.launch({ args: [resolve(import.meta.dirname, '../../out/main/index.js')], env, timeout: 30_000 });
     const page = await app.firstWindow();
-    const openAssistant = async () => {
-      const control = page.getByRole('button', { name: '打开助手', exact: true });
-      if (await control.isVisible()) await control.click();
-    };
     const revealDirectory = async () => {
-      const panel = page.locator('.run-tools-panel');
+      const panel = page.locator('.session-directory-menu').filter({ has: page.getByText('工作目录', { exact: true }) });
       if (await panel.getAttribute('open') === null) await panel.locator('summary').click();
+      return panel;
     };
     checkpoint = 'ready invoice view and directory tools';
     const nav = page.getByRole('navigation', { name: '工作区导航' });
@@ -88,18 +85,16 @@ it('ordinary desktop Send executes SDK tools, freezes each Run directory, restor
     const before = await page.evaluate(() => window.flowmate.readWorkspace());
     expect(await page.getByRole('button', { name: '新建本地任务', exact: true }).count()).toBe(0);
     await app.evaluate(({ dialog }, directory) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [directory] }); }, directoryA);
-    await revealDirectory();
+    const workingDirectory = await revealDirectory();
     await page.getByRole('button', { name: '选择目录', exact: true }).click();
-    await page.waitForFunction(directory => (document.querySelector('.run-tools-panel input') as HTMLInputElement)?.value === directory, directoryA);
+    await expect(workingDirectory).toContainText(directoryA);
     await page.getByRole('button', { name: '设置', exact: true }).click();
-    await page.getByRole('tab', { name: '性能', exact: true }).click();
-    await page.getByText('诊断工具', { exact: true }).click();
-    await expect(page.getByText('诊断工具', { exact: true }).locator('..').getByText('powershell', { exact: true })).toHaveCount(0);
+    await page.getByRole('tab', { name: '诊断', exact: true }).click();
+    await expect(page.getByRole('region', { name: '诊断工具', exact: true }).getByText('powershell', { exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => window.flowmate.queryNativeTools())).toMatchObject({ ok: true,
       data: expect.arrayContaining([expect.objectContaining({ name: 'powershell', available: true })]),
     });
     await nav.getByRole('button', { name: '会话', exact: true }).click();
-    await openAssistant();
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toEqual(before);
     expect(await page.evaluate(() => window.flowmate.listSessions())).toMatchObject({ ok: true, data: { items: [] } });
     expect(requests).toHaveLength(0);
@@ -111,6 +106,7 @@ it('ordinary desktop Send executes SDK tools, freezes each Run directory, restor
         { modelId: 'native-model', apiKey: 'synthetic-desktop-native-key' });
     }, server.port);
     expect(saved.ok).toBe(true); expect(requests).toHaveLength(0);
+    await page.getByRole('button', { name: '创建第一条对话', exact: true }).click();
     checkpoint = 'native tool sequence';
     await page.getByRole('textbox', { name: '消息输入框' }).fill('NATIVE_ALL');
     await page.getByRole('button', { name: '发送', exact: true }).click();
@@ -127,9 +123,11 @@ it('ordinary desktop Send executes SDK tools, freezes each Run directory, restor
     expect(sessions.data.items).toHaveLength(1);
     expect(sessions.data.items[0]).not.toHaveProperty('toolProfile');
     await app.evaluate(({ dialog }, directory) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [directory] }); }, directoryB);
+    await nav.getByRole('button', { name: '会话', exact: true }).click();
     await revealDirectory();
     await page.getByRole('button', { name: '选择目录', exact: true }).click();
-    await page.waitForFunction(directory => (document.querySelector('.run-tools-panel input') as HTMLInputElement)?.value === directory, directoryB);
+    await expect(workingDirectory).toContainText(directoryB);
+    await page.locator(`.sidebar-chat[data-session-id="${sessionId}"]`).click();
     expect(requests).toHaveLength(9);
     checkpoint = 'second Run directory and restored history';
     await page.getByRole('textbox', { name: '消息输入框' }).fill('NATIVE_SECOND');
@@ -140,13 +138,15 @@ it('ordinary desktop Send executes SDK tools, freezes each Run directory, restor
     const requestCount = requests.length;
     await page.reload();
     await nav.getByRole('button', { name: '会话', exact: true }).click();
-    await openAssistant();
-    await page.getByText('Second directory verified.', { exact: true }).waitFor();
+    await page.locator(`.chat-directory-row[data-session-id="${sessionId}"] .chat-directory-open`).click();
+    await page.getByRole('region', { name: '会话回看', exact: true }).getByText('Second directory verified.', { exact: true }).waitFor();
     expect(requests).toHaveLength(requestCount);
+    await page.getByRole('button', { name: '返回会话', exact: true }).click();
     await app.evaluate(({ dialog }, directory) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [directory] }); }, directoryB);
     await revealDirectory();
     await page.getByRole('button', { name: '选择目录', exact: true }).click();
-    await page.waitForFunction(directory => (document.querySelector('.run-tools-panel input') as HTMLInputElement)?.value === directory, directoryB);
+    await expect(workingDirectory).toContainText(directoryB);
+    await page.locator(`.sidebar-chat[data-session-id="${sessionId}"]`).click();
     await page.getByRole('textbox', { name: '消息输入框' }).fill('NATIVE_STOP');
     checkpoint = 'real native Stop confirmation';
     await page.getByRole('button', { name: '发送', exact: true }).click();
@@ -160,23 +160,24 @@ it('ordinary desktop Send executes SDK tools, freezes each Run directory, restor
     if (!stoppedSession.ok || stoppedSession.data.availability !== 'unusable') throw new Error('The stopped fixture Session must be unusable.');
     await page.reload();
     await nav.getByRole('button', { name: '会话', exact: true }).click();
-    await openAssistant();
-    const stoppedRow = page.locator(`.chat-directory-row[data-session-id="${sessionId}"] small`);
+    const stoppedRow = page.locator(`.chat-directory-row[data-session-id="${sessionId}"] .session-record-status`);
     await stoppedRow.waitFor({ state: 'visible' });
     expect(await stoppedRow.textContent()).toContain('无法继续');
-    await expect(page.locator('.chat-config-hint')).toHaveCount(0);
-    expect(await page.getByRole('button', { name: '发送', exact: true }).isDisabled()).toBe(true);
+    await page.locator(`.chat-directory-row[data-session-id="${sessionId}"] .chat-directory-open`).click();
+    await expect(page.getByRole('region', { name: '会话回看', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '继续对话', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('textbox', { name: '消息输入框', exact: true })).toBeHidden();
     checkpoint = 'bounded model calls with visible cause and no unsafe-chat banner';
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
     const budgetSessions = await page.evaluate(() => window.flowmate.listSessions());
     if (!budgetSessions.ok) throw new Error('Budget Session unavailable');
     const budgetSessionId = budgetSessions.data.items.find(item => item.sessionId !== sessionId)!.sessionId;
     await nav.getByRole('button', { name: '会话', exact: true }).click();
-    await openAssistant();
     await app.evaluate(({ dialog }, directory) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [directory] }); }, directoryB);
     await revealDirectory();
     await page.getByRole('button', { name: '选择目录', exact: true }).click();
-    await page.waitForFunction(directory => (document.querySelector('.run-tools-panel input') as HTMLInputElement)?.value === directory, directoryB);
+    await expect(workingDirectory).toContainText(directoryB);
+    await page.locator(`.sidebar-chat[data-session-id="${budgetSessionId}"]`).click();
     await page.getByRole('textbox', { name: '消息输入框' }).fill('NATIVE_BUDGET');
     await page.getByRole('button', { name: '发送', exact: true }).click();
     // Wait for the sixteen real HTTP/storage turns before checking terminal presentation.

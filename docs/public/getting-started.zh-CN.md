@@ -52,7 +52,7 @@ API 协议必须匹配服务地址。Anthropic 兼容地址需要对应 API 类�
 
 在 **Local workspace** 创建本地 Work，或先按[云端工作区](personal-agent.zh-CN.md#cloud-workspace)完成连接，再创建云端 Work。用 **Timeline** 查看保存的回执，用 **Tasks** 查看尝试。回复丢失时先查原回执。查看历史和重连不会重放输入。继续与恢复见 [Personal Agent 指南](personal-agent.zh-CN.md)。
 
-如需启用可选长期记忆，打开 **Settings → Connections → Long-term memory**，选择位置、连接 OpenViking，再设置新聊天或 Work 的策略。召回与采集条件见 [OpenViking 记忆](agent-runtime.zh-CN.md#openviking-memory)。
+如需启用可选长期记忆，打开 **设置 → 长期记忆**，选择位置、连接 OpenViking，再设置新聊天或 Work 的策略。召回与采集条件见 [OpenViking 记忆](agent-runtime.zh-CN.md#openviking-memory)。
 
 ## 按需启用能力
 

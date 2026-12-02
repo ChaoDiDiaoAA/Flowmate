@@ -8,13 +8,16 @@ import {REPO_ROOT} from '../dataset-loader/local.ts';
 import { agentConfig, prepareAgentConfig } from '../configuration.ts';
 import { registerSecrets } from '../execution/evidence-safety.ts';
 import type { EvaluationRuntime } from '../execution/source.ts';
+import { EvaluationAgentApiSchema, EvaluationCodexEndpoint } from '@flowmate/contracts';
 export function assertModelConfiguration(config:{model?:unknown;baseUrl?:unknown;api?:unknown}) {
     if(typeof config.model!=='string'||!config.model.trim()||config.model.includes('REPLACE_WITH')||typeof config.baseUrl!=='string'||typeof config.api!=='string'||
-        !['openai-completions','openai-responses','anthropic-messages','google-generative-ai'].includes(config.api))
+        !EvaluationAgentApiSchema.safeParse(config.api).success)
         throw new Error('Configuration template requires the actual Agent model, API and baseUrl');
     const url=new URL(config.baseUrl);
     if(url.hostname==='replace.invalid'||!['http:','https:'].includes(url.protocol)||url.username||url.password||url.search||url.hash)
         throw new Error('Configuration template requires a credential-free actual Agent API root');
+    if (config.api === 'openai-codex-responses' && url.href.replace(/\/$/, '') !== EvaluationCodexEndpoint)
+        throw new Error('本机 Codex 的评测凭据仅用于官方 Codex 连接。');
 }
 /** Controller-only setup and steps must never be copied wholesale into model input. */
 export type AgentTrial = {

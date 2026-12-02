@@ -27,6 +27,34 @@ function mixedCandidate(document: DocumentSnapshot, index: number) {
     currency: present('CNY', 4), netAmount: present('100.00', 5), taxAmount: present('13.00', 6), totalAmount: present('113.00', 7) }, lines: [], notes: [] });
 }
 
+async function returnToWorkList(page: Page) {
+  const back = page.getByRole('button', { name: /返回事项列表/ });
+  if (await back.count()) await back.click();
+}
+
+async function returnToWorkDetail(page: Page) {
+  const back = page.getByRole('button', { name: /返回事项详情/ });
+  if (await back.count()) await back.click();
+}
+
+async function expectInvoiceColumns(page: Page) {
+  const readWidths = () => page.evaluate(() => {
+    const rail = document.querySelector('[data-testid="workspace-sidebar"]')!.getBoundingClientRect();
+    const main = document.querySelector<HTMLElement>('[data-testid="main-content"]')!;
+    const center = main.getBoundingClientRect();
+    const followup = document.querySelector('.invoice-work-sidebar')!.getBoundingClientRect();
+    return { rail: rail.width, center: center.width, followup: followup.width, columnsAdjacent:
+      Math.abs(rail.right - center.left) < 1 && Math.abs(center.right - followup.left) < 1,
+      centerFits: main.scrollWidth <= main.clientWidth, followupFits: followup.right <= window.innerWidth,
+      positions: [rail.left, rail.right, center.left, center.right, followup.left, followup.right, window.innerWidth] };
+  });
+  await expect.poll(readWidths).toMatchObject({ columnsAdjacent: true, centerFits: true, followupFits: true });
+  const widths = await readWidths();
+  expect(widths.rail).toBeGreaterThanOrEqual(64);
+  expect(widths.center).toBeGreaterThanOrEqual(360);
+  expect(widths.followup).toBeGreaterThanOrEqual(300);
+}
+
 test('the original service UI separates queued Work, active children, observed reports and a real unknown child stop without scheduling on refresh or reconnect', async () => {
   test.setTimeout(180000);
   const prepared = spawnSync(process.env.FLOWMATE_BUN_EXECUTABLE || 'bun', ['--no-env-file', '-e', `
@@ -92,15 +120,17 @@ test('the original service UI separates queued Work, active children, observed r
   const task = async (workId: number, attemptId: number) => PersonalTaskGetResultSchema.parse(await rpc({ type: 'personal_task_get',
     input: { workId, attemptId, limit: 20 } }));
   async function select(page: Page, workId: number) {
+    await returnToWorkList(page);
     await page.getByRole('button', { name: '刷新事项', exact: true }).click();
     await page.getByTestId(`invoice-work-${workId}`).click();
-    await expect(page.getByTestId(`invoice-work-${workId}`)).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByTestId(`invoice-work-detail-${workId}`)).toBeVisible();
   }
   async function showTask(page: Page, workId: number, attemptId: number) {
-    await select(page, workId); await page.getByRole('tab', { name: '处理记录', exact: true }).click();
+    await select(page, workId); await page.getByRole('group', { name: '事项视图' }).getByRole('button', { name: '处理记录', exact: true }).click();
     await page.getByTestId(`invoice-attempt-${attemptId}`).click();
   }
   async function create(page: Page, goal: string) {
+    await returnToWorkList(page);
     await page.getByRole('button', { name: '新建事项', exact: true }).click();
     await page.getByLabel('事项目标', { exact: true }).fill(goal);
     await page.locator('.personal-create input[type=checkbox]').first().check();
@@ -113,7 +143,7 @@ test('the original service UI separates queued Work, active children, observed r
       if (!selected?.execution.attempt) throw Error('The original UI Work attempt is unavailable.');
       return { workId: selected.workId, attemptId: selected.execution.attempt.attemptId };
     }, goal);
-    await expect(page.getByTestId(`invoice-work-${original.workId}`)).toHaveAttribute('aria-current', 'true'); return original;
+    await expect(page.getByTestId(`invoice-work-detail-${original.workId}`)).toBeVisible(); return original;
   }
   try {
     await expect.poll(() => { if (owner.exitCode !== null) throw Error(stderr); return frames.some(frame => frame.type === 'fixture_ready'); },
@@ -131,12 +161,10 @@ test('the original service UI separates queued Work, active children, observed r
     expect(complete.children[0]).toMatchObject({ resultRecorded: true, stopConfirmed: true, delivery: { state: 'message_observed' },
       parentModelReceivedAt: expect.any(String) });
     await showTask(page, successful.workId, successful.attemptId);
-    const successfulChild = page.locator('.personal-child'); await expect(successfulChild).toContainText('已保存结果');
-    await expect(successfulChild).not.toContainText('Master');
-    await page.locator('.personal-child').getByRole('button', { name: '查看分工结果', exact: true }).click();
-    await expect(page.getByRole('region', { name: '执行记录', exact: true }).locator('pre')).toContainText(report);
-    await page.getByRole('tab', { name: '时间线', exact: true }).click();
-    await expect(page.getByRole('region', { name: '事项时间线', exact: true })).toContainText('已保存分工结果');
+    await expect(page.getByRole('region', { name: '执行记录', exact: true })).not.toContainText(report);
+    await expect(page.getByRole('button', { name: '查看分工结果', exact: true })).toHaveCount(0);
+    await page.getByRole('group', { name: '事项视图' }).getByRole('button', { name: '时间线', exact: true }).click();
+    await expect(page.getByRole('region', { name: '事项时间线', exact: true })).not.toContainText('已保存分工结果');
     const successfulCalls = wires.length, originalTimeline = await rpc({ type: 'invoice_work_timeline', input: { workId: successful.workId, limit: 100 } });
     await page.reload(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
     await select(page, successful.workId);
@@ -152,10 +180,9 @@ test('the original service UI separates queued Work, active children, observed r
     await expect(page.locator('.personal-work-detail')).toContainText('等待处理');
     const target = await control<ChildStopTarget>({ type: 'arm', ...active, childRunId: activeTask.children[0]!.childRunId });
     await showTask(page, active.workId, active.attemptId);
-    await expect(page.locator('.personal-child')).toHaveCount(1);
-    await expect(page.locator('.personal-child')).toContainText('处理中');
+    await expect(page.getByRole('region', { name: '执行记录', exact: true })).toContainText('处理中');
     await expect(page.getByText('停止结果待确认，原请求及结果仍保留。', { exact: true })).toHaveCount(0);
-    await page.getByRole('button', { name: '停止本次执行', exact: true }).click();
+    await page.getByRole('button', { name: '停止本次', exact: true }).click();
     await expect.poll(() => frames.some(frame => frame.type === 'fixture_native_commit_failed'), { timeout: 20000 }).toBe(true);
     const failed = frames.find(frame => frame.type === 'fixture_native_commit_failed')!;
     expect(failed).toMatchObject({ taskId: target.nativeTaskId, code: 'SQLITE_CONSTRAINT_TRIGGER' });
@@ -171,9 +198,8 @@ test('the original service UI separates queued Work, active children, observed r
     for (let query = 0; query < 2; query++) {
       await select(page, queued.workId); await expect(page.locator('.personal-work-detail')).toContainText('等待处理');
       await showTask(page, active.workId, active.attemptId);
-      await expect(page.locator('.personal-child')).toContainText('处理中');
-      await expect(page.locator('.personal-child')).not.toContainText('Master');
-      await page.getByRole('tab', { name: '时间线', exact: true }).click();
+      await expect(page.getByRole('region', { name: '执行记录', exact: true })).toContainText('处理中');
+      await page.getByRole('group', { name: '事项视图' }).getByRole('button', { name: '时间线', exact: true }).click();
       await expect(page.getByRole('region', { name: '事项时间线', exact: true })).toBeVisible();
     }
     await closeDesktopFixture(app, userData); app = null;
@@ -182,7 +208,6 @@ test('the original service UI separates queued Work, active children, observed r
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
     await showTask(page, active.workId, active.attemptId);
     await expect(page.getByText('停止结果待确认，原请求及结果仍保留。', { exact: true })).toBeVisible();
-    await expect(page.locator('.personal-child')).toContainText('停止结果待确认');
     expect(await control<ChildStopSnapshot>({ type: 'snapshot' })).toEqual(beforeQueries);
     expect((await task(queued.workId, queued.attemptId)).task).toMatchObject({ queued: true, attempt: { runId: null } });
     expect(wires).toHaveLength(beforeCalls); expect(wires.filter(value => value.work.workId === queued.workId)).toHaveLength(0);
@@ -237,7 +262,7 @@ test('a twelve-invoice Work shows seven reviews, three material requests and two
     documents.push(...material.data.items); expect(documents).toHaveLength(12);
     await configure(page, 'http://127.0.0.1:' + provider.port);
     await page.getByRole('button', { name: '设置', exact: true }).click();
-    await page.getByRole('tab', { name: '性能', exact: true }).click();
+    await page.getByRole('tab', { name: '运行与后台', exact: true }).click();
     await page.getByLabel('默认 模型请求数', { exact: true }).fill('32');
     await page.getByLabel('默认 工具调用数', { exact: true }).fill('100');
     await page.getByLabel('默认 请求总时限（毫秒）', { exact: true }).fill('300000');
@@ -246,13 +271,14 @@ test('a twelve-invoice Work shows seven reviews, three material requests and two
       data: { settings: { runtime: { budget: { maxModelCalls: 32, maxToolCalls: 100 }, timeoutMs: 300000 } } } });
     expect(requests).toBe(0);
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
+    await returnToWorkList(page);
     await page.getByRole('button', { name: '新建事项', exact: true }).click();
     await page.getByLabel('事项目标', { exact: true }).fill('Review twelve controlled original invoices; preserve missing buyer information and conflicting buyer evidence for human decisions.');
     const choices = page.locator('.personal-create input[type=checkbox]'); await expect(choices).toHaveCount(12);
     for (let index = 0; index < 12; index++) await choices.nth(index).check();
     expect(requests).toBe(0);
     await page.getByRole('button', { name: '提交事项', exact: true }).click();
-    await expect(page.getByTestId('invoice-work-1')).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByTestId('invoice-work-detail-1')).toBeVisible();
     await expect.poll(() => page.evaluate(async () => { const tasks = await window.flowmate.personalTasks.list({ workId: 1, limit: 10 });
       return tasks.ok && tasks.data.items.length === 1 && tasks.data.items[0]!.stoppedAt !== null; }), { timeout: 45000 }).toBe(true);
     const original = await page.evaluate(async () => {
@@ -280,6 +306,31 @@ test('a twelve-invoice Work shows seven reviews, three material requests and two
     expect(original.tools.items.filter(tool => tool.toolName === 'read_invoice_document')).toHaveLength(3);
     expect(original.tools.items.every(tool => tool.status === 'succeeded')).toBe(true);
     const groups = { review: 0, supplement: 0, conflict: 0 };
+    await returnToWorkList(page);
+    const filterGroup = page.getByRole('group', { name: '按事项状态筛选' });
+    await filterGroup.getByRole('button', { name: '已完成', exact: true }).click();
+    await expect(page.getByRole('heading', { name: '这个状态下还没有事项' })).toBeVisible();
+    await filterGroup.getByRole('button', { name: '进行中', exact: true }).click();
+    const row = page.getByTestId('invoice-work-1');
+    await expect(row).toBeEnabled();
+    await row.focus(); await page.keyboard.press('Enter');
+    await expect(page.getByTestId('invoice-work-detail-1')).toBeVisible();
+    await expect(page.getByRole('region', { name: '事项列表' })).toHaveCount(0);
+    const sidebar = page.getByRole('complementary', { name: '事项跟进' });
+    await expect(sidebar.getByRole('region', { name: '待办' })).toContainText('项待办');
+    await returnToWorkList(page);
+    await expect(filterGroup.getByRole('button', { name: '进行中', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await expect(row).toBeFocused();
+    await row.press('Enter');
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(theme => { const shell = document.querySelector('.desktop-shell')!;
+        shell.classList.remove('theme-light', 'theme-dark', 'theme-system'); shell.classList.add(`theme-${theme}`); }, theme);
+      for (const [width, height] of [[1440, 900], [1280, 800], [980, 720]] as const) {
+        await page.setViewportSize({ width, height });
+        await expectInvoiceColumns(page);
+      }
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByRole('button', { name: '刷新事项', exact: true }).click(); await expect(page.locator('.personal-items button')).toHaveCount(12);
     for (const saved of original.details) {
       const item = saved.detail.item, document = documents.find(document => document.documentRef.id === item.documentRef.id)!;
@@ -299,6 +350,14 @@ test('a twelve-invoice Work shows seven reviews, three material requests and two
       }
       await page.locator('.personal-items button').filter({ hasText: document.displayName }).click();
       const selected = page.getByRole('region', { name: '选中的发票', exact: true });
+      await expect(sidebar).toContainText(document.displayName);
+      await expect(page.locator('.personal-items')).toHaveCount(0);
+      if (index === 8) {
+        await sidebar.getByRole('region', { name: '待办', exact: true }).getByRole('button', { name: /购买方名称/ }).click();
+        await expect(selected.locator('.personal-todo')).toBeFocused();
+        await page.screenshot({ path: test.info().outputPath('invoice-work-supplement.png') });
+        await expectInvoiceColumns(page);
+      }
       await expect(selected.getByRole('heading', { name: document.displayName, exact: true })).toBeVisible();
       await expect(selected.locator('.personal-todo')).toHaveCount(1);
       const expectedPrompt = category === 'supplement' ? '请补充购买方名称或提供清晰的原始材料。'
@@ -311,13 +370,16 @@ test('a twelve-invoice Work shows seven reviews, three material requests and two
       await expect(page.getByRole('region', { name: '发票事项复核', exact: true })).toBeVisible();
       await expect.poll(() => page.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({ ok: true, data: { documentRef: item.documentRef, jobId: item.jobId, candidateRef: item.candidateRef } });
       await page.getByRole('button', { name: '返回发票事项', exact: true }).click();
-      await expect(page.getByTestId('invoice-work-1')).toHaveAttribute('aria-current', 'true'); expect(requests).toBe(27);
+      await expect(page.getByTestId('invoice-work-detail-1')).toBeVisible();
+      await expect(page.getByRole('region', { name: '选中的发票' }).getByRole('heading', { name: document.displayName, exact: true })).toBeVisible();
+      await returnToWorkDetail(page); expect(requests).toBe(27);
     }
     expect(groups).toEqual({ review: 7, supplement: 3, conflict: 2 });
     await closeDesktopFixture(app, userData); app = null;
     app = await electron.launch({ executablePath: resolve(root, 'node_modules/electron/dist/electron.exe'), args: [resolve(root, 'out/main/index.js')], env: environment(userData), timeout: 30000 });
     page = await app.firstWindow(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
-    await expect(page.getByTestId('invoice-work-1')).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByTestId('invoice-work-detail-1')).toBeVisible();
+    await returnToWorkDetail(page);
     await page.getByRole('button', { name: '刷新事项', exact: true }).click(); await expect(page.locator('.personal-items button')).toHaveCount(12);
     expect(await page.evaluate(() => window.flowmate.invoiceWorks.get({ view: 'work', workId: 1, limit: 50 }))).toEqual({ ok: true, data: original.saved });
     expect(await page.evaluate(() => window.flowmate.personalTasks.list({ workId: 1, limit: 10 }))).toEqual({ ok: true, data: original.tasks });
@@ -361,17 +423,18 @@ test('Windows Chrome reads a synthetic page once through the approved Personal A
     app = await electron.launch({ executablePath: resolve(root, 'node_modules/electron/dist/electron.exe'), args: [resolve(root, 'out/main/index.js')],
       env: { ...environment(userData), FLOWMATE_WEBBRIDGE_EXE: process.env.FLOWMATE_LIVE_WEBBRIDGE_EXE! }, timeout: 30000 });
     const page = await app.firstWindow(); await configure(page, 'http://127.0.0.1:' + provider.port);
-    await page.locator('.personal-configuration > summary').click();
-    await page.getByLabel('启用网页读取', { exact: true }).check();
-    await page.getByRole('button', { name: '保存助手设置', exact: true }).click();
+    await page.getByRole('button', { name: '助手设置', exact: true }).click();
+    await page.getByRole('radio', { name: '读取网页', exact: true }).check();
+    await page.getByRole('button', { name: '保存设置', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: '已保存助手设置' })).toBeVisible();
-    await page.locator('.personal-configuration > summary').click();
+    await returnToWorkList(page);
     await page.getByRole('button', { name: '新建事项', exact: true }).click();
     await page.getByLabel('事项目标', { exact: true }).fill('Read the approved synthetic browser page.');
     await page.locator('.personal-create input[type=checkbox]').first().check();
     await page.getByRole('button', { name: '提交事项', exact: true }).click();
-    await expect(page.getByTestId('invoice-work-1')).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByTestId('invoice-work-detail-1')).toBeVisible();
     await page.locator('.personal-items button').first().click();
+    await page.locator('summary').filter({ hasText: '选用外部资料' }).click();
     await page.getByLabel('用于这张发票的网址', { exact: true }).fill(`http://127.0.0.1:${website.port}/invoice`);
     await page.getByRole('button', { name: '打开专用标签页', exact: true }).click();
     await expect(page.getByRole('region', { name: '选择浏览器标签页' })).toContainText('已为这张发票选用', { timeout: 30000 });
@@ -407,11 +470,12 @@ test('an invoice without local desktop ownership remains readable without deskto
     app = await electron.launch({ executablePath: resolve(root, 'node_modules/electron/dist/electron.exe'),
       args: [resolve(root, 'out/main/index.js')], env: environment(userData), timeout: 30000 });
     const page = await app.firstWindow(); await configure(page, 'http://127.0.0.1:' + provider.port);
+    await returnToWorkList(page);
     await page.getByRole('button', { name: '新建事项', exact: true }).click();
     await page.getByLabel('事项目标', { exact: true }).fill('Review this invoice.');
     await page.locator('.personal-create input[type=checkbox]').first().check();
     await page.getByRole('button', { name: '提交事项', exact: true }).click();
-    await expect(page.getByTestId('invoice-work-1')).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByTestId('invoice-work-detail-1')).toBeVisible();
     await installReadGate(app, userData);
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').fail(1, 'invoice_work_desktop_list'));
     await page.locator('.personal-items button').first().click();
@@ -463,18 +527,18 @@ test('a local Durable Work confirms one KimiCU action against a controlled Windo
       env: { ...environment(userData), FLOWMATE_KIMICU_PLUGIN_ROOT: process.env.FLOWMATE_KIMICU_PLUGIN_ROOT!,
         KIMI_CU_WINDOWS_EXE: process.env.KIMI_CU_WINDOWS_EXE! }, timeout: 30000 });
     const page = await app.firstWindow(); await configure(page, 'http://127.0.0.1:' + provider.port);
-    await page.locator('.personal-configuration > summary').click();
-    for (const name of ['desktop_list_windows', 'desktop_observe_window', 'desktop_propose_action', 'desktop_execute_approved'])
-      await page.getByTestId('personal-capability-' + name).check();
-    await page.getByRole('button', { name: '保存助手设置', exact: true }).click();
+    await page.getByRole('button', { name: '助手设置', exact: true }).click();
+    await page.getByRole('radio', { name: '允许申请桌面操作', exact: true }).check();
+    await page.getByRole('button', { name: '保存设置', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: '已保存助手设置' })).toBeVisible();
-    await page.locator('.personal-configuration > summary').click();
+    await returnToWorkList(page);
     await page.getByRole('button', { name: '新建事项', exact: true }).click();
     await page.getByLabel('事项目标', { exact: true }).fill('Fill the controlled sample field and ask before input.');
     await page.locator('.personal-create input[type=checkbox]').first().check();
     await page.getByRole('button', { name: '提交事项', exact: true }).click();
-    await expect(page.getByTestId('invoice-work-1')).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByTestId('invoice-work-detail-1')).toBeVisible();
     await page.locator('.personal-items button').first().click();
+    await page.locator('summary').filter({ hasText: '选用外部资料' }).click();
     await page.getByRole('button', { name: '查找桌面窗口', exact: true }).click();
     const option = page.getByLabel('用于这张发票的窗口').locator('option').filter({ hasText: 'Flowmate KimiCU Controlled Sample' });
     await expect(option).toHaveCount(1); await page.getByLabel('用于这张发票的窗口').selectOption((await option.getAttribute('value'))!);
@@ -524,11 +588,21 @@ test('Personal Agent creates only from its own module, recovers a lost receipt, 
     expect(documents).toHaveLength(2); await expect(page.getByRole('button', { name: '新建事项', exact: true })).toHaveCount(0);
     const workspaceBefore = await page.evaluate(() => window.flowmate.readWorkspace());
     await configure(page, 'http://127.0.0.1:' + provider.port); expect(requests).toBe(0);
-    await expect(page.getByRole('complementary', { name: '助手', exact: true }).getByRole('textbox', { name: '消息输入框', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '事项跟进', exact: true })).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: '普通对话', exact: true }).click();
+    const composer = page.getByRole('complementary', { name: '助手', exact: true }).getByRole('textbox', { name: '消息输入框', exact: true });
+    await composer.fill('这条普通对话草稿不属于事项');
+    await page.getByRole('button', { name: '事项跟进', exact: true }).click();
+    await expect(composer).toHaveCount(0);
+    await page.getByRole('button', { name: '普通对话', exact: true }).click();
+    await expect(composer).toHaveValue('这条普通对话草稿不属于事项');
+    await page.getByRole('button', { name: '事项跟进', exact: true }).click();
     await expect(page.getByTestId('main-content').getByRole('textbox', { name: '消息输入框', exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => Object.hasOwn(window.flowmate.personalTasks, 'resume'))).toBe(false);
+    await returnToWorkList(page);
     await page.getByRole('button', { name: '新建事项', exact: true }).click();
     await expect(page.getByLabel('事项目标', { exact: true })).toBeFocused();
+    await expectInvoiceColumns(page);
     await page.getByLabel('事项目标', { exact: true }).fill('Review the two original invoices.');
     const choices = page.locator('.personal-create input[type=checkbox]'); await expect(choices).toHaveCount(2); await choices.nth(0).check(); await choices.nth(1).check();
     expect(requests).toBe(0); expect(await page.evaluate(() => window.flowmate.readWorkspace())).toEqual(workspaceBefore);
@@ -538,7 +612,7 @@ test('Personal Agent creates only from its own module, recovers a lost receipt, 
     await page.reload(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
     await expect(page.getByRole('button', { name: '检查原回执', exact: true })).toBeVisible();
     await page.getByRole('button', { name: '检查原回执', exact: true }).click();
-    await expect(page.getByTestId('invoice-work-1')).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByTestId('invoice-work-detail-1')).toBeVisible();
     await expect.poll(async () => page.evaluate(async () => { const result = await window.flowmate.personalTasks.list({ workId: 1, limit: 10 }); return result.ok && result.data.items[0]?.stoppedAt !== null; })).toBe(true);
     await page.getByRole('button', { name: '刷新事项', exact: true }).click();
     await expect(page.locator('.personal-work-detail')).toContainText('通过 0 张'); expect(requests).toBe(4);
@@ -546,11 +620,11 @@ test('Personal Agent creates only from its own module, recovers a lost receipt, 
     const getsBefore = await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').commands.filter((command: { type: string }) => command.type === 'invoice_work_get').length);
     expect(await page.evaluate(() => window.flowmate.invoiceWorks.get({ view: 'work', workId: 1, nativeTaskId: 7 } as never))).toMatchObject({ ok: false, error: { code: 'input_invalid' } });
     expect(await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').commands.filter((command: { type: string }) => command.type === 'invoice_work_get').length)).toBe(getsBefore);
-    await page.getByRole('tab', { name: '历史', exact: true }).click(); await expect(page.getByRole('region', { name: '事项历史', exact: true })).toBeVisible();
-    await expect(page.getByRole('region', { name: '事项历史', exact: true })).not.toContainText('Saved Entry watermark');
-    await page.getByRole('tab', { name: '时间线', exact: true }).click(); await expect(page.getByRole('region', { name: '事项时间线', exact: true })).toBeVisible();
+    await expect(page.getByTestId('main-content')).not.toContainText('Saved Entry watermark');
+    await expect(page.getByRole('region', { name: '事项历史', exact: true })).toHaveCount(0);
+    await page.getByRole('group', { name: '事项视图' }).getByRole('button', { name: '时间线', exact: true }).click(); await expect(page.getByRole('region', { name: '事项时间线', exact: true })).toBeVisible();
     expect(requests).toBe(4);
-    await page.getByRole('tab', { name: '发票', exact: true }).click(); await page.locator('.personal-items button').first().click();
+    await page.getByRole('group', { name: '事项视图' }).getByRole('button', { name: '发票', exact: true }).click(); await page.locator('.personal-items button').first().click();
     await expect(page.getByRole('region', { name: '选中的发票', exact: true })).toBeVisible();
     const peer = page.getByRole('region', { name: '独立复核', exact: true });
     await peer.getByText('邀请复核', { exact: true }).click();
@@ -571,21 +645,25 @@ test('Personal Agent creates only from its own module, recovers a lost receipt, 
     await page.getByRole('button', { name: '返回发票事项', exact: true }).click();
     await expect(page.getByRole('button', { name: '关联已确认的复核', exact: true })).toBeVisible();
     await page.getByRole('button', { name: '关联已确认的复核', exact: true }).click();
+    await returnToWorkDetail(page);
     await expect(page.locator('.personal-work-detail')).toContainText('通过 1 张');
-    await page.locator('.personal-items button').nth(1).click(); await page.getByLabel('处置原因', { exact: true }).fill('Explicitly excluded after review.');
+    await page.locator('.personal-items button').nth(1).click();
+    await page.getByRole('button', { name: '排除发票', exact: true }).click(); await page.getByLabel('处置原因', { exact: true }).fill('Explicitly excluded after review.');
     await page.getByRole('button', { name: '从此事项中排除', exact: true }).click();
+    await expect(page.getByRole('region', { name: '选中的发票' })).toContainText('已排除');
+    await returnToWorkDetail(page);
     await expect(page.locator('.personal-work-detail')).toContainText('排除 1 张'); await expect(page.locator('.personal-work-detail header')).toContainText('已完成');
     expect(requests).toBe(5);
     await page.getByRole('button', { name: '创建关联事项', exact: true }).click(); expect(requests).toBe(5);
     await expect(page.getByRole('heading', { name: '创建关联事项', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: '提交事项', exact: true }).click(); await expect(page.getByTestId('invoice-work-2')).toHaveAttribute('aria-current', 'true');
+    await page.getByRole('button', { name: '提交事项', exact: true }).click(); await expect(page.getByTestId('invoice-work-detail-2')).toBeVisible();
     await expect(page.locator('.personal-work-detail')).toContainText('待处理 2 张');
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').hold(1, 'invoice_work_get'));
     const refresh = page.getByRole('button', { name: '刷新事项', exact: true }); await refresh.click();
     await expect.poll(() => app!.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(1);
-    await page.locator('.personal-work-list > button').last().click(); await expect(page.getByTestId('invoice-work-1')).toHaveAttribute('aria-current', 'true');
+    await returnToWorkList(page); await page.getByTestId('invoice-work-1').click(); await expect(page.getByTestId('invoice-work-detail-1')).toBeVisible();
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').release(0));
-    await expect(page.getByTestId('invoice-work-1')).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByTestId('invoice-work-detail-1')).toBeVisible();
     await expect(page.locator('.personal-work-detail header')).toContainText('已完成');
   } catch (cause) { failure = cause instanceof Error ? cause : new Error(String(cause)); }
   finally { try { if (app) await closeDesktopFixture(app, userData, failure); } finally { await provider.stop(); } }
@@ -607,19 +685,20 @@ test('a finished Work releases only a confirmed original acceptance and another 
     document = materials.data.items[0]; if (!document) throw Error('Expected an original invoice.');
     await configure(page, 'http://127.0.0.1:' + provider.port);
     for (const workId of [1, 2]) {
-      await page.getByRole('button', { name: '新建事项', exact: true }).click();
+      await returnToWorkList(page);
+    await page.getByRole('button', { name: '新建事项', exact: true }).click();
       await page.getByLabel('事项目标', { exact: true }).fill('Review the original invoice for Work ' + workId).catch(async cause => {
         throw Error('Creating Work ' + workId + ': ' + String(cause) + '\n' + await page.locator('.personal-agent-page').innerText());
       });
       await page.locator('.personal-create input[type=checkbox]').first().check();
       await page.getByRole('button', { name: '提交事项', exact: true }).click();
-      await expect(page.getByTestId(`invoice-work-${workId}`)).toHaveAttribute('aria-current', 'true');
+      await expect(page.getByTestId(`invoice-work-detail-${workId}`)).toBeVisible();
       await expect.poll(() => page.evaluate(async workId => { const saved = await window.flowmate.personalTasks.list({ workId, limit: 10 });
         return saved.ok && saved.data.items.some(item => item.stoppedAt !== null); }, workId)).toBe(true);
       await page.getByRole('button', { name: '刷新事项', exact: true }).click();
     }
-    await page.locator('.personal-work-list > button').last().click();
-    await expect(page.getByTestId('invoice-work-1')).toHaveAttribute('aria-current', 'true');
+    await returnToWorkList(page); await page.getByTestId('invoice-work-1').click();
+    await expect(page.getByTestId('invoice-work-detail-1')).toBeVisible();
     await page.locator('.personal-items button').first().click();
     await page.getByRole('button', { name: '查看原件并复核', exact: true }).click();
     await expect(page.getByRole('region', { name: '发票事项复核', exact: true })).toBeVisible();
@@ -627,7 +706,9 @@ test('a finished Work releases only a confirmed original acceptance and another 
     await page.getByRole('button', { name: '编辑结果', exact: true }).click();
     await page.getByRole('button', { name: '接受结果', exact: true }).click();
     await page.getByRole('button', { name: '返回发票事项', exact: true }).click();
-    await page.getByRole('button', { name: '取消整个事项', exact: true }).click();
+    await returnToWorkDetail(page);
+    await page.getByRole('button', { name: '取消事项', exact: true }).click();
+    await page.getByRole('button', { name: '确认取消事项', exact: true }).click();
     await expect(page.locator('.personal-work-detail header')).toContainText('已取消');
     await installReadGate(app, userData); await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').fail(1, 'query_invoice_candidate_operation'));
     const release = page.getByRole('button', { name: '检查原复核回执', exact: true });
@@ -639,6 +720,7 @@ test('a finished Work releases only a confirmed original acceptance and another 
     await expect.poll(() => app!.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(1);
     await page.getByRole('button', { name: '模型', exact: true }).click();
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
+    await returnToWorkList(page);
     await page.getByRole('button', { name: '新建事项', exact: true }).click();
     await page.getByLabel('事项目标', { exact: true }).fill('A newer draft must survive the previous page response.');
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').release(0));
@@ -647,11 +729,12 @@ test('a finished Work releases only a confirmed original acceptance and another 
       .toBe('A newer draft must survive the previous page response.');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('flowmate.personal-agent.draft.v1')!).review.acceptRequest !== null)).toBe(true);
     await page.getByRole('button', { name: '保留草稿并关闭', exact: true }).click();
+    await page.getByTestId('invoice-work-1').click();
     await page.getByRole('button', { name: '检查原复核回执', exact: true }).click();
     await expect(page.getByRole('status')).toContainText('已确认原复核，相关复核窗口已关闭。');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('flowmate.personal-agent.draft.v1')!).review)).toBeNull();
-    await page.locator('.personal-work-list > button').first().click();
-    await expect(page.getByTestId('invoice-work-2')).toHaveAttribute('aria-current', 'true');
+    await returnToWorkList(page); await page.getByTestId('invoice-work-2').click();
+    await expect(page.getByTestId('invoice-work-detail-2')).toBeVisible();
     await page.locator('.personal-items button').first().click();
     await page.getByRole('button', { name: '查看原件并复核', exact: true }).click();
     await expect(page.getByRole('region', { name: '发票事项复核', exact: true })).toBeVisible();
@@ -674,24 +757,27 @@ test('Personal Agent saves a stopped invoice supplement without execution and di
     app = await electron.launch({ executablePath: resolve(root, 'node_modules/electron/dist/electron.exe'), args: [resolve(root, 'out/main/index.js')], env: environment(userData), timeout: 30000 });
     const page = await app.firstWindow(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click();
     await configure(page, 'http://127.0.0.1:' + provider.port);
+    await returnToWorkList(page);
     await page.getByRole('button', { name: '新建事项', exact: true }).click();
     await page.getByLabel('事项目标', { exact: true }).fill('Retain the original invoice clarification and review.');
     await page.locator('.personal-create input[type=checkbox]').first().check(); await page.getByRole('button', { name: '提交事项', exact: true }).click();
-    await expect(page.getByTestId('invoice-work-1')).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByTestId('invoice-work-detail-1')).toBeVisible();
     await expect.poll(async () => page.evaluate(async () => { const tasks = await window.flowmate.personalTasks.list({ workId: 1, limit: 10 }); return tasks.ok && tasks.data.items[0]?.stoppedAt !== null; })).toBe(true);
     await page.getByRole('button', { name: '刷新事项', exact: true }).click(); await page.locator('.personal-items button').first().click();
     await expect(page.locator('.personal-todo form textarea')).toBeVisible();
     await page.locator('.personal-todo form textarea').fill('First clarification authorizes this invoice to continue.');
     await page.getByRole('button', { name: '保存补充材料' }).click(); await expect.poll(() => requests).toBe(2);
     await page.getByRole('button', { name: '刷新事项', exact: true }).click();
-    const stop = page.getByRole('button', { name: '停止本次执行', exact: true }); await expect(stop).toBeEnabled(); await stop.click();
+    const stop = page.getByRole('button', { name: '停止本次', exact: true }); await expect(stop).toBeEnabled(); await stop.click();
     await expect(page.locator('.personal-work-detail')).toContainText('之前的处理已停止或失败。');
     await expect(page.locator('.personal-work-detail header')).toContainText('进行中');
     await page.locator('.personal-todo form textarea').fill('Second clarification is saved while stopped.');
     await page.getByRole('button', { name: '保存补充材料' }).click();
     await expect(page.locator('.personal-agent-page > .notice[role=status]')).toContainText('补充材料已保存。'); expect(requests).toBe(2);
     await page.getByRole('button', { name: '继续处理', exact: true }).click(); await expect.poll(() => requests).toBe(3);
-    await page.getByRole('button', { name: '取消整个事项', exact: true }).click();
+    await returnToWorkDetail(page);
+    await page.getByRole('button', { name: '取消事项', exact: true }).click();
+    await page.getByRole('button', { name: '确认取消事项', exact: true }).click();
     await expect(page.locator('.personal-work-detail header')).toContainText('已取消');
     expect(await page.evaluate(async () => { const result = await window.flowmate.invoiceWorks.get({ view: 'work', workId: 1 }); return result.ok ? result.data.work.status : result.error.code; })).toBe('cancelled');
     expect(requests).toBe(3);
@@ -713,56 +799,99 @@ test('Personal Agent configuration keeps explicit resource versions, failed draf
     await configure(page, 'http://127.0.0.1:' + provider.port);
     const original = await page.evaluate(() => window.flowmate.personalAgent.get()); if (!original.ok) throw Error(original.error.code);
     const create = async (id: number) => {
-      await page.getByRole('button', { name: '新建事项', exact: true }).click();
+      await returnToWorkList(page);
+    await page.getByRole('button', { name: '新建事项', exact: true }).click();
       await page.getByLabel('事项目标', { exact: true }).fill('Keep accepted configuration for Work ' + id);
       await page.locator('.personal-create input[type=checkbox]').first().check();
       await page.getByRole('button', { name: '提交事项', exact: true }).click();
-      await expect(page.getByTestId(`invoice-work-${id}`)).toHaveAttribute('aria-current', 'true');
+      await expect(page.getByTestId(`invoice-work-detail-${id}`)).toBeVisible();
       await expect.poll(() => page.evaluate(async workId => { const tasks = await window.flowmate.personalTasks.list({ workId, limit: 10 });
         return tasks.ok && tasks.data.items.some(task => task.stoppedAt !== null); }, id)).toBe(true);
     };
     await create(1); expect(requests).toHaveLength(1);
-    await page.locator('.personal-configuration > summary').click();
-    const prompt = page.getByLabel('事项提示词', { exact: true });
+    await page.getByRole('button', { name: '助手设置', exact: true }).click();
+    const settings = page.getByRole('region', { name: '助手设置', exact: true });
+    await expect(settings.getByRole('heading', { name: '助手设置', exact: true })).toBeVisible({ timeout: 3000 });
+    await expect(page.getByTestId('invoice-work-detail-1')).toBeHidden();
+    await expect(settings.getByRole('button', { name: '保存设置', exact: true })).toBeDisabled();
+    const configureButton = settings.getByRole('button', { name: '保存设置', exact: true });
+    for (const theme of ['light', 'dark']) {
+      await page.evaluate(theme => {
+        const shell = document.querySelector('.desktop-shell')!;
+        shell.classList.remove('theme-light', 'theme-dark', 'theme-system');
+        shell.classList.add(`theme-${theme}`);
+      }, theme);
+      for (const [width, height] of [[1440, 900], [1280, 800], [980, 720]] as const) {
+        await page.setViewportSize({ width, height });
+        await expectInvoiceColumns(page);
+        await expect(configureButton).toBeInViewport();
+      }
+    }
+    await page.screenshot({ path: test.info().outputPath('invoice-assistant-settings.png') });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    const browserPermission = settings.getByRole('radio', { name: '读取网页', exact: true });
+    const desktopReadPermission = settings.getByRole('radio', { name: '仅读取桌面窗口', exact: true });
+    await browserPermission.check();
+    await desktopReadPermission.check();
+    await expect(browserPermission).not.toBeChecked();
+    await settings.getByRole('button', { name: '取消', exact: true }).click();
+    await page.getByRole('button', { name: '继续编辑', exact: true }).click();
+    await expect(settings.getByRole('radio', { name: '仅读取桌面窗口', exact: true })).toBeChecked();
+    await settings.getByRole('button', { name: '取消', exact: true }).click();
+    await page.getByRole('button', { name: '放弃修改', exact: true }).click();
+    await expect(page.getByTestId('invoice-work-detail-1')).toBeVisible();
+    await expect(page.getByRole('button', { name: '助手设置', exact: true })).toBeFocused();
+    await page.getByRole('button', { name: '助手设置', exact: true }).click();
+    await expect(settings.getByRole('radio', { name: '不使用外部资料', exact: true })).toBeChecked();
+
+    const prompt = page.getByLabel('业务规则', { exact: true });
     await expect(prompt).toBeVisible();
     const edit = async () => {
+      const addSkills = settings.getByRole('button', { name: '添加技能', exact: true });
+      if (await addSkills.isVisible()) await addSkills.click();
       await prompt.selectOption(JSON.stringify(['prompt', 'invoice', 'v1']));
-      await page.getByLabel('启用技能 invoice-header-extraction · v1', { exact: true }).check();
-      await page.getByTestId('personal-capability-Agent').uncheck();
-      await page.getByLabel('事项工作目录', { exact: true }).fill(userData);
-      await page.getByLabel('助手偏好', { exact: true }).fill('Use the explicitly selected invoice guidance.');
+      await settings.getByRole('button', { name: '添加 invoice-header-extraction', exact: true }).click();
+      await settings.getByRole('checkbox', { name: '协作核对', exact: true }).uncheck();
+      await settings.getByRole('radio', { name: '仅读取桌面窗口', exact: true }).check();
+      await settings.getByRole('button', { name: '选择文件夹', exact: true }).click();
+      await expect(settings.getByText(userData, { exact: true })).toBeVisible();
+      await page.getByLabel('补充处理要求', { exact: true }).fill('Use the explicitly selected invoice guidance.');
     };
+    await app.evaluate(({ dialog }, directory) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [directory] });
+    }, userData);
     await edit();
-    const researchSkill = page.getByLabel('启用技能 deep-research · v6', { exact: true });
+    const researchSkill = settings.getByRole('button', { name: '添加 deep-research', exact: true });
     await expect(researchSkill).toBeDisabled();
-    await expect(researchSkill).not.toBeChecked();
-    await expect(page.getByRole('group', { name: '事项技能', exact: true }))
-      .toContainText('发票事项暂不支持所需能力。');
-    await expect(page.getByRole('group', { name: '不再支持的扩展选择', exact: true })).toHaveCount(0);
-    await expect(page.getByTestId('personal-capability-bash')).toHaveCount(0);
+    await expect(settings.getByRole('region', { name: '事项技能', exact: true })).toContainText('发票事项暂不支持所需能力。');
+    await expect(settings.locator('[data-testid^="personal-capability-"]')).toHaveCount(0);
     await installReadGate(app, userData);
-    await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').fail(1, 'personal_agent_get'));
-    await page.getByRole('button', { name: '重新读取已保存设置', exact: true }).click();
-    await expect(page.getByRole('alert')).toBeVisible();
-    await expect(page.getByLabel('助手偏好', { exact: true })).toHaveValue('Use the explicitly selected invoice guidance.');
     expect(await page.evaluate(async initial => window.flowmate.personalAgent.update({ personalAgentId: initial.personalAgentId,
       expectedRevision: initial.revision, configuration: { ...initial.configuration, preferences: 'A concurrent saved choice.' } }), original.data)).toMatchObject({ ok: true });
-    await page.getByRole('button', { name: '保存助手设置', exact: true }).click();
+    await page.getByRole('button', { name: '保存设置', exact: true }).click();
     await expect(page.getByRole('alert')).toBeVisible();
     await expect(prompt).toHaveValue(JSON.stringify(['prompt', 'invoice', 'v1']));
-    await expect(page.getByLabel('助手偏好', { exact: true })).toHaveValue('Use the explicitly selected invoice guidance.');
+    await expect(page.getByLabel('补充处理要求', { exact: true })).toHaveValue('Use the explicitly selected invoice guidance.');
     expect(await page.evaluate(() => window.flowmate.personalAgent.get())).toMatchObject({ ok: true, data: { configuration: { preferences: 'A concurrent saved choice.' } } });
-    await page.getByRole('button', { name: '重新读取已保存设置', exact: true }).click();
-    await expect(page.getByLabel('助手偏好', { exact: true })).toHaveValue('A concurrent saved choice.');
+    const latest = settings.getByRole('button', { name: '读取最新设置', exact: true });
+    await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').fail(1, 'personal_agent_get'));
+    await latest.click();
+    await expect(settings.getByRole('alert')).toContainText('无法读取助手设置');
+    await expect(page.getByLabel('补充处理要求', { exact: true })).toHaveValue('Use the explicitly selected invoice guidance.');
+    await latest.click();
+    await settings.getByRole('button', { name: '使用最新设置并放弃草稿', exact: true }).click();
+    await expect(page.getByLabel('补充处理要求', { exact: true })).toHaveValue('A concurrent saved choice.');
     await edit();
-    await page.getByRole('button', { name: '保存助手设置', exact: true }).click();
+    await page.getByRole('button', { name: '保存设置', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: '已保存助手设置' })).toBeVisible();
     const saved = await page.evaluate(() => window.flowmate.personalAgent.get()); if (!saved.ok) throw Error(saved.error.code);
     expect(saved.data.configuration).toMatchObject({ resources: { prompt: { kind: 'prompt', id: 'invoice', version: 'v1' },
       enabledSkills: [{ kind: 'skill', id: 'invoice-header-extraction', version: 'v1' }] }, workingDirectory: userData,
       preferences: 'Use the explicitly selected invoice guidance.', extensions: { enabledExtensions: [] } });
-    expect(saved.data.configuration.tools).not.toContain('Agent'); expect(requests).toHaveLength(1);
-    await page.locator('.personal-configuration > summary').click();
+    expect(saved.data.configuration.tools).not.toContain('Agent');
+    expect(saved.data.configuration.tools.filter(tool => tool.startsWith('desktop_')))
+      .toEqual(['desktop_list_windows', 'desktop_observe_window']);
+    expect(requests).toHaveLength(1);
     await create(2); expect(requests).toHaveLength(2);
     const instructions = (index: number) => JSON.parse(requests[index]!.messages.find(message => message.role === 'system')!.content.split('Frozen phase instructions:\n').at(-1)!);
     expect(instructions(0)).toMatchObject({ preferences: original.data.configuration.preferences, resources: null });
@@ -770,8 +899,30 @@ test('Personal Agent configuration keeps explicit resource versions, failed draf
       prompt: { ref: saved.data.configuration.resources.prompt }, skills: [{ ref: saved.data.configuration.resources.enabledSkills[0] }] } });
     expect(requests[0]!.tools.some(tool => tool.function.name === 'Agent')).toBe(true);
     expect(requests[1]!.tools.some(tool => tool.function.name === 'Agent')).toBe(false);
-    await page.getByRole('tab', { name: '历史', exact: true }).click();
-    await expect(page.getByRole('region', { name: '事项历史', exact: true })).toBeVisible();
+    expect(requests[1]!.tools.map(tool => tool.function.name)).toContain('desktop_observe_window');
+    expect(requests[1]!.tools.map(tool => tool.function.name)).not.toContain('desktop_propose_action');
+    expect(requests[1]!.tools.map(tool => tool.function.name)).not.toContain('desktop_execute_approved');
+    await page.getByRole('group', { name: '事项视图' }).getByRole('button', { name: '时间线', exact: true }).click();
+    await expect(page.getByRole('region', { name: '事项时间线', exact: true })).toBeVisible();
+    expect(requests).toHaveLength(2);
+    const custom = await page.evaluate(snapshot => window.flowmate.personalAgent.update({
+      personalAgentId: snapshot.personalAgentId, expectedRevision: snapshot.revision,
+      configuration: { ...snapshot.configuration, tools: snapshot.configuration.tools.filter(tool => tool !== 'desktop_observe_window') },
+    }), saved.data);
+    expect(custom.ok).toBe(true);
+    if (!custom.ok) throw Error(custom.error.code);
+    await page.getByRole('button', { name: '助手设置', exact: true }).click();
+    await expect(settings.getByRole('status').filter({ hasText: '当前为自定义权限' })).toBeVisible();
+    const rules = settings.getByLabel('补充处理要求', { exact: true });
+    await rules.fill('Preserve the existing partial permission.');
+    await page.getByRole('button', { name: '发票', exact: true }).click();
+    await page.getByRole('button', { name: '继续编辑', exact: true }).click();
+    await expect(rules).toHaveValue('Preserve the existing partial permission.');
+    await settings.getByRole('button', { name: '保存设置', exact: true }).click();
+    await expect(settings).toBeHidden();
+    const customSaved = await page.evaluate(() => window.flowmate.personalAgent.get());
+    expect(customSaved).toMatchObject({ ok: true, data: { configuration: { tools: custom.data.configuration.tools,
+      preferences: 'Preserve the existing partial permission.' } } });
     expect(requests).toHaveLength(2);
     await closeDesktopFixture(app, userData); app = null;
     const stored = spawnSync(process.env.FLOWMATE_BUN_EXECUTABLE || 'bun', ['--no-env-file', '-e', `
@@ -816,12 +967,11 @@ test('a user prepares an invoice form and resumes its original Durable Work to f
     const page = await app.firstWindow();
     const material = await page.evaluate(() => window.flowmate.listDocuments({ limit: 10 })); if (!material.ok) throw Error(material.error.code); documents.push(...material.data.items);
     await configure(page, 'http://127.0.0.1:' + provider.port);
-    await page.locator('.personal-configuration > summary').click();
-    for (const name of ['personal_observe_invoice_form', 'personal_fill_invoice_form'])
-      await page.getByTestId('personal-capability-' + name).check();
-    await page.getByRole('button', { name: '保存助手设置', exact: true }).click();
+    await page.getByRole('button', { name: '助手设置', exact: true }).click();
+    await page.getByRole('checkbox', { name: '协助填写发票表单', exact: true }).check();
+    await page.getByRole('button', { name: '保存设置', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: '已保存助手设置' })).toBeVisible();
-    await page.locator('.personal-configuration > summary').click();
+    await returnToWorkList(page);
     await page.getByRole('button', { name: '新建事项', exact: true }).click();
     await page.getByLabel('事项目标', { exact: true }).fill('Prepare this invoice for human form review.');
     await page.locator('.personal-create input[type=checkbox]').first().check();
@@ -836,7 +986,7 @@ test('a user prepares an invoice form and resumes its original Durable Work to f
     await expect(page.getByRole('region', { name: '发票表单', exact: true }).getByLabel('价税合计', { exact: true })).toHaveValue('');
     await expect(page.getByRole('button', { name: '接受结果', exact: true })).toBeDisabled();
     await page.getByRole('button', { name: '返回发票事项', exact: true }).click();
-    await page.locator('.personal-items button').first().click();
+    await expect(page.getByRole('region', { name: '选中的发票' })).toBeVisible();
     await page.locator('.personal-todo form textarea').first().fill('Please fill the prepared form for this invoice so I can review it.');
     continuation = true;
     await page.getByRole('button', { name: '保存补充材料' }).first().click();
@@ -897,11 +1047,12 @@ test('a Personal Agent candidate uses an explicitly selected AgentSession for th
     const material = await page.evaluate(() => window.flowmate.listDocuments({ limit: 10 })); if (!material.ok) throw Error(material.error.code); documents.push(...material.data.items);
     await configure(page, 'http://127.0.0.1:' + provider.port); expect(requests).toHaveLength(0);
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({ ok: true, data: { sessionId: null } });
+    await returnToWorkList(page);
     await page.getByRole('button', { name: '新建事项', exact: true }).click();
     await page.getByLabel('事项目标', { exact: true }).fill('Prepare this original invoice for explicit foreground form review.');
     await page.locator('.personal-create input[type=checkbox]').first().check();
     await page.getByRole('button', { name: '提交事项', exact: true }).click();
-    await expect(page.getByTestId('invoice-work-1')).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByTestId('invoice-work-detail-1')).toBeVisible();
     await expect.poll(() => page.evaluate(async () => { const tasks = await window.flowmate.personalTasks.list({ workId: 1, limit: 10 });
       return tasks.ok && tasks.data.items.some(task => task.runStatus === 'completed' && task.stoppedAt !== null); })).toBe(true);
     await page.getByRole('button', { name: '刷新事项', exact: true }).click();
@@ -931,7 +1082,8 @@ test('a Personal Agent candidate uses an explicitly selected AgentSession for th
       const session = await window.flowmate.querySession(workspace.data.sessionId); if (!session.ok) throw Error(session.error.code); return session.data; });
     expect(selected).toMatchObject({ runtimeKind: 'agent_session', availability: 'ready' }); expect(selected.sessionId).not.toBe(original.conversation.sessionId); expect(requests).toHaveLength(2);
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click(); await page.getByRole('button', { name: '本地工作区', exact: true }).click();
-    await expect(page.getByTestId('invoice-work-1')).toHaveAttribute('aria-current', 'true'); await page.locator('.personal-items button').first().click();
+    await expect(page.getByTestId('invoice-work-detail-1')).toBeVisible();
+    await expect(page.getByRole('region', { name: '选中的发票' })).toBeVisible();
     await page.getByRole('button', { name: '查看原件并复核', exact: true }).click();
     await expect(page.getByRole('region', { name: '发票事项复核', exact: true })).toBeVisible();
     await page.getByRole('button', { name: '结果', exact: true }).click();

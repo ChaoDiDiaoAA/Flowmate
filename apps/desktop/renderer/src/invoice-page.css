@@ -1,0 +1,49 @@
+.invoice-product { max-width: 1200px; min-width: 0; }
+.invoice-product-header { padding-bottom: 12px; border-bottom: 1px solid var(--border); }
+.invoice-product-header h1 { margin: 0; font-size: 22px; overflow-wrap: anywhere; }
+.invoice-product-header p { margin: 4px 0 0; color: var(--foreground-muted); }
+.invoice-product-title, .invoice-product-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; }
+.invoice-product-title { justify-content: space-between; }
+.invoice-product-actions > span { color: var(--foreground-muted); font-variant-numeric: tabular-nums; }
+.invoice-product-actions button { min-height: 34px; }
+.invoice-product-menu { position: relative; }
+.invoice-product-menu summary { cursor: pointer; padding: 6px 10px; border: 1px solid var(--border); border-radius: 8px; list-style: none; }
+.invoice-product-menu > div { display: grid; gap: 6px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); }
+.invoice-product-menu[open] > div { position: absolute; z-index: 1; right: 0; width: max-content; min-width: 165px; box-shadow: 0 6px 20px #0002; }
+.invoice-product-filters { display: flex; gap: 8px; margin-block: 12px; }
+.invoice-product :is(input[type="search"], select) { min-width: 0; max-width: 100%; min-height: 35px; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--foreground); padding: 4px 8px; }
+.invoice-product-filters input { flex: 1; }
+.invoice-product-table-wrap { overflow-x: auto; }
+.invoice-product-table { width: 100%; border-collapse: collapse; text-align: left; font-variant-numeric: tabular-nums; }
+.invoice-product-table th { color: var(--foreground-muted); font-size: 12px; font-weight: 600; }
+.invoice-product-table :is(th, td) { padding: 8px 6px; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
+.invoice-product-table td:first-child { min-width: 105px; max-width: 205px; }
+.invoice-product-table td:last-child { white-space: nowrap; }
+.invoice-product-table small { display: block; color: var(--foreground-muted); }
+.invoice-product-open { text-align: start; justify-content: start; padding: 2px 0; }
+.invoice-product-empty { text-align: center; color: var(--foreground-muted); padding: 56px 12px; }
+.invoice-product-empty h2 { font-size: 17px; color: var(--foreground); }
+.invoice-product-hint { color: var(--foreground-muted); padding: 8px 0; }
+.invoice-product-import-result { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-muted); overflow-wrap: anywhere; }
+.invoice-product-import-result p { margin: 0; }
+.invoice-product-import-result details { margin-top: 4px; }
+.invoice-product-import-result summary { width: fit-content; cursor: pointer; color: var(--primary); }
+.invoice-product-import-result ul { max-height: 12rem; margin-block: 6px 0; padding-inline-start: 20px; overflow: auto; }
+.invoice-product-list > nav { justify-content: end; margin-top: 10px; }
+.invoice-product-goal { margin: 12px 0; }
+.invoice-product-tabs { margin-block: 12px; }
+.invoice-product-tabs button { appearance: none; border: 1px solid transparent; border-radius: 7px; padding: 4px 10px; }
+.invoice-product-detail { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; align-items: start; }
+.invoice-product-detail > section { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.invoice-product-detail h2 { margin-block: 0 12px; font-size: 16px; }
+.invoice-product-paper figure { margin: 0; }
+.invoice-product-paper img { max-width: 100%; max-height: 65vh; object-fit: contain; }
+.invoice-product-values > div { display: grid; grid-template-columns: minmax(80px, 35%) minmax(0, 1fr); gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--border); }
+.invoice-product-values dt { color: var(--foreground-muted); }
+.invoice-product-values dd { margin: 0; overflow-wrap: anywhere; }
+.invoice-product-values div:focus { outline: 1px solid var(--primary); }
+@container workspace (max-width: 760px) {
+  .invoice-product-detail { grid-template-columns: minmax(0, 1fr); }
+  .invoice-product-detail[data-view="original"] > .invoice-product-fields,
+  .invoice-product-detail[data-view="result"] > .invoice-product-paper { display: none; }
+}

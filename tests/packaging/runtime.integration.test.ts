@@ -49,6 +49,7 @@ it('starts the real bundled Host with fixed assets and records its installed ope
   for (const name of ['pi-ai', 'pi-agent-core', 'pi-coding-agent', 'pi-tui', 'pi-telemetry'])
     expect(readFileSync(join(runtime, `licenses/@earendil-works+${name}@1.4.0/LICENSE`)).equals(readFileSync(join(repository, 'licenses/pi-1.4.0.LICENSE')))).toBe(true);
   expect(release.files.some(file => /(^|\/)(gold|datasets?|fixtures|runs|\.env)(\/|$)/i.test(file))).toBe(false);
+  expect(release.files).toContain('resources/evaluation/builtin-benchmarks.json.zst');
   for (const name of ['host.js', 'evaluation-worker.js', 'maintenance.js']) expect(readFileSync(join(runtime, 'apps', name), 'utf8')).not.toContain(secret);
   const imageWorker = Bun.spawn([join(runtime, 'bin/bun.exe'), '--no-env-file', '-e', `
     import {Worker} from 'node:worker_threads';
@@ -65,17 +66,20 @@ it('starts the real bundled Host with fixed assets and records its installed ope
   mkdirSync(invoiceSource, { recursive: true });
   const client = new HostClient();
   try {
-    const keys = ['PATH', 'Path', 'FLOWMATE_BUN_EXECUTABLE'] as const, inherited = keys.map(key => process.env[key]);
+    const keys = ['PATH', 'Path', 'FLOWMATE_BUN_EXECUTABLE', 'FLOWMATE_TAVILY_API_KEY'] as const, inherited = keys.map(key => process.env[key]);
     let started;
     try {
       delete process.env.PATH; delete process.env.Path;
       process.env.FLOWMATE_BUN_EXECUTABLE = join(parent, 'missing-development-bun.exe');
+      process.env.FLOWMATE_TAVILY_API_KEY = 'synthetic-packaged-research-key';
       started = await client.start(data, '0.1.0', data, invoiceSource, { executable: join(runtime, 'bin/bun.exe'),
         args: ['--no-env-file', join(runtime, 'apps/start-host.js'), '--user-data-root', data, '--invoice-source-root', invoiceSource] });
     } finally {
       keys.forEach((key, index) => { if (inherited[index] === undefined) delete process.env[key]; else process.env[key] = inherited[index]; });
     }
     expect(started).toMatchObject({ ok: true, data: { ready: true, appVersion: '0.1.0', userDataPath: data } });
+    expect(await client.request({ type: 'query_research_web_status', input: {} }))
+      .toEqual({ ok: true, data: { configured: true } });
     const native = await client.request({ type: 'query_native_tools' }) as { ok: boolean; data: { name: string; available: boolean }[] };
     expect(native.ok).toBe(true);
     expect(native.data.filter(tool => ['grep', 'find'].includes(tool.name))).toEqual([
@@ -97,7 +101,16 @@ it('starts the real bundled Host with fixed assets and records its installed ope
   const evaluation = new EvaluationClient(runtime, checked.data.evaluationRoot, { executable: checked.data.bunExecutable,
     entry: checked.data.workerLauncher, cwd: runtime, runtime: evaluationRuntime });
   try {
-    expect(await evaluation.catalog({ view: 'list' })).toMatchObject({ ok: true, data: { items: [] } });
+    const catalog = await evaluation.catalog({ view: 'list', limit: 100 });
+    if (!catalog.ok || catalog.data.view !== 'list') throw Error('Installed benchmark catalog unavailable');
+    expect(catalog.data.items).toHaveLength(62);
+    expect(catalog.data.items.filter(item => item.smoke).map(item => item.caseId))
+      .toEqual(['FM-001', 'FM-002', 'FM-027', 'FM-033', 'FM-046', 'FM-051', 'FM-055']);
+    expect(await evaluation.catalog({ view: 'case', datasetId: 'flowmate-agent-v1', caseId: 'FM-001' }))
+      .toMatchObject({ ok: true, data: { caseId: 'FM-001', gaps: [] } });
+    expect(await evaluation.preview({ datasetId: 'all', selection: 'smoke', repeat: 2, judge: 'off', configuration: {} }, {
+      revision: 0, agent: null, judge: null, credentials: { agent: 'missing', judge: 'missing' },
+    })).toMatchObject({ ok: true, data: { ready: false, plan: { caseCount: 7, total: 14 } } });
     expect(await evaluation.listExecutions({})).toMatchObject({ ok: true });
     expect(existsSync(join(data, 'evaluation/agent-eval/runs'))).toBe(false);
   } finally { expect(await evaluation.close()).toMatchObject({ ok: true, data: { closed: true, stopped: true } }); }
@@ -157,4 +170,4 @@ it('starts the real bundled Host with fixed assets and records its installed ope
     }
     expect(calls).toBe(3);
   } finally { expect(await runner.close()).toMatchObject({ ok: true, data: { closed: true, stopped: true } }); await provider.stop(); }
-}, 60_000);
+}, 90_000);

@@ -1,5 +1,5 @@
 import { resourceRefKey } from '@flowmate/contracts';
-import type { FrozenResources, ResourceDependency, ResourceRef, ResourceSelection } from '@flowmate/contracts';
+import type { FrozenResources, ResourceDependency, ResourceManifest, ResourceRef, ResourceSelection } from '@flowmate/contracts';
 import { find, type Package, type AvailableExtensions } from './loader.ts';
 import { checked, reject } from './resources.ts';
 
@@ -28,6 +28,15 @@ export function checkDependency(dependency: ResourceDependency, packages: readon
         reject('resource_dependency_missing', 'A declared Skill dependency is not explicitly enabled at its fixed version.');
       dependencies(find(packages, ref), packages, selection, tools, availableExtensions, visiting);
     }
+}
+
+export function checkOptionalCapabilities(manifest: ResourceManifest | undefined, tools: ReadonlySet<string>) {
+  const declarations = manifest?.optionalCapabilities;
+  if (!declarations?.length) return {};
+  return { optionalCapabilityChecks: declarations.map(dependency => {
+    const available = tools.has(dependency.name);
+    return { dependency, available, reason: available ? null : 'The optional local tool is unavailable in this scope.' };
+  }) };
 }
 
 export function visibleFrozenSkills(frozen: Pick<FrozenResources, 'prompt' | 'discoveredSkills' | 'manifests'>,

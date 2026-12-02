@@ -11,6 +11,8 @@ const page = { offset: revision.default(0), limit: z.number().int().min(1).max(2
 const textPage = { offset: revision.default(0), limit: z.number().int().min(1).max(32_000).default(16_000) };
 
 export const EvaluationApiSchema = z.enum(['openai-completions', 'openai-responses', 'anthropic-messages', 'google-generative-ai']);
+export const EvaluationAgentApiSchema = z.enum([...EvaluationApiSchema.options, 'openai-codex-responses']);
+export const EvaluationCodexEndpoint = 'https://chatgpt.com/backend-api';
 export const EvaluationConnectionSchema = z.object({
   api: EvaluationApiSchema,
   baseUrl: z.string().url().max(2048).refine(value => {
@@ -24,13 +26,32 @@ export const EvaluationHttpJudgeConnectionSchema = EvaluationConnectionSchema.ex
 });
 export const EvaluationNativeJudgeConnectionSchema = z.object({ provider: z.literal('codex-cli'),
   executable: z.string().trim().min(1).max(2048), model: z.string().trim().min(1).max(128),
+  catalogPath: z.string().trim().min(1).max(2048).optional(),
   reasoningEffort: z.enum(['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']).default('medium'),
   timeoutMs: z.number().int().positive().max(300_000).default(180_000),
 }).strict();
+const codexEffort = EvaluationNativeJudgeConnectionSchema.shape.reasoningEffort.removeDefault();
+export const EvaluationCodexModelsSchema = z.object({
+  executable: EvaluationNativeJudgeConnectionSchema.shape.executable,
+  catalogPath: EvaluationNativeJudgeConnectionSchema.shape.catalogPath,
+  models: z.array(z.object({
+    id: EvaluationNativeJudgeConnectionSchema.shape.model,
+    name: z.string().trim().min(1).max(160),
+    isDefault: z.boolean(),
+    efforts: z.array(codexEffort).min(1).max(codexEffort.options.length),
+    defaultEffort: codexEffort,
+    executionSupported: z.boolean().optional(),
+  }).strict()).min(1).max(500),
+}).strict();
+export type EvaluationCodexModels = z.infer<typeof EvaluationCodexModelsSchema>;
+export const EvaluationAgentConnectionSchema = z.union([EvaluationConnectionSchema, EvaluationNativeJudgeConnectionSchema]);
+export type EvaluationAgentConnection = z.infer<typeof EvaluationAgentConnectionSchema>;
 export const EvaluationJudgeConnectionSchema = z.union([EvaluationHttpJudgeConnectionSchema, EvaluationNativeJudgeConnectionSchema]);
 export type EvaluationConnection = z.infer<typeof EvaluationConnectionSchema>;
 export type EvaluationJudgeConnection = z.infer<typeof EvaluationJudgeConnectionSchema>;
-export const EvaluationAgentProfileSchema = EvaluationConnectionSchema.extend({ credentialRef: z.string().regex(/^[a-f0-9]{32}$/) });
+export const EvaluationAgentProfileSchema = z.union([
+  EvaluationConnectionSchema.extend({ credentialRef: z.string().regex(/^[a-f0-9]{32}$/) }), EvaluationNativeJudgeConnectionSchema,
+]);
 export const EvaluationJudgeProfileSchema = z.union([
   EvaluationHttpJudgeConnectionSchema.extend({ credentialRef: z.string().regex(/^[a-f0-9]{32}$/) }), EvaluationNativeJudgeConnectionSchema,
 ]);
@@ -97,17 +118,21 @@ export type EvaluationFeedbackRequest = z.infer<typeof EvaluationFeedbackRequest
 
 const keyUpdate = z.string().trim().min(1).max(4096).optional();
 export const SaveEvaluationSettingsSchema = z.discriminatedUnion('role', [
-  z.object({ expectedRevision: revision, role: z.literal('agent'), connection: EvaluationConnectionSchema.nullable(), apiKey: keyUpdate }).strict(),
+  z.object({ expectedRevision: revision, role: z.literal('agent'), connection: EvaluationAgentConnectionSchema.nullable(), apiKey: keyUpdate }).strict(),
   z.object({ expectedRevision: revision, role: z.literal('judge'), connection: EvaluationJudgeConnectionSchema.nullable(), apiKey: keyUpdate }).strict(),
 ]).refine(value => (value.connection !== null && !('provider' in value.connection && value.connection.provider === 'codex-cli')) || value.apiKey === undefined,
   'A cleared or native connection cannot receive an API credential');
 export type SaveEvaluationSettingsRequest = z.infer<typeof SaveEvaluationSettingsSchema>;
 
+export const EvaluationFailureModeSchema = z.enum(['task', 'tool', 'evidence', 'execution', 'scoring']);
+export type EvaluationFailureMode = z.infer<typeof EvaluationFailureModeSchema>;
+const evaluationFailureFilter = z.union([z.enum(['all', 'failed', 'unmeasured']), EvaluationFailureModeSchema]);
+
 export const evaluationRequests = {
   query_evaluation_catalog: z.discriminatedUnion('view', [
     z.object({ view: z.literal('list'), viewId: EvaluationIdSchema.optional(), ...page }).strict(),
     z.object({ view: z.literal('case'), datasetId: EvaluationIdSchema, caseId: EvaluationIdSchema,
-      caseViewId: EvaluationIdSchema.optional(), ...textPage }).strict(),
+      caseViewId: EvaluationIdSchema.optional(), display: z.literal('business').optional(), ...textPage }).strict(),
   ]),
   preview_evaluation: EvaluationPreviewRequestSchema,
   start_evaluation: z.object({ previewId: EvaluationIdSchema, requestId: EvaluationIdSchema }).strict(),
@@ -115,13 +140,15 @@ export const evaluationRequests = {
   cancel_evaluation: z.object({ batchId: EvaluationIdSchema }).strict(),
   list_evaluation_executions: z.object({ ...page, viewId: EvaluationIdSchema.optional() }).strict(),
   query_evaluation_result: z.object({ executionId, trialId: EvaluationIdSchema.optional(),
-    view: z.enum(['summary', 'scores', 'observations', 'events', 'artifacts']), viewId: EvaluationIdSchema.optional(), ...textPage }).strict(),
-  compare_evaluation: z.object({ left: executionId, right: executionId }).strict(),
+    view: z.enum(['summary', 'scores', 'observations', 'events', 'artifacts', 'answer', 'evidence', 'quality']),
+    failureMode: evaluationFailureFilter.optional(), viewId: EvaluationIdSchema.optional(), ...textPage }).strict(),
+  compare_evaluation: z.object({ left: executionId, right: executionId, mode: z.literal('models').optional() }).strict(),
   add_evaluation_feedback: EvaluationFeedbackRequestSchema,
   query_evaluation_feedback: z.object({ target: z.discriminatedUnion('kind', [caseTarget,
     z.object({ kind: z.literal('run-feedback'), executionId }).strict()]), operationId: EvaluationIdSchema.optional(), viewId: EvaluationIdSchema.optional(), ...page }).strict(),
   export_evaluation: z.object({ executionId, operationId: EvaluationIdSchema }).strict(),
   save_evaluation_settings: SaveEvaluationSettingsSchema,
+  list_evaluation_codex_models: z.object({}).strict(),
 } as const;
 export type EvaluationCommandType = keyof typeof evaluationRequests;
 export type EvaluationRequest<K extends EvaluationCommandType> = z.infer<(typeof evaluationRequests)[K]>;
@@ -140,7 +167,7 @@ export function parseEvaluationCommand(value: unknown): EvaluationCommand | null
 
 export const EvaluationCredentialStatusSchema = z.enum(['missing', 'configured', 'unavailable']);
 export const EvaluationConfigurationSnapshotSchema = z.object({
-  revision, agent: EvaluationConnectionSchema.nullable(), judge: EvaluationJudgeConnectionSchema.nullable(),
+  revision, agent: EvaluationAgentConnectionSchema.nullable(), judge: EvaluationJudgeConnectionSchema.nullable(),
   credentials: z.object({ agent: EvaluationCredentialStatusSchema, judge: EvaluationCredentialStatusSchema }).strict(),
 }).strict();
 export type EvaluationConfigurationSnapshot = z.infer<typeof EvaluationConfigurationSnapshotSchema>;
@@ -240,7 +267,7 @@ export const EvaluationExportResultSchema = z.object({ version: z.literal(1), se
   executionId, operationId: EvaluationIdSchema, export: EvaluationExportViewSchema }).strict();
 export type EvaluationExportResult = z.infer<typeof EvaluationExportResultSchema>;
 export const EvaluationExecutionConditionsSchema = z.object({
-  agent: EvaluationConnectionSchema.extend({ modelCapabilities: z.object({ contextWindow: z.number().int().positive(),
+  agent: EvaluationConnectionSchema.extend({ api: EvaluationAgentApiSchema, modelCapabilities: z.object({ contextWindow: z.number().int().positive(),
     transport: z.object({ maxTokens: z.number().int().positive(), source: z.literal('local-codex-gateway-source') }).strict().optional(),
     maxTokens: z.number().int().positive(), reasoning: z.boolean(), source: z.enum(['pi-sdk-model-catalog', 'deepseek-models-api', 'codex-cli-cache-and-openai-model-reference']),
     providers: z.array(z.string().max(200)).min(1).max(50) }).strict().nullable() }),
@@ -254,12 +281,22 @@ export const EvaluationExecutionConditionsSchema = z.object({
     paths: z.array(z.string().max(1024)).max(200), pathsTruncated: z.boolean() }).strict().nullable(),
 }).strict();
 export type EvaluationExecutionConditions = z.infer<typeof EvaluationExecutionConditionsSchema>;
+const evaluationQualitySchema = z.object({
+  score: z.number().finite().min(0).max(100).nullable(), countedScores: revision, applicableScores: revision.nullable(),
+  executionErrors: revision, unjudgeable: revision, notRun: revision,
+  failureModes: z.array(z.object({ mode: EvaluationFailureModeSchema, count: revision }).strict()).max(5),
+  metrics: z.array(z.object({ name: z.string().max(2000), metricId: z.string().max(200), version: revision,
+    counted: revision, unmeasured: revision }).strict()),
+}).strict();
 export const EvaluationExecutionSummarySchema = z.object({ executionId,
   dataset: z.object({ id: EvaluationIdSchema, version: z.number().int().positive(), subject: z.literal('agent') }).strict(),
   selection: z.enum(['smoke', 'holdout', 'full', 'case']), environment: z.string().max(200), repeat: z.number().int().min(1).max(20),
   startedAt: z.string().datetime(), endedAt: z.string().datetime().nullable(), executionComplete: z.boolean(),
   scoring: z.enum(['pending', 'complete']), plannedTrials: revision, evidenceComplete: z.boolean().nullable(),
   historyGaps: z.array(z.string().max(2000)), export: EvaluationExportViewSchema.nullable(),
+  executionModel: z.object({ name: z.string().min(1).max(200), thinking: z.string().max(32).nullable() }).strict().optional(),
+  outcomes: z.object({ passed: revision, failed: revision, unmeasured: revision }).strict().optional(),
+  quality: evaluationQualitySchema.optional(),
   conditions: EvaluationExecutionConditionsSchema.nullable().optional(), conditionsIssue: z.enum(['missing', 'invalid']).nullable().optional(),
 }).strict();
 export type EvaluationExecutionSummary = z.infer<typeof EvaluationExecutionSummarySchema>;
@@ -296,7 +333,9 @@ export const EvaluationExecutionListSchema = z.object({ version: z.literal(1), s
 export type EvaluationExecutionList = z.infer<typeof EvaluationExecutionListSchema>;
 export const EvaluationResultSchema = z.object({ version: z.literal(1), sessionId: EvaluationIdSchema, viewId: EvaluationIdSchema, executionId,
   trialId: EvaluationIdSchema.nullable(), view: evaluationRequests.query_evaluation_result.shape.view,
+  failureMode: evaluationFailureFilter.optional(),
   page: EvaluationReadPageSchema, summary: EvaluationExecutionSummarySchema,
+  trial: EvaluationTrialViewSchema.optional(),
   trials: z.array(EvaluationTrialViewSchema).max(200), scores: z.array(EvaluationScoreViewSchema).max(200), text: z.string().max(32_000),
   metrics: z.array(EvaluationMetricSummarySchema).nullable(),
   gaps: z.array(z.object({ trialId: EvaluationIdSchema.nullable(), kind: z.enum(['trial', 'observation', 'events', 'artifact', 'export']),
@@ -305,7 +344,13 @@ export const EvaluationResultSchema = z.object({ version: z.literal(1), sessionI
 }).strict().refine(value => value.executionId === value.summary.executionId, 'Result identity differs from its summary');
 export type EvaluationResult = z.infer<typeof EvaluationResultSchema>;
 export const EvaluationComparisonSchema = z.object({ version: z.literal(1), sessionId: EvaluationIdSchema, left: executionId, right: executionId,
-  rows: z.array(z.object({ caseId: EvaluationIdSchema, repetition: z.number().int().positive(), before: grade, after: grade }).strict()),
+  mode: z.literal('models').optional(), comparable: z.boolean().optional(),
+  reasons: z.array(z.string().max(300)).max(12).optional(),
+  evidenceKind: z.enum(['model', 'controlled', 'unknown']).optional(),
+  metrics: z.array(z.object({ name: z.string().max(2000), samples: revision, before: measured, after: measured,
+    applicable: z.boolean(), direction: z.enum(['up', 'down']) }).strict()).optional(),
+  rows: z.array(z.object({ caseId: EvaluationIdSchema, repetition: z.number().int().positive(), before: grade, after: grade,
+    name: z.string().max(2000).optional(), leftTrialId: EvaluationIdSchema.optional(), rightTrialId: EvaluationIdSchema.optional() }).strict()),
 }).strict();
 export type EvaluationComparison = z.infer<typeof EvaluationComparisonSchema>;
 
@@ -319,6 +364,7 @@ export const evaluationResponses = {
   query_evaluation_control: EvaluationControlStateSchema,
   cancel_evaluation: EvaluationControlStateSchema,
   save_evaluation_settings: EvaluationSavedSettingsSchema,
+  list_evaluation_codex_models: EvaluationCodexModelsSchema,
   list_evaluation_executions: EvaluationExecutionListSchema,
   query_evaluation_result: EvaluationResultSchema,
   compare_evaluation: EvaluationComparisonSchema,
@@ -359,7 +405,7 @@ export function matchesEvaluationResponse(command: EvaluationCommand, value: Res
     if (expected === null) return role === null;
     if (role === null || role.model !== expected.model) return false;
     if ('provider' in expected) return 'provider' in role && role.provider === expected.provider && role.executable === expected.executable
-      && role.reasoningEffort === expected.reasoningEffort && role.timeoutMs === expected.timeoutMs;
+      && role.reasoningEffort === expected.reasoningEffort && role.timeoutMs === expected.timeoutMs && role.catalogPath === expected.catalogPath;
     return 'api' in role && role.api === expected.api && role.baseUrl === expected.baseUrl
       && (!('timeoutMs' in expected) || 'timeoutMs' in role && role.timeoutMs === expected.timeoutMs);
   }
@@ -369,8 +415,11 @@ export function matchesEvaluationResponse(command: EvaluationCommand, value: Res
     && (!command.input.viewId || data.viewId === command.input.viewId) && data.page.limit <= command.input.limit;
   if (command.type === 'query_evaluation_result') return 'view' in data && 'executionId' in data && data.executionId === command.input.executionId
     && data.trialId === (command.input.trialId ?? null) && data.view === command.input.view && data.page.offset === command.input.offset
+    && data.failureMode === command.input.failureMode
     && (!command.input.viewId || data.viewId === command.input.viewId) && data.page.limit <= command.input.limit;
-  if (command.type === 'compare_evaluation') return 'rows' in data && data.left === command.input.left && data.right === command.input.right;
+  if (command.type === 'compare_evaluation') return 'rows' in data && data.left === command.input.left && data.right === command.input.right
+    && data.mode === command.input.mode;
+  if (command.type === 'list_evaluation_codex_models') return 'models' in data && 'executable' in data;
   if (!('batchId' in data)) return false;
   if (command.type === 'start_evaluation') return data.requestId === command.input.requestId;
   if (command.type === 'cancel_evaluation') return data.batchId === command.input.batchId;
@@ -392,4 +441,5 @@ export type EvaluationDesktopApi = {
   queryEvaluationControl(input?: EvaluationRequest<'query_evaluation_control'>): Promise<Result<EvaluationControlState>>;
   cancelEvaluation(input: EvaluationRequest<'cancel_evaluation'>): Promise<Result<EvaluationControlState>>;
   saveEvaluationSettings(input: SaveEvaluationSettingsRequest): Promise<Result<EvaluationSavedSettings>>;
+  listEvaluationCodexModels(): Promise<Result<EvaluationCodexModels>>;
 };

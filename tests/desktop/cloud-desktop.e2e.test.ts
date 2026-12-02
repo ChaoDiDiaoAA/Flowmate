@@ -34,7 +34,9 @@ test('opening Personal Agent reconnects the previously saved cloud workspace wit
       ipcMain.removeHandler('flowmate:cloud-state'); ipcMain.handle('flowmate:cloud-state', () => ({ ok: true, data: {
         workspaceId: connected ? 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' : null, ...(connected ? { desktopReady: true } : {}) } }));
       ipcMain.removeHandler('flowmate:cloud-connect'); ipcMain.handle('flowmate:cloud-connect', (_event, input) => {
-        connects++; connected = true; return { ok: true, data: { workspaceId: input.workspaceId } };
+        connects++;
+        if (connects === 1) return { ok: false, error: { code: 'operation_result_unknown', category: 'runtime', message: 'Fixture transport unavailable.', retryable: true } };
+        connected = true; return { ok: true, data: { workspaceId: input.workspaceId } };
       });
       ipcMain.removeHandler('flowmate:cloud-request'); ipcMain.handle('flowmate:cloud-request', (_event, input) => {
         if (input.command.type === 'invoice_work_create') workWrites++;
@@ -42,15 +44,23 @@ test('opening Personal Agent reconnects the previously saved cloud workspace wit
       });
     });
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click();
+    const reconnect = page.getByRole('button', { name: '重新连接', exact: true });
+    await expect(reconnect).toBeVisible();
+    expect(await app.evaluate(() => Reflect.get(globalThis, 'cloudReconnectCounts')().connects)).toBe(1);
+    await reconnect.click();
     await expect(page.getByText('云端工作区已连接', { exact: true })).toBeVisible({ timeout: 5000 });
     await expect(page.getByRole('heading', { level: 1, name: '发票事项', exact: true })).toHaveCount(1);
+    await page.getByRole('button', { name: '连接设置', exact: true }).click();
     await expect(page.getByText('浏览器读取已就绪。', { exact: true })).toBeVisible();
-    expect(await app.evaluate(() => Reflect.get(globalThis, 'cloudReconnectCounts')())).toEqual({ connects: 1, workWrites: 0, browserStarts: 1 });
+    expect(await app.evaluate(() => Reflect.get(globalThis, 'cloudReconnectCounts')())).toEqual({ connects: 2, workWrites: 0, browserStarts: 1 });
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: '本地工作区', exact: true }).click();
-    expect(await app.evaluate(() => Reflect.get(globalThis, 'cloudReconnectCounts')())).toEqual({ connects: 1, workWrites: 0, browserStarts: 1 });
+    expect(await app.evaluate(() => Reflect.get(globalThis, 'cloudReconnectCounts')())).toEqual({ connects: 2, workWrites: 0, browserStarts: 1 });
     await page.getByRole('button', { name: '云端工作区', exact: true }).click();
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'cloudReconnectCounts')().browserStarts)).toBe(2);
-    await expect(page.getByText('Connect the browser extension.', { exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '连接设置', exact: true }).click();
+    await expect(page.getByText('本机浏览器读取暂不可用。', { exact: true })).toBeVisible();
+    await page.keyboard.press('Escape');
     await expect(page.getByText('云端工作区已连接', { exact: true })).toBeVisible();
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
   finally { await closeDesktopFixture(app, userData, failure); }
@@ -73,6 +83,7 @@ test('cloud workspace starts the configured local WebBridge without an environme
     const page = await app.firstWindow();
     await waitFor(() => page.evaluate(async () => { const state = await window.flowmate.getState(); return state.ok && state.data.ready; }));
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click();
+    await page.getByRole('button', { name: '连接设置', exact: true }).click();
     await expect(page.getByText('浏览器读取已就绪。', { exact: true })).toBeVisible({ timeout: 30000 });
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
   finally { await closeDesktopFixture(app, userData, failure); }
@@ -98,7 +109,8 @@ test('opening Personal Agent automatically starts the installed local KimiCU con
     const page = await app.firstWindow();
     await waitFor(() => page.evaluate(async () => { const state = await window.flowmate.getState(); return state.ok && state.data.ready; }));
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click();
-    await expect(page.getByRole('region', { name: '云端连接' })).toContainText('桌面操作已就绪。', { timeout: 10_000 });
+    await page.getByRole('button', { name: '连接设置', exact: true }).click();
+    await expect(page.getByRole('dialog', { name: '云端连接' })).toContainText('桌面操作已就绪。', { timeout: 10_000 });
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
   finally { await closeDesktopFixture(app, userData, failure); }
 });
@@ -207,8 +219,14 @@ test('desktop chooses cloud explicitly and creates work from the uploaded cloud 
       ipcMain.removeHandler('flowmate:cloud-upload'); ipcMain.handle('flowmate:cloud-upload', (_event, input) => {
         frames.push({ type: 'upload', input }); return { ok: true, data: { workspaceId: input.workspaceId,
           uploadId: '11111111-1111-4111-8111-111111111111', sourceDocumentRef: input.documentRef, cloudDocumentRef: { id: 101, version: 'v1' } } }; });
+      let rejectResourceUpload = true;
       ipcMain.removeHandler('flowmate:cloud-upload-resource'); ipcMain.handle('flowmate:cloud-upload-resource', (_event, input) => {
-        frames.push({ type: 'resource-upload', input }); return { ok: true, data: { workspaceId: input.workspaceId,
+        frames.push({ type: 'resource-upload', input });
+        if (rejectResourceUpload) {
+          rejectResourceUpload = false;
+          return { ok: false, error: { code: 'storage_read_failed', category: 'storage', message: 'Fixture upload unavailable.', retryable: true } };
+        }
+        return { ok: true, data: { workspaceId: input.workspaceId,
           uploadId: '22222222-2222-4222-8222-222222222222', ref: input.ref } }; });
       ipcMain.removeHandler('flowmate:cloud-request'); ipcMain.handle('flowmate:cloud-request', (_event, input) => {
         frames.push(input); const command = input.command;
@@ -296,6 +314,7 @@ test('desktop chooses cloud explicitly and creates work from the uploaded cloud 
     });
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票事项', exact: true }).click();
     await page.getByRole('button', { name: '云端工作区', exact: true }).click();
+    await page.getByRole('button', { name: '连接设置', exact: true }).click();
     await page.getByLabel('云端工作区编号').fill('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
     await page.getByLabel('SSH 主机').fill('example.test');
     await page.getByLabel('SSH 私钥路径').fill('C:\\keys\\flowmate');
@@ -303,12 +322,22 @@ test('desktop chooses cloud explicitly and creates work from the uploaded cloud 
     await page.getByRole('button', { name: '连接云端', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: '云端工作区已连接' })).toBeVisible();
     await page.getByText('助手设置', { exact: true }).click();
-    await expect(page.getByLabel('事项提示词')).toBeEnabled();
-    await page.getByLabel('事项提示词').selectOption({ label: 'invoice · v1' });
-    await page.getByRole('button', { name: '保存助手设置', exact: true }).click();
-    await expect(page.getByText('已保存助手设置，已有事项仍按原设置执行。', { exact: true })).toBeVisible();
+    const settings = page.getByRole('region', { name: '助手设置', exact: true });
+    await expect(settings.getByText('由云端工作区配置', { exact: true })).toBeVisible();
+    await expect(settings.getByLabel('事项思考强度', { exact: true })).toBeDisabled();
+    await expect(settings.getByRole('button', { name: '选择文件夹', exact: true })).toHaveCount(0);
+    await expect(page.getByLabel('业务规则')).toBeEnabled();
+    await page.getByLabel('业务规则').selectOption({ label: 'invoice' });
+    await page.getByRole('button', { name: '保存设置', exact: true }).click();
+    await expect(settings.getByRole('alert')).toContainText('无法同步所选规则或技能');
+    await expect(settings.getByLabel('业务规则', { exact: true })).toHaveValue(JSON.stringify(['prompt', 'invoice', 'v1']));
+    expect((await app.evaluate(() => Reflect.get(globalThis, 'cloudWorkFrames')) as Array<{ command?: { type: string } }>)
+      .some(value => value.command?.type === 'personal_agent_update')).toBe(false);
+    await settings.getByRole('button', { name: '保存设置', exact: true }).click();
+    await expect(page.getByText('已保存助手设置，将用于新建事项。', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: '新建事项', exact: true }).click();
     await page.getByLabel('事项目标').fill('Review cloud invoice.');
+    await page.getByText('处理时限', { exact: true }).click();
     await page.getByLabel('云端执行时限（秒）').fill('3600');
     await page.getByLabel('Local invoice').check();
     await page.getByRole('button', { name: '提交事项', exact: true }).click();
@@ -330,6 +359,7 @@ test('desktop chooses cloud explicitly and creates work from the uploaded cloud 
     expect(frames.find(value => value.command?.type === 'invoice_work_create')?.command?.input.documents).toEqual([{ id: 101, version: 'v1' }]);
     expect(frames.find(value => value.command?.type === 'invoice_work_create')?.command?.input).toMatchObject({ cloudTimeoutMs: 3_600_000 });
     expect(frames.findIndex(value => value.type === 'resource-upload')).toBeLessThan(frames.findIndex(value => value.command?.type === 'personal_agent_update'));
+    await page.locator('summary').getByText('待处理指令', { exact: true }).click();
     await expect(page.getByRole('heading', { name: '第 1 条指令 · 后续补充', exact: true })).toBeVisible();
     await page.getByLabel('待处理指令').fill('My unsent queue edit.');
     await expect.poll(async () => app.evaluate(() => Reflect.get(globalThis, 'cloudProgressPending'))).toBe(true);
@@ -357,12 +387,13 @@ test('desktop chooses cloud explicitly and creates work from the uploaded cloud 
     await page.getByLabel('新增云端指令').fill('Check the original total again.');
     await page.getByRole('button', { name: '发送补充指令', exact: true }).click();
     await expect(page.getByLabel('待处理指令')).toHaveValue('Check the original total again.');
+    await page.locator('summary').getByText('结果送达', { exact: true }).click();
     await expect(page.getByText('结果暂未送达', { exact: true })).toBeVisible();
     await expect(page.getByText('暂时无法自动继续。', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: '重试送达原结果', exact: true }).click();
     await page.getByRole('button', { name: '刷新送达状态', exact: true }).click();
     await expect(page.getByText('结果已送达', { exact: true })).toBeVisible();
-    await page.getByRole('tab', { name: '处理记录', exact: true }).click();
+    await page.getByRole('group', { name: '事项视图' }).getByRole('button', { name: '处理记录', exact: true }).click();
     await page.getByTestId('invoice-attempt-1').click();
     await expect(page.getByRole('region', { name: '执行记录', exact: true })).toContainText('已确认停止');
     await expect.poll(async () => app.evaluate(() => Reflect.get(globalThis, 'cloudProgressPending'))).toBe(true);
@@ -373,22 +404,16 @@ test('desktop chooses cloud explicitly and creates work from the uploaded cloud 
       .filter(value => value.command?.type === 'personal_task_get').length).toBeGreaterThan(beforeOlderProgress);
     await expect(page.getByRole('region', { name: '执行记录', exact: true })).toContainText('已确认停止');
     await page.getByTestId('invoice-attempt-2').click();
-    await page.getByRole('button', { name: '查看分工结果', exact: true }).click();
-    await expect(page.getByText(/Original cloud child report/)).toBeVisible();
-    await expect.poll(async () => app.evaluate(() => Reflect.get(globalThis, 'cloudProgressPending'))).toBe(true);
-    const beforeReportRefresh = (await app.evaluate(() => Reflect.get(globalThis, 'cloudWorkFrames')) as Array<{ command?: { type: string } }>)
-      .filter(value => value.command?.type === 'personal_task_get').length;
-    await app.evaluate(() => (Reflect.get(globalThis, 'cloudProgressWake') as () => void)());
-    await expect.poll(async () => (await app.evaluate(() => Reflect.get(globalThis, 'cloudWorkFrames')) as Array<{ command?: { type: string } }>)
-      .filter(value => value.command?.type === 'personal_task_get').length).toBeGreaterThan(beforeReportRefresh);
-    await expect(page.getByText(/Original cloud child report/)).toBeVisible();
-    await page.getByRole('tab', { name: '发票', exact: true }).click();
+    await expect(page.getByRole('button', { name: '查看分工结果', exact: true })).toHaveCount(0);
+    await expect(page.getByText(/Original cloud child report/)).toHaveCount(0);
+    await page.getByRole('group', { name: '事项视图' }).getByRole('button', { name: '发票', exact: true }).click();
     await app.evaluate(() => (Reflect.get(globalThis, 'cloudUseItemLanes') as () => void)());
     await page.getByRole('button', { name: '刷新事项', exact: true }).click();
     await page.getByRole('button', { name: /第 1 张发票/ }).click();
     await expect(page.getByRole('region', { name: '独立复核' })).toContainText('请等待首次处理结束后再复核。');
     await expect.poll(async () => (await app.evaluate(() => Reflect.get(globalThis, 'cloudWorkFrames')) as Array<{ command?: { type: string; input?: { itemId?: number } } }>)
       .some(value => value.command?.type === 'cloud_queue_read' && value.command.input?.itemId === 9)).toBe(true);
+    await page.getByRole('button', { name: '排除发票', exact: true }).click();
     await page.getByLabel('处置原因').fill('My unsent disposition reason.');
     await expect.poll(async () => app.evaluate(() => Reflect.get(globalThis, 'cloudProgressPending'))).toBe(true);
     const beforeItemRefresh = (await app.evaluate(() => Reflect.get(globalThis, 'cloudWorkFrames')) as Array<{ command?: { type: string } }>)
@@ -397,15 +422,18 @@ test('desktop chooses cloud explicitly and creates work from the uploaded cloud 
     await expect.poll(async () => (await app.evaluate(() => Reflect.get(globalThis, 'cloudWorkFrames')) as Array<{ command?: { type: string } }>)
       .filter(value => value.command?.type === 'invoice_work_get').length).toBeGreaterThan(beforeItemRefresh + 1);
     await expect(page.getByLabel('处置原因')).toHaveValue('My unsent disposition reason.');
+    await page.keyboard.press('Escape');
     await page.getByRole('button', { name: '查看原件并复核', exact: true }).click();
-    await expect(page.getByRole('heading', { name: '云端发票复核', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '发票复核', exact: true })).toBeVisible();
     await expect(page.getByText('Total 113.00', { exact: true })).toBeVisible();
+    const fieldsTab = page.getByRole('group', { name: '复核视图' }).getByRole('button', { name: '发票字段', exact: true });
+    if (await fieldsTab.isVisible()) await fieldsTab.click();
     await page.getByRole('button', { name: '准备复核', exact: true }).click();
     await page.getByRole('button', { name: '通过复核', exact: true }).click();
     await expect(page.getByRole('button', { name: '检查原回执', exact: true })).toBeVisible();
     await page.getByRole('button', { name: '检查原回执', exact: true }).click();
     await expect(page.locator('.personal-work-detail header h2')).toBeVisible();
-    await page.getByRole('button', { name: /第 1 张发票/ }).click();
+    await expect(page.getByRole('region', { name: '选中的发票' })).toBeVisible();
     await page.getByRole('button', { name: '关联已确认的复核', exact: true }).click();
     const after = await app.evaluate(() => Reflect.get(globalThis, 'cloudWorkFrames')) as Array<{ command?: { type: string; input: { decision?: { acceptRequest?: unknown } } } }>;
     const acceptedCommand = after.find(value => value.command?.type === 'cloud_review_accept')?.command;

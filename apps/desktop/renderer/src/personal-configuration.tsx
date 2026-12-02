@@ -1,121 +1,425 @@
-import { useEffect, useRef, useState } from 'react';
-import { INVOICE_REVIEW_TOOL_NAMES, SKILL_RESOURCE_TOOL_NAMES, PERSONAL_DESKTOP_TOOL_NAMES, PERSONAL_BROWSER_TOOL_NAMES, PERSONAL_INVOICE_FORM_TOOL_NAMES, resourceRefKey, type ModelProfile,
-  type PersonalAgentConfiguration, type ResourceCatalog, type ResourceRef } from '@flowmate/contracts';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import {
+  INVOICE_REVIEW_TOOL_NAMES, SKILL_RESOURCE_TOOL_NAMES, PERSONAL_DESKTOP_TOOL_NAMES,
+  PERSONAL_BROWSER_TOOL_NAMES, PERSONAL_INVOICE_FORM_TOOL_NAMES, resourceRefKey,
+  type DesktopBridge, type DesktopState, type ModelProfile, type PersonalAgentConfiguration,
+  type PersonalAgentSnapshot, type ResourceCatalog, type ResourceRef,
+} from '@flowmate/contracts';
 
-const baseTools: readonly string[] = [...INVOICE_REVIEW_TOOL_NAMES, ...SKILL_RESOURCE_TOOL_NAMES, 'Agent'];
-const thinkingLevels = ['off', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
-const levelLabels = { off: '关闭', minimal: '最低', low: '低', medium: '中', high: '高', xhigh: '很高', max: '最高' } as const;
-const capabilityNames: Record<string, string> = {
-  list_invoice_pages: '查看发票页码', read_invoice_document: '读取发票', search_invoice_document: '搜索发票内容',
-  list_invoice_tables: '读取表格', read_invoice_evidence: '查看原文依据', check_invoice_sources: '核对发票来源',
-  normalize_invoice_values: '整理发票字段', calculate_invoice_amounts: '核算发票金额', validate_invoice_candidate: '核对发票结果',
-  list_invoice_candidates: '列出发票结果', get_invoice_candidate: '读取发票结果', compare_invoice_candidates: '比较发票结果',
-  save_invoice_candidate: '保存发票结果', list_skill_resources: '查看技能资料', read_skill_resource: '读取技能资料', Agent: '分派核对工作',
-  desktop_list_windows: '列出桌面窗口', desktop_observe_window: '读取桌面窗口', desktop_propose_action: '提出桌面操作',
-  desktop_execute_approved: '执行已批准的桌面操作', personal_observe_invoice_form: '读取发票表单', personal_fill_invoice_form: '填写发票表单',
+const thinkingLabels = { off: '关闭', minimal: '最低', low: '低', medium: '中', high: '高', xhigh: '很高', max: '最高' } as const;
+const desktopReadTools = ['desktop_list_windows', 'desktop_observe_window'] as const;
+const externalTools: readonly string[] = [...PERSONAL_BROWSER_TOOL_NAMES, ...PERSONAL_DESKTOP_TOOL_NAMES];
+const externalPermissions = [
+  { id: 'none', label: '不使用外部资料', description: '使用事项已有的资料。', tools: [] },
+  { id: 'web', label: '读取网页', description: '经授权后读取指定网页。', tools: PERSONAL_BROWSER_TOOL_NAMES },
+  { id: 'desktop-read', label: '仅读取桌面窗口', description: '读取你指定的窗口内容。', tools: desktopReadTools },
+  { id: 'desktop-actions', label: '允许申请桌面操作', description: '可读取指定窗口。点击和填写等操作需在事项中审批。', tools: PERSONAL_DESKTOP_TOOL_NAMES },
+] as const;
+const formTools: readonly string[] = PERSONAL_INVOICE_FORM_TOOL_NAMES;
+const businessPermissions = [
+  { label: '协作核对', tools: ['Agent'] },
+  { label: '协助填写发票表单', tools: formTools },
+];
+type CatalogItem = ResourceCatalog['items'][number];
+
+type Props = {
+  api: DesktopBridge['personalAgent'];
+  models: readonly ModelProfile[];
+  modelThinkingLevels: DesktopState['modelThinkingLevels'];
+  cloudWorkspaceId?: string;
+  leaveGuard: RefObject<(() => Promise<boolean>) | null>;
+  onRead(saved: PersonalAgentSnapshot): void;
+  onClose(saved?: PersonalAgentSnapshot): void;
+  onModels(): void;
 };
-type Props = { ready: boolean; hostEpoch: number; disabled: boolean; models: readonly ModelProfile[];
-  cloud?: boolean;
-  configuration: { revision: number; value: PersonalAgentConfiguration } | null;
-  onChange(value: PersonalAgentConfiguration): void; onSave(): void; onReload(): void; onModels(): void };
 
-export function PersonalConfiguration(props: Props) {
-  const tools: readonly string[] = props.cloud ? [...baseTools, ...PERSONAL_DESKTOP_TOOL_NAMES, ...PERSONAL_BROWSER_TOOL_NAMES]
-    : [...baseTools, ...PERSONAL_DESKTOP_TOOL_NAMES, ...PERSONAL_BROWSER_TOOL_NAMES, ...PERSONAL_INVOICE_FORM_TOOL_NAMES];
-  const [expanded, setExpanded] = useState(false), [pending, setPending] = useState(false);
+function replacePermission(value: PersonalAgentConfiguration, group: readonly string[], tools: readonly string[]): PersonalAgentConfiguration {
+  const kept = value.tools.filter(tool => !group.includes(tool) || tools.includes(tool));
+  return { ...value, tools: [...kept, ...tools.filter(tool => !kept.includes(tool))] };
+}
+
+function matchingExternalPermission(tools: readonly string[]) {
+  const selected = tools.filter(tool => externalTools.includes(tool));
+  return externalPermissions.find(option => option.tools.length === selected.length
+    && option.tools.every(tool => selected.includes(tool)));
+}
+
+function sameConfiguration(saved: PersonalAgentConfiguration, edited: PersonalAgentConfiguration): boolean {
+  return JSON.stringify({ ...saved, tools: [] }) === JSON.stringify({ ...edited, tools: [] })
+    && saved.tools.length === edited.tools.length && saved.tools.every(tool => edited.tools.includes(tool));
+}
+
+export function PersonalConfiguration({ api, models, modelThinkingLevels, cloudWorkspaceId, leaveGuard, onRead, onClose, onModels }: Props) {
+  const [base, setBase] = useState<PersonalAgentSnapshot | null>(null);
+  const [draft, setDraft] = useState<PersonalAgentConfiguration | null>(null);
+  const [latest, setLatest] = useState<PersonalAgentSnapshot | null>(null);
+  const [conflict, setConflict] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [reading, setReading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [resources, setResources] = useState<ResourceCatalog | null>(null);
-  const [error, setError] = useState<string | null>(null), generation = useRef(0);
-  async function refresh() {
-    const token = ++generation.current; setPending(true); setError(null);
+  const [resourceStatus, setResourceStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
+  const [choosingSkills, setChoosingSkills] = useState(false);
+  const title = useRef<HTMLHeadingElement>(null);
+  const leaveDialog = useRef<HTMLDialogElement>(null);
+  const confirmLeave = useRef<((leave: boolean) => void) | null>(null);
+  const live = useRef(false);
+  const operation = useRef(false);
+  const dirty = base !== null && draft !== null && !sameConfiguration(base.configuration, draft);
+  const cloud = cloudWorkspaceId !== undefined;
+
+  async function readSettings(compare = false) {
+    if (operation.current) return;
+    operation.current = true;
+    setReading(true);
+    setError(null);
     try {
-      const resourceResult = await window.flowmate.listResources();
-      if (token !== generation.current) return;
-      setResources(resourceResult.ok ? resourceResult.data : null);
-      setError(resourceResult.ok ? null : '无法读取助手资源。');
-    } catch { if (token === generation.current) { setResources(null); setError('无法读取本地资源，设置草稿仍保留。'); } }
-    finally { if (token === generation.current) setPending(false); }
-  }
-  useEffect(() => { if (props.ready && expanded) void refresh(); return () => { generation.current++; }; }, [props.ready, props.hostEpoch, expanded]);
-  const value = props.configuration?.value;
-  const browserEnabled = PERSONAL_BROWSER_TOOL_NAMES.every(name => value?.tools.includes(name));
-  const selected = (ref: ResourceRef) => value?.resources.enabledSkills.some(item => resourceRefKey(item) === resourceRefKey(ref)) === true;
-  function resourceProblem(item: ResourceCatalog['items'][number], visiting: readonly string[] = []): string | null {
-    const key = resourceRefKey(item.ref);
-    if (visiting.includes(key)) return '所选技能的依赖相互引用，暂不可用。';
-    const diagnostic = item.diagnostics.find(diagnostic => diagnostic.code !== 'resource_dependency_missing');
-    if (diagnostic) return diagnostic.message;
-    for (const dependency of item.dependencies) {
-      if (dependency.kind === 'extension') return '发票事项暂不支持所需扩展。';
-      if (dependency.kind === 'tool') {
-        if (!tools.includes(dependency.name)) return '发票事项暂不支持所需能力。';
-        if (!value?.tools.includes(dependency.name)) return `请先启用「${capabilityNames[dependency.name] ?? '所需能力'}」。`;
-      } else {
-        const ref: ResourceRef = { kind: 'skill', id: dependency.id, version: dependency.version };
-        if (!selected(ref)) return `请先启用「${label(ref)}」。`;
-        const required = resources?.items.find(candidate => resourceRefKey(candidate.ref) === resourceRefKey(ref));
-        if (!required) return '所需技能不可用。';
-        const problem = resourceProblem(required, [...visiting, key]); if (problem) return problem;
+      const result = await api.get();
+      if (!live.current) return;
+      if (!result.ok) {
+        setError('无法读取助手设置，请重试。');
+        return;
       }
+      onRead(result.data);
+      if (compare) setLatest(result.data);
+      else {
+        setBase(result.data);
+        setDraft(result.data.configuration);
+      }
+    } catch {
+      if (live.current) setError('无法读取助手设置，请重试。');
+    } finally {
+      operation.current = false;
+      if (live.current) setReading(false);
+    }
+  }
+
+  async function readResources() {
+    setResourceStatus('loading');
+    try {
+      const result = await window.flowmate.listResources();
+      if (!live.current) return;
+      if (result.ok) {
+        setResources(result.data);
+        setResourceStatus('ready');
+      } else setResourceStatus('failed');
+    } catch {
+      if (live.current) setResourceStatus('failed');
+    }
+  }
+
+  useEffect(() => {
+    live.current = true;
+    title.current?.focus({ preventScroll: true });
+    void readSettings();
+    void readResources();
+    return () => { live.current = false; };
+  }, []);
+
+  function settleLeave(leave: boolean) {
+    const resolve = confirmLeave.current;
+    confirmLeave.current = null;
+    leaveDialog.current?.close();
+    resolve?.(leave);
+  }
+
+  useEffect(() => {
+    leaveGuard.current = () => {
+      if (operation.current || confirmLeave.current) return Promise.resolve(false);
+      if (!dirty) return Promise.resolve(true);
+      const dialog = leaveDialog.current;
+      if (!dialog) return Promise.resolve(false);
+      return new Promise<boolean>(resolve => {
+        confirmLeave.current = resolve;
+        dialog.showModal();
+      });
+    };
+    return () => { leaveGuard.current = null; };
+  }, [leaveGuard, dirty]);
+  useEffect(() => () => { confirmLeave.current?.(false); }, []);
+
+  async function closeSettings() {
+    if (await leaveGuard.current?.()) onClose();
+  }
+
+  const resourceItems = resources?.items ?? [];
+  const prompts = resourceItems.filter(item => item.ref.kind === 'prompt');
+  const skills = resourceItems.filter(item => item.ref.kind === 'skill');
+  const selectedSkills = draft?.resources.enabledSkills ?? [];
+  const selectedSkill = (ref: ResourceRef) => selectedSkills.some(item => resourceRefKey(item) === resourceRefKey(ref));
+  const findResource = (ref: ResourceRef) => resourceItems.find(item => resourceRefKey(item.ref) === resourceRefKey(ref));
+  const resourceName = (item: CatalogItem) => resourceItems.some(other => other !== item && other.ref.kind === item.ref.kind && other.name === item.name)
+    ? `${item.name} · ${item.ref.version}` : item.name;
+
+  function resourceProblem(item: CatalogItem, visiting: readonly string[] = []): string | null {
+    const key = resourceRefKey(item.ref);
+    if (visiting.includes(key)) return '所选技能存在循环依赖。';
+    if (item.diagnostics.some(diagnostic => diagnostic.code !== 'resource_dependency_missing')) return '此资源暂不可用。';
+    for (const dependency of item.dependencies) {
+      if (dependency.kind === 'extension') return '发票事项暂不支持此资源所需的扩展。';
+      if (dependency.kind === 'tool') {
+        if (draft?.tools.includes(dependency.name)) continue;
+        if ((PERSONAL_BROWSER_TOOL_NAMES as readonly string[]).includes(dependency.name)) return '需要允许读取网页。';
+        if ((PERSONAL_DESKTOP_TOOL_NAMES as readonly string[]).includes(dependency.name)) {
+          return desktopReadTools.some(tool => tool === dependency.name) ? '需要允许读取桌面窗口。' : '需要允许申请桌面操作。';
+        }
+        const permission = businessPermissions.find(option => option.tools.includes(dependency.name));
+        if (permission && (!cloud || !formTools.includes(dependency.name))) return `需要开启「${permission.label}」。`;
+        if ([...INVOICE_REVIEW_TOOL_NAMES, ...SKILL_RESOURCE_TOOL_NAMES].some(tool => tool === dependency.name)) return '此事项缺少该资源所需的基础能力。';
+        return '发票事项暂不支持所需能力。';
+      }
+      const ref: ResourceRef = { kind: 'skill', id: dependency.id, version: dependency.version };
+      const required = findResource(ref);
+      if (!required) return '此资源依赖的技能暂不可用。';
+      if (!selectedSkill(ref)) return `需要先选用「${resourceName(required)}」。`;
+      const problem = resourceProblem(required, [...visiting, key]);
+      if (problem) return problem;
     }
     return null;
   }
-  const label = (ref: ResourceRef) => {
-    const item = resources?.items.find(item => resourceRefKey(item.ref) === resourceRefKey(ref));
-    return item ? `${item.name} · ${ref.version}` : '不可用的资源';
+
+  const selectableModels = models.filter(model => model.kind !== 'legacy');
+  const selectedModel = selectableModels.find(model => model.id === draft?.modelId);
+  const levels = !cloud && selectedModel ? modelThinkingLevels?.[selectedModel.id] : undefined;
+  const unsupportedThinking = !!levels?.length && !!draft && !levels.includes(draft.thinkingLevel);
+  const selectedPermission = matchingExternalPermission(draft?.tools ?? [])?.id;
+  const selectedPrompt = draft?.resources.prompt ?? null;
+  const missingResource = (ref: ResourceRef) => {
+    if (resourceStatus !== 'ready') return null;
+    const item = findResource(ref);
+    return item ? resourceProblem(item) : '已选资源不可用，请替换或移除。';
   };
-  const models = props.models.filter(model => model.kind !== 'legacy');
-  return <details className="panel personal-configuration" onToggle={event => setExpanded(event.currentTarget.open)}><summary>助手设置</summary>
-    {value && props.configuration ? <form onSubmit={event => { event.preventDefault(); props.onSave(); }}>
-      <p>更改只用于新事项，已有事项沿用原设置。</p>
-      <label className="field"><span id="personal-agent-model-label">事项模型</span><select aria-labelledby="personal-agent-model-label" value={value.modelId ?? ''} disabled={props.disabled || props.cloud}
-        onChange={event => props.onChange({ ...value, modelId: event.target.value || null })}>
-        <option value="">请选择已保存的模型</option>{!props.cloud && value.modelId && !models.some(model => model.id === value.modelId) && <option value={value.modelId} disabled>已选模型不可用</option>}
-        {props.cloud && value.modelId && !models.some(model => model.id === value.modelId) && <option value={value.modelId}>云端已选模型</option>}
-        {models.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}</select></label>
-      <label className="field"><span id="personal-agent-thinking-label">思考强度</span><select aria-labelledby="personal-agent-thinking-label" value={value.thinkingLevel} disabled={props.disabled}
-        onChange={event => { const thinkingLevel = thinkingLevels.find(level => level === event.target.value); if (thinkingLevel) props.onChange({ ...value, thinkingLevel }); }}>
-        {thinkingLevels.map(level => <option key={level} value={level}>{levelLabels[level]}</option>)}</select></label>
-      <label className="field"><span id="personal-agent-preferences-label">助手偏好</span><textarea aria-labelledby="personal-agent-preferences-label" maxLength={22000} value={value.preferences} disabled={props.disabled}
-        onChange={event => props.onChange({ ...value, preferences: event.target.value })} /></label>
-      <label className="field"><span id="personal-agent-directory-label">事项工作目录</span><input aria-labelledby="personal-agent-directory-label" maxLength={4096} value={value.workingDirectory ?? ''} disabled={props.disabled || props.cloud}
-        placeholder="自动选择工作目录" onChange={event => props.onChange({ ...value, workingDirectory: event.target.value || null })} /></label>
-      <fieldset disabled={props.disabled}><legend>可用能力</legend><p>桌面操作和网页读取默认关闭，只应用于新事项。二者不能同时启用。</p>
-        <label className="personal-document-option"><input type="checkbox" aria-label="启用网页读取" checked={browserEnabled}
-          onChange={event => props.onChange({ ...value, tools: event.target.checked
-            ? [...value.tools.filter(name => !([...PERSONAL_BROWSER_TOOL_NAMES, ...PERSONAL_DESKTOP_TOOL_NAMES] as readonly string[]).includes(name)), ...PERSONAL_BROWSER_TOOL_NAMES]
-            : value.tools.filter(name => !(PERSONAL_BROWSER_TOOL_NAMES as readonly string[]).includes(name)) })} />网页读取</label>
-        {[...new Set([...tools.filter(name => !(PERSONAL_BROWSER_TOOL_NAMES as readonly string[]).includes(name)),
-          ...value.tools.filter(name => !(PERSONAL_BROWSER_TOOL_NAMES as readonly string[]).includes(name))])].map(name => <label className="personal-document-option" key={name}>
-        <input type="checkbox" aria-label={`启用${capabilityNames[name] ?? '不可用的能力'}`} data-testid={`personal-capability-${name}`} checked={value.tools.includes(name)} disabled={browserEnabled && (PERSONAL_DESKTOP_TOOL_NAMES as readonly string[]).includes(name)} onChange={event => props.onChange({ ...value,
-          tools: event.target.checked ? [...value.tools, name] : value.tools.filter(tool => tool !== name) })} />{capabilityNames[name] ?? '不可用的能力'}{!tools.includes(name) && <small>此能力暂不可用，请取消选择。</small>}</label>)}</fieldset>
-      <div className="button-row"><button type="button" disabled={!props.ready || pending || props.disabled} onClick={() => void refresh()}>刷新助手资源</button></div>
-      {pending && <p role="status">正在读取本地资源…</p>}{error && <p role="alert">{error}</p>}
-      <label className="field"><span id="personal-agent-prompt-label">事项提示词</span><select aria-labelledby="personal-agent-prompt-label" value={value.resources.prompt ? resourceRefKey(value.resources.prompt) : ''} disabled={props.disabled || pending || !resources}
-        onChange={event => { const prompt = resources?.items.find(item => resourceRefKey(item.ref) === event.target.value)?.ref ?? null;
-          props.onChange({ ...value, resources: { ...value.resources, prompt } }); }}>
-        <option value="">不使用业务提示词</option>
-        {value.resources.prompt && !resources?.items.some(item => resourceRefKey(item.ref) === resourceRefKey(value.resources.prompt!))
-          && <option value={resourceRefKey(value.resources.prompt)} disabled>已选提示词不可用</option>}
-        {resources?.items.filter(item => item.ref.kind === 'prompt').map(item => { const problem = resourceProblem(item); return <option key={resourceRefKey(item.ref)} value={resourceRefKey(item.ref)} disabled={problem !== null}>
-          {label(item.ref)}{problem ? ` · ${problem}` : ''}</option>; })}</select></label>
-      {value.resources.prompt && <button type="button" disabled={props.disabled} onClick={() => props.onChange({ ...value, resources: { ...value.resources, prompt: null } })}>取消选用提示词</button>}
-      <fieldset disabled={props.disabled}><legend>事项技能</legend>{resources?.items.filter(item => item.ref.kind === 'skill').map(item => {
-        const enabled = selected(item.ref), problem = resourceProblem(item);
-        return <div key={resourceRefKey(item.ref)}><label className="personal-document-option"><input type="checkbox" aria-label={`启用技能 ${label(item.ref)}`} checked={enabled}
-          disabled={pending || !enabled && problem !== null} onChange={event => props.onChange({ ...value, resources: { ...value.resources,
-            enabledSkills: event.target.checked ? [...value.resources.enabledSkills.filter(ref => ref.id !== item.ref.id), item.ref]
-              : value.resources.enabledSkills.filter(ref => resourceRefKey(ref) !== resourceRefKey(item.ref)) } })} />{label(item.ref)}</label>
-          {problem && <p>{problem}</p>}</div>;
-      })}{resources && !resources.items.some(item => item.ref.kind === 'skill') && <p>没有可用技能。</p>}
-        {value.resources.enabledSkills.filter(ref => !resources?.items.some(item => resourceRefKey(item.ref) === resourceRefKey(ref))).map(ref => <p key={resourceRefKey(ref)}>
-          已选技能不可用。 <button type="button" onClick={() => props.onChange({ ...value, resources: { ...value.resources,
-            enabledSkills: value.resources.enabledSkills.filter(item => resourceRefKey(item) !== resourceRefKey(ref)) } })}>移除技能</button></p>)}</fieldset>
-      {!!resources?.diagnostics.length && <p role="status">部分资源不可用，请查看对应项目。</p>}
-      {value.extensions.enabledExtensions.length > 0 && <fieldset disabled={props.disabled}><legend>不再支持的扩展选择</legend>
-        {value.extensions.enabledExtensions.map(ref => <p key={`${ref.id}:${ref.version}`}>此事项暂不支持已选扩展。{' '}
-          <button type="button" onClick={() => props.onChange({ ...value, extensions: { enabledExtensions: value.extensions.enabledExtensions.filter(item => item.id !== ref.id) } })}>移除选择</button></p>)}</fieldset>}
-      <div className="button-row"><button type="submit" disabled={props.disabled}>保存助手设置</button>{!props.cloud && <button type="button" onClick={props.onModels}>管理已保存的模型</button>}
-        <button type="button" disabled={!props.ready || props.disabled} onClick={props.onReload}>重新读取已保存设置</button></div>
-    </form> : <p>助手设置暂不可用。</p>}
-  </details>;
+  const promptProblem = selectedPrompt && missingResource(selectedPrompt);
+  const invalidResources = !!promptProblem || selectedSkills.some(missingResource);
+  const resourcesNeedChecking = resourceStatus !== 'ready' && (cloud
+    || JSON.stringify(draft?.resources) !== JSON.stringify(base?.configuration.resources));
+  const busy = reading || saving;
+  const saveDisabled = !dirty || busy || conflict || unsupportedThinking || invalidResources || resourcesNeedChecking && (!!selectedPrompt || selectedSkills.length > 0)
+    || !!draft?.extensions.enabledExtensions.length;
+
+  async function saveSettings() {
+    if (saveDisabled || !draft || !base || operation.current) return;
+    operation.current = true;
+    setSaving(true);
+    setError(null);
+    try {
+      if (cloudWorkspaceId) {
+        const refs = selectedPrompt ? [selectedPrompt, ...selectedSkills] : selectedSkills;
+        for (const ref of refs) {
+          const result = await window.flowmate.cloudDesktop.uploadResource({ workspaceId: cloudWorkspaceId, ref });
+          if (!live.current) return;
+          if (!result.ok) {
+            setError('无法同步所选规则或技能，请检查云端连接后重试。草稿已保留。');
+            return;
+          }
+        }
+      }
+      const result = await api.update({ personalAgentId: base.personalAgentId, expectedRevision: base.revision, configuration: draft });
+      if (!live.current) return;
+      if (result.ok) {
+        onClose(result.data);
+        return;
+      }
+      if (result.error.code === 'state_conflict') {
+        setConflict(true);
+        setError('此工作区的设置已更新。请读取最新设置并核对改动。草稿已保留。');
+      } else if (result.error.code === 'operation_result_unknown') {
+        setConflict(true);
+        setError('保存结果待确认。请读取最新设置核对。草稿已保留。');
+      } else setError('无法保存设置，请核对当前配置后重试。草稿已保留。');
+    } catch {
+      if (live.current) {
+        setConflict(true);
+        setError('保存结果待确认。请读取最新设置核对。草稿已保留。');
+      }
+    } finally {
+      operation.current = false;
+      if (live.current) setSaving(false);
+    }
+  }
+
+  async function chooseFolder() {
+    if (operation.current || !draft) return;
+    try {
+      const result = await window.flowmate.chooseWorkingDirectory();
+      if (!live.current) return;
+      if (!result.ok) setError('无法选择办理文件夹，请重试。');
+      else if (result.data !== null) {
+        const workingDirectory = result.data;
+        setDraft(current => current && { ...current, workingDirectory });
+      }
+    } catch {
+      if (live.current) setError('无法选择办理文件夹，请重试。');
+    }
+  }
+
+  return <section className="invoice-assistant-settings" aria-labelledby="invoice-settings-title">
+    <header className="invoice-settings-header">
+      <button className="text-button" type="button" disabled={saving} onClick={() => void closeSettings()}>‹ 返回发票事项</button>
+      <div><h1 ref={title} id="invoice-settings-title" tabIndex={-1}>助手设置</h1>
+        <span className="invoice-work-badge">{cloud ? '云端工作区' : '本地工作区'}</span></div>
+      <p>设置用于此工作区的新建发票事项。</p>
+    </header>
+    <form onSubmit={event => { event.preventDefault(); void saveSettings(); }}>
+      <div className="invoice-settings-content">
+        {!draft && reading && <p role="status">正在读取助手设置…</p>}
+        {draft && <>
+          <section className="invoice-settings-group" aria-labelledby="invoice-settings-model">
+            <h2 id="invoice-settings-model">模型</h2>
+            <div className="invoice-settings-fields">
+              {cloud ? <div className="invoice-settings-value"><span>事项模型</span><strong>{draft.modelId ? '由云端工作区配置' : '云端尚未选择模型'}</strong></div> :
+                <label className="field"><span id="invoice-config-model">事项模型</span><select aria-labelledby="invoice-config-model" value={draft.modelId ?? ''} disabled={busy} onChange={event => {
+                  const modelId = event.target.value || null;
+                  const supported = modelId ? modelThinkingLevels?.[modelId] : undefined;
+                  let thinkingLevel = draft.thinkingLevel;
+                  if (supported?.length && !supported.includes(thinkingLevel)) {
+                    thinkingLevel = supported.includes('off') ? 'off' : supported[0]!;
+                  }
+                  setDraft({ ...draft, modelId, thinkingLevel });
+                }}>
+                  <option value="">未选择模型</option>
+                  {draft.modelId && !selectedModel && <option value={draft.modelId} disabled>已选模型不可用</option>}
+                  {selectableModels.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}
+                </select></label>}
+              <label className="field"><span id="invoice-config-thinking">事项思考强度</span><select aria-labelledby="invoice-config-thinking" value={draft.thinkingLevel} disabled={busy || !levels?.length}
+                onChange={event => {
+                  const thinkingLevel = levels?.find(level => level === event.target.value);
+                  if (thinkingLevel) setDraft({ ...draft, thinkingLevel });
+                }}>
+                {unsupportedThinking && <option value={draft.thinkingLevel} disabled>请选择可用档位</option>}
+                {(levels?.length ? levels : [draft.thinkingLevel]).map(level => <option key={level} value={level}>{thinkingLabels[level]}</option>)}
+              </select></label>
+            </div>
+            {!cloud && !selectableModels.length && <button className="text-button" type="button" disabled={saving} onClick={onModels}>管理模型</button>}
+          </section>
+
+          <section className="invoice-settings-group" aria-labelledby="invoice-settings-rules">
+            <h2 id="invoice-settings-rules">处理规则</h2>
+            <label className="field"><span id="invoice-config-rule">业务规则</span><select aria-labelledby="invoice-config-rule" value={selectedPrompt ? resourceRefKey(selectedPrompt) : ''}
+              disabled={busy || resourceStatus !== 'ready'} onChange={event => {
+                const prompt = prompts.find(item => resourceRefKey(item.ref) === event.target.value)?.ref ?? null;
+                setDraft({ ...draft, resources: { ...draft.resources, prompt } });
+              }}>
+              <option value="">不使用业务规则</option>
+              {selectedPrompt && !findResource(selectedPrompt) && <option value={resourceRefKey(selectedPrompt)} disabled>已选规则</option>}
+              {prompts.map(item => {
+                const problem = resourceProblem(item);
+                return <option key={resourceRefKey(item.ref)} value={resourceRefKey(item.ref)} disabled={!!problem}>
+                  {resourceName(item)}{problem ? `（${problem}）` : ''}
+                </option>;
+              })}
+            </select></label>
+            {promptProblem && <div className="invoice-settings-row"><p role="status">{promptProblem}</p>
+              <button className="text-button" type="button" disabled={busy} onClick={() => setDraft({ ...draft, resources: { ...draft.resources, prompt: null } })}>移除规则</button>
+            </div>}
+            <label className="field"><span id="invoice-config-preferences">补充处理要求</span><textarea aria-labelledby="invoice-config-preferences" maxLength={22000} value={draft.preferences}
+              disabled={busy} placeholder="例如优先核对购买方名称和价税合计" onChange={event => setDraft({ ...draft, preferences: event.target.value })} /></label>
+            {!cloud && <div className="invoice-settings-row">
+              <div className="invoice-settings-value"><span>办理文件夹</span><strong>{draft.workingDirectory ?? '自动选择'}</strong></div>
+              <div className="button-row">
+                <button type="button" className="secondary-button" disabled={busy} onClick={() => void chooseFolder()}>选择文件夹</button>
+                {draft.workingDirectory && <button type="button" className="text-button" disabled={busy} onClick={() => setDraft({ ...draft, workingDirectory: null })}>自动选择</button>}
+              </div>
+            </div>}
+          </section>
+
+          <section className="invoice-settings-group" aria-labelledby="invoice-settings-skills">
+            <div className="invoice-settings-row">
+              <h2 id="invoice-settings-skills">事项技能</h2>
+              <button className="secondary-button" type="button" disabled={busy || resourceStatus !== 'ready'} aria-expanded={choosingSkills}
+                onClick={() => setChoosingSkills(!choosingSkills)}>{choosingSkills ? '收起技能列表' : '添加技能'}</button>
+            </div>
+            {!selectedSkills.length && <p>未选用技能。</p>}
+            {selectedSkills.length > 0 && <ul className="invoice-settings-list">{selectedSkills.map(ref => {
+              const item = findResource(ref);
+              const name = item ? resourceName(item) : '已选技能';
+              const problem = missingResource(ref);
+              return <li key={resourceRefKey(ref)} className="invoice-settings-row"><div><strong>{name}</strong>
+                {problem && <p>{problem}</p>}</div>
+                <button type="button" className="text-button" aria-label={`移除 ${name}`} disabled={busy} onClick={() =>
+                  setDraft({ ...draft, resources: { ...draft.resources, enabledSkills: selectedSkills.filter(skill => resourceRefKey(skill) !== resourceRefKey(ref)) } })}>移除</button>
+              </li>;
+            })}</ul>}
+            {choosingSkills && <ul className="invoice-settings-list">{skills.filter(item => !selectedSkill(item.ref)).map(item => {
+              const name = resourceName(item);
+              const problem = resourceProblem(item);
+              return <li key={resourceRefKey(item.ref)} className="invoice-settings-row"><div><strong>{name}</strong>
+                {problem && <p>{problem}</p>}</div>
+                <button type="button" className="secondary-button" aria-label={`添加 ${name}`} disabled={busy || !!problem || resourceStatus !== 'ready'} onClick={() =>
+                  setDraft({ ...draft, resources: { ...draft.resources, enabledSkills: [...selectedSkills.filter(ref => ref.id !== item.ref.id), item.ref] } })}>添加</button>
+              </li>;
+            })}</ul>}
+            {choosingSkills && !skills.some(item => !selectedSkill(item.ref)) && <p>没有可添加的技能。</p>}
+            {resourceStatus === 'loading' && <p role="status">正在读取业务规则和技能…</p>}
+            {resourceStatus === 'failed' && <div className="invoice-settings-row"><p role="alert">暂时无法读取业务规则和技能。</p>
+              <button type="button" className="text-button" onClick={() => void readResources()}>重试</button></div>}
+            {!!draft.extensions.enabledExtensions.length && <div className="invoice-settings-row"><p>已有配置中有当前事项不支持的选项。移除后可以保存。</p>
+              <button type="button" className="text-button" disabled={busy} onClick={() =>
+                setDraft({ ...draft, extensions: { enabledExtensions: [] } })}>移除失效选项</button>
+            </div>}
+          </section>
+
+          <section className="invoice-settings-group" aria-labelledby="invoice-settings-permissions">
+            <h2 id="invoice-settings-permissions">使用权限</h2>
+            <fieldset className="invoice-settings-permissions" disabled={busy}>
+              <legend>外部资料</legend>
+              {selectedPermission === undefined && <p role="status">当前为自定义权限。选择新选项后会替换已有权限。</p>}
+              {externalPermissions.map(option => <label key={option.id} className="invoice-settings-permission">
+                <input type="radio" name="invoice-external-permission" aria-label={option.label} checked={selectedPermission === option.id}
+                  onChange={() => setDraft(replacePermission(draft, externalTools, option.tools))} />
+                <span><strong>{option.label}</strong><small>{option.description}</small></span>
+              </label>)}
+            </fieldset>
+            {businessPermissions.filter(permission => !cloud || permission.tools !== formTools).map(permission => {
+              const enabled = permission.tools.every(tool => draft.tools.includes(tool));
+              const partial = !enabled && permission.tools.some(tool => draft.tools.includes(tool));
+              return <div key={permission.label} className="invoice-settings-row">
+                <label className="invoice-settings-permission">
+                  <input type="checkbox" aria-label={permission.label} disabled={busy} checked={enabled}
+                    onChange={event => setDraft(replacePermission(draft, permission.tools, event.target.checked ? permission.tools : []))} />
+                  <span><strong>{permission.label}</strong>{partial && <small>当前为自定义权限。</small>}</span>
+                </label>
+                {partial && <button type="button" className="text-button" disabled={busy} onClick={() =>
+                  setDraft(replacePermission(draft, permission.tools, []))}>关闭此权限</button>}
+              </div>;
+            })}
+          </section>
+        </>}
+      </div>
+      <footer className="invoice-settings-footer">
+        {error && <p className="notice bad" role="alert">{error}</p>}
+        {!base && !reading && <button type="button" className="text-button" onClick={() => void readSettings()}>重试读取设置</button>}
+        {conflict && !latest && <button type="button" className="text-button" disabled={reading} onClick={() => void readSettings(true)}>读取最新设置</button>}
+        {latest && <div className="invoice-settings-conflict">
+          <details><summary>核对最新设置</summary><dl>
+            <dt>事项模型</dt><dd>{cloud ? '由云端工作区配置' : models.find(model => model.id === latest.configuration.modelId)?.name ?? '未选择可用模型'}</dd>
+            <dt>事项思考强度</dt><dd>{thinkingLabels[latest.configuration.thinkingLevel]}</dd>
+            <dt>业务规则</dt><dd>{latest.configuration.resources.prompt ? findResource(latest.configuration.resources.prompt)?.name ?? '已选业务规则' : '不使用业务规则'}</dd>
+            <dt>事项技能</dt><dd>{latest.configuration.resources.enabledSkills.map(ref => findResource(ref)?.name ?? '已选技能').join('、') || '未选用技能'}</dd>
+            <dt>外部资料</dt><dd>{matchingExternalPermission(latest.configuration.tools)?.label ?? '自定义权限'}</dd>
+            {!cloud && <><dt>办理文件夹</dt><dd>{latest.configuration.workingDirectory ?? '自动选择'}</dd>
+              <dt>协助填写发票表单</dt><dd>{formTools.every(tool => latest.configuration.tools.includes(tool)) ? '开启' : '关闭或自定义'}</dd></>}
+            <dt>协作核对</dt><dd>{latest.configuration.tools.includes('Agent') ? '开启' : '关闭'}</dd>
+            <dt>补充处理要求</dt><dd>{latest.configuration.preferences || '未填写'}</dd>
+          </dl></details>
+          <button type="button" className="secondary-button" onClick={() => {
+            setBase(latest); setDraft(latest.configuration); setLatest(null); setConflict(false); setError(null);
+          }}>使用最新设置并放弃草稿</button>
+        </div>}
+        <div className="button-row">
+          <button type="button" className="secondary-button" disabled={saving} onClick={() => void closeSettings()}>取消</button>
+          <button type="submit" className="primary-button" disabled={saveDisabled}>{saving ? '正在保存…' : '保存设置'}</button>
+        </div>
+      </footer>
+    </form>
+    <dialog ref={leaveDialog} className="invoice-work-dialog" aria-label="助手设置有未保存的更改"
+      onCancel={event => { event.preventDefault(); settleLeave(false); }}>
+      <h2>助手设置有未保存的更改</h2>
+      <p>离开此页会丢弃本次修改。</p>
+      <div className="button-row">
+        <button type="button" className="primary-button" onClick={() => settleLeave(false)}>继续编辑</button>
+        <button type="button" className="secondary-button" onClick={() => settleLeave(true)}>放弃修改</button>
+      </div>
+    </dialog>
+  </section>;
 }

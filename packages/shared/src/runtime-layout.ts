@@ -1,6 +1,7 @@
 import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { z } from 'zod';
+export const PACKAGED_EVALUATION_BENCHMARKS = 'resources/evaluation/builtin-benchmarks.json.zst';
 import { appError, fail, ok, type Result } from '@flowmate/contracts';
 import { resolveProductPaths, validateProductPaths } from './paths.ts';
 

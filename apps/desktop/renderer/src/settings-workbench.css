@@ -1,0 +1,70 @@
+.settings-workbench {
+  min-width: 0;
+  max-width: 1120px;
+  margin-inline: auto;
+  padding: 22px clamp(14px, 4cqw, 34px) 30px;
+}
+.settings-page-heading {
+  padding-bottom: 13px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 17px;
+}
+.settings-page-heading h1 { margin: 0; font-size: 24px; font-weight: 650; }
+.settings-workbench-layout { display: grid; grid-template-columns: 142px minmax(0, 1fr); gap: clamp(12px, 3cqw, 24px); }
+.settings-navigation { min-width: 0; }
+.settings-navigation-group { display: grid; gap: 3px; margin-bottom: 12px; }
+.settings-navigation-group > p { margin: 3px 8px; color: var(--foreground-muted); font-size: 12px; }
+.settings-navigation [role="tab"] {
+  text-align: start; min-width: 0; min-height: 34px; padding: 5px 8px; border-radius: 8px;
+  border: 1px solid transparent; background: transparent; color: var(--foreground); font: inherit;
+}
+.settings-navigation [role="tab"]:hover { background: var(--surface-hover); }
+.settings-navigation [aria-selected="true"] {
+  color: var(--primary); background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  border-color: color-mix(in srgb, var(--primary) 22%, var(--border)); font-weight: 650;
+}
+.settings-content { min-width: 0; }
+.settings-category-title { margin: 3px 0 11px; font-size: 18px; font-weight: 650; }
+.settings-section { min-width: 0; margin: 0 0 14px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); overflow-wrap: anywhere; }
+.settings-section > header { padding: 12px 14px 8px; }
+.settings-section > header h3, .settings-row strong { margin: 0; font-size: 14px; font-weight: 650; }
+.settings-section > header p, .settings-row p, .settings-footer p { margin: 4px 0 0; font-size: 12px; color: var(--foreground-muted); }
+.settings-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 8px 14px;
+  padding: 10px 14px; border-top: 1px solid var(--border);
+}
+.settings-row-actions, .settings-footer { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.settings-row-actions { justify-content: flex-end; }
+.settings-status { font-size: 12px; color: var(--foreground-muted); }
+.settings-status[data-ready="true"] { color: var(--positive); }
+.settings-footer { padding: 10px 14px; border-top: 1px solid var(--border); justify-content: flex-end; }
+.settings-section > .field, .settings-section > [data-testid="runtime-feedback"] { padding: 8px 14px 12px; }
+.settings-section > .field > span { color: var(--foreground-muted); }
+.settings-workbench :is(input:not([type="checkbox"], [type="radio"]), select, textarea) {
+  min-height: 34px; min-width: 0; max-width: 100%; border: 1px solid var(--border-strong); border-radius: 8px;
+  padding: 5px 8px; background: var(--surface); color: var(--foreground); font: inherit;
+}
+.settings-workbench :is(button, input, select, textarea):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.settings-row-actions :is(input, select) { width: min(185px, 100%); }
+.settings-runtime-fields { padding: 2px 14px 12px; }
+.settings-runtime-fields fieldset { margin: 8px 0 0; padding: 5px 0; border: 0; min-width: 0; }
+.settings-runtime-fields legend { padding: 0; color: var(--foreground-muted); font-size: 12px; }
+.settings-runtime-fields .field { padding: 6px 0; }
+.settings-runtime-fields .field span { font-size: 13px; }
+.settings-actions { display: flex; flex-wrap: wrap; gap: 7px; padding: 7px 14px 10px; }
+.settings-connect-state { padding: 0 14px 12px; }
+.settings-connect-state p { margin: 5px 0 0; font-size: 13px; overflow-wrap: anywhere; }
+.settings-model-shortcuts { margin-bottom: 12px; }
+.settings-workbench .model-manager { max-width: 100%; margin: 0; }
+.settings-workbench .model-manager .model-layout { grid-template-columns: minmax(0, 1fr); }
+
+@container workspace (max-width: 610px) {
+  .settings-workbench-layout { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .settings-navigation { display: flex; flex-wrap: wrap; gap: 5px; }
+  .settings-navigation-group { display: contents; }
+  .settings-navigation-group > p { display: none; }
+}
+@container workspace (max-width: 390px) {
+  .settings-row { grid-template-columns: minmax(0, 1fr); }
+  .settings-row-actions { justify-content: flex-start; }
+}

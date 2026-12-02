@@ -1,0 +1,64 @@
+.processing-history, .processing-followup { min-width: 0; color: var(--foreground); }
+.processing-history h1, .processing-history h2, .processing-history h3, .processing-history h4,
+.processing-followup h2, .processing-followup h3 { margin: 0; overflow-wrap: anywhere; }
+.processing-toolbar, .processing-actions, .processing-result-tools, .processing-meta, .processing-followup header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.processing-toolbar { justify-content: space-between; padding-block: 6px 14px; }
+.processing-toolbar h1 { font-size: 24px; }
+.processing-history :is(.primary-button, .secondary-button, select), .processing-followup .secondary-button { min-height: 34px; border-radius: 8px; }
+.processing-history select { max-width: 100%; min-width: 0; border: 1px solid var(--border-strong); padding: 5px 8px; color: var(--foreground); background: var(--surface); text-overflow: ellipsis; }
+.processing-toolbar select { max-width: min(210px, 100%); }
+.processing-meta { margin-top: 6px; }
+.processing-meta, .processing-note, .processing-timeline time, .processing-rows time, .processing-rows small { color: var(--foreground-muted); font-size: 13px; }
+.processing-rows, .processing-timeline, .processing-followup ul { margin: 0 0 12px; padding: 0; list-style: none; }
+.processing-rows { border-top: 1px solid var(--border); }
+.processing-rows li { border-bottom: 1px solid var(--border); }
+.processing-rows button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--foreground);
+  text-align: left;
+  cursor: pointer;
+}
+.processing-rows button:hover:not(:disabled) { background: var(--surface-muted); }
+.processing-rows button > span { display: grid; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.processing-rows button > .processing-list-status { flex: none; justify-items: end; }
+.processing-status { color: var(--foreground-muted); font-size: 13px; white-space: nowrap; }
+.processing-status[data-status="completed"] { color: var(--positive); }
+.processing-status[data-status="failed"], .processing-history button.processing-remove { color: var(--negative); }
+.processing-status[data-status="running"] { color: var(--info, var(--foreground)); }
+.processing-tabs { display: flex; gap: 14px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+.processing-tabs button { min-height: 36px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--foreground-muted); cursor: pointer; }
+.processing-tabs button[aria-selected="true"] { border-bottom-color: var(--foreground); color: var(--foreground); font-weight: 600; }
+.processing-history [role="tabpanel"] { min-width: 0; }
+.processing-result h2, .processing-followup h2 { font-size: 16px; }
+.processing-result-tools { margin-block: 8px; justify-content: space-between; }
+.processing-result-tools:empty { display: none; }
+.processing-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); gap: 0 14px; }
+.processing-field { min-width: 0; padding: 8px 4px; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+.processing-field .invoice-field-details p { margin: 4px 0; }
+.processing-field button { display: block; }
+.processing-line, .processing-result h3 { margin-top: 12px; }
+.processing-line h4 { margin-bottom: 6px; }
+.processing-goal { margin: 0 0 12px; }
+.processing-goal dd { margin: 4px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.processing-timeline li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; border-top: 1px solid var(--border); padding: 8px 0; }
+.processing-empty { padding-block: 16px; border-top: 1px solid var(--border); }
+.processing-followup { padding: 12px 14px; overflow-wrap: anywhere; }
+.processing-followup header { justify-content: space-between; }
+.processing-followup ul li { padding-block: 5px; border-top: 1px solid var(--border); }
+.processing-followup p, .processing-followup blockquote { margin: 8px 0 12px; }
+.processing-followup blockquote { padding: 8px 10px; border-left: 2px solid var(--border-strong); background: var(--surface-muted); white-space: pre-wrap; }
+.processing-history :is(button,select,[tabindex]):focus-visible, .processing-followup :is(button,[tabindex]):focus-visible { outline: 2px solid var(--focus, var(--foreground)); outline-offset: 2px; }

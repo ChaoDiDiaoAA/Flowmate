@@ -161,6 +161,10 @@ export type DesktopInvoiceFormInspection = {
 export type DesktopInvoiceExportResult = { outcome: 'cancelled' } | {
   outcome: 'saved'; reference: import('./invoice.ts').InvoiceExportReference; destinationPath: string;
 };
+export type DesktopInvoiceImportItem = {
+  folderName: string;
+  result: import('./runtime.ts').Result<import('./workspace.ts').DocumentSnapshot>;
+};
 
 export type DesktopBridge = import('./diagnostics.ts').DiagnosticsDesktopApi & import('./evaluation.ts').EvaluationDesktopApi & import('./research.ts').ResearchQueryApi & Pick<import('./runtime.ts').Application, 'listExtensions' | 'updateExtensionSelection' | 'querySessionExtensions'
   | 'queryRunExtensions' | 'executeExtensionCommand' | 'disposeSessionExtensions' | 'listSubagents' | 'querySubagent' | 'cancelSubagent' | 'listInputCommands' | 'listSubagentDefinitions' | 'getSubagentDefinition' | 'saveSubagentDefinition'> & {
@@ -262,7 +266,7 @@ export type DesktopBridge = import('./diagnostics.ts').DiagnosticsDesktopApi & i
   listJobCandidates(request: import('./workspace.ts').CandidateJobPageRequest): Promise<import('./runtime.ts').Result<import('./workspace.ts').CandidateJobPage>>;
   queryJobCandidate(request: { jobId: number; candidateId: number }): Promise<import('./runtime.ts').Result<import('./workspace.ts').CandidateJobDetail>>;
   listActivity(request: import('./activity.ts').ActivityPageRequest): Promise<import('./runtime.ts').Result<import('./workspace.ts').Page<import('./activity.ts').BusinessEventSnapshot>>>;
-  chooseAndImportInvoice(): Promise<import('./runtime.ts').Result<import('./workspace.ts').DocumentSnapshot | null>>;
+  chooseAndImportInvoices(): Promise<import('./runtime.ts').Result<readonly DesktopInvoiceImportItem[]>>;
   readDocumentPage(input: import('./invoice.ts').InvoiceToolInput<'read_invoice_document'>): Promise<import('./runtime.ts').Result<import('./invoice.ts').InvoiceToolOutput<'read_invoice_document'>>>;
   listDocumentPages(input: import('./invoice.ts').InvoiceToolInput<'list_invoice_pages'>): Promise<import('./runtime.ts').Result<import('./invoice.ts').InvoiceToolOutput<'list_invoice_pages'>>>;
   readDocumentOriginal(documentId: number, page: number): Promise<import('./runtime.ts').Result<import('./workspace.ts').DocumentOriginalImage>>;

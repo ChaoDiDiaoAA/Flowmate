@@ -4,7 +4,7 @@ import { appError, fail, ok, EvaluationConfigurationSnapshotSchema, EvaluationCo
   EvaluationIdSchema, EvaluationPreviewSchema, EvaluationProgressViewSchema, EvaluationExportResultSchema, evaluationRequests,
   type EvaluationConfigurationSnapshot, type EvaluationControlState, type EvaluationEvent,
   type EvaluationPreview, type EvaluationExportResult, type Result } from '@flowmate/contracts';
-import { prepareAgentConnection, langfuseConnection, type EvaluationAgentCredential } from '../configuration.ts';
+import { prepareDesktopAgentConnection, langfuseConnection, type EvaluationAgentCredential } from '../configuration.ts';
 import { createEvaluationPlan, sameEvaluationPlan, type EvaluationPlan } from '../execution/plan.ts';
 import { runLocal, runBatch, type EvaluationProgress } from '../execution/runner.ts';
 import { registerSecrets, scanEvidence } from '../execution/evidence-safety.ts';
@@ -22,7 +22,7 @@ export type EvaluationServiceOptions = {
   workflowDependencies?: WorkflowDependencies;
   runtime?: EvaluationRuntime;
   sessionId?: string; onEvent?: (event: EvaluationEvent) => void;
-  prepareAgent?: typeof prepareAgentConnection; prepareJudge?: typeof prepareJudge;
+  prepareAgent?: typeof prepareDesktopAgentConnection; prepareJudge?: typeof prepareJudge;
   runLocal?: typeof runLocal; runBatch?: typeof runBatch;
 };
 export type EvaluationStartContext = { batchId: string; settings: EvaluationConfigurationSnapshot;
@@ -36,7 +36,7 @@ export function createEvaluationService(repo: string, options: EvaluationService
   const desktopReader = createWorkflowRecordReader(repo);
   const sessionId = EvaluationIdSchema.parse(options.sessionId ?? randomUUID());
   const reader = createEvaluationReader(repo, sessionId);
-  const cases = createEvaluationCases(repo, sessionId);
+  const cases = createEvaluationCases(repo, sessionId, options.runtime);
   let state: EvaluationControlState = { version: 1, sessionId, batchId: null, requestId: null, state: 'idle', outcome: null,
     startedAt: null, endedAt: null, executionIds: [], progress: null, stop: 'not-started', errors: [] };
   let sequence = 0, closing = false, active: Promise<void> | null = null, cancellation: AbortController | null = null;
@@ -84,7 +84,7 @@ export function createEvaluationService(repo: string, options: EvaluationService
   }
   async function execute(plan: EvaluationPlan, context: EvaluationStartContext, controller: AbortController) {
     try {
-      const agent = await (options.prepareAgent ?? prepareAgentConnection)(context.settings.agent!, context.credentials.agent, undefined,
+      const agent = await (options.prepareAgent ?? prepareDesktopAgentConnection)(context.settings.agent!, context.credentials.agent, undefined,
         { signal: controller.signal, timeoutMs: plan.summary.configuration.timeoutMs });
       controller.signal.throwIfAborted();
       const nativeJudge = context.settings.judge && 'provider' in context.settings.judge;

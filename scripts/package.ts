@@ -5,8 +5,9 @@ import { builtinModules } from 'node:module';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { getToolPath } from '@earendil-works/pi-coding-agent';
-import { PACKAGED_BUN_VERSION, PACKAGED_MIGRATIONS, PACKAGED_NATIVE_TOOLS, PackagedReleaseSchema, resolveRuntimeLayout, type PackagedRelease } from '../packages/shared/src/runtime-layout.ts';
+import { PACKAGED_BUN_VERSION, PACKAGED_EVALUATION_BENCHMARKS, PACKAGED_MIGRATIONS, PACKAGED_NATIVE_TOOLS, PackagedReleaseSchema, resolveRuntimeLayout, type PackagedRelease } from '../packages/shared/src/runtime-layout.ts';
 import { validateWinSwExecutable } from '../packages/shared/src/service-layout.ts';
+import { packageEvaluationBenchmarks } from '../agent-eval/src/dataset-loader/packaged-benchmarks.ts';
 
 const entries = [['apps/host/main.ts', 'host.js'], ['agent-eval/src/desktop/worker.ts', 'evaluation-worker.js'],
   ['apps/maintenance/main.ts', 'maintenance.js'], ['apps/service/main.ts', 'service.js'], ['scripts/service.ts', 'service-manager.js']] as const;
@@ -43,6 +44,8 @@ async function requireEntries(repository: string): Promise<void> {
 }
 
 function launcher(worker: boolean): string {
+  // The research Host consumes this credential on startup. Evaluation workers do not need it.
+  const researchEnvironment = worker ? '' : ",'FLOWMATE_TAVILY_API_KEY'";
   return `import {isAbsolute,join,resolve} from 'node:path';
 import {fileURLToPath} from 'node:url';
 const root=fileURLToPath(new URL('..',import.meta.url));
@@ -50,7 +53,7 @@ const index=process.argv.indexOf('${worker ? '--repo' : '--user-data-root'}');
 const data=index<0?null:process.argv[index+1];
 try {
   if(!data||!isAbsolute(data))throw Error('installation_runtime_invalid');
-  const allowed=new Set(['PATH','Path','SystemRoot','SYSTEMROOT','COMSPEC','PATHEXT','TEMP','TMP','WINDIR','HOME','USERPROFILE','LOCALAPPDATA','APPDATA','FLOWMATE_DESKTOP_VERSION','PI_OFFLINE']);
+  const allowed=new Set(['PATH','Path','SystemRoot','SYSTEMROOT','COMSPEC','PATHEXT','TEMP','TMP','WINDIR','HOME','USERPROFILE','LOCALAPPDATA','APPDATA','FLOWMATE_DESKTOP_VERSION','PI_OFFLINE'${researchEnvironment}]);
   for(const name of Object.keys(process.env))if(!allowed.has(name))delete process.env[name];
   process.env.PI_PACKAGE_DIR=join(root,'sdk');
   process.env.PI_CODING_AGENT_DIR=join(data,'runtime');
@@ -117,6 +120,9 @@ export async function buildRuntime(repository: string, destination: string): Pro
     join(destination, 'native/win32/prebuilds/win32-x64'));
   copyTree(migrations, join(destination, 'apps/migrations'));
   copyTree(join(repository, 'resources'), join(destination, 'resources'), path => /\.(md|json)$/.test(path));
+  const benchmarks = join(destination, PACKAGED_EVALUATION_BENCHMARKS);
+  mkdirSync(dirname(benchmarks), { recursive: true });
+  writeFileSync(benchmarks, packageEvaluationBenchmarks(repository), { flag: 'wx' });
   copyTree(join(repository, 'resources/service/WinSW.NET461.exe'), join(destination, 'service/FlowmateRuntime.exe'));
   copyTree(join(repository, 'resources/service/FlowmateRuntime.xml'), join(destination, 'resources/service/FlowmateRuntime.xml'));
   copyTree(join(repository, 'licenses/winsw-2.12.0.LICENSE.txt'), join(destination, 'licenses/winsw@2.12.0/LICENSE.txt'));

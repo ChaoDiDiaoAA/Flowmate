@@ -192,6 +192,48 @@ describe('P11 real resource files and native discovery', () => {
     expect(pi.createRunResourceLoader({ contents: f.contents, fixedSystemPrompt: 'review', frozen: changed,
       bundleDirectory: frozen.data.bundleDirectory, activeToolNames: ['read'] }).ok).toBe(false);
   });
+
+  it('keeps both invoice versions and narrows optional readiness per request without changing admission', () => {
+    const f = fixture(), original = f.pack('skill', 'invoice', 'v1', undefined, [{ kind: 'tool', name: 'read' }]);
+    const table = 'list_invoice_tables';
+    const enhanced = { ...original.ref, version: 'v2' };
+    const directory = join(f.resourceRoot, 'skill-versions', enhanced.id, enhanced.version);
+    mkdirSync(join(directory, 'references'), { recursive: true });
+    const declaration = { kind: 'tool', name: table };
+    writeFileSync(join(directory, 'resource.json'), JSON.stringify({ ...original.manifest, version: 'v2', optionalCapabilities: [declaration] }));
+    for (const [path, text] of Object.entries(original.texts)) writeFileSync(join(directory, path), text);
+    const createHub = (registeredToolNames: readonly string[]) => core.createResourceService({ resourceRoot: f.resourceRoot,
+      bundleRoot: f.bundleRoot, contents: f.contents, registeredToolNames, inspectNativeResources: pi.inspectNativeResources });
+    const hub = createHub(['read', table]), selection = { prompt: null, enabledSkills: [enhanced] };
+    expect(hub.catalog({ revision: 1, selection })).toMatchObject({ ok: true, data: { items: [
+      { ref: original.ref, enabled: false, available: true },
+      { ref: enhanced, enabled: true, available: true, optionalCapabilityChecks: [{ dependency: declaration, available: true, reason: null }] },
+    ] } });
+    const runtime = (service: ReturnType<typeof createHub>, allowed: string[]) => {
+      const result = service.freeze({ settingsRevision: 1, selection, activeToolNames: allowed, requiredSkill: enhanced });
+      if (!result.ok || !result.data) throw new Error('Enabled Skill lost its required capabilities');
+      return result.data;
+    };
+    const optional = (frozen: ReturnType<typeof runtime>) => frozen.skillIndex?.entries[0]?.optionalCapabilityChecks?.[0]?.available;
+    const available = runtime(hub, ['read', table]);
+    expect(optional(available)).toBe(true);
+    expect(optional(runtime(hub, ['read']))).toBe(false);
+    const absent = createHub(['read']);
+    expect(optional(runtime(absent, ['read', table]))).toBe(false);
+    expect(absent.readFile({ ref: enhanced, path: 'SKILL.md' }, selection)).toMatchObject({ ok: true });
+    expect(hub.freeze({ settingsRevision: 1, selection, activeToolNames: [table], requiredSkill: enhanced })).toMatchObject({ ok: false });
+    for (const allowed of [['read', table], ['read']]) {
+      const loader = pi.createRunResourceLoader({ contents: f.contents, fixedSystemPrompt: 'Review invoice', frozen: available,
+        bundleDirectory: available.bundleDirectory, activeToolNames: allowed, visibleSkillRefs: [enhanced], child: true });
+      if (!loader.ok) throw new Error(loader.error.code);
+      expect(loader.data.getSkills().skills.map(skill => skill.name)).toEqual(['invoice']);
+      expect(loader.data.getAppendSystemPrompt().join('\n')).toContain(allowed.includes(table)
+        ? 'list_invoice_tables (available for this request)' : 'list_invoice_tables (unavailable; use the base procedure)');
+    }
+    const legacy = hub.freeze({ settingsRevision: 1, selection: { prompt: null, enabledSkills: [original.ref] },
+      activeToolNames: ['read'], requiredSkill: original.ref });
+    expect(legacy.ok && legacy.data?.skillIndex?.entries[0]?.optionalCapabilityChecks).toBeUndefined();
+  });
   it('rejects a combined native Skill index and readiness section larger than 16 KiB', () => {
     const f = fixture(), refs = Array.from({ length: 18 }, (_, index) => f.pack('skill', `sop-${index}`, 'v1',
       `---\nname: sop-${index}\ndescription: ${'a'.repeat(1000)}\n---\nRead this SOP only when needed.`).ref);
@@ -203,14 +245,21 @@ describe('P11 real resource files and native discovery', () => {
       error: { code: 'resource_bundle_unavailable' } });
   });
   // Observe the existing 30s Run budget and cleanup; cancellation still must finish within 3s.
-  it.each(['invoice-party-role-review', 'invoice-date-currency-review', 'invoice-line-calculation-review', 'invoice-candidate-issue-triage', 'invoice-review-handoff', 'all-five', 'all-five-budget', 'all-five-cancel'])
+  it.each(['invoice-party-role-review', 'invoice-date-currency-review', 'invoice-line-calculation-review', 'invoice-candidate-issue-triage', 'invoice-review-handoff', 'all-five', 'all-five-budget', 'all-five-cancel',
+    'optional-invoice-available', 'optional-invoice-missing', 'optional-invoice-empty', 'optional-invoice-error'])
     ('delivers the new invoice Skill index and frozen files through the real Provider and dedicated tools: %s', async id => {
+    const optionalInvoice = id.startsWith('optional-invoice'), missingTableTool = id === 'optional-invoice-missing';
+    const emptyTable = id === 'optional-invoice-empty', invalidTablePage = id === 'optional-invoice-error';
+    const tableTool = 'list_invoice_tables';
+    let invoiceDocumentId = 0;
     const root = mkdtempSync(join(tmpdir(), 'flowmate-five-skill-run-'));
     const paths = resolveProductPaths(join(root, 'product')); if (!paths.ok) throw new Error(paths.error.code);
     const sourceRoot = join(root, 'source'), source = join(sourceRoot, '000001'); mkdirSync(source, { recursive: true });
     const files = { 'original.png': Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/a54AAAAASUVORK5CYII=', 'base64'),
-      'content.json': Buffer.from(JSON.stringify([{ type: 'text', text: 'Total 113.00', bbox: [0, 0, 1, 1], page_idx: 0 }])),
-      'pages.json': Buffer.from(JSON.stringify([{ pageNumber: 1, text: 'Total 113.00', blockCount: 1 }])) };
+      'content.json': Buffer.from(JSON.stringify([{ type: 'text', text: 'Total 113.00', bbox: [0, 0, 1, 1], page_idx: 0 },
+        ...(optionalInvoice && !emptyTable ? [{ type: 'table', table_body: '<tr><td>Total</td><td>113.00</td></tr>', table_caption: 'Invoice totals',
+          bbox: [0, 0, 1, 1], page_idx: 0 }] : [])])),
+      'pages.json': Buffer.from(JSON.stringify([{ pageNumber: 1, text: 'Total 113.00', blockCount: optionalInvoice && !emptyTable ? 2 : 1 }])) };
     for (const [name, bytes] of Object.entries(files)) writeFileSync(join(source, name), bytes);
     writeFileSync(join(source, 'metadata.json'), JSON.stringify({ schemaVersion: 1, sampleId: '000001', datasetId: 'voxel51-hq-invoice-ocr',
       sourceRecordId: 'sken-local', datasetRevision: 'sken-controlled', qualityStatus: 'complete', allowedUsesClaim: ['local test'], licenseVerification: 'not_verified',
@@ -230,22 +279,31 @@ describe('P11 real resource files and native discovery', () => {
           if (request.signal.aborted) resolve(); else request.signal.addEventListener('abort', () => resolve(), { once: true });
         });
       }
-      const toolCalls = payloads.length === 1;
-      const delta = toolCalls ? { role: 'assistant', tool_calls: calls.map((call, index) => ({ index, id: `sken-${index}`,
-        type: 'function', function: { name: call.name, arguments: JSON.stringify(call.args) } })) } : { role: 'assistant', content: '五份指导已读取。' };
+      const toolCalls = payloads.length === 1 && !missingTableTool;
+      const requestedCalls = optionalInvoice ? [{ name: tableTool, args: { documentId: invoiceDocumentId,
+        page: invalidTablePage ? 2 : 1, afterBlockId: null, limit: 5 } }] : calls;
+      const delta = toolCalls ? { role: 'assistant', tool_calls: requestedCalls.map((call, index) => ({ index, id: `sken-${index}`,
+        type: 'function', function: { name: call.name, arguments: JSON.stringify(call.args) } })) } : { role: 'assistant', content:
+          missingTableTool || emptyTable || invalidTablePage ? '没有可用表格。根据原有发票证据核对。'
+            : optionalInvoice ? '已使用发票表格补充核对。' : '五份指导已读取。' };
       const chunk = (value: unknown, finish: string | null) => 'data: ' + JSON.stringify({ id: 'sken', choices: [{ index: 0, delta: value, finish_reason: finish }] }) + '\n\n';
       return new Response(chunk(delta, null) + chunk({}, toolCalls ? 'tool_calls' : 'stop') + 'data: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } });
     }); deferCleanup(() => server.stop());
     let selection: ResourceSelection = EMPTY_RESOURCE_SELECTION;
     const created = await createApplication({ paths: paths.data, invoiceSourceRoot: sourceRoot,
       resourceDefaults: () => ok({ revision: 1, selection }),
+      ...(missingTableTool ? { toolDefinitions: (definitions: readonly ToolDefinition<any, any>[]) =>
+        definitions.filter(tool => tool.name !== tableTool) } : {}),
       agentFactory: tools => new pi.PiAgentAdapter({ cwd: paths.data.runtimeDir, agentDir: paths.data.runtimeDir, tools,
         credentials: new InMemoryCredentialStore(), runtimeApiKey: 'controlled-sken-key' }) });
     if (!created.ok) throw new Error(created.error.code); const app = created.data; deferCleanup(() => app.close());
     const catalog = await app.listResources(); if (!catalog.ok) throw new Error(catalog.error.code);
-    const skills = catalog.data.items.filter(item => item.ref.kind === 'skill' && ids.includes(item.ref.id)); expect(skills).toHaveLength(5);
+    const skills = catalog.data.items.filter(item => item.ref.kind === 'skill' && (optionalInvoice
+      ? item.ref.id === 'invoice' && item.ref.version === 'v2' : ids.includes(item.ref.id)));
+    expect(skills).toHaveLength(optionalInvoice ? 1 : 5);
     selection = { prompt: null, enabledSkills: skills.map(item => item.ref) };
     const doc = await app.importInvoiceMaterial(source); if (!doc.ok) throw new Error(doc.error.code);
+    invoiceDocumentId = doc.data.documentRef.id;
     const session = await app.createSession(); if (!session.ok) throw new Error(session.error.code);
     const before = await app.readWorkspace(); if (!before.ok) throw new Error(before.error.code);
     const sessionWorkspace = await app.updateWorkspace({ expectedRevision: before.data.revision, change: { kind: 'session', sessionId: session.data.sessionId } });
@@ -281,9 +339,23 @@ describe('P11 real resource files and native discovery', () => {
       expect(payloads).toHaveLength(1);
       return;
     }
-    expect(ended.result).toMatchObject({ ok: true, data: { status: 'completed' } }); expect(payloads).toHaveLength(2);
+    expect(ended.result).toMatchObject({ ok: true, data: { status: 'completed' } }); expect(payloads).toHaveLength(missingTableTool ? 1 : 2);
     const view = await app.queryRunResources({ sessionId: session.data.sessionId, runId: accepted.data.runId }); if (!view.ok) throw new Error(view.error.code);
     const system = payloads[0]!.messages.find(message => message.role === 'system')!.content;
+    if (optionalInvoice) {
+      const evidence = view.data.evidence?.requests[0]?.contentChecks.find(check => check.scope === 'skill-readiness');
+      const expected = missingTableTool ? `${tableTool} (unavailable; use the base procedure)` : `${tableTool} (available for this request)`;
+      expect(system).toContain(expected);
+      expect(evidence).toMatchObject({ sdkInclusion: 'confirmed', wireInclusion: 'confirmed' });
+      expect(evidence?.expectedText).toContain(expected);
+      expect(view.data.frozen?.discoveredSkills).toEqual(selection.enabledSkills);
+      expect(view.data.frozen?.skillIndex?.entries[0]?.optionalCapabilityChecks?.[0]?.available).toBe(!missingTableTool);
+      if (!missingTableTool) {
+        const toolResult = payloads[1]!.messages.filter(message => message.role === 'tool').map(message => message.content).join('\n');
+        expect(toolResult).toContain(invalidTablePage ? 'The requested page does not exist.' : emptyTable ? '"tables":[]' : 'Invoice totals');
+      }
+      return;
+    }
     for (const indexed of ids) expect(system.split(`<name>${indexed}</name>`)).toHaveLength(2);
     expect(view.data.evidence?.requests[0]?.contentChecks.filter(check => check.scope === 'skill-readiness'))
       .toHaveLength(ids.length);
@@ -309,7 +381,7 @@ describe('P11 real resource files and native discovery', () => {
     const created = await createApplication({ paths: paths.data, toolDefinitions: tools => { definitions = tools; return tools; } });
     if (!created.ok) throw new Error(created.error.code); deferCleanup(() => created.data.close());
     const catalog = await created.data.listResources(); if (!catalog.ok) throw new Error(catalog.error.code);
-    const skills = catalog.data.items.filter(item => item.ref.kind === 'skill');
+    const skills = catalog.data.items.filter(item => item.ref.kind === 'skill' && !(item.ref.id === 'invoice' && item.ref.version === 'v2'));
     expect(skills.map(item => item.ref.id)).toEqual(['deep-research', 'invoice', 'invoice-amount-reconciliation', 'invoice-candidate-comparison',
       'invoice-candidate-issue-triage', 'invoice-candidate-save', 'invoice-conflict-review', 'invoice-date-currency-review',
       'invoice-evidence-discovery', 'invoice-form-readiness-review', 'invoice-header-extraction', 'invoice-line-calculation-review',

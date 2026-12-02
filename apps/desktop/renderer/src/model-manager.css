@@ -1,0 +1,47 @@
+.model-manager, .model-usage { min-width: 0; color: var(--foreground); overflow-wrap: anywhere; }
+.model-manager-heading, .model-manager-actions, .model-manager-controls, .model-segment { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.model-manager-heading { justify-content: space-between; padding: 8px 0 12px; }
+.model-manager-heading h2, .model-usage h2, .model-manager-section h3 { margin: 0; }
+.model-manager-heading h2 { font-size: 20px; }
+.model-manager-heading p, .model-manager-section p { margin: 5px 0; color: var(--foreground-muted); }
+.model-manager :is(.primary-button, .secondary-button, select, input), .model-usage .secondary-button { min-height: 34px; border-radius: 8px; }
+.model-manager :is(input:not([type="checkbox"]), select) {
+  min-width: 0; max-width: 100%; padding: 6px 9px; border: 1px solid var(--border-strong);
+  background: var(--surface); color: var(--foreground); font: inherit; text-overflow: ellipsis;
+}
+.model-manager-controls { margin-bottom: 12px; justify-content: flex-start; }
+.model-manager-controls input[type="search"] { width: min(230px, 100%); }
+.model-tabs { display: flex; gap: 12px; border-bottom: 1px solid var(--border); margin-bottom: 12px; }
+.model-tabs button { min-height: 36px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--foreground-muted); cursor: pointer; }
+.model-tabs button[aria-selected="true"] { color: var(--foreground); border-bottom-color: var(--foreground); font-weight: 600; }
+.model-provider-group { margin-bottom: 12px; }
+.model-provider-group h3 { margin: 0 0 5px; font-size: 13px; color: var(--foreground-muted); }
+.model-manager-rows { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--border); }
+.model-manager-rows li { border-bottom: 1px solid var(--border); }
+.model-manager-rows button {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px;
+  width: 100%; min-height: 45px; padding: 8px 10px; border: 0; border-radius: 6px;
+  background: transparent; color: var(--foreground); text-align: left; cursor: pointer;
+}
+.model-manager-rows button:hover:not(:disabled) { background: var(--surface-muted); }
+.model-manager-rows strong { flex: 1 1 130px; min-width: 0; }
+.model-manager-rows span, .model-manager small { color: var(--foreground-muted); font-size: 13px; }
+.model-status-tag { display: inline-block; border-radius: 6px; padding: 2px 7px; background: var(--surface-muted); }
+.model-manager .model-layout { display: block; }
+.model-manager .config-panel { min-width: 0; }
+.model-manager .form-grid { padding: 0; }
+.model-manager-section { display: grid; justify-items: start; gap: 6px; border-top: 1px solid var(--border); padding-block: 10px; margin-top: 12px; }
+.model-manager-section .field { width: min(100%, 540px); }
+.model-manager-actions { justify-content: flex-end; margin-block: 10px; }
+.model-segment button[aria-pressed="true"] { background: var(--surface-muted); border-color: var(--border-strong); font-weight: 600; }
+.model-manager .model-reasoning { display: flex; flex-direction: row; align-items: center; gap: 7px; }
+.model-reasoning input[type="checkbox"] { min-height: 0; width: 16px; height: 16px; accent-color: var(--primary); }
+.model-usage { padding: 12px 14px; }
+.model-usage h2 { font-size: 16px; }
+.model-usage dl { margin: 12px 0; }
+.model-usage dl > div { padding-block: 6px; border-top: 1px solid var(--border); }
+.model-usage dt { color: var(--foreground-muted); font-size: 13px; }
+.model-usage dd { margin: 3px 0 0; }
+.model-manager :is(button, input, select, [tabindex]):focus-visible, .model-usage button:focus-visible {
+  outline: 2px solid var(--focus, var(--primary)); outline-offset: 2px;
+}

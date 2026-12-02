@@ -78,6 +78,67 @@ async function fixture(withQueued = false) {
   } catch (error) { release(); await provider.stop(); await closeDesktopFixture(app, userData, error as Error); throw error; }
 }
 
+test('conversation directory keeps read-only messages and branch previews bound to the selected record', async () => {
+  const f = await fixture(); let failure: Error | undefined;
+  try {
+    const other = await f.page.evaluate(() => window.flowmate.createSession({ title: 'Another saved conversation' }));
+    if (!other.ok) throw new Error(other.error.code);
+    const baseline = await f.page.evaluate(() => window.flowmate.readWorkspace());
+    await installHistoryGate(f.app, f.userData);
+    await f.app.evaluate(({ ipcMain }) => {
+      const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, (event: unknown, options?: object) => unknown> })._invokeHandlers;
+      const list = handlers.get('flowmate:list-sessions');
+      if (!list) throw new Error('Missing session listing');
+      ipcMain.removeHandler('flowmate:list-sessions');
+      ipcMain.handle('flowmate:list-sessions', (event, options) => list(event, { ...options, limit: 1 }));
+    });
+    await f.page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话', exact: true }).click();
+    const list = f.page.getByRole('region', { name: '会话列表', exact: true });
+    await expect(list.getByRole('listitem')).toHaveCount(1);
+    await list.getByRole('button', { name: '加载更早会话', exact: true }).click();
+    await expect(list.getByRole('listitem')).toHaveCount(2);
+    const original = list.getByRole('button', { name: /History original/ });
+    await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').hold('list_session_messages'));
+    await original.click();
+    await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').held.length)).toBe(1);
+    const preview = f.page.getByRole('region', { name: '会话回看', exact: true });
+    await preview.getByRole('button', { name: '返回会话', exact: true }).click();
+    await expect(original).toBeFocused();
+    await list.getByRole('button', { name: /Another saved conversation/ }).click();
+    await expect(preview.getByRole('heading', { name: 'Another saved conversation', exact: true })).toBeVisible();
+    await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').release(0));
+    await expect(preview).not.toContainText('Saved original user');
+    expect(await f.page.evaluate(() => window.flowmate.readWorkspace())).toEqual(baseline);
+    await preview.getByRole('button', { name: '返回会话', exact: true }).click();
+    const find = list.getByRole('searchbox', { name: '查找已加载的会话', exact: true });
+    await find.fill('history original');
+    await expect(list.getByRole('listitem')).toHaveCount(1);
+    await original.click();
+    await expect(preview).toContainText('Saved original user');
+    const side = f.page.getByRole('region', { name: '会话详情', exact: true });
+    await side.getByRole('tab', { name: '资料', exact: true }).focus();
+    await f.page.keyboard.press('ArrowRight');
+    await expect(side.getByRole('tab', { name: '分支', exact: true })).toBeFocused();
+    await side.getByRole('button', { name: /Saved original user/ }).click();
+    await expect(side.getByTestId('history-text')).toHaveText('Saved original user');
+    await side.getByRole('button', { name: '创建会话分支', exact: true }).click();
+    await side.getByRole('textbox', { name: '分支名称', exact: true }).fill('Directory review branch');
+    await side.getByRole('button', { name: '确认创建分支', exact: true }).click();
+    await expect(preview.getByRole('heading', { name: 'Directory review branch', exact: true })).toBeVisible();
+    await expect(preview).toContainText('Saved original user');
+    await preview.getByRole('button', { name: '查看所用资料', exact: true }).first().click();
+    await expect(side.getByRole('button', { name: '返回本会话资料', exact: true })).toBeVisible();
+    await side.getByRole('button', { name: '返回本会话资料', exact: true }).click();
+    expect(await f.page.evaluate(() => window.flowmate.readWorkspace())).toEqual(baseline);
+    await preview.getByRole('button', { name: '返回会话', exact: true }).click();
+    await expect(find).toHaveValue('history original');
+    await expect(original).toBeFocused();
+    expect(f.requests()).toBe(1);
+  } catch (error) { failure = error as Error; throw error; }
+  finally { await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate')?.restore()).catch(() => {});
+    await f.provider.stop(); await closeDesktopFixture(f.app, f.userData, failure); }
+});
+
 test('P9 T08 browses saved history and exact Continue through the real public IPC', async () => {
   const f = await fixture(); let failure: Error | undefined;
   try {
@@ -99,6 +160,7 @@ test('P9 T08 browses saved history and exact Continue through the real public IP
     const user = page.data.items.find(item => item.preview === 'Saved original user'); expect(user?.canSelect).toBe(true);
     const oldBranch = await f.page.evaluate(input => window.flowmate.branchSession(input as never), { sessionId: f.seed.sessionId, expectedLeafId: page.data.commit.leafId, expectedEntryCount: page.data.commit.entryCount, targetEntryId: user!.entryId });
     expect(oldBranch).toMatchObject({ ok: false, error: { code: 'input_invalid' } });
+    await f.page.locator('.sidebar-chat[aria-current=true]').click();
     await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
     const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true });
     await expect(panel.getByRole('heading', { name: '会话历史', exact: true })).toBeVisible();
@@ -562,7 +624,7 @@ test('P9 T08 fix1 rejects a late fork selection after real pending Workspace res
       return window.flowmate.updateWorkspace({ expectedRevision: current.data.revision, change: { kind: 'session', sessionId } }); }, other.data.sessionId);
     expect(changed.ok).toBe(true);
     await installHistoryGate(f.app, f.userData); await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').hold('restore_workspace'));
-    await f.page.getByRole('button', { name: '刷新工作区', exact: true }).click();
+    await f.page.getByTestId('workspace-page').getByRole('button', { name: '刷新工作区', exact: true }).click();
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').held.length)).toBe(1);
     await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
     const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true }); await panel.getByRole('button', { name: '浏览历史' }).click();

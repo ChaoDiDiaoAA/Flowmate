@@ -149,8 +149,9 @@ it(`real Fill and manual form public chain: ${outcome}`, async () => {
     const page = await app.firstWindow(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
     await waitFor(() => page.evaluate(async () => { const result = await window.flowmate.getState(); return result.ok && result.data.ready; }));
     await app.evaluate(({ dialog }, path) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [path] }); }, source);
-    const imported = await page.evaluate(() => window.flowmate.chooseAndImportInvoice());
-    if (!imported.ok || !imported.data) throw new Error('Invoice import failed');
+    const imports = await page.evaluate(() => window.flowmate.chooseAndImportInvoices());
+    const imported = imports.ok ? imports.data[0]?.result : undefined;
+    if (!imported?.ok) throw new Error('Invoice import failed');
     for (const field of [...Object.values(candidate.fields), ...candidate.lines.flatMap(line => Object.values(line))])
       for (const sourceRef of field.sources) sourceRef.version = imported.data.documentRef.version;
     const prepared = await page.evaluate(async port => {
@@ -176,11 +177,39 @@ it(`real Fill and manual form public chain: ${outcome}`, async () => {
     checkpoint = 'selected candidate and Fill control';
     await page.reload();
     await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '处理历史', exact: true }).click();
+    await page.getByRole('region', { name: '处理记录列表' }).getByRole('button', { name: /Invoice 000001/ }).click();
     await page.getByText('结果 1 · 待复核', { exact: true }).waitFor();
     await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '发票', exact: true }).click();
     await page.getByRole('button', { name: '结果', exact: true }).click();
-    await page.getByRole('button', { name: /结果 1/ }).click();
+    await page.getByRole('combobox', { name: '查看已保存结果', exact: true }).selectOption('1');
     await page.getByRole('button', { name: '选用结果', exact: true }).click();
+    if (outcome === 'workspace-source-race') {
+      checkpoint = 'Workspace evidence stays read-only when an earlier parsed-page reply arrives late';
+      const beforeEvidence = requests.length;
+      await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
+      await page.getByRole('tab', { name: '结果', exact: true }).click();
+      await page.getByRole('button', { name: '编辑结果', exact: true }).click();
+      await page.getByLabel('发票号码', { exact: true }).fill('UNSAVED-MANUAL');
+      await page.getByText('查看其他来源', { exact: true }).click();
+      const beforeReading = await page.evaluate(() => window.flowmate.readWorkspace());
+      await installReadGate(app, userData);
+      await app.evaluate(() => (globalThis as typeof globalThis & { contextReadGate: { hold(count: number, type: string): void } }).contextReadGate.hold(1, 'read_document_page'));
+      await page.getByRole('button', { name: '结果依据 1，第 1 页', exact: true }).click();
+      await waitFor(() => app!.evaluate(() => (globalThis as typeof globalThis & { contextReadGate: { held: unknown[] } }).contextReadGate.held.length === 1));
+      const evidence = page.getByRole('region', { name: '查看依据', exact: true });
+      await evidence.getByRole('button', { name: '返回结果', exact: true }).click();
+      await page.getByRole('button', { name: '第 2 行 数量的依据 1，第 1 页', exact: true }).click();
+      await expect(evidence).toContainText('B 113.00');
+      const beforeRelease = await app.evaluate(() => (globalThis as typeof globalThis & { contextReadGate: { commands: Array<{ type: string }> } }).contextReadGate.commands.filter(command => command.type === 'list_document_pages').length);
+      await app.evaluate(() => (globalThis as typeof globalThis & { contextReadGate: { release(index: number): void } }).contextReadGate.release(0));
+      await page.evaluate(async () => { await window.flowmate.getState(); await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); });
+      await expect(evidence).toContainText('B 113.00');
+      expect(await app.evaluate(() => (globalThis as typeof globalThis & { contextReadGate: { commands: Array<{ type: string }> } }).contextReadGate.commands.filter(command => command.type === 'list_document_pages').length)).toBe(beforeRelease);
+      expect(await page.evaluate(() => window.flowmate.readWorkspace())).toEqual(beforeReading);
+      await evidence.getByRole('button', { name: '返回结果', exact: true }).click();
+      await expect(page.getByLabel('发票号码', { exact: true })).toHaveValue('UNSAVED-MANUAL');
+      expect(requests).toHaveLength(beforeEvidence); return;
+    }
     if (manual) {
       checkpoint = 'P14 no-model Edit, field metadata, real evidence and Discard';
       const beforeEdit = requests.length;
@@ -195,35 +224,17 @@ it(`real Fill and manual form public chain: ${outcome}`, async () => {
       await expect(page.getByLabel('发票号码', { exact: true })).toHaveValue('INV-FORM-1');
       await expect(page.getByRole('button', { name: '保存结果', exact: true })).toBeDisabled();
       await page.getByLabel('发票号码', { exact: true }).fill('UNSAVED-MANUAL');
-      await expect(page.locator('[data-field-path="fields.invoiceNumber"]')).toHaveText(/INV-FORM-1/);
-      await page.getByRole('button', { name: '查看发票号码的来源 1', exact: true }).click();
+      await expect(page.locator('#invoice-field-invoiceNumber')).toContainText('INV-FORM-1');
+      const invoiceNumberEvidence = page.getByRole('button', { name: '查看发票号码的依据', exact: true });
+      const lineQuantityEvidence = page.getByRole('button', { name: '查看第 2 行数量的依据', exact: true });
+      await invoiceNumberEvidence.click();
       const evidence = page.getByRole('region', { name: '来源依据', exact: true });
       await expect(evidence).toContainText('Invoice number: INV-FORM-1');
       await expect(evidence).toContainText('引文： INV-FORM-1');
-      await expect(page.locator('[data-field-path="fields.buyerName"]')).toContainText('其他可能值：A · B');
-      await page.getByRole('button', { name: '查看第 2 行 数量的来源 1', exact: true }).click();
+      await expect(page.locator('#invoice-field-buyerName')).toContainText('A / B');
+      await page.getByText('查看发票明细', { exact: true }).click();
+      await lineQuantityEvidence.click();
       await expect(evidence).toContainText('B 113.00'); // b55 requires the actual second page of blocks.
-      if (outcome === 'workspace-source-race') {
-        checkpoint = 'Workspace source click cannot promote a late parsed-page reply over newer evidence';
-        await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
-        await page.getByRole('tab', { name: '结果', exact: true }).click();
-        await expect(page.getByRole('button', { name: '结果依据 1，第 1 页', exact: true })).toBeEnabled();
-        await installReadGate(app, userData);
-        await app.evaluate(() => (globalThis as typeof globalThis & { contextReadGate: { hold(count: number, type: string): void } }).contextReadGate.hold(1, 'read_document_page'));
-        await page.getByRole('button', { name: '结果依据 1，第 1 页', exact: true }).click();
-        await waitFor(() => app!.evaluate(() => (globalThis as typeof globalThis & { contextReadGate: { held: unknown[] } }).contextReadGate.held.length === 1));
-        await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '发票', exact: true }).click();
-        await page.getByRole('button', { name: '查看第 2 行 数量的来源 1', exact: true }).click();
-        await expect(evidence).toContainText('引文： B 113.00');
-        const beforeRelease = await app.evaluate(() => (globalThis as typeof globalThis & { contextReadGate: { commands: Array<{ type: string }> } }).contextReadGate.commands.filter(command => command.type === 'list_document_pages').length);
-        await app.evaluate(() => (globalThis as typeof globalThis & { contextReadGate: { release(index: number): void } }).contextReadGate.release(0));
-        // A later real IPC round trip and two paints drain the older reply, without a clock sleep.
-        await page.evaluate(async () => { await window.flowmate.getState(); await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); });
-        await expect(evidence).toContainText('引文： B 113.00');
-        expect(await app.evaluate(() => (globalThis as typeof globalThis & { contextReadGate: { commands: Array<{ type: string }> } }).contextReadGate.commands.filter(command => command.type === 'list_document_pages').length)).toBe(beforeRelease);
-        await expect(page.getByLabel('发票号码', { exact: true })).toHaveValue('UNSAVED-MANUAL');
-        expect(requests).toHaveLength(beforeEdit); return;
-      }
       await app.evaluate(({ ipcMain }) => {
         const handlers = (ipcMain as unknown as { _invokeHandlers: Map<string, (...args: unknown[]) => Promise<unknown>> })._invokeHandlers;
         const original = handlers.get('flowmate:list-document-pages'); if (!original) throw new Error('Missing page index query');
@@ -233,9 +244,9 @@ it(`real Fill and manual form public chain: ${outcome}`, async () => {
           return new Promise(resolve => { (globalThis as typeof globalThis & { releaseEvidenceRead?: () => void }).releaseEvidenceRead = () => resolve(result); });
         });
       });
-      await page.getByRole('button', { name: '查看发票号码的来源 1', exact: true }).click();
+      await invoiceNumberEvidence.click();
       await waitFor(() => app!.evaluate(() => Boolean((globalThis as typeof globalThis & { releaseEvidenceRead?: unknown }).releaseEvidenceRead)));
-      await page.getByRole('button', { name: '查看第 2 行 数量的来源 1', exact: true }).click();
+      await lineQuantityEvidence.click();
       await expect(evidence).toContainText('B 113.00');
       await app.evaluate(() => (globalThis as typeof globalThis & { releaseEvidenceRead(): void }).releaseEvidenceRead());
       await expect(evidence).toContainText('引文： B 113.00');
@@ -248,7 +259,7 @@ it(`real Fill and manual form public chain: ${outcome}`, async () => {
           return result.ok ? { ...result, data: { ...result.data, parsedArtifactId: result.data.parsedArtifactId + 999 } } : result;
         });
       });
-      await page.getByRole('button', { name: '查看发票号码的来源 1', exact: true }).click();
+      await invoiceNumberEvidence.click();
       await expect(evidence).toContainText('已保存的来源与当前发票不匹配。');
       await page.getByRole('button', { name: '重新加载来源', exact: true }).click();
       await expect(evidence).toContainText('Invoice number: INV-FORM-1');
@@ -286,13 +297,29 @@ it(`real Fill and manual form public chain: ${outcome}`, async () => {
         await waitFor(() => app!.evaluate(() => (globalThis as typeof globalThis & { contextReadGate: { held: Buffer[] } }).contextReadGate.held.length === 1));
         expect(await app.evaluate(() => JSON.parse((globalThis as typeof globalThis & { contextReadGate: { held: Buffer[] } }).contextReadGate.held[0]!.toString()).value.data.candidate.candidateId)).toBe(2);
         await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '处理历史', exact: true }).click();
-        await page.locator('.route-row').filter({ hasText: '结果 1 · 待复核' }).getByRole('button', { name: '查看', exact: true }).click();
-        await expect(page.locator('.candidate-details')).toContainText('A 113.00');
+        await page.getByRole('region', { name: '处理记录列表' }).getByRole('button', { name: /Invoice 000001/ }).click();
+        await page.getByRole('combobox', { name: '查看结果版本', exact: true }).selectOption('1');
+        const savedResult = page.getByRole('region', { name: '已保存结果', exact: true });
+        await expect(savedResult.getByRole('heading', { name: '结果 1 · 待复核', exact: true })).toBeVisible();
+        await savedResult.getByRole('button', { name: /查看第 1 行 数量的依据/ }).click();
+        const historyEvidence = page.getByRole('region', { name: '历史依据', exact: true });
+        await expect(historyEvidence).toContainText('A 113.00');
         await app.evaluate(() => (globalThis as typeof globalThis & { contextReadGate: { release(index: number): void } }).contextReadGate.release(0));
         await page.evaluate(async () => { await window.flowmate.getState(); await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))); });
-        await expect(page.locator('.candidate-details')).toContainText('A 113.00');
+        await expect(savedResult.getByRole('heading', { name: '结果 1 · 待复核', exact: true })).toBeVisible();
+        await expect(historyEvidence).toContainText('A 113.00');
+        await historyEvidence.getByRole('button', { name: '返回本次处理', exact: true }).click();
         await expect(page.getByRole('region', { name: '发票表单', exact: true })).toHaveCount(0);
         expect(await page.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({ ok: true, data: { candidateRef: { id: 2 } } });
+        await page.getByRole('button', { name: '设为当前结果', exact: true }).click();
+        const selectResult = page.getByRole('dialog', { name: '设为当前结果', exact: true });
+        await expect(selectResult).toContainText('Invoice 000001');
+        await selectResult.getByRole('button', { name: '取消', exact: true }).click();
+        expect(await page.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({ ok: true, data: { candidateRef: { id: 2 } } });
+        await page.getByRole('button', { name: '设为当前结果', exact: true }).click();
+        await selectResult.getByRole('button', { name: '确认选用', exact: true }).click();
+        await expect(page.getByRole('region', { name: '处理记录详情', exact: true }).getByRole('status')).toContainText('已设为当前结果。');
+        expect(await page.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({ ok: true, data: { candidateRef: { id: 1 } } });
         expect(requests).toHaveLength(beforeEdit); return;
       }
       await app.evaluate(({ ipcMain }) => {

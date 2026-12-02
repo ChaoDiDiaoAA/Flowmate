@@ -10,6 +10,8 @@ import type { ModelCatalogProvider } from '../../packages/contracts/src/settings
 import { nativeTextModelConfigSchema, type NativeTextModelConfig } from './text-model/codex.ts';
 import { homedir } from 'node:os';
 import { EvaluationAgentOverridesSchema } from '../../packages/contracts/src/runtime-evaluation.ts';
+import { EvaluationApiSchema, EvaluationCodexEndpoint, type EvaluationAgentConnection } from '../../packages/contracts/src/evaluation.ts';
+import { codexPiExecutionModels, readCodexExecutionModelLimits } from '../../packages/runtime-pi/src/codex-models.ts';
 
 const repository=fileURLToPath(new URL('../../',import.meta.url));
 export function extensionIdentity(ref:{id:string;version:string},repo=repository) {
@@ -41,7 +43,7 @@ export function credential(env: NodeJS.ProcessEnv, name: string): string {
     registerSecrets([value]);
     return value;
 }
-export const agentApiSchema = z.enum(['openai-completions', 'openai-responses', 'anthropic-messages', 'google-generative-ai']);
+export const agentApiSchema = EvaluationApiSchema;
 const agentConnectionSchema = z.object({ model: z.string().trim().min(1).refine(value => !value.includes('REPLACE_WITH')),
     baseUrl: z.string().url().refine(value => {
         const url = new URL(value);
@@ -138,6 +140,25 @@ export async function prepareAgentConnection(connection: z.infer<typeof agentCon
     const native = await resolveModelCapabilities(selected.configuration, selected.apiKey, catalog, deps);
     const modelCapabilities = localAgentCredential(selected.configuration) ? { ...native, transport: { ...localCodexGatewayTransport } } : native;
     return { ...selected, configuration: { ...selected.configuration, modelCapabilities } };
+}
+
+export async function prepareDesktopAgentConnection(connection: EvaluationAgentConnection, apiKey: string,
+    catalog?: readonly ModelCatalogProvider[], deps: Parameters<typeof readDeepSeekModelCapabilities>[2] = {}) {
+    if (!('provider' in connection)) return prepareAgentConnection(connection, apiKey, catalog, deps);
+    const { createPiModelCatalog } = await import('../../packages/runtime-pi/src/catalog.ts');
+    const available = catalog ?? await (await createPiModelCatalog()).list('openai-codex');
+    const codex = { api: 'openai-codex-responses' as const, baseUrl: EvaluationCodexEndpoint, model: connection.model,
+        reasoning: connection.reasoningEffort === 'none' ? 'off' as const : connection.reasoningEffort };
+    const providers = codexPiExecutionModels(available);
+    if (providers.some(provider => provider.models.some(model => model.id === codex.model))) {
+        return { apiKey, configuration: { ...codex, modelCapabilities: resolveAgentModel(codex, providers) } };
+    }
+    const limits = readCodexExecutionModelLimits(connection.catalogPath).get(codex.model);
+    if (!limits) throw Error('此 Codex 模型当前无法用于执行评测，请在模型设置中重新选择。');
+    const modelCapabilities = agentModelCapabilitiesSchema.parse({
+        ...limits, source: 'codex-cli-cache-and-openai-model-reference', providers: ['openai-codex'],
+    });
+    return { apiKey, configuration: { ...codex, modelCapabilities } };
 }
 export async function resolveModelCapabilities(connection: { model: string; api: string; baseUrl: string }, apiKey: string,
     catalog?: readonly ModelCatalogProvider[], deps: Parameters<typeof readDeepSeekModelCapabilities>[2] = {}): Promise<AgentModelCapabilities> {

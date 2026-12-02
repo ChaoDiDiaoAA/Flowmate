@@ -1,7 +1,7 @@
 import { readFileSync, existsSync, readdirSync, lstatSync, realpathSync } from 'node:fs';
 import { join, resolve, relative, isAbsolute } from 'node:path';
 import { createRequire } from 'node:module';
-import { inside, readLocalMaterial, visitLocalCaseFiles } from './local.ts';
+import { caseFiles, inside, readLocalMaterial, visitLocalCaseFiles, type LocalDataset } from './local.ts';
 import { expandHarness } from './harness.ts';
 import { decodeFile, type FlatDataset, type EmbeddedFile } from './flat.ts';
 import { assertSafeFixtureName, loadFixture } from '../testing/load-fixture.ts';
@@ -168,7 +168,7 @@ export type CaseDeclaration = {
     manifest?: import('./local.ts').LocalDataset['manifest'];
     snapshotFiles?: Record<string, EmbeddedFile>;
 };
-export function discoverCaseDeclarations(repo: string): CaseDeclaration[] {
+export function discoverCaseDeclarations(repo: string, packaged: readonly LocalDataset[] = []): CaseDeclaration[] {
     const base = join(repo, 'agent-eval/src/datasets'), declarations: CaseDeclaration[] = [];
     for (const root of [base]) {
         if (!existsSync(root)) continue;
@@ -209,13 +209,25 @@ export function discoverCaseDeclarations(repo: string): CaseDeclaration[] {
                 fixtureRoot: null, manifest: dataset.manifest, snapshotFiles: dataset.embedded!.files });
         }
     }
-    const identities = declarations.map(item => JSON.stringify([item.datasetId, item.caseId]));
+    const packagedIds = new Set(packaged.map(dataset => dataset.manifest.id));
+    const catalog = declarations.filter(item => !packagedIds.has(item.datasetId));
+    for (const dataset of packaged) for (const task of dataset.cases) {
+        const authored = dataset.embedded?.authored;
+        const original = authored?.cases.find(item => item.id === task.id), fixtureName = original?.input.fixture?.name;
+        catalog.push({ datasetId: dataset.manifest.id, datasetVersion: dataset.manifest.version,
+            caseId: task.id, caseVersion: task.version, name: task.name, category: task.category,
+            smoke: dataset.manifest.smoke.includes(task.id), root: dataset.root, task: original ?? task,
+            gold: authored?.gold[task.id], review: authored?.reviews[task.id],
+            fixture: fixtureName ? authored?.fixtures[fixtureName] : null, fixtureRoot: null, manifest: dataset.manifest,
+            snapshotFiles: Object.fromEntries(caseFiles(dataset, task).map(file => [file.path, file])) });
+    }
+    const identities = catalog.map(item => JSON.stringify([item.datasetId, item.caseId]));
     if (new Set(identities).size !== identities.length) throw Error('Duplicate Dataset/Case identity');
-    return declarations.sort((a, b) => a.datasetId.localeCompare(b.datasetId) || a.caseId.localeCompare(b.caseId));
+    return catalog.sort((a, b) => a.datasetId.localeCompare(b.datasetId) || a.caseId.localeCompare(b.caseId));
 }
 
-export function inspectCaseDeclaration(repo: string, datasetId: string, caseId: string) {
-    const declaration = discoverCaseDeclarations(repo).find(item => item.datasetId === datasetId && item.caseId === caseId);
+export function inspectCaseDeclaration(repo: string, datasetId: string, caseId: string, packaged: readonly LocalDataset[] = []) {
+    const declaration = discoverCaseDeclarations(repo, packaged).find(item => item.datasetId === datasetId && item.caseId === caseId);
     if (!declaration) throw Error('Unknown registered Case');
     const files = new Map<string, { path: string; encoding: 'base64'; content: string; bytes: number }>();
     const gaps = new Map<string, { path: string; reason: 'missing' | 'invalid' }>();

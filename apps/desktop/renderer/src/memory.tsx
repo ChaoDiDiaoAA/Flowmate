@@ -1,10 +1,10 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createCloudPersonalBridge } from './cloud-personal-bridge.ts';
-import { OpenVikingManagementPanel } from './openviking-management.tsx';
 import { z } from 'zod';
 import { MemoryEntriesPageSchema, MemoryEntryDetailSchema, MemoryForgetResultSchema, MemoryOperationsPageSchema, MemoryRecallResultSchema, MemorySearchRequestSchema,
   MemoryRememberRecoveryResultSchema, MemoryRememberRequestSchema, MemoryRememberResultSchema, MemorySettingsViewSchema,
-  appError, fail, ok, type CloudDesktopUserCommand, type MemoryApi, type Result, type SessionInputSnapshot, type InvoiceWorkListResult, type InvoiceWorkTimelinePage } from '@flowmate/contracts';
+  appError, fail, ok, type CloudDesktopUserCommand, type MemoryApi, type MemoryRememberRequest, type Result, type SessionInputSnapshot, type InvoiceWorkListResult, type InvoiceWorkTimelinePage } from '@flowmate/contracts';
+import './memory-settings.css';
 
 type View = z.infer<typeof MemorySettingsViewSchema>;
 type Entry = z.infer<typeof MemoryEntryDetailSchema>;
@@ -12,9 +12,17 @@ type Entries = z.infer<typeof MemoryEntriesPageSchema>;
 type Operations = z.infer<typeof MemoryOperationsPageSchema>;
 const kinds = ['sync', 'remember', 'forget'] as const;
 const memoryOperationNames = { sync: '同步', remember: '保存', forget: '删除' };
+const memorySections = [
+  { id: 'policy', label: '连接与策略' },
+  { id: 'library', label: '记忆库' },
+  { id: 'operations', label: '待确认操作' },
+] as const;
+const memoryGrantLabels = { personal: '已授权的工作', session: '原会话', work: '原发票事项', workspace: '原工作区' };
 const memoryStatuses: Record<string, string> = { completed: '已完成', complete: '已完成', pending: '等待确认', unknown: '结果待确认', failed: '失败',
   active: '可用', disabled: '已禁用', forgotten: '已删除', deleted: '已删除', skipped: '已跳过', unavailable: '不可用',
-  ready: '已找到相关记忆', conflict: '与原请求不一致', empty: '没有匹配的记忆', no_match: '没有匹配的记忆' };
+  ready: '已找到相关记忆', conflict: '与原请求不一致', empty: '没有匹配的记忆', no_match: '没有匹配的记忆',
+  sending: '正在发送', appended: '内容已发送', commit_pending: '等待完成同步', accepted: '已受理', running: '处理中',
+  cancelled: '已取消', abandoned: '已放弃' };
 const memoryStatus = (state: string) => memoryStatuses[state] ?? '状态待确认';
 function need<T>(result: Result<T>): T {
   if (!result.ok) throw Error(/[\u4e00-\u9fff]/u.test(result.error.message) ? result.error.message : '暂无法确认记忆操作，请先检查连接和原操作。');
@@ -43,14 +51,16 @@ function cloudMemory(workspaceId: string): MemoryApi {
   };
 }
 
-export function MemorySettingsPanel(props: { hostEpoch: number; ready: boolean; sessionId: number | null }) {
+export function MemorySettingsPanel(props: { hostEpoch: number; ready: boolean; sessionId: number | null; onOpenManagement?: () => void }) {
+  const sectionId = useId();
+  const [section, setSection] = useState<(typeof memorySections)[number]['id']>('policy');
   const [workspace, setWorkspace] = useState<string | null>(null), [target, setTarget] = useState<'local' | 'cloud'>('local');
   const [view, setView] = useState<View | null>(null), [entries, setEntries] = useState<Entries | null>(null), [detail, setDetail] = useState<Entry | null>(null);
   const [operations, setOperations] = useState<Partial<Record<(typeof kinds)[number], Operations>>>({});
   const [provider, setProvider] = useState<'native' | 'openviking'>('native'), [recall, setRecall] = useState(false);
   const [capture, setCapture] = useState<'off' | 'explicit' | 'auto'>('off');
   const [source, setSource] = useState<'session' | 'work'>('session'), [inputId, setInputId] = useState('');
-  const [workId, setWorkId] = useState(''), [itemId, setItemId] = useState(''), [phaseId, setPhaseId] = useState('');
+  const [phaseId, setPhaseId] = useState('');
   const [works, setWorks] = useState<InvoiceWorkListResult | null>(null);
   const [timeline, setTimeline] = useState<InvoiceWorkTimelinePage | null>(null);
   const [workError, setWorkError] = useState('');
@@ -65,6 +75,9 @@ export function MemorySettingsPanel(props: { hostEpoch: number; ready: boolean; 
   const client = useMemo(() => target === 'local' ? window.flowmate.memory : workspace ? cloudMemory(workspace) : null, [target, workspace]);
 
   const personal = useMemo(() => target === 'local' ? window.flowmate : workspace ? createCloudPersonalBridge(window.flowmate.cloudDesktop, workspace) : null, [target, workspace]);
+  const [workSelection, setWorkSelection] = useState<{ id: string; personal: typeof personal; hostEpoch: number } | null>(null);
+  // The same work number can refer to a different invoice in another workspace.
+  const workId = workSelection?.personal === personal && workSelection.hostEpoch === props.hostEpoch ? workSelection.id : '';
   async function loadWorks(ticket: number, beforeId?: number) {
     if (!personal) return;
     const assistant = need(await personal.personalAgent.get());
@@ -79,7 +92,7 @@ export function MemorySettingsPanel(props: { hostEpoch: number; ready: boolean; 
   }
   useEffect(() => {
     workSourceGeneration.current++;
-    setWorks(null); setTimeline(null); setWorkId(''); setItemId(''); setPhaseId(''); setWorkError('');
+    setWorks(null); setTimeline(null); setWorkSelection(null); setPhaseId(''); setWorkError('');
   }, [personal, props.hostEpoch]);
   useEffect(() => {
     if (source !== 'work' || !personal || target === 'local' && !props.ready) return;
@@ -108,7 +121,7 @@ export function MemorySettingsPanel(props: { hostEpoch: number; ready: boolean; 
     void load(token).catch(cause => { if (generation.current === token) setError(cause instanceof Error ? cause.message : '记忆服务暂不可用。'); });
     return () => { generation.current++; };
   }, [client, props.hostEpoch, props.ready]);
-  useEffect(() => { setSearchResult(null); }, [target, source, inputId, workId, itemId, phaseId, searchQuery, props.sessionId]);
+  useEffect(() => { setSearchResult(null); }, [target, source, inputId, workId, phaseId, searchQuery, props.sessionId]);
   async function readChatInputs(sessionId: number, beforeInputId?: number) {
     const page = need(await window.flowmate.listSessionInputs({ sessionId, ...(beforeInputId === undefined ? {} : { beforeInputId }), limit: 50 }));
     if (page.items.some((input, index) => input.sessionId !== sessionId
@@ -148,10 +161,19 @@ export function MemorySettingsPanel(props: { hostEpoch: number; ready: boolean; 
     finally { if (generation.current === token) setBusy(false); }
   }
   const completedInputs = chatInputs.filter(item => item.processingStatus === 'completed');
+  const phases = timeline?.entries.filter(entry => entry.kind === 'phase_input_consumed' && entry.itemId !== null && entry.refs.phaseId !== undefined) ?? [];
+  const selectedPhase = phases.find(entry => String(entry.refs.phaseId) === phaseId && String(entry.workId) === workId);
+  const selectedInput = completedInputs.find(input => String(input.inputId) === inputId && input.sessionId === props.sessionId);
+  const selectedWork = works?.items.find(item => String(item.workId) === workId);
+  const sourceIsSession = source === 'session' && target === 'local';
+  let originalSource: MemoryRememberRequest['source'] | null = null;
+  if (sourceIsSession) {
+    if (selectedInput) originalSource = { kind: 'session', sessionId: selectedInput.sessionId, inputId: selectedInput.inputId };
+  } else if (selectedPhase && selectedPhase.itemId !== null && selectedPhase.refs.phaseId !== undefined) {
+    originalSource = { kind: 'work', workId: selectedPhase.workId, itemId: selectedPhase.itemId, phaseId: selectedPhase.refs.phaseId };
+  }
   async function remember(token: number) {
-    const originalSource = source === 'session' && target === 'local' && props.sessionId !== null
-      ? { kind: 'session' as const, sessionId: props.sessionId, inputId: Number(inputId) }
-      : { kind: 'work' as const, workId: Number(workId), itemId: Number(itemId), phaseId: Number(phaseId) };
+    if (!originalSource) throw Error('请选择原消息或发票处理记录。');
     const requestedScope = scope === 'personal' ? { kind: 'personal' as const } : originalSource.kind === 'session'
       ? { kind: 'session' as const, sessionId: originalSource.sessionId } : { kind: 'work' as const, workId: originalSource.workId };
     const parsed = MemoryRememberRequestSchema.safeParse({ requestId: crypto.randomUUID(), source: originalSource, content, scope: requestedScope, confirmed: true });
@@ -167,136 +189,237 @@ export function MemorySettingsPanel(props: { hostEpoch: number; ready: boolean; 
     await load(token);
   }
   async function search(token: number) {
-    const originalSource = source === 'session' && target === 'local' && props.sessionId !== null
-      ? { kind: 'session' as const, sessionId: props.sessionId, inputId: Number(inputId) }
-      : { kind: 'work' as const, workId: Number(workId), itemId: Number(itemId), phaseId: Number(phaseId) };
     const parsed = MemorySearchRequestSchema.safeParse({ query: searchQuery, source: originalSource });
     if (!parsed.success) throw Error('请选择原消息或发票处理记录，并输入搜索内容。');
     const result = need(await client!.search(parsed.data));
     if (generation.current === token) setSearchResult(result);
   }
-  const phases = timeline?.entries.filter(entry => entry.kind === 'phase_input_consumed' && entry.itemId !== null && entry.refs.phaseId !== undefined) ?? [];
-  const workSource = <div className="memory-source-fields">
-    <label>事项 <select value={workId} disabled={busy} onChange={event => {
-      workSourceGeneration.current++; setWorkId(event.target.value); setItemId(''); setPhaseId(''); setTimeline(null); setWorkError('');
-    }}><option value="">选择发票事项</option>{works?.items.map(item => <option key={item.workId} value={item.workId}>{item.goal}</option>)}</select></label>
-    {works?.nextBeforeId && <button type="button" disabled={busy} onClick={() => void run(() => loadWorks(workSourceGeneration.current, works.nextBeforeId!))}>更多事项</button>}
-    <label>处理记录 <select value={phaseId} disabled={busy || !workId} onChange={event => {
-      const phase = phases.find(entry => String(entry.refs.phaseId) === event.target.value);
-      setItemId(phase?.itemId?.toString() ?? ''); setPhaseId(event.target.value);
-    }}><option value="">选择处理记录</option>{phases.map((entry, index) => <option key={entry.key} value={entry.refs.phaseId}>
-      {new Date(entry.occurredAt).toLocaleString('zh-CN')} · 处理记录 {index + 1}</option>)}</select></label>
-    {timeline?.nextBefore && <button type="button" disabled={busy} onClick={() => void run(() => loadPhases(workSourceGeneration.current, timeline.nextBefore))}>更早的处理记录</button>}
+  const workSource = <>
+    <div className="memory-settings-fields">
+      <label>事项 <select aria-label="事项" value={workId} disabled={busy} onChange={event => {
+        workSourceGeneration.current++;
+        setWorkSelection({ id: event.target.value, personal, hostEpoch: props.hostEpoch });
+        setPhaseId(''); setTimeline(null); setWorkError('');
+      }}><option value="">选择发票事项</option>{works?.items.map(item => <option key={item.workId} value={item.workId}>{item.goal}</option>)}</select></label>
+      <label>处理记录 <select aria-label="处理记录" value={phaseId} disabled={busy || !workId} onChange={event => setPhaseId(event.target.value)}>
+        <option value="">选择处理记录</option>{phases.map((entry, index) => <option key={entry.key} value={entry.refs.phaseId}>
+        {new Date(entry.occurredAt).toLocaleString('zh-CN')} · 处理记录 {index + 1}</option>)}</select></label>
+    </div>
+    <div className="memory-settings-actions">
+      {works?.nextBeforeId && <button type="button" disabled={busy} onClick={() => void run(() => loadWorks(workSourceGeneration.current, works.nextBeforeId!))}>更多事项</button>}
+      {timeline?.nextBefore && <button type="button" disabled={busy} onClick={() => void run(() => loadPhases(workSourceGeneration.current, timeline.nextBefore))}>更早的处理记录</button>}
+    </div>
+    {selectedPhase && <div className="memory-settings-source">
+      <strong>{selectedWork?.goal}</strong>
+      <p>发票处理记录 · <time dateTime={selectedPhase.occurredAt}>{new Date(selectedPhase.occurredAt).toLocaleString('zh-CN')}</time></p>
+    </div>}
     {workError && <p role="alert">{workError}</p>}
-  </div>;
-  return <section className="panel memory-panel" aria-label="长期记忆">
-    <div className="panel-head"><div><h2>长期记忆</h2><p>本机和云端分别保存记忆。</p></div>
-      <button type="button" disabled={busy || !client} onClick={() => void run(async token => {
-        await load(token); if (target === 'local' && props.ready && props.sessionId !== null) await refreshInputs(token);
-      })}>刷新记忆</button></div>
-    <label>记忆位置 <select value={target} disabled={busy} onChange={event => { const next = event.target.value as 'local' | 'cloud';
-      setTarget(next); setSource(next === 'cloud' ? 'work' : 'session'); }}>
-      <option value="local">本机</option><option value="cloud" disabled={!workspace}>已连接的云端工作区</option>
-    </select></label>
-    <OpenVikingManagementPanel />
-    {target === 'local' && <p><button type="button" disabled={busy || !props.ready} onClick={() => void run(async token => {
-      const result = need(await window.flowmate.memory.configureFromFile());
-      if (generation.current !== token || result.cancelled) return;
-      setMessage('已保存本机连接。'); await load(token);
-    })}>从文件连接 OpenViking</button></p>}
-    {target === 'local' && <><p>连接文件保留在磁盘上。请使用普通用户密钥，密钥将保存到 Windows 安全存储。</p>
-      <details><summary>连接文件格式</summary><pre>{`{
-  "endpoint": "http://127.0.0.1:19338",
-  "accountId": "your-account",
-  "userId": "your-user",
-  "peerId": "flowmate-agent",
-  "apiKey": "your-user-key",
-  "recallEnabled": false,
-  "captureMode": "off"
-}`}</pre></details></>}
-    {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
-    {inputError && <p role="alert">{inputError}</p>}
-    {view && <>
-      <p>当前记忆服务：{view.settings.provider === 'native' ? '本机' : 'OpenViking'}; {view.identity ? '已连接' : '尚未配置外部连接'}.</p>
-      <div className="memory-policy"><label>新会话使用的记忆服务 <select value={provider} disabled={busy} onChange={event => setProvider(event.target.value as 'native' | 'openviking')}>
-        <option value="native">本机</option><option value="openviking" disabled={!view.identity}>OpenViking</option></select></label>
-      <label className="memory-checkbox"><input type="checkbox" checked={recall} disabled={busy || !view.identity} onChange={event => setRecall(event.target.checked)} /> 检索已授权记忆</label>
-      <label>保存方式 <select value={capture} disabled={busy || !view.identity} onChange={event => setCapture(event.target.value as typeof capture)}>
-        <option value="off">关闭</option><option value="explicit">每次确认</option><option value="auto">自动保存已完成对话</option></select></label></div>
-      <p>自动保存会把已完成对话发往 OpenViking。提取的记忆可供此位置中已授权的会话使用。发票事项目前未启用自动保存。</p>
-      <button type="button" disabled={busy} onClick={() => void run(async token => {
-        if (capture === 'auto' && view.settings.captureMode !== 'auto' && !window.confirm('允许把已完成对话发给 OpenViking 提取记忆？此位置中已授权的会话可以使用提取的记忆。')) return;
-        need(await client!.updatePolicy({ expectedRevision: view.settings.revision, provider, recallEnabled: recall, captureMode: capture }));
-        if (generation.current === token) { setMessage('记忆设置已保存。'); await load(token); }
-      })}>保存记忆设置</button>
-      <details><summary>保存记忆</summary>
-        <p>请核对内容和来源。会话分支沿用原会话的记忆授权。</p>
-        {target === 'local' && <label>来源 <select value={source} disabled={busy} onChange={event => setSource(event.target.value as typeof source)}>
-          <option value="session">当前会话</option><option value="work">发票处理记录</option></select></label>}
-        {source === 'session' && target === 'local' ? <label>已完成的消息 <select value={inputId} disabled={busy} onChange={event => setInputId(event.target.value)}>
-          <option value="">选择原消息</option>{completedInputs.map(input => <option key={input.inputId} value={input.inputId}>{input.content.text.slice(0, 100)}</option>)}</select></label>
-          : workSource}
-        {source === 'session' && target === 'local' && inputCursor !== null && <button type="button" disabled={busy} onClick={() => void run(olderInputs)}>更早的消息</button>}
-        <label>授权范围 <select value={scope} onChange={event => setScope(event.target.value as typeof scope)}><option value="source">当前会话或事项</option><option value="personal">{source === 'session' ? '已授权的会话' : '已授权的发票事项'}</option></select></label>
-        <label className="memory-text">记忆内容 <textarea value={content} maxLength={65000} onChange={event => setContent(event.target.value)} /></label>
-        <button type="button" disabled={busy || !view.identity || !content.trim()} onClick={() => void run(remember)}>确认并保存记忆</button>
-      </details>
-      <details><summary>搜索已授权的记忆</summary>
-        <p>搜索以所选消息或发票处理记录的授权范围为准。</p>
-        {target === 'local' && <label>搜索来源 <select value={source} disabled={busy} onChange={event => setSource(event.target.value as typeof source)}>
-          <option value="session">当前会话</option><option value="work">发票处理记录</option></select></label>}
-        {source === 'session' && target === 'local' ? <label>原消息 <select value={inputId} disabled={busy} onChange={event => setInputId(event.target.value)}>
-          <option value="">选择原消息</option>{completedInputs.map(input => <option key={input.inputId} value={input.inputId}>{input.content.text.slice(0, 100)}</option>)}</select></label>
-          : workSource}
-        {source === 'session' && target === 'local' && inputCursor !== null && <button type="button" disabled={busy} onClick={() => void run(olderInputs)}>更早的消息</button>}
-        <label>搜索内容 <input value={searchQuery} maxLength={500} onChange={event => setSearchQuery(event.target.value)} /></label>
-        <button type="button" disabled={busy || !view.identity || !searchQuery.trim()} onClick={() => void run(search)}>搜索记忆</button>
-        {searchResult && <div role="status"><p>搜索结果：{memoryStatus(searchResult.status)}</p>{searchResult.items.map(item => <article key={item.uri}>
-          {item.truncated && <p>以下为内容摘录。</p>}<pre style={{ whiteSpace: 'pre-wrap' }}>{item.content}</pre></article>)}</div>}
-      </details>
-      <details><summary>已保存的记忆</summary>
-        {entries?.items.map((item, index) => <article key={item.entryId}><p>记忆 {index + 1} · {memoryStatus(item.state)}{item.identityActive ? '' : ' · 原连接已失效'}</p>
-          <button type="button" disabled={busy} onClick={() => void run(async token => { const value = need(await client!.readEntry({ entryId: item.entryId }));
-            if (generation.current === token) setDetail(value); })}>查看记忆</button>{' '}
-          {item.state === 'active' && <button type="button" disabled={busy} onClick={() => void run(async token => {
-            if (!window.confirm('确认从原 OpenViking 服务中删除这条记忆？')) return;
-            const requestId = crypto.randomUUID(), result = await client!.forget({ entryId: item.entryId, expectedRevision: item.revision, requestId, confirmed: true });
-            if (!result.ok) throw Error('删除结果待确认，请在记忆操作中检查原请求。');
-            if (generation.current === token) { setMessage(`删除${memoryStatus(result.data.state)}。`); await load(token); }
-          })}>删除记忆</button>}</article>)}
-        {entries?.nextAfterId && <button type="button" disabled={busy} onClick={() => void run(async token => {
-          const next = need(await client!.listEntries({ afterId: entries.nextAfterId!, limit: 30 }));
-          if (generation.current === token) setEntries({ items: [...entries.items, ...next.items], nextAfterId: next.nextAfterId });
-        })}>更多记忆</button>}
-        {detail && <article><h3>记忆内容</h3><pre style={{ whiteSpace: 'pre-wrap' }}>{detail.content ?? '内容已不可用。'}</pre>
-          {detail.origin && <p>来源：{detail.origin.inputId !== null ? '对话消息' : '发票处理记录'}</p>}
-          <p>授权范围：{detail.grants.map(grant => grant.kind === 'personal' ? '已授权的工作' : grant.kind === 'session' ? '原会话' : '原发票事项').join('、') || '无'}</p></article>}
-      </details>
-      <details><summary>记忆操作</summary>
-        {kinds.map(kind => <div key={kind}><h3>{memoryOperationNames[kind]}</h3>{operations[kind]?.items.map(operation => <p key={operation.operationId}>
-          {memoryStatus(operation.state)}{' '}
-          {kind === 'remember' && operation.requestId && ['pending', 'unknown'].includes(operation.state) && <button type="button" disabled={busy}
-            onClick={() => void run(async token => { const result = need(await client!.reconcileRememberById({ operationId: operation.operationId, requestId: operation.requestId! }));
-              if (generation.current === token) { setMessage(`原保存请求：${memoryStatus(result.result.state)}。`); await load(token); } })}>检查原请求</button>}
-          {kind === 'sync' && target === 'local' && operation.state === 'unknown' && <button type="button" disabled={busy}
-            onClick={() => void run(async token => { const result = need(await client!.reconcileSync(operation.operationId));
-              if (generation.current === token) { setMessage(`原同步：${memoryStatus(result.state)}。`); await load(token); } })}>检查原同步</button>}
-          {kind === 'sync' && target === 'local' && operation.state === 'unknown' && <button type="button" disabled={busy}
-            onClick={() => void run(async token => {
-              if (!window.confirm('确认放弃本次同步？远端结果可能仍未知，后续批次将停止发送到原会话。')) return;
-              const result = need(await client!.reconcileSync(operation.operationId, true));
-              if (generation.current === token) { setMessage(`原同步：${memoryStatus(result.state)}。`); await load(token); }
-            })}>放弃同步</button>}
-          {kind === 'forget' && operation.entryId && operation.requestId && ['pending', 'unknown'].includes(operation.state) &&
-            <button type="button" disabled={busy} onClick={() => void run(async token => {
-              const result = need(await client!.forget({ entryId: operation.entryId!, operationId: operation.operationId, requestId: operation.requestId! }));
-              if (generation.current === token) { setMessage(`原删除请求：${memoryStatus(result.state)}。`); await load(token); }
-            })}>检查原删除请求</button>}
-        </p>)}{operations[kind]?.nextAfterId && <button type="button" disabled={busy} onClick={() => void run(async token => {
+  </>;
+  function sourceFields(purpose: 'save' | 'search') {
+    return <fieldset className="memory-settings-source-fields">
+      <legend>{purpose === 'save' ? '来源' : '搜索来源'}</legend>
+      {target === 'local' && <div className="memory-settings-fields">
+        <select aria-label={purpose === 'save' ? '来源' : '搜索来源'} value={source} disabled={busy} onChange={event => setSource(event.target.value as typeof source)}>
+          <option value="session">当前会话</option><option value="work">发票处理记录</option>
+        </select>
+        {sourceIsSession && <label>{purpose === 'save' ? '已完成的消息' : '原消息'}
+          <select aria-label={purpose === 'save' ? '已完成的消息' : '原消息'} value={inputId} disabled={busy} onChange={event => setInputId(event.target.value)}>
+            <option value="">选择原消息</option>
+            {completedInputs.map(input => <option key={input.inputId} value={input.inputId}>{input.content.text.slice(0, 100) || '无文字内容'}</option>)}
+          </select>
+        </label>}
+      </div>}
+      {sourceIsSession ? <>
+        {inputError && <p role="alert">{inputError}</p>}
+        {inputCursor !== null && <button type="button" disabled={busy} onClick={() => void run(olderInputs)}>更早的消息</button>}
+        {selectedInput && <div className="memory-settings-source"><strong>原消息</strong><p className="memory-settings-copy">{selectedInput.content.text || '无文字内容。'}</p></div>}
+      </> : workSource}
+    </fieldset>;
+  }
+  function selectTarget(next: 'local' | 'cloud') {
+    if (next === target || busy || next === 'cloud' && !workspace) return;
+    setView(null);
+    setTarget(next);
+    setSource(next === 'cloud' ? 'work' : 'session');
+  }
+  const nativeName = target === 'local' ? '本机' : '云端内置记忆';
+  return <section className="memory-settings" aria-label="长期记忆">
+    <header className="memory-settings-header">
+      <div className="memory-settings-location" role="group" aria-label="记忆位置">
+        <button type="button" aria-pressed={target === 'local'} disabled={busy} onClick={() => selectTarget('local')}>本机</button>
+        <button type="button" aria-pressed={target === 'cloud'} disabled={busy || !workspace} onClick={() => selectTarget('cloud')}>已连接的云端工作区</button>
+      </div>
+      <div className="memory-settings-actions">
+        <button type="button" disabled={busy || !client || target === 'local' && !props.ready} onClick={() => void run(async token => {
+          await load(token); if (target === 'local' && props.ready && props.sessionId !== null) await refreshInputs(token);
+        })}>刷新记忆</button>
+        {props.onOpenManagement && <button className="memory-settings-link" type="button" id="settings-openviking-entry" onClick={props.onOpenManagement}>打开 OpenViking</button>}
+      </div>
+    </header>
+    <div className="memory-settings-tabs" role="tablist" aria-label="长期记忆功能">
+      {memorySections.map(({ id, label }, index) => <button key={id} type="button" role="tab"
+        id={`${sectionId}-tab-${id}`} aria-controls={`${sectionId}-panel-${id}`}
+        aria-selected={section === id} tabIndex={section === id ? 0 : -1} onClick={() => setSection(id)} onKeyDown={event => {
+          const last = memorySections.length - 1;
+          let next: number;
+          switch (event.key) {
+            case 'Home': next = 0; break;
+            case 'End': next = last; break;
+            case 'ArrowLeft': next = index === 0 ? last : index - 1; break;
+            case 'ArrowRight': next = index === last ? 0 : index + 1; break;
+            default: return;
+          }
+          event.preventDefault();
+          setSection(memorySections[next]!.id);
+          event.currentTarget.parentElement?.querySelectorAll('button')[next]?.focus();
+        }}>{label}</button>)}
+    </div>
+    {error && <p className="memory-settings-notice" role="alert">{error}</p>}
+    {message && <p className="memory-settings-notice" role="status">{message}</p>}
+    {!view && !error && <p className="memory-settings-muted" role="status">
+      {target === 'cloud' && !workspace ? '云端工作区未连接。' : '正在读取记忆设置。'}
+    </p>}
+    <div className="memory-settings-content" role="tabpanel" id={`${sectionId}-panel-policy`} aria-labelledby={`${sectionId}-tab-policy`} tabIndex={0} hidden={section !== 'policy'}>
+      <h3>当前连接</h3>
+      {view && <dl className="memory-settings-facts">
+        <div><dt>当前记忆服务</dt><dd>{view.settings.provider === 'native' ? nativeName : 'OpenViking'}</dd></div>
+        <div><dt>OpenViking 连接</dt><dd className="memory-settings-connection" data-connected={Boolean(view.identity)}>
+          {view.identity ? '已连接' : '尚未配置外部连接'}
+        </dd></div>
+      </dl>}
+      {target === 'local' && <div className="memory-settings-connection-row">
+        <p>请使用普通用户的连接文件。Windows 会保护连接密钥。</p>
+        <button type="button" disabled={busy || !props.ready} onClick={() => void run(async token => {
+          const result = need(await window.flowmate.memory.configureFromFile());
+          if (generation.current !== token || result.cancelled) return;
+          setMessage('已保存本机连接。'); await load(token);
+        })}>从文件连接 OpenViking</button>
+      </div>}
+      {view && <div className="memory-settings-block">
+        <h3>新会话默认策略</h3>
+        <div className="memory-settings-fields">
+          <label>新会话使用的记忆服务 <select aria-label="新会话使用的记忆服务" value={provider} disabled={busy} onChange={event => setProvider(event.target.value as typeof provider)}>
+            <option value="native">{nativeName}</option><option value="openviking" disabled={!view.identity}>OpenViking</option>
+          </select></label>
+          <label>保存方式 <select aria-label="保存方式" value={capture} disabled={busy || !view.identity} onChange={event => setCapture(event.target.value as typeof capture)}>
+            <option value="off">关闭</option><option value="explicit">每次确认</option><option value="auto">自动保存已完成对话</option>
+          </select></label>
+        </div>
+        <label className="memory-settings-check"><input type="checkbox" checked={recall} disabled={busy || !view.identity} onChange={event => setRecall(event.target.checked)} /> 检索已授权记忆</label>
+        <p className="memory-settings-muted">自动保存会将已完成的对话发送到 OpenViking。提取的记忆供此位置中已授权的会话使用。发票事项未启用自动保存。</p>
+        <button type="button" className="memory-settings-primary" disabled={busy} onClick={() => void run(async token => {
+          if (capture === 'auto' && view.settings.captureMode !== 'auto' && !window.confirm('允许把已完成对话发给 OpenViking 提取记忆？此位置中已授权的会话可以使用提取的记忆。')) return;
+          need(await client!.updatePolicy({ expectedRevision: view.settings.revision, provider, recallEnabled: recall, captureMode: capture }));
+          if (generation.current === token) { setMessage('记忆设置已保存。'); await load(token); }
+        })}>保存记忆设置</button>
+      </div>}
+    </div>
+    <div className="memory-settings-content" role="tabpanel" id={`${sectionId}-panel-library`} aria-labelledby={`${sectionId}-tab-library`} tabIndex={0} hidden={section !== 'library'}>
+      {view && <>
+        {!view.identity && <p className="memory-settings-muted">连接 OpenViking 后即可搜索和保存记忆。</p>}
+        <details className="memory-settings-disclosure">
+          <summary>搜索已授权的记忆</summary>
+          <div className="memory-settings-form">
+            <p className="memory-settings-muted">搜索范围以所选原消息或发票处理记录的授权为准。</p>
+            {sourceFields('search')}
+            <label>搜索内容 <input value={searchQuery} maxLength={500} disabled={busy} onChange={event => setSearchQuery(event.target.value)} /></label>
+            <button type="button" className="memory-settings-primary" disabled={busy || !view.identity || !originalSource || !searchQuery.trim()} onClick={() => void run(search)}>搜索记忆</button>
+            {searchResult && <div className="memory-settings-results" role="status">
+              <p>{memoryStatus(searchResult.status)}</p>
+              {searchResult.items.map(item => <article className="memory-settings-source" key={item.uri}>
+                {item.truncated && <strong>内容摘录</strong>}<p className="memory-settings-copy">{item.content}</p>
+              </article>)}
+            </div>}
+          </div>
+        </details>
+        <details className="memory-settings-disclosure">
+          <summary>保存记忆</summary>
+          <div className="memory-settings-form">
+            <p className="memory-settings-muted">会话分支沿用原会话的记忆授权。</p>
+            {sourceFields('save')}
+            <label>记忆内容 <textarea value={content} maxLength={65000} disabled={busy} onChange={event => setContent(event.target.value)} /></label>
+            <label>授权范围 <select aria-label="授权范围" value={scope} disabled={busy} onChange={event => setScope(event.target.value as typeof scope)}>
+              <option value="source">{sourceIsSession ? '当前会话' : '当前事项'}</option>
+              <option value="personal">{sourceIsSession ? '已授权的会话' : '已授权的发票事项'}</option>
+            </select></label>
+            <button type="button" className="memory-settings-primary" disabled={busy || !view.identity || !originalSource || !content.trim()} onClick={() => void run(remember)}>确认并保存记忆</button>
+          </div>
+        </details>
+        <div className="memory-settings-block">
+          <h3>已保存的记忆</h3>
+          {entries?.items.length === 0 && <p className="memory-settings-muted">此位置没有已保存的记忆。</p>}
+          {entries && entries.items.length > 0 && <ul className="memory-settings-list">
+            {entries.items.map((item, index) => {
+              const selected = detail?.entryId === item.entryId ? detail : null;
+              return <li key={item.entryId}>
+                <div className="memory-settings-record">
+                  <div><strong>记忆 {index + 1}</strong><p className="memory-settings-muted">{memoryStatus(item.state)}{item.identityActive ? '' : ' · 原连接已失效'}</p></div>
+                  <div className="memory-settings-actions">
+                    <button type="button" aria-expanded={Boolean(selected)} disabled={busy} onClick={() => {
+                      if (selected) { setDetail(null); return; }
+                      void run(async token => {
+                        const value = need(await client!.readEntry({ entryId: item.entryId }));
+                        if (generation.current === token) setDetail(value);
+                      });
+                    }}>{selected ? '收起记忆' : '查看记忆'}</button>
+                    {item.state === 'active' && <button className="memory-settings-danger" type="button" disabled={busy} onClick={() => void run(async token => {
+                      if (!window.confirm('确认从原 OpenViking 服务中删除这条记忆？')) return;
+                      const requestId = crypto.randomUUID(), result = await client!.forget({ entryId: item.entryId, expectedRevision: item.revision, requestId, confirmed: true });
+                      if (!result.ok) throw Error('删除结果待确认，请在待确认操作中检查原删除请求。');
+                      if (generation.current === token) { setMessage(`删除${memoryStatus(result.data.state)}。`); await load(token); }
+                    })}>删除记忆</button>}
+                  </div>
+                </div>
+                {selected && <div className="memory-settings-source">
+                  <strong>记忆内容</strong><p className="memory-settings-copy">{selected.content ?? '内容已不可用。'}</p>
+                  {selected.origin && <p>来源 · {selected.origin.inputId !== null ? '对话消息' : '发票处理记录'}</p>}
+                  <p>授权范围 · {selected.grants.map(grant => memoryGrantLabels[grant.kind]).join('、') || '无'}</p>
+                </div>}
+              </li>;
+            })}
+          </ul>}
+          {entries?.nextAfterId && <button type="button" disabled={busy} onClick={() => void run(async token => {
+            const next = need(await client!.listEntries({ afterId: entries.nextAfterId!, limit: 30 }));
+            if (generation.current === token) setEntries({ items: [...entries.items, ...next.items], nextAfterId: next.nextAfterId });
+          })}>更多记忆</button>}
+        </div>
+      </>}
+    </div>
+    <div className="memory-settings-content" role="tabpanel" id={`${sectionId}-panel-operations`} aria-labelledby={`${sectionId}-tab-operations`} tabIndex={0} hidden={section !== 'operations'}>
+      {view && kinds.map(kind => <div className="memory-settings-block" key={kind}>
+        <h3>{memoryOperationNames[kind]}记录</h3>
+        {operations[kind]?.items.length === 0 && <p className="memory-settings-muted">暂无{memoryOperationNames[kind]}记录。</p>}
+        <ul className="memory-settings-list">{operations[kind]?.items.map(operation => <li className="memory-settings-record" key={operation.operationId}>
+          <div><strong>{memoryStatus(operation.state)}</strong>
+            <p className="memory-settings-muted"><time dateTime={operation.updatedAt}>{new Date(operation.updatedAt).toLocaleString('zh-CN')}</time></p>
+          </div>
+          <div className="memory-settings-actions">
+            {kind === 'remember' && operation.requestId && ['pending', 'unknown'].includes(operation.state) && <button type="button" disabled={busy}
+              onClick={() => void run(async token => { const result = need(await client!.reconcileRememberById({ operationId: operation.operationId, requestId: operation.requestId! }));
+                if (generation.current === token) { setMessage(`原保存请求：${memoryStatus(result.result.state)}。`); await load(token); } })}>检查原保存请求</button>}
+            {kind === 'sync' && target === 'local' && operation.state === 'unknown' && <>
+              <button type="button" disabled={busy}
+                onClick={() => void run(async token => { const result = need(await client!.reconcileSync(operation.operationId));
+                  if (generation.current === token) { setMessage(`原同步：${memoryStatus(result.state)}。`); await load(token); } })}>检查原同步</button>
+              <button type="button" className="memory-settings-danger" disabled={busy}
+                onClick={() => void run(async token => {
+                  if (!window.confirm('确认放弃本次同步？远端结果可能仍未知，后续批次将停止发送到原会话。')) return;
+                  const result = need(await client!.reconcileSync(operation.operationId, true));
+                  if (generation.current === token) { setMessage(`原同步：${memoryStatus(result.state)}。`); await load(token); }
+                })}>放弃同步</button>
+            </>}
+            {kind === 'forget' && operation.entryId && operation.requestId && ['pending', 'unknown'].includes(operation.state) &&
+              <button type="button" disabled={busy} onClick={() => void run(async token => {
+                const result = need(await client!.forget({ entryId: operation.entryId!, operationId: operation.operationId, requestId: operation.requestId! }));
+                if (generation.current === token) { setMessage(`原删除请求：${memoryStatus(result.state)}。`); await load(token); }
+              })}>检查原删除请求</button>}
+          </div>
+        </li>)}</ul>
+        {operations[kind]?.nextAfterId && <button type="button" disabled={busy} onClick={() => void run(async token => {
           const previous = operations[kind]!, next = need(await client!.listOperations({ kind, afterId: previous.nextAfterId!, limit: 30 }));
           if (generation.current === token) setOperations(current => ({ ...current, [kind]: { items: [...previous.items, ...next.items], nextAfterId: next.nextAfterId } }));
-        })}>更多{memoryOperationNames[kind]}记录</button>}</div>)}
-      </details>
-    </>}
+        })}>更多{memoryOperationNames[kind]}记录</button>}
+      </div>)}
+    </div>
   </section>;
 }

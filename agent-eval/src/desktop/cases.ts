@@ -4,6 +4,8 @@ import { isDeepStrictEqual } from 'node:util';
 import { appError, fail, ok, evaluationRequests, EvaluationCatalogSchema, EvaluationFeedbackRecordSchema,
   EvaluationFeedbackSavedSchema, EvaluationFeedbackListSchema, type EvaluationFeedbackList } from '@flowmate/contracts';
 import { discoverCaseDeclarations, inspectCaseDeclaration } from '../dataset-loader/declarations.ts';
+import { readPackagedBenchmarks } from '../dataset-loader/packaged-benchmarks.ts';
+import type { EvaluationRuntime } from '../execution/source.ts';
 import { addFeedback, feedbackStatus, readFeedbackRecords, type Feedback } from '../review/local.ts';
 import { scanEvidence } from '../execution/evidence-safety.ts';
 import { page } from './results.ts';
@@ -19,28 +21,35 @@ function recordView(record: Feedback) {
     at: record.at, verdict: record.verdict, note: record.note.slice(0, 16_000), noteTruncated: record.note.length > 16_000,
     source: record.source.slice(0, 2000), sourceTruncated: record.source.length > 2000 }).value);
 }
-function caseText(inspection: ReturnType<typeof inspectCaseDeclaration>) {
+function caseText(inspection: ReturnType<typeof inspectCaseDeclaration>, business: boolean) {
   const task = inspection.declaration.task;
-  const summary = safe(JSON.stringify({ id: task.id, prompt: task.input.prompt, expected: task.expected,
-    scoring: 'scoring' in task ? task.scoring : inspection.declaration.manifest?.scoring }, null, 2));
+  const requirements = 'success' in task.expected && Array.isArray(task.expected.success)
+    ? task.expected.success.filter((entry): entry is string => typeof entry === 'string') : [];
+  const summary = safe(business ? ['任务要求', task.input.prompt, ...(requirements.length ? ['预期结果', ...requirements.map(item => '• ' + item)] : [])].join('\n')
+    : JSON.stringify({ id: task.id, prompt: task.input.prompt, expected: task.expected,
+      scoring: 'scoring' in task ? task.scoring : inspection.declaration.manifest?.scoring }, null, 2));
   const materials = inspection.files.map(file => {
     const bytes = Buffer.from(file.content, 'base64');
-    return `\n${file.path} (${file.bytes} bytes)\n` + (isUtf8(bytes) && !bytes.includes(0) ? bytes.toString('utf8') : '[Binary material; text preview unavailable.]');
+    const name = business ? file.path.split(/[\\/]/).at(-1) : file.path + ' (' + file.bytes + ' bytes)';
+    return '\n' + name + '\n' + (isUtf8(bytes) && !bytes.includes(0) ? bytes.toString('utf8')
+      : business ? '此材料无法预览文字。' : '[Binary material; text preview unavailable.]');
   });
-  const text = safe(['Task declaration', JSON.stringify(task, null, 2), 'Gold', JSON.stringify(inspection.declaration.gold, null, 2),
-    'Scenario', JSON.stringify(inspection.declaration.fixture, null, 2), 'Available materials', ...materials].join('\n\n'));
+  const text = safe((business ? [summary, ...(materials.length ? ['材料', ...materials] : [])]
+    : ['Task declaration', JSON.stringify(task, null, 2), 'Gold', JSON.stringify(inspection.declaration.gold, null, 2),
+      'Scenario', JSON.stringify(inspection.declaration.fixture, null, 2), 'Available materials', ...materials]).join('\n\n'));
   return { summary: summary.slice(0, 32_000), summaryTruncated: summary.length > 32_000, text };
 }
-export function createEvaluationCases(repo: string, sessionId: string) {
+export function createEvaluationCases(repo: string, sessionId: string, runtime?: EvaluationRuntime) {
+  const packaged = () => readPackagedBenchmarks(repo, runtime);
   let catalogView: { id: string; declarations: ReturnType<typeof discoverCaseDeclarations> } | null = null;
-  let caseView: { id: string; inspection: ReturnType<typeof inspectCaseDeclaration>; summary: string; summaryTruncated: boolean; text: string } | null = null;
+  let caseView: { id: string; inspection: ReturnType<typeof inspectCaseDeclaration>; summary: string; summaryTruncated: boolean; text: string; business: boolean } | null = null;
   let feedbackView: { id: string; identity: string; records: Feedback[]; rows: EvaluationFeedbackList['records']; issues: string[] } | null = null;
   return {
     catalog(input: unknown) {
       try {
         const request = evaluationRequests.query_evaluation_catalog.parse(input);
         if (request.view === 'list') {
-          const declarations = discoverCaseDeclarations(repo);
+          const declarations = discoverCaseDeclarations(repo, packaged());
           if (request.viewId && (!catalogView || request.viewId !== catalogView.id || !isDeepStrictEqual(catalogView.declarations, declarations)))
             throw Error('Catalog changed; refresh its first page');
           if (!request.viewId) catalogView = { id: randomUUID(), declarations };
@@ -50,10 +59,11 @@ export function createEvaluationCases(repo: string, sessionId: string) {
               datasetVersion: item.datasetVersion, caseId: item.caseId, caseVersion: item.caseVersion, name: item.name.slice(0, 2000),
               category: item.category.slice(0, 200), smoke: item.smoke })) }));
         }
-        const inspection = inspectCaseDeclaration(repo, request.datasetId, request.caseId);
-        if (request.caseViewId && (!caseView || request.caseViewId !== caseView.id || !isDeepStrictEqual(caseView.inspection.conditions, inspection.conditions)))
+        const inspection = inspectCaseDeclaration(repo, request.datasetId, request.caseId, packaged());
+        const business = request.display === 'business';
+        if (request.caseViewId && (!caseView || request.caseViewId !== caseView.id || caseView.business !== business || !isDeepStrictEqual(caseView.inspection.conditions, inspection.conditions)))
           throw Error('Case inspection changed or expired; refresh the Case view');
-        if (!request.caseViewId) caseView = { id: randomUUID(), inspection, ...caseText(inspection) };
+        if (!request.caseViewId) caseView = { id: randomUUID(), inspection, business, ...caseText(inspection, business) };
         const current = caseView!, declaration = current.inspection.declaration;
         return ok(EvaluationCatalogSchema.parse({ version: 1, sessionId, view: 'case', caseViewId: current.id,
           datasetId: declaration.datasetId, caseId: declaration.caseId, caseVersion: declaration.caseVersion,
@@ -73,14 +83,16 @@ export function createEvaluationCases(repo: string, sessionId: string) {
         const record = addFeedback(repo, { id: request.operationId, caseId: target.caseId, reviewer: request.reviewer,
           verdict: request.verdict, note: request.note, ...(target.kind === 'case-quality' ? { datasetId: target.datasetId }
             : { executionId: target.executionId, trialId: target.trialId }) },
-          target.kind === 'case-quality' && !existing ? caseView!.inspection.conditions : undefined);
+          target.kind === 'case-quality' && !existing ? caseView!.inspection.conditions : undefined,
+          target.kind === 'case-quality' && !existing ? packaged() : []);
         return ok(EvaluationFeedbackSavedSchema.parse({ version: 1, sessionId, operationId: request.operationId, record: recordView(record) }));
       } catch (error) { return failure('evaluation_feedback_failed', error); }
     },
     feedback(input: unknown) {
       try {
         const request = evaluationRequests.query_evaluation_feedback.parse(input), target = request.target;
-        if (target.kind === 'case-quality' && !request.operationId && !discoverCaseDeclarations(repo)
+        const builtIn = target.kind === 'case-quality' ? packaged() : [];
+        if (target.kind === 'case-quality' && !request.operationId && !discoverCaseDeclarations(repo, builtIn)
           .some(item => item.datasetId === target.datasetId && item.caseId === target.caseId)) throw Error('Unknown registered Case');
         const records = readFeedbackRecords(repo, target.kind === 'run-feedback' ? target.executionId : undefined).filter(record => {
           const dataset = record.conditions?.dataset as { id?: unknown } | undefined;
@@ -93,7 +105,7 @@ export function createEvaluationCases(repo: string, sessionId: string) {
         const issues: string[] = [], current = new Set<string>(), unverified = new Set(records.filter(record => !record.conditions).map(record => record.id));
         try {
           const status = feedbackStatus(repo, target.kind === 'run-feedback' ? target.executionId : undefined,
-            target.kind === 'case-quality' ? target.datasetId : undefined);
+            target.kind === 'case-quality' ? target.datasetId : undefined, builtIn);
           status.records.forEach(record => current.add(record.id)); status.unverified.forEach(record => unverified.add(record.id));
         } catch (error) { records.forEach(record => unverified.add(record.id)); issues.push(safe(String(error)).slice(0, 2000)); }
         const rows: EvaluationFeedbackList['records'] = records.map(record => ({ ...recordView(record),

@@ -1,0 +1,168 @@
+.prompt-workbench {
+  min-height: 100%;
+  min-width: 0;
+  padding: 22px clamp(14px, 3.2cqw, 32px) 28px;
+  overflow-wrap: anywhere;
+  background: var(--background);
+}
+.prompt-workbench .prompt-heading { margin: 0 0 14px; }
+.prompt-heading h1 { margin: 0; font-size: 25px; line-height: 1.25; }
+.prompt-tabs, .prompt-editor-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 16px;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.prompt-editor-switch { display: none; margin: 0 0 10px; }
+.prompt-tabs > button, .prompt-editor-switch > button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--foreground-muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.prompt-tabs > button:hover, .prompt-editor-switch > button:hover { color: var(--foreground); }
+.prompt-tabs > button[aria-selected="true"], .prompt-editor-switch > button[aria-pressed="true"] {
+  border-color: var(--border);
+  color: var(--foreground);
+  background: var(--surface);
+  font-weight: 650;
+}
+.prompt-workbench :is(.primary-button, .secondary-button, .text-button) { border-radius: 8px; }
+.prompt-workbench :is(button, input, select, textarea, summary):focus-visible,
+.prompt-dialog button:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+.prompt-optimizer, .instruction-library, .instruction-detail {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.prompt-editors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.prompt-editor { padding: 14px; min-width: 0; }
+.prompt-optimized { border-inline-start: 1px solid var(--border); }
+.prompt-editor .field { gap: 8px; color: var(--foreground); }
+.prompt-editor .field > span { font-weight: 650; }
+.prompt-editor textarea, .instruction-toolbar :is(input, select), .instruction-reading select {
+  width: 100%;
+  min-height: 36px;
+  max-width: 100%;
+  padding: 8px 10px;
+  border: 1px solid var(--input);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+}
+.prompt-editor textarea { display: block; min-height: 120px; resize: vertical; font-weight: 400; line-height: 1.65; }
+.prompt-editor textarea:read-only { background: var(--surface-muted); }
+.prompt-editor .prompt-requirements { margin: 10px 0 0; color: var(--foreground); font-size: 13px; }
+.prompt-requirements summary { padding: 6px 2px; border-radius: 4px; }
+.prompt-requirements summary > span { margin-inline-start: 4px; color: var(--foreground-muted); font-weight: 400; }
+.prompt-requirements textarea { margin-top: 4px; min-height: 68px; }
+.prompt-editor small, .prompt-operation-model small { color: var(--foreground-muted); font-size: 12px; font-weight: 400; }
+.prompt-operation, .prompt-result-actions, .instruction-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+.prompt-operation, .prompt-result-actions { padding: 10px 14px; border-top: 1px solid var(--border); }
+.prompt-result-actions { justify-content: flex-end; background: var(--surface-muted); border-radius: 0 0 10px 10px; }
+.prompt-operation-model, .prompt-operation-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.prompt-operation-model { flex: 1 1 220px; font-size: 13px; }
+.prompt-operation-model small { width: 100%; }
+.prompt-workbench .prompt-stop { color: var(--negative); }
+.prompt-notice, .prompt-empty { padding: 10px 14px; margin: 0; color: var(--foreground-muted); font-size: 13px; }
+.prompt-notice[role="alert"] { color: var(--negative); }
+.prompt-optimizer > .prompt-notice { border-top: 1px solid var(--border); }
+.prompt-editor > .prompt-notice { padding: 8px 0 0; }
+.instruction-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.instruction-toolbar > .field:first-child { flex: 1 1 160px; }
+.instruction-toolbar > .field + .field { min-width: 112px; }
+.instruction-rows { margin: 0; padding: 0; list-style: none; }
+.instruction-rows > li + li { border-top: 1px solid var(--border); }
+.instruction-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  width: 100%;
+  gap: 10px;
+  align-items: start;
+  min-height: 60px;
+  padding: 11px 14px;
+  text-align: start;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+}
+.instruction-row:hover { background: var(--surface-muted); }
+.instruction-row:focus-visible { outline-offset: -3px; }
+.instruction-row small { display: block; margin-top: 3px; color: var(--foreground-muted); font-size: 12px; }
+.instruction-row strong small { display: inline; }
+.instruction-status {
+  display: inline-block;
+  padding: 1px 7px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface-muted);
+  color: var(--foreground-muted);
+  font-size: 12px;
+}
+.instruction-status[data-tone="positive"] { color: var(--positive); }
+.instruction-status[data-tone="warning"] { color: var(--warning); }
+.instruction-detail .prompt-back { margin: 6px 8px; }
+.instruction-detail-heading, .instruction-recovery {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
+}
+.instruction-detail-heading > div:first-child { min-width: 0; }
+.instruction-detail-heading h2 { font-size: 19px; margin: 0; }
+.instruction-detail-heading p, .instruction-recovery p { margin: 5px 0 0; color: var(--foreground-muted); }
+.instruction-recovery { background: var(--surface-muted); }
+.instruction-reading { padding: 14px; }
+.instruction-reading .field { max-width: 240px; margin-bottom: 12px; }
+.instruction-reading h3 { margin: 0 0 10px; font-size: 14px; }
+.instruction-reading pre {
+  margin: 0 0 8px;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-muted);
+  font: inherit;
+  line-height: 1.65;
+}
+.prompt-dialog h2 { font-size: 18px; margin: 0; }
+.prompt-dialog .instruction-actions { justify-content: flex-end; }
+.instruction-usage { padding: 14px; min-width: 0; overflow-wrap: anywhere; }
+.instruction-usage h2, .instruction-usage h3 { font-size: 14px; margin: 0 0 8px; }
+.instruction-usage p { margin: 0 0 8px; color: var(--foreground-muted); font-size: 13px; }
+.instruction-usage .instruction-current { color: var(--foreground); font-weight: 650; font-size: 16px; }
+.instruction-viewed { padding-top: 12px; margin-top: 14px; border-top: 1px solid var(--border); }
+.settings-prompt-entry { padding: 12px; }
+@container workspace (max-width: 590px) {
+  .prompt-editor-switch { display: flex; border-width: 0 0 1px; border-radius: 10px 10px 0 0; margin: 0; }
+  .prompt-editors { grid-template-columns: minmax(0, 1fr); }
+  .prompt-optimized { border-inline-start: none; }
+  .prompt-editors[data-editor="original"] .prompt-optimized,
+  .prompt-editors[data-editor="optimized"] .prompt-original { display: none; }
+}

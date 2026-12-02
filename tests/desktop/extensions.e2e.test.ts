@@ -1,4 +1,4 @@
-import { _electron as electron } from 'playwright';
+import { _electron as electron, type Page } from 'playwright';
 import { expect, test as it } from '@playwright/test';
 import { join, resolve } from 'node:path';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -20,6 +20,10 @@ const launch = (userData: string, sourceRoot?: string) => electron.launch({
     ...(sourceRoot ? { FLOWMATE_TEST_INVOICE_SOURCE_ROOT: sourceRoot } : {}) }, timeout: 30_000,
 });
 
+async function waitForHost(page: Page) {
+  await expect.poll(() => page.evaluate(() => window.flowmate.getState()), { timeout: 20_000 })
+    .toMatchObject({ ok: true, data: { ready: true } });
+}
 it('[F12-15/19/24/25] enables the extension, executes a real invoice tool, diagnoses, stops, releases and reads history after restart', async () => {
   it.setTimeout(90_000);
   const userData = await mkdtemp(join(tmpdir(), 'flowmate-p12-ui-')), sourceRoot = await mkdtemp(join(tmpdir(), 'flowmate-p12-ui-source-'));
@@ -60,41 +64,49 @@ it('[F12-15/19/24/25] enables the extension, executes a real invoice tool, diagn
   });
   let app = await launch(userData, sourceRoot), failure: Error | undefined;
   try {
-    let page = await app.firstWindow(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20000 });
+    let page = await app.firstWindow(); await waitForHost(page);
     const saved = await page.evaluate(async baseUrl => {
       const state = await window.flowmate.getState(); if (!state.ok) throw new Error(state.error.code);
       return window.flowmate.saveSettings({ ...state.data.settings, models: [{ id: 'p12-ui', credentialRef: '00000000000000000000000000000012', name: 'P12 UI',
         kind: 'custom', providerId: null, baseUrl, model: 'p12-ui', api: 'openai-completions', contextWindow: 64000, maxTokens: 16384, reasoning: false }],
         defaultModelId: 'p12-ui' }, { modelId: 'p12-ui', apiKey: 'synthetic-p12-ui-key' });
     }, `http://127.0.0.1:${provider.port}/v1`); expect(saved.ok).toBe(true);
-    await page.reload(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await page.reload(); await waitForHost(page);
     await page.getByRole('button', { name: '扩展', exact: true }).click();
     await expect(page.getByRole('heading', { name: '扩展', exact: true })).toBeVisible();
-    await page.getByRole('switch', { name: '启用发票核对', exact: true }).click(); await expect(page.getByRole('status')).toContainText('已保存');
-    await page.locator('details[aria-label="会话扩展操作"]').evaluate(node => { (node as HTMLDetailsElement).open = true; });
-    await page.getByRole('combobox', { name: '会话', exact: true }).selectOption(String(seed.sessionId));
+    await page.getByRole('region', { name: '扩展配置', exact: true }).getByRole('switch', { name: '启用发票核对', exact: true }).click(); await expect(page.getByRole('status').filter({ hasText: '已保存' })).toBeVisible();
+    await page.getByRole('region', { name: '扩展配置', exact: true }).getByRole('button', { name: '发票核对', exact: true }).click();
+    await expect(page.getByRole('combobox', { name: '会话', exact: true })).toHaveValue(String(seed.sessionId));
     await expect(page.getByText('该会话暂未加载扩展。', { exact: false })).toBeVisible();
-    if (await page.getByRole('button', { name: '打开助手', exact: true }).isVisible()) await page.getByRole('button', { name: '打开助手', exact: true }).click();
+    await page.getByRole('button', { name: '普通对话', exact: true }).click();
     await page.getByRole('textbox', { name: '消息输入框', exact: true }).fill('Check the selected invoice');
     await page.getByRole('button', { name: '发送', exact: true }).click();
     await expect.poll(() => payloads.length).toBe(2);
+    await page.getByRole('button', { name: '会话扩展状态', exact: true }).click();
     await expect.poll(() => page.evaluate(() => window.flowmate.queryRuntimeState())).toMatchObject({ ok: true, data: { active: null } });
     await page.getByRole('button', { name: '刷新扩展', exact: true }).click();
     await expect(page.getByTestId('extension-instance')).toContainText('可用');
+    await page.screenshot({ path: it.info().outputPath('extension-session-loaded.png') });
     const actual = await page.evaluate(sessionId => window.flowmate.querySessionExtensions({ sessionId }), seed.sessionId);
     if (!actual.ok || !actual.data.instances[0]) throw new Error('Actual instance missing'); const firstId = actual.data.instances[0].instanceId;
     const runs = await page.evaluate(sessionId => window.flowmate.listSessionRuns({ sessionId }), seed.sessionId);
     if (!runs.ok || !runs.data.items[0]) throw new Error('Actual Run missing'); const runId = runs.data.items[0].runId;
     const feedback = payloads[1].messages.find((message: any) => message.role === 'tool'); expect(JSON.parse(feedback.content)).toMatchObject({ results: [{ status: 'valid' }] });
     await page.getByRole('button', { name: '检查发票核对扩展', exact: true }).click();
-    await expect(page.getByRole('status')).toContainText('发票核对扩展检查通过。'); expect(payloads).toHaveLength(2);
+    await expect(page.getByRole('status').filter({ hasText: '发票核对扩展检查通过。' })).toBeVisible(); expect(payloads).toHaveLength(2);
+    await installReadGate(app, userData);
+    await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').fail(1, 'execute_extension_command'));
+    await page.getByRole('button', { name: '检查发票核对扩展', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: '检查结果待确认' })).toBeVisible();
+    await page.screenshot({ path: it.info().outputPath('extension-check-unconfirmed.png') });
+    await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').restore());
     // A held S1 runtime response must not start an S1 read after the page has selected S2.
     await installReadGate(app, userData);
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').hold(1, 'query_runtime_state'));
     await page.getByRole('button', { name: '刷新扩展', exact: true }).click();
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(1);
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').hold(1, 'query_session_extensions'));
-    await page.locator('details[aria-label="会话扩展操作"]').evaluate(node => { (node as HTMLDetailsElement).open = true; });
+    await page.getByRole('region', { name: '扩展配置', exact: true }).getByRole('button', { name: '发票核对', exact: true }).click();
     await page.getByRole('combobox', { name: '会话', exact: true }).selectOption(String(seed.otherSessionId));
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(2);
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').release(0));
@@ -102,31 +114,43 @@ it('[F12-15/19/24/25] enables the extension, executes a real invoice tool, diagn
     await expect(page.getByTestId('extension-session-pending')).toHaveCount(0);
     await expect(page.getByTestId('extension-instance')).toHaveCount(0);
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').restore());
-    await page.locator('details[aria-label="会话扩展操作"]').evaluate(node => { (node as HTMLDetailsElement).open = true; });
+    await page.getByRole('region', { name: '扩展配置', exact: true }).getByRole('button', { name: '发票核对', exact: true }).click();
     await page.getByRole('combobox', { name: '会话', exact: true }).selectOption(String(seed.sessionId));
     await expect(page.getByTestId('extension-instance')).not.toContainText(firstId);
     expect(await page.evaluate(sessionId => window.flowmate.querySessionExtensions({ sessionId }), seed.sessionId)).toMatchObject({ ok: true, data: { instances: [{ instanceId: firstId }] } });
     expect(await page.evaluate(owner => window.flowmate.queryRunExtensions(owner), { sessionId: seed.sessionId, runId })).toMatchObject({ ok: true, data: { assembly: { instances: [{ instanceId: firstId }] } } });
-    if (await page.getByRole('button', { name: '打开助手', exact: true }).isVisible()) await page.getByRole('button', { name: '打开助手', exact: true }).click();
+    await page.getByRole('button', { name: '普通对话', exact: true }).click();
     await page.getByRole('textbox', { name: '消息输入框', exact: true }).fill('Run until stopped'); await page.getByRole('button', { name: '发送', exact: true }).click();
-    await expect.poll(() => payloads.length).toBe(3); await page.getByRole('button', { name: '刷新扩展', exact: true }).click();
-    await expect(page.getByRole('button', { name: '释放会话扩展', exact: true })).toBeDisabled();
-    await page.getByRole('switch', { name: '禁用发票核对', exact: true }).click(); await expect(page.getByRole('status')).toContainText('已保存');
+    await expect.poll(() => payloads.length).toBe(3); await page.getByRole('button', { name: '会话扩展状态', exact: true }).click(); await page.getByRole('button', { name: '刷新扩展', exact: true }).click();
+    await expect(page.getByRole('button', { name: '释放会话运行资源', exact: true })).toBeDisabled();
+    await page.getByRole('region', { name: '扩展配置', exact: true }).getByRole('switch', { name: '禁用发票核对', exact: true }).click(); await expect(page.getByRole('status').filter({ hasText: '已保存' })).toBeVisible();
     const active = await page.evaluate(() => window.flowmate.queryRuntimeState()); if (!active.ok || !active.data.active) throw new Error('Active Run missing');
     expect(await page.evaluate(owner => window.flowmate.queryRunExtensions(owner), { sessionId: seed.sessionId, runId: active.data.active.runId! }))
       .toMatchObject({ ok: true, data: { frozen: { included: [{ ref: { id: 'invoice-assist' } }] } } });
     await page.getByRole('button', { name: '停止本次处理', exact: true }).click(); unblock();
     await expect.poll(() => page.evaluate(() => window.flowmate.queryRuntimeState())).toMatchObject({ ok: true, data: { active: null } });
     await page.getByRole('button', { name: '刷新扩展', exact: true }).click();
-    await page.getByRole('button', { name: '释放会话扩展', exact: true }).click();
-    await expect(page.getByTestId('extension-instance')).toContainText('已释放'); await expect(page.getByRole('status')).toContainText('已释放会话扩展');
+    await page.getByRole('button', { name: '释放会话运行资源', exact: true }).click();
+    const releaseDialog = page.getByRole('dialog', { name: '释放会话运行资源', exact: true });
+    await expect(releaseDialog).toContainText('已加载的扩展');
+    await page.screenshot({ path: it.info().outputPath('extension-release-confirmation.png') });
+    await installReadGate(app, userData);
+    await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').fail(1, 'dispose_session_extensions'));
+    await releaseDialog.getByRole('button', { name: '确认释放', exact: true }).click();
+    await expect(page.getByRole('alert').filter({ hasText: '释放结果待确认' })).toBeVisible();
+    await expect(page.getByTestId('extension-instance')).toContainText('已释放');
+    await page.getByRole('button', { name: '刷新会话状态', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: '已确认会话运行资源已释放' })).toBeVisible();
+    expect(await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').commands
+      .filter((command: { type: string }) => command.type === 'dispose_session_extensions').length)).toBe(1);
+    await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').restore());
     await closeDesktopFixture(app, userData); app = await launch(userData, sourceRoot); page = await app.firstWindow();
-    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20000 }); await page.getByRole('button', { name: '扩展', exact: true }).click();
-    await page.locator('details[aria-label="会话扩展操作"]').evaluate(node => { (node as HTMLDetailsElement).open = true; });
+    await waitForHost(page); await page.getByRole('button', { name: '扩展', exact: true }).click();
+    await page.getByRole('region', { name: '扩展配置', exact: true }).getByRole('button', { name: '发票核对', exact: true }).click();
     await page.getByRole('combobox', { name: '会话', exact: true }).selectOption(String(seed.sessionId));
     await expect(page.getByTestId('extension-instance')).toHaveCount(0);
     expect(await page.evaluate(owner => window.flowmate.queryRunExtensions(owner), { sessionId: seed.sessionId, runId })).toMatchObject({ ok: true, data: { assembly: { instances: [{ instanceId: firstId }] } } });
-    await page.getByRole('switch', { name: '启用发票核对', exact: true }).click();
+    await page.getByRole('region', { name: '扩展配置', exact: true }).getByRole('switch', { name: '启用发票核对', exact: true }).click();
     // P8 deliberately blocks the conversation whose request was interrupted. Releasing an extension cannot clear that fact.
     expect(await page.evaluate(sessionId => window.flowmate.querySession(sessionId), seed.sessionId)).toMatchObject({ ok: true, data: { availability: 'unusable' } });
     const nextSession = await page.evaluate(async () => {
@@ -135,12 +159,13 @@ it('[F12-15/19/24/25] enables the extension, executes a real invoice tool, diagn
       const selected = await window.flowmate.updateWorkspace({ expectedRevision: w.data.revision, change: { kind: 'session', sessionId: session.data.sessionId } });
       if (!selected.ok) throw new Error(selected.error.code); return session.data.sessionId;
     });
-    await page.reload(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor(); await page.getByRole('button', { name: '扩展', exact: true }).click();
-    await page.locator('details[aria-label="会话扩展操作"]').evaluate(node => { (node as HTMLDetailsElement).open = true; });
+    await page.reload(); await waitForHost(page); await page.getByRole('button', { name: '扩展', exact: true }).click();
+    await page.getByRole('region', { name: '扩展配置', exact: true }).getByRole('button', { name: '发票核对', exact: true }).click();
     await page.getByRole('combobox', { name: '会话', exact: true }).selectOption(String(nextSession));
-    if (await page.getByRole('button', { name: '打开助手', exact: true }).isVisible()) await page.getByRole('button', { name: '打开助手', exact: true }).click();
+    await page.getByRole('button', { name: '普通对话', exact: true }).click();
     await page.getByRole('textbox', { name: '消息输入框', exact: true }).fill('New Host assembly'); await page.getByRole('button', { name: '发送', exact: true }).click();
     await expect.poll(() => payloads.length).toBe(4);
+    await page.getByRole('button', { name: '会话扩展状态', exact: true }).click();
     await expect.poll(() => page.evaluate(() => window.flowmate.queryRuntimeState())).toMatchObject({ ok: true, data: { active: null } });
     await page.getByRole('button', { name: '刷新扩展', exact: true }).click();
     await expect(page.getByTestId('extension-instance')).toContainText('可用'); await expect(page.getByTestId('extension-instance')).not.toContainText(firstId);
@@ -156,40 +181,53 @@ it('[F12-03/24] confirms a lost save receipt by rereading real settings and igno
   it.setTimeout(60_000);
   const userData = await mkdtemp(join(tmpdir(), 'flowmate-p12-ui-order-')); const app = await launch(userData); let failure: Error | undefined;
   try {
-    const page = await app.firstWindow(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20000 });
+    const page = await app.firstWindow(); await waitForHost(page);
     await installReadGate(app, userData); await page.getByRole('button', { name: '扩展', exact: true }).click();
-    await expect(page.getByRole('switch', { name: '启用发票核对', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: '扩展配置', exact: true }).getByRole('switch', { name: '启用发票核对', exact: true })).toBeVisible();
+    const directory = page.getByRole('region', { name: '扩展配置', exact: true });
+    const details = page.getByRole('region', { name: '扩展详情', exact: true });
+    await expect(details).toHaveCount(0);
+    await directory.getByRole('button', { name: '发票核对', exact: true }).click({ timeout: 3000 });
+    await expect(details.getByRole('heading', { name: '发票核对', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: '会话扩展状态', exact: true })).toBeVisible();
+    await details.getByRole('button', { name: '关闭扩展详情', exact: true }).click();
+    await expect(details).toHaveCount(0);
     // An older real catalog response cannot confirm a write whose receipt was lost.
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').hold(1, 'list_extensions'));
     await page.getByRole('button', { name: '刷新扩展', exact: true }).click();
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(1);
     await app.evaluate(() => { const gate = Reflect.get(globalThis, 'contextReadGate'); gate.hold(100, 'get_state'); gate.fail(1, 'update_extension_selection'); });
-    await page.getByRole('switch', { name: '启用发票核对', exact: true }).click();
+    await page.getByRole('region', { name: '扩展配置', exact: true }).getByRole('switch', { name: '启用发票核对', exact: true }).click();
     await expect(page.getByText('请先刷新并确认原选择，再重试。', { exact: true })).toBeVisible();
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').release(0));
-    await expect(page.getByRole('button', { name: '清除扩展选择', exact: true }).click({ timeout: 1000 })).rejects.toThrow(/Timeout/);
+    await page.locator('.extensions-menu summary').click();
+    await expect(page.getByRole('button', { name: '清除扩展选择', exact: true })).toBeDisabled();
+    await page.locator('.extensions-menu summary').click();
     expect(await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').commands.filter((command: { type: string }) => command.type === 'update_extension_selection').length)).toBe(1);
     await expect(page.getByText('请先刷新并确认原选择，再重试。', { exact: true })).toBeVisible();
     expect(await page.evaluate(() => window.flowmate.listExtensions())).toMatchObject({ ok: true, data: { revision: 1, selection: { enabledExtensions: [{ id: 'invoice-assist' }] } } });
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').hold(0, 'get_state'));
-    await page.getByRole('button', { name: '刷新扩展', exact: true }).click(); await expect(page.getByRole('switch', { name: '禁用发票核对', exact: true })).toBeEnabled();
+    await page.getByRole('button', { name: '刷新扩展', exact: true }).click(); await expect(page.getByRole('region', { name: '扩展配置', exact: true }).getByRole('switch', { name: '禁用发票核对', exact: true })).toBeEnabled();
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').restore()); await installReadGate(app, userData);
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').hold(1, 'list_extensions'));
     await page.getByRole('button', { name: '刷新扩展', exact: true }).click();
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(1);
-    await page.getByRole('switch', { name: '禁用发票核对', exact: true }).click(); await expect(page.getByRole('status')).toContainText('已保存');
-    await expect(page.getByRole('switch', { name: '启用发票核对', exact: true })).toBeVisible();
+    await page.getByRole('region', { name: '扩展配置', exact: true }).getByRole('switch', { name: '禁用发票核对', exact: true }).click(); await expect(page.getByRole('status').filter({ hasText: '已保存' })).toBeVisible();
+    await expect(page.getByRole('region', { name: '扩展配置', exact: true }).getByRole('switch', { name: '启用发票核对', exact: true })).toBeVisible();
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').release(0));
-    await expect(page.getByRole('switch', { name: '启用发票核对', exact: true })).toBeVisible();
+    await expect(page.getByRole('region', { name: '扩展配置', exact: true }).getByRole('switch', { name: '启用发票核对', exact: true })).toBeVisible();
     expect(await page.evaluate(() => window.flowmate.listExtensions())).toMatchObject({ ok: true, data: { revision: 2, selection: { enabledExtensions: [] } } });
     expect(await page.evaluate(() => window.flowmate.queryRuntimeState())).toMatchObject({ ok: true, data: { active: null } });
     // The write really commits; unavailable catalog reads must still recover its original settings receipt.
     await app.evaluate(() => { const gate = Reflect.get(globalThis, 'contextReadGate'); gate.hold(0, 'update_extension_selection'); gate.fail(); gate.fail(100, 'list_extensions'); });
+    await page.locator('.extensions-menu summary').click();
     await page.getByRole('button', { name: '清除扩展选择', exact: true }).click();
+    await page.getByRole('dialog', { name: '清除扩展选择', exact: true }).getByRole('button', { name: '确认清除选择', exact: true }).click();
     await expect(page.getByRole('alert').filter({ hasText: '暂无法读取扩展状态，请刷新后重试。' })).not.toHaveCount(0);
     await page.getByRole('button', { name: '刷新扩展', exact: true }).click();
+    await page.locator('.extensions-menu summary').click();
     await expect(page.getByRole('button', { name: '清除扩展选择', exact: true })).toBeEnabled();
-    await expect(page.getByRole('switch', { name: '启用发票核对', exact: true })).toBeEnabled();
+    await expect(page.getByRole('region', { name: '扩展配置', exact: true }).getByRole('switch', { name: '启用发票核对', exact: true })).toBeEnabled();
     await expect(page.getByText('请先刷新并确认原选择，再重试。', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('alert').filter({ hasText: '暂无法读取扩展状态，请刷新后重试。' })).toHaveCount(1);
     expect(await page.evaluate(() => window.flowmate.getState())).toMatchObject({ ok: true, data: { settings: { revision: 3, extensions: { enabledExtensions: [] } } } });

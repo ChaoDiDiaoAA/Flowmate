@@ -1,24 +1,27 @@
 import { spawn } from 'node:child_process';
 import { mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { isAbsolute, join } from 'node:path';
 import { z } from 'zod';
 import { scanEvidence } from '../execution/evidence-safety.ts';
 
 export const nativeTextModelConfigSchema = z.object({ provider: z.literal('codex-cli'), executable: z.string().trim().min(1),
+    catalogPath: z.string().trim().refine(isAbsolute).optional(),
     model: z.string().trim().min(1), reasoningEffort: z.enum(['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max']),
     timeoutMs: z.number().int().positive().max(300000) }).strict();
 export type NativeTextModelConfig = z.infer<typeof nativeTextModelConfigSchema>;
 type ProcessOptions = { cwd: string; stdin: string; signal: AbortSignal };
 export type ProcessRunner = (executable: string, args: string[], options: ProcessOptions) => Promise<{ code: number | null; stdout: string; stderr: string }>;
+export function codexCliEnvironment() {
+    return Object.fromEntries(Object.entries(process.env).filter(([key]) =>
+        !/^(OPENAI_API_KEY|OPENAI_BASE_URL|OPENAI_ORG_ID|OPENAI_PROJECT_ID|CODEX_API_KEY)$/i.test(key)));
+}
 
 /** Resolve only after close confirms that cancellation has terminated the child. */
 export const runProcess: ProcessRunner = async (executable, args, options) => {
     options.signal.throwIfAborted();
     return new Promise((resolve, reject) => {
-        const env = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
-            !/^(OPENAI_API_KEY|OPENAI_BASE_URL|OPENAI_ORG_ID|OPENAI_PROJECT_ID|CODEX_API_KEY)$/i.test(key)));
-        const child = spawn(executable, args, { cwd: options.cwd, env, windowsHide: true, shell: false, stdio: ['pipe', 'pipe', 'pipe'] });
+        const child = spawn(executable, args, { cwd: options.cwd, env: codexCliEnvironment(), windowsHide: true, shell: false, stdio: ['pipe', 'pipe', 'pipe'] });
         let stdout = '', stderr = '', failure: Error | undefined, termination: ReturnType<typeof setTimeout> | undefined;
         const abort = () => {
             failure = options.signal.reason instanceof Error ? options.signal.reason : Error('Native model cancelled');
@@ -91,6 +94,8 @@ export async function generateJSON(config: NativeTextModelConfig,
             '--json', '--color', 'never', '--model', config.model, '--output-schema', schemaPath,
             '-c', 'features.shell_tool=false', '-c', 'features.apps=false', '-c', 'features.multi_agent=false',
             '-c', 'web_search="disabled"', '-c', 'project_doc_max_bytes=0', '-c', 'mcp_servers={}',
+            // Carry the selected catalog without loading the rest of the user's tool settings.
+            ...(config.catalogPath ? ['-c', 'model_catalog_json=' + JSON.stringify(config.catalogPath)] : []),
             '-c', 'model_reasoning_effort=' + JSON.stringify(config.reasoningEffort), '-c', 'model_instructions_file=' + JSON.stringify(instructionsPath), '-'];
         const result = await runner(config.executable, args, { cwd: directory, stdin: input.data, signal });
         if (result.code !== 0) {

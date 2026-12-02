@@ -1168,6 +1168,7 @@ export class RuntimeService {
     }
     const hub = this.dependencies.resources;
     if (hub && !this.dependencies.contextService) return fail(appError('resource_evidence_write_failed', 'storage', 'Resource admission requires Context persistence.', true));
+    const tableReaderRegistered = this.dependencies.tools?.listTools().some(tool => tool.name === 'list_invoice_tables') ?? true;
     const preparedResources = await this.readRuntimeStorage(store => {
       let selected: AssemblySelectionSnapshot = assembly.data;
       if (request.research && hub) {
@@ -1186,7 +1187,8 @@ export class RuntimeService {
       const activeToolNames = request.research ? [...(request.research.phase === 'planning' ? RESEARCH_PLANNING_TOOL_NAMES : RESEARCH_INVESTIGATION_TOOL_NAMES),
         ...(confirmedPlan?.body.sourcePolicy.web ? RESEARCH_WEB_TOOL_NAMES : []), ...skillNames]
         .filter(name => this.dependencies.tools?.listTools().some(tool => tool.name === name)) : request.workspace ? [...invoiceToolNamesForRun(request.goalMode,
-        request.workspace.documentRef !== null, request.workspace.jobId !== null), ...skillNames, ...(request.goalMode === 'fill-form' ? [] : nativeNames)] : [];
+        request.workspace.documentRef !== null, request.workspace.jobId !== null, tableReaderRegistered),
+        ...skillNames, ...(request.goalMode === 'fill-form' ? [] : nativeNames)] : [];
       if (delegationConfigured && (!request.research || request.research.phase === 'researching') && request.goalMode !== 'fill-form'
         && request.budget.maxToolCalls > 0 && request.budget.maxModelCalls >= 3
         && this.dependencies.tools?.listTools().some(tool => tool.name === 'Agent')) activeToolNames.push('Agent');
@@ -1281,7 +1283,7 @@ export class RuntimeService {
               ...(this.dependencies.contextService ? { contextPolicyVersion: 'p8-context-v1' as const } : {}),
               ...(this.dependencies.agent?.compactSession && this.dependencies.contextService
                 ? { compactionPolicy: RUNTIME_CONFIG.compaction } : {}) }, usage: initialUsage(createdAt),
-            cleanup: initialCleanup(), createdAt, skillToolNames: skillNames,
+            cleanup: initialCleanup(), createdAt, skillToolNames: skillNames, tableReaderRegistered,
             ...(hub ? { collectResourceEvidence: true as const } : {}),
             ...(submission.goalMode === 'fill-form' ? { formTarget: submission.formTarget } : {}),
             ...(this.dependencies.nativeTools && submission.goalMode !== 'fill-form' ? { nativeTools: {

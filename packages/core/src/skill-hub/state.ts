@@ -1,7 +1,7 @@
 import { ResourceCatalogSchema, ResourceFileRequestSchema, ResourceSelectionSchema, resourceRefKey } from '@flowmate/contracts';
 import type { ResourceCatalog, ResourceFilePage, ResourceFileRequest, ResourceSelection, Result, ManagedFileContents } from '@flowmate/contracts';
 import { find, type AvailableExtensions, type CatalogInput, type createResourceLoader } from './loader.ts';
-import { dependencies, checkDependency } from './capability-map.ts';
+import { dependencies, checkDependency, checkOptionalCapabilities } from './capability-map.ts';
 import { checked, reject, page } from './resources.ts';
 
 export function createResourceState(loader: ReturnType<typeof createResourceLoader>, registeredTools: ReadonlySet<string>) {
@@ -18,7 +18,7 @@ export function createResourceState(loader: ReturnType<typeof createResourceLoad
             input.availableExtensions ?? [], new Set([resourceRefKey(pack.ref)])));
           return { dependency, available: result.ok, reason: result.ok ? null : result.error.message };
         });
-        return { ...pack.item, enabled, available: validated.ok, dependencyChecks,
+        return { ...pack.item, enabled, available: validated.ok, dependencyChecks, ...checkOptionalCapabilities(pack.manifest, registeredTools),
           diagnostics: validated.ok ? pack.item.diagnostics : pack.item.diagnostics.length ? pack.item.diagnostics : [{ code: validated.error.code, message: validated.error.message }] };
       });
       for (const ref of [...(selection.prompt ? [selection.prompt] : []), ...selection.enabledSkills]) {

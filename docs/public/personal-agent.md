@@ -126,7 +126,7 @@ After the initial attempt closes, select an unresolved invoice with a saved cand
 
 ## OpenViking memory for Work
 
-In **Settings → Connections → Long-term memory**, choose **This device** or **Connected cloud workspace**. Configure the default backend for new Work there and enable authorized recall if needed. Existing Work uses its original binding. Retrieved entries serve as references for the current request and stay within the Work's authorized scope.
+In **Settings → Long-term memory**, choose **This device** or **Connected cloud workspace**. Configure the default backend for new Work there and enable authorized recall if needed. Existing Work uses its original binding. Retrieved entries serve as references for the current request and stay within the Work's authorized scope.
 
 For **Save a memory** or **Search authorized memories**, select the original Work, invoice item and phase. Before saving, review the text and confirm the scope for this Work or across authorized Personal Agent Works in the same location. Automatic capture is off for invoice Work. See [OpenViking memory](agent-runtime.md#openviking-memory) for configuration, scopes and reconciliation.
 

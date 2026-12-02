@@ -75,7 +75,7 @@ test(`[F13-10/16/18/19/23/24/25] genuine child ${scenario}, saved facts and cold
     app.process().stderr?.on('data', value => console.error(String(value)));
     let page = await app.firstWindow(); page.on('pageerror', error => console.error(error.stack));
     page.on('console', message => { if (message.type() === 'error') console.error(message.text()); });
-    await page.reload(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20000 });
+    await page.reload(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.locator('.invoice-product').waitFor({ timeout: 20000 });
     expect(await page.evaluate(async baseUrl => {
       const state = await window.flowmate.getState(); if (!state.ok) throw new Error(state.error.code);
       const saved = await window.flowmate.saveSettings({ ...state.data.settings, models: [{ id: 'p13-ui', credentialRef: '00000000000000000000000000000035', name: 'P13 UI',
@@ -85,7 +85,8 @@ test(`[F13-10/16/18/19/23/24/25] genuine child ${scenario}, saved facts and cold
       const catalog = await window.flowmate.listExtensions(); if (!catalog.ok) return catalog;
       return window.flowmate.updateExtensionSelection({ expectedRevision: saved.data.revision, selection: { enabledExtensions: catalog.data.items.map(item => item.ref) } });
     }, `http://127.0.0.1:${provider.port}/v1`)).toMatchObject({ ok: true });
-    await page.reload(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await page.reload(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.locator('.invoice-product').waitFor();
+    await page.getByRole('button', { name: '普通对话', exact: true }).click();
     await expect(page.getByRole('button', { name: '刷新历史', exact: true })).toBeEnabled();
     await page.getByRole('textbox', { name: '消息输入框', exact: true }).fill('Verify invoice total');
     await expect(page.getByRole('textbox', { name: '消息输入框', exact: true })).toHaveValue('Verify invoice total');
@@ -136,8 +137,8 @@ test(`[F13-10/16/18/19/23/24/25] genuine child ${scenario}, saved facts and cold
       const history = await page.evaluate(sessionId => window.flowmate.querySessionHistory({ sessionId }), child.childSessionId);
       expect(history.ok).toBe(true); expect(payloads).toHaveLength(3);
       await page.getByRole('button', { name: '活动记录', exact: true }).click(); await page.getByTestId('activity-page').getByRole('combobox', { name: /会话/ }).first().selectOption(String(seed.sessionId));
-      await page.getByLabel('处理请求', { exact: true }).selectOption(String(rootId));
-      const panel = page.getByTestId('activity-page').getByTestId('subagents-panel');
+      await page.getByTestId(`activity-request-${rootId}`).click();
+      const panel = page.getByRole('region', { name: '本次活动', exact: true }).getByTestId('subagents-panel');
       await panel.getByRole('button', { name: 'Check invoice total', exact: false }).click();
       await expect(panel.getByTestId('subagent-detail')).toContainText(scenario === 'parent-result' ? '已完成' : '失败');
       await expect(panel.getByTestId('subagent-detail')).toContainText('送达待确认');
@@ -145,8 +146,9 @@ test(`[F13-10/16/18/19/23/24/25] genuine child ${scenario}, saved facts and cold
     }
     await page.getByRole('button', { name: '活动记录', exact: true }).click();
     await page.getByTestId('activity-page').getByRole('combobox', { name: /会话/ }).first().selectOption(String(seed.sessionId));
-    await page.getByLabel('处理请求', { exact: true }).selectOption(String(rootId));
-    const panel = page.getByTestId('activity-page').getByTestId('subagents-panel'); await expect(panel).toBeVisible();
+    await expect(page.getByRole('region', { name: '请求列表', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: '查看正在处理', exact: true }).click();
+    const panel = page.getByRole('region', { name: '本次活动', exact: true }).getByTestId('subagents-panel'); await expect(panel).toBeVisible();
     await expect(panel.getByTestId('subagent-total')).toHaveCount(0);
     await panel.getByRole('button', { name: 'Check invoice total', exact: false }).click();
     await expect(panel.getByTestId('subagent-detail')).not.toContainText('read_invoice_document');
@@ -155,6 +157,12 @@ test(`[F13-10/16/18/19/23/24/25] genuine child ${scenario}, saved facts and cold
     const stopping = await page.evaluate(owner => window.flowmate.listSubagents(owner), { parentRunId: rootId, parentSessionId: seed.sessionId });
     if (!stopping.ok || !stopping.data.items[0]) throw new Error('Stopping child missing');
     await panel.getByRole('button', { name: '停止分工', exact: true }).click();
+    const confirmStop = page.getByRole('dialog', { name: '停止分工', exact: true });
+    await expect(confirmStop).toContainText('Check invoice total');
+    expect(await page.evaluate(owner => window.flowmate.querySubagent(owner), {
+      parentRunId: rootId, parentSessionId: seed.sessionId, childRunId: stopping.data.items[0].childRunId,
+    })).toMatchObject({ ok: true, data: { cancelRequestedAt: null } });
+    await confirmStop.getByRole('button', { name: '确认停止', exact: true }).click();
     await expect.poll(() => page.evaluate(owner => window.flowmate.querySubagent(owner), {
       parentRunId: rootId, parentSessionId: seed.sessionId, childRunId: stopping.data.items[0].childRunId,
     })).toMatchObject({ ok: true, data: { cancelRequestedAt: expect.any(String) } });
@@ -187,13 +195,14 @@ test(`[F13-10/16/18/19/23/24/25] genuine child ${scenario}, saved facts and cold
     await installReadGate(app, userData); await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').hold(1, 'query_subagent'));
     await panel.getByRole('button', { name: '刷新分工', exact: true }).click();
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(1);
+    await page.getByRole('button', { name: '返回请求列表', exact: true }).click();
     await page.getByTestId('activity-page').getByRole('combobox', { name: /会话/ }).first().selectOption(String(seed.otherSessionId));
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').release(0));
     await expect(panel).toHaveCount(0); await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').restore());
     await closeDesktopFixture(app, userData); app = await launch(userData, sourceRoot); page = await app.firstWindow();
-    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20000 }); await page.getByRole('button', { name: '活动记录', exact: true }).click();
-    await page.getByTestId('activity-page').getByRole('combobox', { name: /会话/ }).first().selectOption(String(seed.sessionId)); await page.getByLabel('处理请求', { exact: true }).selectOption(String(rootId));
-    const restoredPanel = page.getByTestId('activity-page').getByTestId('subagents-panel');
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.locator('.invoice-product').waitFor({ timeout: 20000 }); await page.getByRole('button', { name: '活动记录', exact: true }).click();
+    await page.getByTestId('activity-page').getByRole('combobox', { name: /会话/ }).first().selectOption(String(seed.sessionId)); await page.getByTestId(`activity-request-${rootId}`).click();
+    const restoredPanel = page.getByRole('region', { name: '本次活动', exact: true }).getByTestId('subagents-panel');
     await restoredPanel.getByRole('button', { name: 'Check invoice total', exact: false }).click();
     await expect(restoredPanel.getByTestId('subagent-detail')).toContainText('已停止');
     await restoredPanel.getByRole('button', { name: '查看分工历史', exact: true }).click(); await expect(restoredPanel.getByTestId('subagent-history')).toContainText('模型使用受限');

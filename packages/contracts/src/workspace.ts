@@ -12,7 +12,7 @@ export type WorkspaceView = 'original' | 'parsed' | 'candidate';
 export type GoalMode = 'answer' | 'save-candidate' | 'fill-form';
 
 export const WorkspaceFocusSchema = z.object({
-  page: z.enum(['conversation', 'workspace', 'workspace-detail', 'tasks', 'chats', 'research', 'personal', 'activity', 'models', 'evaluation', 'settings', 'prompts', 'skills', 'extensions']),
+  page: z.enum(['conversation', 'workspace', 'workspace-detail', 'tasks', 'chats', 'research', 'personal', 'activity', 'models', 'evaluation', 'settings', 'prompts', 'skills', 'extensions', 'openviking']),
   researchId: idSchema.optional(),
 }).strict();
 export type WorkspaceFocus = z.infer<typeof WorkspaceFocusSchema>;

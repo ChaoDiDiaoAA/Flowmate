@@ -7,11 +7,24 @@ import { ModelRuntime } from '@earendil-works/pi-coding-agent';
 import { ok, type ProviderConfig } from '@flowmate/contracts';
 import { PiAgentAdapter } from '../../packages/runtime-pi/src/session.ts';
 import { prepareModelRuntime } from '../../packages/runtime-pi/src/model-runtime.ts';
+import { createPiModelCatalog } from '../../packages/runtime-pi/src/catalog.ts';
 
 const config: ProviderConfig = { version: 1, name: 'Evaluation Luna', revision: 1,
   modelRef: { provider: 'evaluation-luna', model: 'gpt-6-luna' }, native: { authPath: 'unused-evaluation-auth', modelsPath: null },
   connection: { api: 'openai-completions', baseUrl: 'http://127.0.0.1:8767/v1', contextWindow: 272000, maxTokens: 32768, reasoning: true },
   parameters: { maxRetries: 0, maxRetryDelayMs: 0 } };
+
+test('a local Codex model missing from Pi keeps the selected max effort in the runtime', async () => {
+  const codex: ProviderConfig = { ...config, modelRef: { provider: 'evaluation-codex', model: 'gpt-6.2-astra' },
+    connection: { api: 'openai-codex-responses', baseUrl: 'https://chatgpt.com/backend-api',
+      contextWindow: 272000, maxTokens: 128000, reasoning: true } };
+  expect((await createPiModelCatalog()).thinkingLevelsFor(codex)).toContain('max');
+  const prepared = await prepareModelRuntime(codex, { timeoutMs: 5000, stopGraceMs: 1000 }, new AbortController().signal,
+    { credentials: new InMemoryCredentialStore(), runtimeApiKey: 'synthetic-evaluation-key' });
+  expect(prepared.ok).toBe(true); if (!prepared.ok) throw Error(prepared.error.message);
+  expect(getSupportedThinkingLevels(prepared.data.model)).toContain('max');
+  expect(prepared.data.model.thinkingLevelMap?.max).toBe('max');
+});
 
 for (const model of ['gpt-6-luna', 'gpt-6.1-sol'])
 test('trusted local ' + model + ' max and experiment prompt reach the serialized provider request without clamping', async () => {

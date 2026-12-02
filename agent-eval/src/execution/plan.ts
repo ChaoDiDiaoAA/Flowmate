@@ -10,6 +10,7 @@ import { discoverDatasets, selectCases, assertSemanticSelection, judgeSelection,
 import { compileEvaluatorPlan } from '../scoring/evaluator-plan.ts';
 import { changedSourcePaths, codeIdentity, type EvaluationRuntime } from './source.ts';
 import { loadPublishedBenchmark } from '../curation/publication.ts';
+import { readPackagedBenchmarks } from '../dataset-loader/packaged-benchmarks.ts';
 import { EvaluationAgentOverridesSchema } from '../../../packages/contracts/src/runtime-evaluation.ts';
 import { EvaluationBudgetProfilesSchema } from '../../../packages/contracts/src/evaluation-budget.ts';
 import { readEvaluationBudgets, resolveTrialBudget } from './budgets.ts';
@@ -32,11 +33,14 @@ export function parseRunConfig(value: unknown) {
   }
   return parsed.data;
 }
-export function findDataset(repo: string, options: { dataset?: string; version?: number } = {}, resourceRepository = repo) {
+export function findDataset(repo: string, options: { dataset?: string; version?: number } = {}, resourceRepository = repo,
+  packaged: readonly LocalDataset[] = []) {
   const directory = join(repo, 'agent-eval/src/datasets');
   const id = options.dataset ?? 'flowmate-agent-v1';
-  const published = ['flowmate-agent-v1', 'flowmate-research-v1'].includes(id) ? [] : loadPublishedBenchmark(repo, id, options.version);
-  const matches = published.length ? published : discoverDatasets(directory, repo, resourceRepository).filter(d => d.manifest.id === id);
+  const bundled = packaged.filter(dataset => dataset.manifest.id === id);
+  let matches = bundled;
+  if (!matches.length && !['flowmate-agent-v1', 'flowmate-research-v1'].includes(id)) matches = loadPublishedBenchmark(repo, id, options.version);
+  if (!matches.length) matches = discoverDatasets(directory, repo, resourceRepository).filter(d => d.manifest.id === id);
   if (matches.length === 0)
     throw Error(`Dataset ${options.dataset ?? 'flowmate-agent-v1'} 不存在：尚未制作，等待评测工程验收；真实入口与必要采证接通、工程验证通过后，依据 01/02 制作。未调用模型、未创建执行记录。`);
   if (matches.length !== 1) throw Error('Select exactly one local Dataset');
@@ -50,9 +54,10 @@ export function createEvaluationPlan(repo: string, input: unknown, runtime?: Eva
   const request = EvaluationPreviewRequestSchema.parse(input);
   const budgets = request.configuration.evaluationBudgets ?? readEvaluationBudgets(repo);
   const resourceRepository = runtime?.mode === 'installed' ? runtime.layout.runtimeRoot : repo;
+  const packaged = readPackagedBenchmarks(repo, runtime);
   const datasets = request.datasetId === 'all'
-    ? ['flowmate-agent-v1', 'flowmate-research-v1'].map(dataset => findDataset(repo, { dataset }, resourceRepository))
-    : [findDataset(repo, { dataset: request.datasetId }, resourceRepository)];
+    ? ['flowmate-agent-v1', 'flowmate-research-v1'].map(dataset => findDataset(repo, { dataset }, resourceRepository, packaged))
+    : [findDataset(repo, { dataset: request.datasetId }, resourceRepository, packaged)];
   const conditions: Array<{ manifest: LocalDataset['manifest']; cases: unknown[] }> = [];
   const datasetPlans = datasets.map(dataset => {
     const selected = selectCases(dataset, request.selection === 'case' ? 'full' : request.selection, request.caseId);

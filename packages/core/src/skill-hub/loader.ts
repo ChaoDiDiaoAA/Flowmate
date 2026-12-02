@@ -24,7 +24,7 @@ export function find<T extends Pick<Package, 'ref'> & { item?: Package['item'] }
 
 export function createResourceLoader(options: { resourceRoot: string; importedResourceRoot?: string; contents?: ManagedFileContents; inspectNativeResources: InspectNativeResources }) {
   const authorRoot = resolve(options.resourceRoot);
-  function load(sourceRoot: string, relativeRoot: string, kind: 'prompt' | 'skill', id: string, store: ManagedFileContents, version?: string): Package {
+  function load(sourceRoot: string, relativeRoot: string, kind: 'prompt' | 'skill', id: string, store: ManagedFileContents, version?: string, imported = false): Package {
     const root = join(sourceRoot, relativeRoot);
     const manifestBytes = bytes(safePath(sourceRoot, `${relativeRoot}/resource.json`), RESOURCE_LIMITS.manifestBytes);
     const manifest = ResourceManifestSchema.parse(JSON.parse(decoder.decode(manifestBytes)));
@@ -32,13 +32,13 @@ export function createResourceLoader(options: { resourceRoot: string; importedRe
       reject('resource_name_conflict', 'Resource manifest and registered package directory disagree.');
     const ref = ResourceRefSchema.parse({ kind, id, version: manifest.version });
     const originalManifest = store.read({ ownerKind: 'cloud-resource-manifest', ownerId: resourceRefKey(ref), relativePath: 'resource.json' });
-    if (version !== undefined && !originalManifest || originalManifest && !Buffer.from(originalManifest).equals(manifestBytes))
+    if (imported && !originalManifest || originalManifest && !Buffer.from(originalManifest).equals(manifestBytes))
       reject('resource_version_changed', 'The uploaded resource manifest bytes changed.');
     const contents = new Map<string, Buffer>();
     const owner = { ownerKind: 'resource-author', ownerId: resourceRefKey(ref) };
     const canonical = Buffer.from(canonicalResourceManifest(manifest));
     const originalCanonical = store.read({ ...owner, relativePath: 'resource.json' });
-    if (version !== undefined && (!originalCanonical || !Buffer.from(originalCanonical).equals(canonical)))
+    if (imported && (!originalCanonical || !Buffer.from(originalCanonical).equals(canonical)))
       reject('resource_version_changed', 'The uploaded resource manifest record is unavailable.');
     try { store.remember({ ...owner, relativePath: 'resource.json' }, canonical); }
     catch { reject('resource_version_changed', 'The registered author manifest changed without a new version.'); }
@@ -50,7 +50,7 @@ export function createResourceLoader(options: { resourceRoot: string; importedRe
         if (file.bytes !== content.length)
           reject('resource_version_changed', 'Resource file content differs from its fixed manifest.');
         const original = store.read({ ...owner, relativePath: file.path });
-        if (version !== undefined && (!original || !Buffer.from(original).equals(content)))
+        if (imported && (!original || !Buffer.from(original).equals(content)))
           reject('resource_version_changed', 'The uploaded resource file bytes changed.');
         try { store.remember({ ...owner, relativePath: file.path }, content); }
         catch { reject('resource_version_changed', 'The registered author content changed without a new version.'); }
@@ -78,9 +78,9 @@ export function createResourceLoader(options: { resourceRoot: string; importedRe
     const packages: Package[] = [], diagnostics: ResourceCatalog['diagnostics'][number][] = [];
     const conflicts = new Set<string>();
     let count = 0;
-    const register = (sourceRoot: string, relativeRoot: string, kind: 'prompt' | 'skill', id: string, version?: string) => {
+    const register = (sourceRoot: string, relativeRoot: string, kind: 'prompt' | 'skill', id: string, version?: string, imported = false) => {
       if (++count > RESOURCE_LIMITS.packages) reject('resource_content_too_large', 'Resource discovery exceeds 64 registered packages.');
-      const loaded = checked(() => { directory(join(sourceRoot, relativeRoot)); return load(sourceRoot, relativeRoot, kind, id, contents, version); });
+      const loaded = checked(() => { directory(join(sourceRoot, relativeRoot)); return load(sourceRoot, relativeRoot, kind, id, contents, version, imported); });
       const key = version === undefined ? loaded.ok ? resourceRefKey(loaded.data.ref) : null : resourceRefKey({ kind, id, version });
       const previous = key === null ? -1 : packages.findIndex(item => resourceRefKey(item.ref) === key);
       if (!loaded.ok) {
@@ -97,11 +97,16 @@ export function createResourceLoader(options: { resourceRoot: string; importedRe
         diagnostics.push({ resourceId: id, version: after.ref.version, code: 'resource_version_changed', message: 'The same resource version has different original bytes.' });
       }
     };
-    for (const [sourceRoot, versioned] of [[authorRoot, false], ...(options.importedResourceRoot ? [[resolve(options.importedResourceRoot), true] as const] : [])] as const) {
+    const origins = [[authorRoot, false, false], [authorRoot, true, false],
+      ...(options.importedResourceRoot ? [[resolve(options.importedResourceRoot), true, true] as const] : [])] as const;
+    for (const [sourceRoot, versioned, imported] of origins) {
       if (!existsSync(sourceRoot)) continue;
       directory(sourceRoot);
       for (const kind of ['prompt', 'skill'] as const) {
-        const groupName = kind === 'prompt' ? 'prompts' : 'skills', group = join(sourceRoot, groupName);
+        if (versioned && !imported && kind === 'prompt') continue;
+        // Keep additional built-in versions outside the flat packages scanned by Pi.
+        const groupName = kind === 'prompt' ? 'prompts' : versioned && !imported ? 'skill-versions' : 'skills';
+        const group = join(sourceRoot, groupName);
         if (!existsSync(group)) continue;
         const entries = checked(() => { directory(group); return readdirSync(group).sort(compare); });
         if (!entries.ok) { diagnostics.push({ resourceId: null, version: null, code: entries.error.code, message: `${kind}: ${entries.error.message}` }); continue; }
@@ -113,8 +118,8 @@ export function createResourceLoader(options: { resourceRoot: string; importedRe
           if (!versions.ok) { diagnostics.push({ resourceId: id, version: null, code: versions.error.code, message: versions.error.message }); continue; }
           for (const version of versions.data) {
             if (!ResourceIdSchema.safeParse(version).success) { diagnostics.push({ resourceId: id, version: null,
-              code: 'resource_manifest_invalid', message: 'Invalid imported resource version.' }); continue; }
-            register(sourceRoot, `${groupName}/${id}/${version}`, kind, id, version);
+              code: 'resource_manifest_invalid', message: 'Invalid resource version directory.' }); continue; }
+            register(sourceRoot, `${groupName}/${id}/${version}`, kind, id, version, imported);
           }
         }
       }
@@ -125,7 +130,11 @@ export function createResourceLoader(options: { resourceRoot: string; importedRe
   function author(raw: ResourceRef, contents: ManagedFileContents | undefined = options.contents) {
     return checked(() => {
       if (!contents) reject('resource_bundle_unavailable', 'Original resource contents are required.');
-      const ref = ResourceRefSchema.parse(raw), relativeRoot = `${ref.kind === 'prompt' ? 'prompts' : 'skills'}/${ref.id}`;
+      const ref = ResourceRefSchema.parse(raw);
+      const versioned = `skill-versions/${ref.id}/${ref.version}`;
+      if (ref.kind === 'skill' && existsSync(join(authorRoot, versioned)))
+        return find([load(authorRoot, versioned, ref.kind, ref.id, contents, ref.version)], ref);
+      const relativeRoot = `${ref.kind === 'prompt' ? 'prompts' : 'skills'}/${ref.id}`;
       directory(authorRoot); directory(join(authorRoot, relativeRoot));
       return find([load(authorRoot, relativeRoot, ref.kind, ref.id, contents)], ref);
     });

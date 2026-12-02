@@ -14,7 +14,7 @@ export function PersonalBrowserWindow({ workId, itemId, disabled, hostEpoch, wor
       const result = await window.flowmate.selectBrowserPage({ workId, itemId, url, ...(workspaceId ? { workspaceId } : {}) });
       if (token === generation.current) {
         if (result.ok) onBound(result.data);
-        setMessage(result.ok ? `已为这张发票选用 ${result.data.origin} 的标签页。` : result.error.message);
+        setMessage(result.ok ? `已为这张发票选用 ${result.data.origin} 的标签页。` : '无法打开专用标签页，请核对网址和浏览器连接。');
       }
     } catch { if (token === generation.current) setMessage('无法选用浏览器标签页。'); }
     finally { if (token === generation.current) setBusy(false); }

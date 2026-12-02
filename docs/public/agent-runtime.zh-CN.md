@@ -95,7 +95,7 @@ Pi 根据符合条件的 Run 保存的策略自动压缩。符合条件的根 Se
 
 OpenViking 为可选功能，默认后端为 Native。改变默认值后，已有 Session 和 Work 保持原绑定，旧历史不会自动上传。本机和云端使用独立服务、账号、凭据与数据，彼此不自动同步，也不复用 WeKnora 的实例。同一位置内，AgentSession 会话和 Personal Agent Work 也分别在自己的授权范围内召回。符合授权且有可靠来源的条目作为当次请求的不可信参考。会话历史、压缩摘要和 Work 事实各自保留。服务不可用时，记忆可能不可用，原有业务仍可按授权继续。
 
-1. 打开 **Settings → Connections → Long-term memory**，选择 **This device** 或 **Connected cloud workspace**。在本机使用 **Connect OpenViking from file**，连接文件需要回环地址、account、user、peer 和普通用户密钥。Flowmate 将密钥复制到 Windows 安全存储，原文件保留在磁盘上。普通记忆操作拒绝管理员和 Root 密钥。后台服务模式使用自己的安全凭据存储。已连接的云端工作区由 Authority 单独配置记忆服务和凭据，见[云端服务说明](../../deploy/cloud/README.zh-CN.md)。
+1. 打开 **设置 → 长期记忆**，选择 **This device** 或 **Connected cloud workspace**。在本机使用 **Connect OpenViking from file**，连接文件需要回环地址、account、user、peer 和普通用户密钥。Flowmate 将密钥复制到 Windows 安全存储，原文件保留在磁盘上。普通记忆操作拒绝管理员和 Root 密钥。后台服务模式使用自己的安全凭据存储。已连接的云端工作区由 Authority 单独配置记忆服务和凭据，见[云端服务说明](../../deploy/cloud/README.zh-CN.md)。
 2. 在 **Backend for new conversations** 选择 OpenViking，保存召回和采集策略。**Recall authorized memories** 控制自动召回。**Completed chats** 需要单独确认，只采集启用后成功完成的普通聊天轮次。Work 使用[自己的显式保存流程](personal-agent.zh-CN.md#personal-memory)。
 3. 用 **Save a memory** 确认文字、原已完成聊天输入或 Work 阶段，以及授权范围。**Search authorized memories** 按所选原输入或阶段手动检索，不启用自动召回。**Saved memories** 可查条目、来源与授权。缺少可验证来源的条目不参与自动召回。
 4. **Forget memory** 阻止未来召回该条目，并向原服务请求移除。结果未知时，在 **Memory operations** 中用 **Check original request** 核对保存，用 **Check original forget request** 核对移除，重启后仍可查。本机自动采集的同步结果未知时，使用 **Check original synchronization**。重试写入前先查原回执。禁用召回或遗忘后，已保存历史和已提交业务记录按各自的规则保留。
@@ -106,7 +106,7 @@ AgentSession 输入含可识别的凭证标记时跳过当次自动召回，例�
 
 ### OpenViking 管理
 
-同页的 **OpenViking management** 使用单独的身份文件。本机文件包含回环 `endpoint`、`apiKey` 和 `role`。P 还需要 `accountId`、`userId`、`peerId`。A 需要 `accountId` 和 `userId`。S 使用系统管理员密钥。
+从左侧导航打开 **OpenViking**，选择单独的管理身份文件。本机文件包含回环 `endpoint`、`apiKey` 和 `role`。P 还需要 `accountId`、`userId`、`peerId`。A 需要 `accountId` 和 `userId`。S 使用系统管理员密钥。
 
 云端文件包含 `kind: "cloud"`、`workspaceId`、`role` 和 `target`，其中 `target` 包含 `host`、`port`、`username`、`privateKeyPath` 和 `knownHostsPath`。桌面使用角色专属 SSH 身份，Authority 核对工作区、角色和 OpenViking 身份并持有服务凭据。角色设置见[云端服务说明](../../deploy/cloud/README.zh-CN.md)。
 

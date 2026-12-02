@@ -52,17 +52,20 @@ test('four command groups, keyboard and IME, role overrides, themes and real con
       return session;
     }, `http://127.0.0.1:${provider.port}/v1`);
     await page.reload(); await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await page.getByRole('button', { name: '普通对话', exact: true }).click();
     const input = page.getByRole('textbox', { name: '消息输入框', exact: true });
     await input.fill('/'); const menu = page.getByRole('listbox', { name: '快捷命令' });
     await expect(menu).toBeVisible();
     const skillOptions = menu.getByRole('option').filter({ hasText: /^\/skill:/ });
-    await expect(skillOptions).toHaveCount(17);
+    await expect(skillOptions).toHaveCount(18);
     for (const option of await skillOptions.all()) {
       const description = await option.locator('span').innerText();
       expect(description).toMatch(/[\u3400-\u9fff]/u);
       expect(await option.getAttribute('title')).toContain(description);
     }
-    await expect(skillOptions.filter({ has: page.getByText('/skill:invoice', { exact: true }) }).locator('span')).toContainText('从已有发票证据整理字段');
+    const invoiceOptions = skillOptions.filter({ has: page.getByText('/skill:invoice', { exact: true }) });
+    await expect(invoiceOptions).toHaveCount(2);
+    await expect(invoiceOptions.locator('span')).toContainText(['从已有发票证据整理字段', '从已有发票证据整理字段']);
     await page.screenshot({ path: test.info().outputPath('skill-command-menu-zh.png') });
     await expect(menu.getByRole('heading', { name: '技能', exact: true })).toBeVisible();
     await expect(menu.getByRole('heading', { name: '命令', exact: true }).first()).toBeVisible();
@@ -78,11 +81,16 @@ test('four command groups, keyboard and IME, role overrides, themes and real con
     await input.press('Enter'); await expect(input).toHaveValue('/subagent general-analyst ');
     expect(payloads).toHaveLength(0);
     await page.getByRole('button', { name: '扩展', exact: true }).click();
-    const plugin = page.locator('.plugin-row').filter({ has: page.getByRole('heading', { name: '子助手', exact: true }) });
-    await plugin.locator('summary').filter({ hasText: /^管理子助手$/ }).click();
+    await page.getByRole('region', { name: '扩展配置', exact: true }).getByRole('button', { name: '子助手', exact: true }).click();
+    await page.getByRole('button', { name: '管理子助手', exact: true }).click();
     await page.getByRole('button', { name: '新建子助手', exact: true }).click();
     await page.getByRole('textbox', { name: '子助手标识', exact: true }).fill('ui-reviewer');
     await page.getByRole('textbox', { name: '子助手指令（Markdown）', exact: true }).fill('---\nname: ui-reviewer\ndescription: Independent UI review\ntools: []\n---\nReview the assigned issue independently.');
+    await page.getByRole('button', { name: /返回扩展详情/ }).click();
+    const discard = page.getByRole('dialog', { name: '放弃子助手草稿？', exact: true });
+    await expect(discard).toBeVisible();
+    await discard.getByRole('button', { name: '继续编辑', exact: true }).click();
+    await expect(page.getByRole('textbox', { name: '子助手指令（Markdown）', exact: true })).toContainText('Independent UI review');
     await installReadGate(app, userData);
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').fail(1, 'save_subagent_definition'));
     await page.getByRole('button', { name: '保存子助手', exact: true }).click();
@@ -107,8 +115,7 @@ test('four command groups, keyboard and IME, role overrides, themes and real con
     await page.evaluate(async () => { const catalog = await window.flowmate.listResources(); if (!catalog.ok) throw Error(catalog.error.code);
       const saved = await window.flowmate.updateResourceSelection({ expectedRevision: catalog.data.settingsRevision, selection: { prompt: null, enabledSkills: [] } });
       if (!saved.ok) throw Error(saved.error.code); });
-    const openAssistant = page.getByRole('button', { name: '打开助手', exact: true });
-    if (await openAssistant.isVisible()) await openAssistant.click();
+    await page.getByRole('button', { name: '普通对话', exact: true }).click();
     await input.fill('Run two independent checks.'); await page.getByRole('button', { name: '发送', exact: true }).click();
     await expect.poll(() => payloads.filter(p => p.messages[0]?.content.startsWith('Analyze the task')).length).toBe(2);
     const cards = page.locator('.agent-chat-panel .subagent-card'); await expect(cards).toHaveCount(2);
@@ -136,12 +143,11 @@ test('four command groups, keyboard and IME, role overrides, themes and real con
         targetEntryId: history.data.commit.leafId!, title: 'Fork without owned delegation', clientOperationId: '774cf46c-c3c6-4389-8f72-aee95c5a32d3' });
     }, seed.sessionId);
     if (!fork.ok) throw Error(fork.error.code);
-    await page.getByRole('button', { name: '会话', exact: true }).click();
-    await page.getByRole('button', { name: '刷新历史', exact: true }).click();
     await page.evaluate(async sessionId => { const workspace = await window.flowmate.readWorkspace(); if (!workspace.ok) throw Error(workspace.error.code);
       const selected = await window.flowmate.updateWorkspace({ expectedRevision: workspace.data.revision,
         change: { kind: 'session', sessionId } }); if (!selected.ok) throw Error(selected.error.code); }, fork.data.session.sessionId);
     await page.reload(); await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await page.getByRole('button', { name: '普通对话', exact: true }).click();
     await expect(page.locator('.agent-chat-panel')).toContainText('Both checks returned.');
     await expect(page.locator('.agent-chat-panel .chat-subagents')).toHaveCount(0);
     await expect(page.locator('.agent-chat-panel')).not.toContainText('subagent_identity_conflict');

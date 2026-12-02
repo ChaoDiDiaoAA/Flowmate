@@ -1,0 +1,84 @@
+.session-directory, .session-directory-sidebar { min-width: 0; color: var(--foreground); }
+.session-directory-heading, .session-directory-controls, .session-preview-tools, .session-preview-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.session-directory-heading { justify-content: space-between; padding: 5px 0 14px; }
+.session-directory-heading h1 { margin: 0; font-size: 24px; overflow-wrap: anywhere; }
+.session-directory-controls { margin-bottom: 10px; }
+.session-directory :is(select, input[type="search"]), .session-directory-sidebar select,
+.session-directory-menu > summary {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 6px 9px;
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--foreground);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+.session-directory input[type="search"] { width: min(230px, 100%); }
+.session-directory :is(.primary-button, .secondary-button), .session-directory-sidebar .secondary-button { min-height: 34px; border-radius: 8px; }
+.session-directory-menu { position: relative; }
+.session-directory-menu > summary { cursor: pointer; }
+.session-menu-body {
+  position: absolute;
+  inset: calc(100% + 4px) 0 auto auto;
+  z-index: 3;
+  display: grid;
+  gap: 4px;
+  width: max-content;
+  min-width: 140px;
+  max-width: min(260px, 80vw);
+  padding: 8px;
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+.session-menu-body p { max-width: min(220px, 75vw); margin: 0; font-size: 13px; }
+.session-menu-body button { text-align: left; }
+.session-directory button.session-remove { color: var(--negative); }
+.session-directory-rows { list-style: none; padding: 0; margin: 0 0 12px; border-top: 1px solid var(--border); }
+.session-directory-rows > li { border-bottom: 1px solid var(--border); }
+.session-directory-rows .chat-directory-open {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--foreground);
+  cursor: pointer;
+  text-align: left;
+}
+.session-directory-rows .chat-directory-open:hover:not(:disabled), .session-directory-rows .selected .chat-directory-open { background: var(--surface-muted); }
+.session-directory-rows .chat-directory-open strong { flex: 1 1 125px; min-width: 0; overflow-wrap: anywhere; }
+.session-record-status, .session-directory-rows small, .session-preview-meta, .session-directory-note { color: var(--foreground-muted); font-size: 13px; }
+.session-preview-meta { margin-top: 6px; }
+.session-preview-messages article { border-top: 1px solid var(--border); padding: 12px 4px; }
+.session-preview-messages h2 { margin: 0; font-size: 14px; }
+.session-preview-messages p { margin: 5px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.session-directory-empty { border-top: 1px solid var(--border); padding-top: 10px; }
+.session-directory-sidebar { padding: 12px 14px; overflow-wrap: anywhere; }
+.session-directory-sidebar h2 { font-size: 16px; margin: 0 0 8px; }
+.session-directory-sidebar h3 { font-size: 14px; margin: 10px 0 6px; }
+.session-directory-sidebar h4 { font-size: 13px; margin: 6px 0; }
+.session-detail-tabs { display: flex; gap: 12px; border-bottom: 1px solid var(--border); margin-bottom: 10px; }
+.session-detail-tabs button { min-height: 34px; border: 0; border-bottom: 2px solid transparent; color: var(--foreground-muted); background: transparent; cursor: pointer; }
+.session-detail-tabs button[aria-selected="true"] { color: var(--foreground); border-bottom-color: var(--foreground); font-weight: 600; }
+.session-directory-sidebar .context-controls { margin-block: 9px; }
+.session-directory-sidebar .context-controls label { min-width: 0; display: grid; gap: 3px; }
+.session-directory-sidebar .session-history { border: 0; padding: 0; }
+.session-directory-sidebar .history-tree { list-style: none; margin: 8px 0; padding: 0; gap: 0; }
+.session-directory-sidebar .history-tree li { border: 0; border-top: 1px solid var(--border); }
+.session-directory :is(button, select, input, summary, [tabindex]):focus-visible,
+.session-directory-sidebar :is(button, select, [tabindex]):focus-visible { outline: 2px solid var(--focus, var(--foreground)); outline-offset: 2px; }

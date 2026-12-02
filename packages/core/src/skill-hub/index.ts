@@ -4,7 +4,7 @@ import { appError, FrozenResourcesSchema, ExtensionAssemblyEvidenceSchema, ListS
 import type { FrozenResources, InspectNativeResources, ResourceRef, ResourceSelection, Result, RunSnapshot, ProductToolContext,
   ListSkillResourcesInput, ListSkillResourcesOutput, ReadSkillResourceInput, ReadSkillResourceOutput, ManagedFileContents } from '@flowmate/contracts';
 import { createResourceLoader, find, type AvailableExtensions, type Package } from './loader.ts';
-import { dependencies, checkDependency, visibleFrozenSkills } from './capability-map.ts';
+import { dependencies, checkDependency, checkOptionalCapabilities, visibleFrozenSkills } from './capability-map.ts';
 import { createResourceState } from './state.ts';
 import { createResourceBundles } from './bundle.ts';
 import { checked, reject, errorFacts, decoder } from './resources.ts';
@@ -98,6 +98,7 @@ export function createResourceService(options: { resourceRoot: string; importedR
           const pack = packages.find(pack => resourceRefKey(pack.ref) === resourceRefKey(ref));
           return SkillIndexEntrySchema.parse({ ref, description: pack?.item.description.slice(0, 160) ?? '',
             diagnostic: pack?.item.diagnostics[0]?.message ?? (pack ? null : 'The fixed author version is unavailable.'),
+            ...checkOptionalCapabilities(pack?.manifest, tools),
             checks: (pack?.manifest.requires ?? []).map(dependency => {
               const result = checked(() => checkDependency(dependency, packages, selection, tools, input.availableExtensions ?? [], new Set([resourceRefKey(ref)])));
               return { dependency, available: result.ok, reason: result.ok ? null : result.error.message };

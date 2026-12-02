@@ -53,7 +53,11 @@ test('P6 Refresh activity retries failed request and invoice lists without an ex
     await page.reload();
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
     await page.locator('.rail').getByRole('button', { name: '活动记录', exact: true }).click();
+    await expect(page.getByRole('tab', { name: '会话活动', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('region', { name: '请求列表', exact: true })).toBeVisible();
+    await expect(page.getByTestId('processing-details')).toHaveCount(0);
     await page.getByTestId('activity-page').getByRole('combobox', { name: /会话/ }).first().selectOption('12');
+    await page.getByRole('tab', { name: '发票操作', exact: true }).click();
     await page.getByTestId('activity-page').getByRole('combobox', { name: /发票或处理记录/ }).selectOption('invoice:4');
     await expect(page.getByTestId('activity-page')).toContainText('无法读取');
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'activityRefresh').actions)).toBe(1);
@@ -66,9 +70,10 @@ test('P6 Refresh activity retries failed request and invoice lists without an ex
     const before = await app.evaluate(() => ({ ...Reflect.get(globalThis, 'activityRefresh') }));
     await app.evaluate(() => { Reflect.get(globalThis, 'activityRefresh').fail = false; });
     await page.getByRole('button', { name: '刷新活动记录', exact: true }).click();
-    await expect(page.getByTestId('activity-page').getByRole('combobox', { name: /处理请求/ }).locator('option')).toContainText(['选择处理请求', 'Recovered saved request']);
     await expect(page.getByTestId('activity-page')).toContainText('已导入发票');
     await expect(page.getByTestId('activity-page').getByRole('alert')).toHaveCount(0);
+    await page.getByRole('tab', { name: '会话活动', exact: true }).click();
+    await expect(page.getByRole('region', { name: '请求列表', exact: true })).toContainText('Recovered saved request');
     const after = await app.evaluate(() => ({ ...Reflect.get(globalThis, 'activityRefresh') }));
     expect(after.requests).toBe(before.requests + 1); expect(after.actions).toBe(before.actions + 1); expect(after.executions).toBe(0);
     const traceId = '00000000-0000-4000-8000-000000000006', traceRoot = join(userData, 'evaluation-fixture/agent-eval/traces');
@@ -77,25 +82,9 @@ test('P6 Refresh activity retries failed request and invoice lists without an ex
       startedAt: '2026-10-28T00:00:00.000Z', endedAt: '2026-10-28T00:00:01.000Z', input: { prompt: 'Recovered saved request' }, output: 'Controlled captured answer',
       status: 'completed', complete: true, gaps: [], configuration: {}, events: [], facts: {}, materials: [] };
     writeFileSync(join(traceRoot, 'Trace-01.json'), JSON.stringify(trace));
-    const isolatedTraceId = '00000000-0000-4000-8000-000000000007';
-    writeFileSync(join(traceRoot, 'Trace-02.json'), JSON.stringify({ ...trace,
-      id: isolatedTraceId, source: { kind: 'evaluation', runId: '101', sessionId: '12', executionId: 'isolated-execution', trialId: 'isolated-trial' } }));
-    const foreignTraceId = '00000000-0000-4000-8000-000000000008';
-    const foreignStartedAt = '2026-10-27T00:00:00.000Z';
-    writeFileSync(join(traceRoot, 'Trace-03.json'), JSON.stringify({ ...trace, startedAt: foreignStartedAt,
-      id: foreignTraceId, source: { kind: 'product', productRoot: join(userData, 'isolated-host'), runId: '101', sessionId: '12' } }));
-    await page.getByTestId('activity-page').getByRole('combobox', { name: /处理请求/ }).selectOption('101');
-    await expect(page.getByRole('button', { name: '查看关联评测', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: '查看关联评测', exact: true }).click();
-    await expect(page.getByRole('heading', { name: '评测', exact: true })).toBeVisible();
-    await expect(page.getByRole('region', { name: '已选会话样本', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: '查看原活动记录', exact: true }).click();
-    await expect(page.getByRole('heading', { name: '活动记录', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: '查看关联评测', exact: true }).click();
-    await expect(page.getByRole('region', { name: '已选会话样本', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: '刷新样本', exact: true }).click();
-    await page.getByRole('button', { name: `会话 · ${new Date(foreignStartedAt).toLocaleString('zh-CN')}`, exact: true }).click();
-    await expect(page.getByRole('button', { name: '查看原活动记录', exact: true })).toHaveCount(0);
+    await page.getByTestId('activity-request-101').click();
+    await expect(page.getByRole('region', { name: '本次活动', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '查看关联评测', exact: true })).toHaveCount(0);
     expect(await app.evaluate(() => Reflect.get(globalThis, 'activityRefresh').executions)).toBe(0);
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
   finally { await closeDesktopFixture(app, userData, failure); }

@@ -126,7 +126,7 @@ Personal Agent 启用 **Agent** 工具且父任务决定委派时，Durable 适�
 
 ## Work 的 OpenViking 记忆
 
-在 **Settings → Connections → Long-term memory** 选择 **This device** 或 **Connected cloud workspace**。在对应位置为新 Work 设置默认后端，并按需启用授权召回。已有 Work 按原绑定和授权范围召回，召回结果作为当次请求的参考。
+在 **设置 → 长期记忆** 选择 **本机** 或 **已连接的云端工作区**。在对应位置为新 Work 设置默认后端，并按需启用授权召回。已有 Work 按原绑定和授权范围召回，召回结果作为当次请求的参考。
 
 使用 **Save a memory** 或 **Search authorized memories** 时，指定原 Work、发票和阶段。保存前核对文字并明确确认，可将范围限定在本事项内，也可用于同一位置的其他获准 Personal Agent Work。发票 Work 当前关闭自动采集。配置、范围与原操作核对见 [OpenViking 记忆](agent-runtime.zh-CN.md#openviking-memory)。
 

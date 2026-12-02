@@ -28,7 +28,8 @@ export function CloudInvoiceReview(props: Props) {
   const [draft, setDraft] = useState<CloudReviewDraft | null>(initial.ok ? initial.data : null), draftRef = useRef(draft);
   const [candidate, setCandidate] = useState<Candidate | null>(null), [original, setOriginal] = useState<Original | null>(null);
   const [page, setPage] = useState<Page | null>(null), [imageError, setImageError] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(initial.ok ? null : initial.error.message), [message, setMessage] = useState<string | null>(null);
+  const [reviewView, setReviewView] = useState<'original' | 'fields'>('original');
+  const [error, setError] = useState<string | null>(initial.ok ? null : '无法读取已保存的复核草稿。'), [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false), [retryReady, setRetryReady] = useState(false);
   const generation = useRef(0), operation = useRef(false);
   const target = props.target, matched = draft !== null && sameTarget(draft.target, target);
@@ -41,7 +42,10 @@ export function CloudInvoiceReview(props: Props) {
   }
   async function request(command: CloudDesktopUserCommand): Promise<unknown> {
     const result = await window.flowmate.cloudDesktop.request({ workspaceId: props.workspaceId, command });
-    if (!result.ok) throw Error(result.error.message);
+    if (!result.ok) {
+      if (result.error.code === 'state_conflict') throw Error('原发票或结果已变化，请返回事项重新打开。');
+      throw Error('无法确认复核操作，请检查云端连接或查询原回执。');
+    }
     return result.data;
   }
   async function loadPage(number: number, afterBlockId: string | null = null) {
@@ -70,18 +74,18 @@ export function CloudInvoiceReview(props: Props) {
     const token = ++generation.current;
     void request({ type: 'cloud_review_original', input: { ...base, page: 1 } }).then(value => {
       if (token === generation.current) setOriginal(CloudReviewOriginalReceiptSchema.parse(value));
-    }).catch(cause => { if (token === generation.current) setImageError(cause instanceof Error ? cause.message : '无法读取原件。'); });
-    void loadPage(1).catch(cause => { if (token === generation.current) setError(cause instanceof Error ? cause.message : '无法读取解析内容。'); });
+    }).catch(() => { if (token === generation.current) setImageError('无法读取原件。'); });
+    void loadPage(1).catch(() => { if (token === generation.current) setError('无法读取解析内容。'); });
     const saved = draftRef.current, existing = saved && sameTarget(saved.target, target) ? saved : null;
     if (target.candidateRef) void loadCandidate(existing?.candidateId ?? target.candidateRef.id, existing)
-      .catch(cause => { if (token === generation.current) setError(cause instanceof Error ? cause.message : '原结果不可用。'); });
+      .catch(() => { if (token === generation.current) setError('原结果不可用。'); });
     return () => { generation.current++; };
   }, [props.workspaceId, target.workId, target.itemId, target.documentRef.id, target.documentRef.version, target.jobId, target.candidateRef?.id, target.candidateRef?.sequence]);
 
   async function run(action: () => Promise<void>) {
     if (operation.current) return;
     operation.current = true; setBusy(true); setError(null); setMessage(null);
-    try { await action(); } catch (cause) { setError(cause instanceof Error ? cause.message : '无法确认云端原复核。'); }
+    try { await action(); } catch (cause) { setError(cause instanceof Error && /^\p{Script=Han}/u.test(cause.message) ? cause.message : '无法确认云端复核，请检查原回执。'); }
     finally { operation.current = false; setBusy(false); }
   }
   async function prepare() {
@@ -139,16 +143,21 @@ export function CloudInvoiceReview(props: Props) {
     if (current && !current.pending) persist({ ...current, draft: next, lineOrigins });
   }
 
-  return <section className="page-content" aria-label="云端发票复核">
-    <header className="page-heading"><div><h2>云端发票复核</h2></div>
-      <button type="button" disabled={busy} onClick={props.onClose}>返回云端事项</button></header>
+  return <section className="page-content invoice-work-review" aria-label="云端发票复核">
+    <header className="invoice-work-header"><h1>发票复核</h1>
+      <button type="button" disabled={busy} onClick={props.onClose}>‹ 返回云端事项</button></header>
+    <div className="invoice-work-segment invoice-review-tabs" role="group" aria-label="复核视图">
+      <button type="button" aria-pressed={reviewView === 'original'} onClick={() => setReviewView('original')}>发票原件</button>
+      <button type="button" aria-pressed={reviewView === 'fields'} onClick={() => setReviewView('fields')}>发票字段</button>
+    </div>
     {error && <p role="alert" className="notice bad">{error}</p>}{message && <p role="status" className="notice">{message}</p>}
     {!initial.ok && <button type="button" onClick={() => { if (clearCloudReviewDraft(localStorage, props.workspaceId)) props.onClose();
       else setError('无法清除不可读取的复核草稿。'); }}>清除不可读的复核草稿</button>}
     {draft && !matched && <section className="notice bad"><p>另一张发票的复核草稿仍保留。</p>
       {!draft.pending && <button type="button" onClick={() => { if (clearCloudReviewDraft(localStorage, props.workspaceId)) { draftRef.current = null; setDraft(null); props.onClose(); }
         else setError('无法清除已保存的复核草稿。'); }}>清除该复核草稿</button>}</section>}
-    <section className="panel"><h2>发票原件</h2>
+    <div className="invoice-review-layout" data-review-view={reviewView}>
+    <section className="panel" data-review-pane="original"><h2>发票原件</h2>
       {original ? <img alt="云端发票原件" src={`data:${original.mimeType};base64,${original.base64}`} /> : <p>{imageError ?? '正在读取原件…'}</p>}
       <h3>解析内容</h3>{page && <><label className="field"><span>页码</span><select value={page.page} disabled={busy}
         onChange={event => void run(() => loadPage(Number(event.target.value)))}>{Array.from({ length: page.pageCount }, (_, index) =>
@@ -156,13 +165,12 @@ export function CloudInvoiceReview(props: Props) {
         {page.blocks.map(block => <article key={block.id}><p>{block.text}</p></article>)}
         {page.nextAfterBlockId && <button type="button" disabled={busy} onClick={() => void run(() => loadPage(page.page, page.nextAfterBlockId))}>加载更多内容</button>}</>}
     </section>
-    {target.jobId === null || target.candidateRef === null ? <p>这张发票暂时没有已保存的结果。</p> : candidate && current && <section className="panel">
-      <h2>结果 {candidate.detail.sequence} · {{ generated: '待复核', accepted: '已通过', rejected: '已拒绝' }[candidate.status]}</h2>
+    {target.jobId === null || target.candidateRef === null ? <section data-review-pane="fields"><p>这张发票暂时没有已保存的结果。</p></section> : candidate && current && <section className="panel" data-review-pane="fields">
+      <h2>复核结果 <span className="invoice-work-badge" data-state={candidate.status}>{{ generated: '待复核', accepted: '已通过', rejected: '已拒绝' }[candidate.status]}</span></h2>
       {current.pending ? <div className="notice"><p>原复核操作待确认。</p>
         <button type="button" disabled={busy} onClick={() => void run(() => recover())}>检查原回执</button>
         {retryReady && <button type="button" disabled={busy} onClick={() => void run(() => recover(true))}>重试原请求</button>}</div> : <>
-        <button type="button" disabled={busy} onClick={() => void run(prepare)}>准备复核</button>
-        {current.workspaceRevision !== null && <p>已准备复核。若在别处打开同一张发票，请重新准备。</p>}
+        <button type="button" className="secondary-button" disabled={busy} onClick={() => void run(prepare)}>{current.workspaceRevision === null ? '准备复核' : '重新读取复核内容'}</button>
       </>}
       <fieldset disabled={busy || !!current.pending}><legend>发票字段</legend>{invoiceHeaderFields.map(name => <div key={name}><label className="field"><span>{invoiceFieldLabels[name]}</span>
         <input maxLength={1024} value={current.draft.fields[name]} onChange={event => change({ ...current.draft,
@@ -187,6 +195,7 @@ export function CloudInvoiceReview(props: Props) {
           onClick={() => void run(() => start('accept'))}>通过复核</button></div>
       <RejectCandidate disabled={busy || !!current.pending || current.workspaceRevision === null || dirty(current)} onReject={reason => void run(() => start('reject', reason))} />
     </section>}
+    </div>
   </section>;
 }
 

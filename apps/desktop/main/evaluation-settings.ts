@@ -7,6 +7,7 @@ import type { CredentialStore } from '../../../packages/shared/src/secure-creden
 import { experimentPlanSchema } from '../../../packages/contracts/src/evaluation-experiments.ts';
 import { localAgentCredential, sameAgentConnection, type EvaluationAgentCredential } from '../../../agent-eval/src/configuration.ts';
 import { registerSecrets } from '../../../agent-eval/src/execution/evidence-safety.ts';
+import { readEvaluationCodexAccessToken } from './evaluation-codex-models.ts';
 
 export type EvaluationSettingsPorts = {
   getSettings(): Promise<Result<ProductSettings>>;
@@ -77,13 +78,14 @@ export async function saveEvaluationSettings(input: unknown, ports: EvaluationSe
 
 export async function evaluationCredentialStatus(settings: ProductSettings, store: EvaluationSettingsPorts['credentialStore']) {
   const roles = settings.evaluation ?? { agent: null, judge: null };
-  return { agent: roles.agent ? await store(roles.agent.credentialRef).status() : 'missing' as const,
+  return { agent: roles.agent ? 'credentialRef' in roles.agent ? await store(roles.agent.credentialRef).status()
+    : await readEvaluationCodexAccessToken() ? 'configured' as const : 'unavailable' as const : 'missing' as const,
     judge: roles.judge ? 'credentialRef' in roles.judge ? await store(roles.judge.credentialRef).status() : 'configured' as const : 'missing' as const };
 }
 
 export async function evaluationConfigurationSnapshot(settings: ProductSettings, store: EvaluationSettingsPorts['credentialStore']): Promise<EvaluationConfigurationSnapshot> {
   const roles = settings.evaluation ?? { agent: null, judge: null };
-  const { credentialRef: agentReference, ...agent } = roles.agent ?? {};
+  const agent = roles.agent && 'credentialRef' in roles.agent ? (({ credentialRef: _, ...connection }) => connection)(roles.agent) : roles.agent;
   const judge = roles.judge && 'credentialRef' in roles.judge ? (({ credentialRef: _, ...connection }) => connection)(roles.judge) : roles.judge;
   return EvaluationConfigurationSnapshotSchema.parse({ revision: settings.revision, agent: roles.agent ? agent : null,
     judge: roles.judge ? judge : null, credentials: await evaluationCredentialStatus(settings, store) });
@@ -101,7 +103,8 @@ export async function prepareEvaluationCredentials(preview: { settings: Evaluati
   const needsJudge = preview.plan.judgeMaxGenerations > 0 && !!roles?.judge && settings.credentials.judge === 'configured';
   if (!roles?.agent || settings.credentials.agent !== 'configured' || preview.plan.judgeRequired && !needsJudge)
     return fail(appError('evaluation_not_ready', 'input', '所选评测所需专用模型或凭据不可用。'));
-  const agent = await store(roles.agent.credentialRef).read(); if (!agent.ok) return agent;
+  const agent = 'credentialRef' in roles.agent ? await store(roles.agent.credentialRef).read() : ok(await readEvaluationCodexAccessToken());
+  if (!agent.ok) return agent;
   if (!agent.data?.trim()) return fail(appError('evaluation_not_ready', 'input', '评测Agent凭据不可用。'));
   let judge: string | null = null;
   if (needsJudge && roles.judge && 'credentialRef' in roles.judge) {
@@ -118,7 +121,8 @@ export async function prepareExperimentCredentials(plan: unknown, settings: Prod
   if (!parsed.success) return fail(appError('input_invalid', 'input', '实验计划无效。'));
   const targets: Array<{ connection: EvaluationAgentCredential['connection']; reference: string | null }> = [];
   for (const arm of [parsed.data.control, ...parsed.data.candidates]) {
-    const fallback = settings.evaluation?.agent;
+    const savedAgent = settings.evaluation?.agent;
+    const fallback = savedAgent && 'credentialRef' in savedAgent ? savedAgent : null;
     const connection = arm.model ? (({ reasoning: _, ...connection }) => connection)(arm.model)
       : fallback ? (({ credentialRef: _, ...connection }) => connection)(fallback) : null;
     if (!connection) continue;

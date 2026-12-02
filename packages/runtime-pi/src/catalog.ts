@@ -4,6 +4,7 @@ import type { AuthInteraction, AuthType, CredentialStore } from '@earendil-works
 import { ModelRuntime } from '@earendil-works/pi-coding-agent';
 import type { AssistantThinkingLevel, ModelCatalogProvider, ProviderConfig } from '@flowmate/contracts';
 import { findCustomCatalogModel, safeUrl } from './model-runtime.ts';
+import { codexExecutionThinkingLevelMap } from './codex-models.ts';
 
 export async function createPiModelCatalog() {
   const runtime = await ModelRuntime.create({ modelsPath: null, modelsStore: new InMemoryModelsStore(),
@@ -20,6 +21,7 @@ export async function createPiModelCatalog() {
       return getSupportedThinkingLevels({ id: modelRef.model, name: modelRef.model, provider: modelRef.provider,
         api: connection.api, baseUrl: connection.baseUrl, input: ['text'], reasoning: true,
         contextWindow: connection.contextWindow, maxTokens: connection.maxTokens,
+        thinkingLevelMap: codexExecutionThinkingLevelMap(modelRef.model, connection),
         cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 } });
     },
     async list(providerId?: string, refresh = false): Promise<readonly ModelCatalogProvider[]> {

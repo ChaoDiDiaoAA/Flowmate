@@ -44,7 +44,7 @@ writeFileSync(join(invoiceDirectory, 'SKILL.md'), updatedText);
 const updatedManifest = JSON.parse(readFileSync(join(invoiceDirectory, 'resource.json'), 'utf8'));
 updatedManifest.files = updatedManifest.files.map((file: { path: string }) => file.path === 'SKILL.md'
   ? { ...file, bytes: Buffer.byteLength(updatedText) } : file);
-updatedManifest.version = 'v2';
+updatedManifest.version = 'v3';
 writeFileSync(join(invoiceDirectory, 'resource.json'), JSON.stringify(updatedManifest));
 const updated = catalog(allTools, { prompt: null, enabledSkills: [] });
 console.log(JSON.stringify({ full, partial, zero, invalid, updated }));

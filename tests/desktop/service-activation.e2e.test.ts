@@ -220,10 +220,12 @@ test('explicit service activation closes the original Host, verifies one backup 
         connection: { baseUrl: 'http://127.0.0.1:1/v1', model: 'activation-eval-isolated', api: 'openai-completions' }, apiKey: 'activation-evaluation-only-key' }); })).toMatchObject({ ok: true });
     const before = await page.evaluate(() => window.flowmate.getState()); if (!before.ok) throw Error(before.error.code);
     const profile = before.data.settings.models[0]!, oldCiphertext = readFileSync(join(userData, 'security/credentials', profile.credentialRef + '.json'));
-    const evaluationRef = before.data.settings.evaluation?.agent?.credentialRef; if (!evaluationRef) throw Error('Expected an isolated evaluation reference.');
+    const evaluationAgent = before.data.settings.evaluation?.agent;
+    if (!evaluationAgent || !('credentialRef' in evaluationAgent)) throw Error('Expected an isolated evaluation reference.');
+    const evaluationRef = evaluationAgent.credentialRef;
     const evaluationCiphertext = readFileSync(join(userData, 'security/credentials', evaluationRef + '.json'));
     await page.getByRole('button', { name: '设置', exact: true }).click();
-    await page.getByRole('tab', { name: '性能', exact: true }).click();
+    await page.getByRole('tab', { name: '运行与后台', exact: true }).click();
     await page.getByRole('button', { name: '准备服务', exact: true }).click();
     await expect(page.getByRole('button', { name: '启用后台服务', exact: true })).toBeEnabled();
     await expect.poll(() => app!.evaluate(() => Reflect.get(globalThis, 'activationScmGate').maintenance)).toEqual(['prepare-service']);
@@ -269,7 +271,7 @@ test('manual service start waits without elevation and a restarted desktop conti
     expect(await page.evaluate(() => window.flowmate.backgroundService.prepare({}))).toMatchObject({ ok: true });
     const before = await page.evaluate(() => window.flowmate.getState()); if (!before.ok) throw Error(before.error.code);
     await page.getByRole('button', { name: '设置', exact: true }).click();
-    await page.getByRole('tab', { name: '性能', exact: true }).click();
+    await page.getByRole('tab', { name: '运行与后台', exact: true }).click();
     await page.getByRole('button', { name: '启用后台服务', exact: true }).click();
     await expect.poll(() => page.evaluate(() => window.flowmate.backgroundService.getServiceState()), { timeout: 30000 }).toMatchObject({ ok: true,
       data: { state: 'blocked', error: { code: 'service_elevation_required' } } });
@@ -295,7 +297,7 @@ test('manual service start waits without elevation and a restarted desktop conti
     expect(await app.evaluate(() => Reflect.get(globalThis, 'activationScmGate').commands)).toEqual([]);
     expect(await app.evaluate(() => Reflect.get(globalThis, 'activationScmGate').maintenance)).toEqual([]);
     await page.getByRole('button', { name: '设置', exact: true }).click();
-    await page.getByRole('tab', { name: '性能', exact: true }).click();
+    await page.getByRole('tab', { name: '运行与后台', exact: true }).click();
     await page.getByRole('button', { name: '继续原启用操作', exact: true }).click();
     await expect(page.getByTestId('service-activation-facts')).toContainText('后台服务已启用', { timeout: 30000 });
     expect(await page.evaluate(input => window.flowmate.backgroundService.queryActivation(input), { installationId: input.installationId, operationId: input.operationId }))

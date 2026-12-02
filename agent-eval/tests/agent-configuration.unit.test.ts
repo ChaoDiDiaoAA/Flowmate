@@ -7,6 +7,35 @@ import type { ModelCatalogProvider } from '../../packages/contracts/src/settings
 import { scanEvidence } from '../src/execution/evidence-safety.ts';
 import { runJudge } from '../src/scoring/judges/harness.ts';
 import { judgeConfig } from '../src/scoring/judges/client.ts';
+import { markCodexExecutionModels } from '../../apps/desktop/main/evaluation-codex-models.ts';
+
+test('the execution picker and Agent accept verified local Codex models absent from Pi', async () => {
+    const root = mkdtempSync(join(tmpdir(), 'eval-codex-execution-models-'));
+    const catalogPath = join(root, 'catalog.json');
+    const known = ['gpt-6.2-sol', 'gpt-6.2-astra', 'gpt-6.1-terra'];
+    const unknown = 'unverified-local-model';
+    const entries = [...known, unknown].map(slug => ({ slug, context_window: slug === 'gpt-6.2-astra' ? 272000 : 500000,
+        supported_in_api: true, input_modalities: ['text'], supported_reasoning_levels: [{ effort: 'max' }] }));
+    try {
+        writeFileSync(catalogPath, JSON.stringify({ models: entries }));
+        const catalog = { executable: 'codex', catalogPath, models: entries.map(({ slug }) => ({
+            id: slug, name: slug, isDefault: false, efforts: ['max' as const], defaultEffort: 'max' as const,
+        })) };
+        expect(markCodexExecutionModels(catalog, []).models.filter(model => model.executionSupported).map(model => model.id)).toEqual(known);
+        for (const model of known) {
+            const selected = await configuration.prepareDesktopAgentConnection({
+                provider: 'codex-cli', executable: 'codex', catalogPath, model, reasoningEffort: 'max', timeoutMs: 2000,
+            }, 'synthetic-local-token', []);
+            expect(selected.configuration).toMatchObject({ model, api: 'openai-codex-responses', reasoning: 'max',
+                modelCapabilities: { contextWindow: entries.find(entry => entry.slug === model)!.context_window, maxTokens: 128000 } });
+        }
+        await expect(configuration.prepareDesktopAgentConnection({
+            provider: 'codex-cli', executable: 'codex', catalogPath, model: unknown, reasoningEffort: 'max', timeoutMs: 2000,
+        }, 'synthetic-local-token', [])).rejects.toThrow('无法用于执行评测');
+        writeFileSync(catalogPath, JSON.stringify({ models: [...entries, entries[0]] }));
+        expect(markCodexExecutionModels(catalog, []).models.find(model => model.id === known[0])?.executionSupported).toBe(false);
+    } finally { rmSync(root, { recursive: true, force: true }); }
+});
 
 const connection = { model: 'native-agent', api: 'openai-completions' as const, baseUrl: 'https://proxy.invalid/v1' };
 function provider(id = 'native', endpoint = 'https://native.invalid/v1', contextWindow = 131072, maxTokens = 32768): ModelCatalogProvider {

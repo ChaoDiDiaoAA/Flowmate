@@ -233,7 +233,13 @@ export const OpenVikingManagementConnectionSchema = z.discriminatedUnion('role',
   z.object({ ...connectionFields, role: z.literal('S') }).strict(),
 ]);
 export type OpenVikingManagementConnection = z.infer<typeof OpenVikingManagementConnectionSchema>;
-export type OpenVikingManagementView = { connectionId: string; role: OpenVikingManagementRole; endpoint: string; accountId: string | null };
+export type OpenVikingManagementView = {
+  connectionId: string;
+  role: OpenVikingManagementRole;
+  endpoint: string;
+  accountId: string | null;
+  location: 'local' | 'cloud';
+};
 export const OpenVikingManagementTaskIdSchema = name;
 export const OpenVikingManagementReceiptSchema = z.object({
   operationId: z.string().uuid(),
@@ -245,7 +251,7 @@ export const OpenVikingManagementReceiptActionSchema = z.object({
   connectionId: z.string().uuid(), operationId: z.string().uuid(), action: z.enum(['check', 'abandon']),
 }).strict();
 export type OpenVikingManagementReceipt = Pick<z.infer<typeof OpenVikingManagementReceiptSchema>, 'operationId' | 'state' | 'taskId'>
-  & { method: OpenVikingManagementMethod };
+  & { method: OpenVikingManagementMethod; canResumeOutput?: true };
 export type OpenVikingManagementApi = {
   connect(): Promise<Result<OpenVikingManagementView | null>>;
   disconnect(connectionId: string): Promise<Result<void>>;

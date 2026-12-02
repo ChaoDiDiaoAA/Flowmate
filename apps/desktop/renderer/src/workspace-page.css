@@ -1,0 +1,44 @@
+.workspace-page { max-width: 1200px; min-width: 0; }
+.workspace-object-header { border-bottom: 1px solid var(--border); padding-bottom: 12px; }
+.workspace-heading-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+.workspace-heading-row h1 { margin: 0; color: var(--foreground-muted); font-size: 14px; }
+.workspace-heading-row h2 { margin: 4px 0 0; font-size: 22px; overflow-wrap: anywhere; }
+.workspace-actions, .workspace-view-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.workspace-all-sources summary { cursor: pointer; }
+.workspace-page .workspace-summary { padding: 10px 0 0; }
+.workspace-page .workspace-summary dl { display: flex; flex-wrap: wrap; gap: 8px 20px; margin: 0; }
+.workspace-page .workspace-summary dl > div { min-width: 0; max-width: 300px; }
+.workspace-page .workspace-summary dt { margin-bottom: 2px; }
+.workspace-empty { margin-block: 30px; color: var(--foreground-muted); }
+.workspace-empty h2 { font-size: 18px; color: var(--foreground); }
+.workspace-picker-rows { list-style: none; padding: 0; max-height: min(42vh, 340px); overflow: auto; }
+.workspace-picker-rows button { display: flex; justify-content: space-between; width: 100%; text-align: start; gap: 8px; padding: 8px; border-bottom: 1px solid var(--border); }
+.workspace-picker-rows strong { overflow-wrap: anywhere; }
+.workspace-picker-rows span { color: var(--foreground-muted); font-size: 12px; white-space: nowrap; }
+.workspace-view-tabs { display: inline-flex; gap: 4px; padding: 3px; background: var(--surface-muted); border-radius: 8px; margin-block: 12px; }
+.workspace-view-tabs button { appearance: none; border: 1px solid transparent; background: transparent; color: var(--foreground-muted); border-radius: 6px; padding: 6px 10px; }
+.workspace-view-tabs button[aria-selected="true"] { background: var(--surface); color: var(--foreground); border-color: var(--border); font-weight: 600; }
+.workspace-reader { min-width: 0; padding: 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.workspace-reading.with-evidence { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: start; }
+.workspace-reading.with-evidence .workspace-fields { grid-template-columns: minmax(0, 1fr); }
+.workspace-view-tools { justify-content: space-between; margin-bottom: 8px; }
+.workspace-view-tools h2 { margin: 0; font-size: 17px; }
+.workspace-view-tools select, .workspace-results-select select { min-width: 0; max-width: 100%; border: 1px solid var(--border-strong); border-radius: 7px; background: var(--surface); color: var(--foreground); }
+.workspace-evidence { padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 12px; background: var(--surface-muted); }
+.workspace-evidence header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 5px; }
+.workspace-evidence h2, .workspace-issues h3 { margin: 0; font-size: 15px; }
+.workspace-evidence blockquote { margin: 8px 0; padding-left: 10px; border-left: 2px solid var(--primary); white-space: pre-wrap; overflow-wrap: anywhere; }
+.workspace-page .workspace-block.evidence-match { border-color: var(--primary); }
+.workspace-page .workspace-block, .workspace-page .workspace-field { border-radius: 0; border: 0; border-bottom: 1px solid var(--border); padding: 8px 4px; }
+.workspace-page .workspace-block p, .workspace-page .workspace-field p { margin: 4px 0; }
+.workspace-page .workspace-blocks { gap: 0; margin-block: 8px; }
+.workspace-page .workspace-fields { gap: 4px 12px; }
+.workspace-issues { margin-block: 8px; background: var(--surface-muted); border-radius: 7px; padding: 8px; }
+.workspace-issues ul { margin-block: 5px; }
+.workspace-all-sources ul { padding: 0; list-style: none; }
+.workspace-results-select { margin-bottom: 10px; }
+.chat-object-context > .text-button { padding-inline: 6px; margin-left: 3px; min-height: 24px; }
+@container workspace (max-width: 760px) {
+  .workspace-reading.with-evidence { display: block; }
+  .workspace-reading.with-evidence .workspace-result-pane { display: none; }
+}

@@ -1,7 +1,6 @@
 import { expect, test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { PersonalConfiguration } from '../../apps/desktop/renderer/src/personal-configuration.tsx';
 
 test('a browser approval shows the origin and one-read scope without internal identities', async () => {
   const module = await import('../../apps/desktop/renderer/src/personal-browser-actions.tsx').catch(() => null);
@@ -32,14 +31,4 @@ test('an approved original read offers reconfirmation only for a selected tab on
   const wrong = renderToStaticMarkup(createElement(PersonalBrowserReads, { ...props, selectedTarget: { ...target, origin: 'https://other.test' } }));
   expect(wrong).toContain('disabled=""');
   expect(renderToStaticMarkup(createElement(PersonalBrowserReads, { ...props, selectedTarget: null }))).toContain('设备或连接不可用');
-});
-
-test('browser page reading is one default-off setting instead of two separately selectable tools', () => {
-  const configuration = { modelId: null, thinkingLevel: 'off' as const, tools: [], resources: { prompt: null, enabledSkills: [] },
-    extensions: { enabledExtensions: [] }, workingDirectory: null, preferences: '' };
-  const html = renderToStaticMarkup(createElement(PersonalConfiguration, { ready: true, hostEpoch: 1, disabled: false, models: [],
-    configuration: { revision: 0, value: configuration }, onChange: () => {}, onSave: () => {}, onReload: () => {}, onModels: () => {} }));
-  expect(html).toContain('启用网页读取');
-  expect(html).not.toContain('browser_request_read');
-  expect(html).not.toContain('browser_read_approved');
 });

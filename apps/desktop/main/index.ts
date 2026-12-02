@@ -18,7 +18,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { spawnSync } from 'node:child_process';
 import { mkdir, lstat, open, readFile, rename, rm } from 'node:fs/promises';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
 import { pathToFileURL } from 'node:url';
 import { resolveRuntimeLayout, type RuntimeLayout } from '../../../packages/shared/src/runtime-layout.ts';
@@ -73,6 +73,8 @@ import {
 } from '@flowmate/contracts';
 import type {
   DesktopAgentRunRequest,
+  DesktopInvoiceImportItem,
+  DocumentSnapshot,
   SessionInputAccepted,
   DesktopEvent,
   DesktopState,
@@ -114,9 +116,11 @@ import { BackgroundServiceConnectRequestSchema, BackgroundServiceDisconnectReque
   BackgroundServiceEnableRequestSchema, BackgroundServiceActivationQuerySchema, type BackgroundServiceState } from '@flowmate/contracts';
 import { SERVICE_PROTOCOL_VERSION, SERVICE_DATA_VERSION } from '../../service/protocol.ts';
 import { validateBusinessSettings, saveEvaluationSettings, evaluationCredentialStatus, evaluationConfigurationSnapshot, prepareEvaluationCredentials, prepareExperimentCredentials } from './evaluation-settings.ts';
+import { listEvaluationCodexModels, markCodexExecutionModels } from './evaluation-codex-models.ts';
 import { EvaluationClient } from './evaluation-client.ts';
 import { EvaluationWorkflowRequestSchema, isWorkflowReadOnly, EVALUATION_WORKSPACE_UNAVAILABLE_REASON } from '../../../packages/contracts/src/evaluation-workflow.ts';
-import { evaluationResponses, parseEvaluationCommand, parseEvaluationResponse, type EvaluationResponseType } from '@flowmate/contracts';
+import { evaluationResponses, parseEvaluationCommand, parseEvaluationResponse,
+  type EvaluationResponseType, type ModelCatalogProvider } from '@flowmate/contracts';
 import { registerSecrets, scanEvidence } from '../../../agent-eval/src/execution/evidence-safety.ts';
 import type { HostCredentialRequest } from '../../host/protocol.ts';
 import { DesktopSessionInputRequestSchema, InvoiceFormRunInputSchema } from '../../host/protocol.ts';
@@ -211,7 +215,7 @@ const channels = {
   listJobCandidates: 'flowmate:list-job-candidates',
   queryJobCandidate: 'flowmate:query-job-candidate',
   listActivity: 'flowmate:list-activity',
-  chooseAndImportInvoice: 'flowmate:choose-and-import-invoice',
+  chooseAndImportInvoices: 'flowmate:choose-and-import-invoices',
   readDocumentPage: 'flowmate:read-document-page',
   listDocumentPages: 'flowmate:list-document-pages',
   readDocumentOriginal: 'flowmate:read-document-original',
@@ -1303,6 +1307,14 @@ function registerIpc(): void {
         case 'list_evaluation_executions': result = await evaluation.listExecutions(command.input); break;
         case 'query_evaluation_result': result = await evaluation.result(command.input); break;
         case 'compare_evaluation': result = await evaluation.compare(command.input); break;
+        case 'list_evaluation_codex_models': {
+          const codex = await listEvaluationCodexModels();
+          if (!codex.ok) { result = codex; break; }
+          const pi = await productHostRequest<readonly ModelCatalogProvider[]>({ type: 'list_model_catalog', providerId: 'openai-codex', refresh: false },
+            '评测执行模型目录不可用。');
+          result = ok(markCodexExecutionModels(codex.data, pi.ok ? pi.data : []));
+          break;
+        }
         case 'save_evaluation_settings': {
           if (command.input.apiKey) registerSecrets([command.input.apiKey]);
           const saved = await saveEvaluationSettings(command.input, { getSettings: readSavedSettings,
@@ -1526,7 +1538,7 @@ function registerIpc(): void {
   handle(channels.listJobCandidates, async (_event, raw) => listJobCandidates(raw));
   handle(channels.queryJobCandidate, async (_event, raw) => queryJobCandidate(raw));
   handle(channels.listActivity, async (_event, raw) => listActivity(raw));
-  handle(channels.chooseAndImportInvoice, async () => chooseAndImportInvoice());
+  handle(channels.chooseAndImportInvoices, async () => chooseAndImportInvoices());
   handle(channels.listDocumentPages, async (_event, raw) => {
     const input = invoiceToolSchemas.list_invoice_pages.input.safeParse(raw);
     return input.success ? productHostRequest({ type: 'list_document_pages', input: input.data }, 'Parsed page listing could not be loaded.')
@@ -1973,15 +1985,22 @@ async function listActivity(raw: unknown) {
   return productHostRequest({ type: 'list_activity', input: filtered }, 'Activity 暂不可用。');
 }
 
-async function chooseAndImportInvoice(): Promise<Result<import('@flowmate/contracts').DocumentSnapshot | null>> {
+async function chooseAndImportInvoices(): Promise<Result<readonly DesktopInvoiceImportItem[]>> {
   if (!mainWindow || mainWindow.isDestroyed()) return fail(appError('desktop_not_ready', 'runtime', '材料选择窗口尚未就绪。', true));
-  const selected = await dialog.showOpenDialog(mainWindow, { title: '选择正式发票材料',
-    defaultPath: invoiceSourceRoot,
-    properties: ['openDirectory', 'dontAddToRecent'] });
-  if (selected.canceled) return { ok: true, data: null };
-  const sourceDirectory = selected.filePaths[0];
-  if (!sourceDirectory) return fail(appError('input_invalid', 'input', '未选择材料目录。'));
-  return productHostRequest({ type: 'import_invoice_material', sourceDirectory }, '材料导入未能提交。', 120_000);
+  const epoch = transportEpoch, generation = transportGeneration;
+  const selected = await dialog.showOpenDialog(mainWindow, { title: '选择正式发票材料（可多选）',
+    defaultPath: invoiceSourceRoot, properties: ['openDirectory', 'multiSelections', 'dontAddToRecent'] });
+  if (selected.canceled) return ok([]);
+  const imported: DesktopInvoiceImportItem[] = [];
+  for (const sourceDirectory of selected.filePaths) {
+    const interrupted = desktopClosing || epoch !== transportEpoch || generation !== transportGeneration;
+    const result = interrupted
+      ? fail(appError('invoice_import_interrupted', 'runtime', '工作台连接已中断，此材料尚未导入。', true))
+      : await productHostRequest<DocumentSnapshot>({ type: 'import_invoice_material', sourceDirectory },
+        '无法确认此材料的导入结果，请核对发票列表。', 120_000);
+    imported.push({ folderName: basename(sourceDirectory), result });
+  }
+  return ok(imported);
 }
 
 async function readDocumentPage(raw: unknown) {

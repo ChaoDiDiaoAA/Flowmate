@@ -175,14 +175,16 @@ export type NewWorkspaceAgentRun = {
   createdAt: string;
   nativeTools?: { runtimeDir: string; allowedTools: readonly string[]; workingDirectory?: string };
   skillToolNames?: readonly string[];
+  tableReaderRegistered?: boolean;
   formTarget?: InvoiceFormTarget;
   collectResourceEvidence?: true;
 };
 
-export function invoiceToolNamesForRun(goalMode: GoalMode, hasDocument: boolean, hasJob: boolean): readonly string[] {
-  return goalMode === 'fill-form' ? ['fill_invoice_form'] : !hasDocument ? [INVOICE_REVIEW_TOOL_NAMES[6]!, INVOICE_REVIEW_TOOL_NAMES[7]!]
+export function invoiceToolNamesForRun(goalMode: GoalMode, hasDocument: boolean, hasJob: boolean, tableReaderRegistered = true): readonly string[] {
+  const tools = goalMode === 'fill-form' ? ['fill_invoice_form'] : !hasDocument ? [INVOICE_REVIEW_TOOL_NAMES[6]!, INVOICE_REVIEW_TOOL_NAMES[7]!]
     : !hasJob ? INVOICE_REVIEW_TOOL_NAMES.slice(0, 9)
       : goalMode === 'save-candidate' ? [...INVOICE_REVIEW_TOOL_NAMES] : INVOICE_REVIEW_TOOL_NAMES.slice(0, 12);
+  return tableReaderRegistered ? tools : tools.filter(name => name !== 'list_invoice_tables');
 }
 
 export type WorkspaceRunAdmission = {
@@ -4051,7 +4053,8 @@ export function createRunRepository(db: Database, events?: RuntimeEventStore): R
         const frozen = freezeWorkspaceInput(db, input, verify);
         if (!frozen.ok) return frozen;
         const { document, job, workspaceContext, workspaceInput } = frozen.data;
-        const allowedTools = [...invoiceToolNamesForRun(input.goalMode, document !== null, job !== null), ...(fill ? [] : input.skillToolNames ?? [])];
+        const allowedTools = [...invoiceToolNamesForRun(input.goalMode, document !== null, job !== null, input.tableReaderRegistered),
+          ...(fill ? [] : input.skillToolNames ?? [])];
         const nativeNames = fill ? [] : input.nativeTools?.allowedTools ?? [];
         const delegationBudget = storedRuntimeBudgetSchema.safeParse(input.config.runtimeBudget);
         if (!fill && delegationBudget.success && delegationBudget.data.maxToolCalls > 0 && delegationBudget.data.maxModelCalls >= 3

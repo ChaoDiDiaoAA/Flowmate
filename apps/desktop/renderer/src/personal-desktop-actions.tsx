@@ -14,7 +14,7 @@ export function PersonalDesktopWindow({ workId, itemId, disabled, hostEpoch, wor
     try {
       const result = await window.flowmate.desktopWindows(); if (token !== generation.current) return;
       if (result.ok) { setWindows(result.data); setSelected(''); setMessage(result.data.length ? '请选择用于这张发票的确切窗口。' : '没有找到可用窗口。'); }
-      else setMessage(result.error.message);
+      else setMessage('无法读取桌面窗口列表。');
     } catch { if (token === generation.current) setMessage('无法读取桌面窗口列表。'); }
     finally { if (token === generation.current) setBusy(false); }
   }
@@ -25,16 +25,13 @@ export function PersonalDesktopWindow({ workId, itemId, disabled, hostEpoch, wor
       const result = await window.flowmate.selectDesktopWindow({ workId, itemId, window: target, ...(workspaceId ? { workspaceId } : {}) });
       if (token === generation.current) {
         if (result.ok) onSelected(target);
-        setMessage(result.ok ? `已为这张发票选择 ${target.app} · ${target.title}。` : result.error.message);
+        setMessage(result.ok ? `已为这张发票选择 ${target.app} · ${target.title}。` : '无法选用这个桌面窗口，请重试。');
       }
     } catch { if (token === generation.current) setMessage('无法确认选择的窗口。'); }
     finally { if (token === generation.current) setBusy(false); }
   }
   return <section aria-label="选择桌面窗口"><h4>外部桌面应用</h4>
-    <p>涉及金额、账户或发布的操作请谨慎，确认只能降低风险。</p>
-    <p>输入操作可激活所选窗口并使用鼠标和键盘。</p>
-    <p>请选择要用于这张发票的窗口。</p>
-    <p>选用窗口后，助手可读取其中的可访问文本。文本可能保存在{workspaceId ? '云端事项历史' : '本地事项历史'}并发送到所选模型服务。</p>
+    <p>选用窗口会允许助手读取其中的文字。内容可能发送给所选模型。点击、填写等操作需另行批准。</p>
     <button type="button" disabled={disabled || busy} onClick={() => void list()}>查找桌面窗口</button>
     <label className="field"><span>用于这张发票的窗口</span><select value={selected} disabled={disabled || busy}
       onChange={event => setSelected(event.target.value)}><option value="">请选择窗口</option>

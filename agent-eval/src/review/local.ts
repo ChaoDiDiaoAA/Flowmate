@@ -39,7 +39,7 @@ export function addFeedback(repo: string, input: {
     source?: string;
     id?: string;
     at?: string;
-}, expectedCaseConditions?: ReturnType<typeof inspectCaseDeclaration>['conditions']) {
+}, expectedCaseConditions?: ReturnType<typeof inspectCaseDeclaration>['conditions'], packaged: readonly LocalDataset[] = []) {
     if ([input.dataset, input.datasetId, input.executionId].filter(value => value !== undefined).length !== 1)
         throw new Error('Exactly one Dataset or execution review target required');
     if (!input.reviewer.trim() || !input.note.trim() || !['good', 'bad'].includes(input.verdict))
@@ -65,7 +65,7 @@ export function addFeedback(repo: string, input: {
             throw Error('Historical feedback is read-only; original content conditions are unavailable');
         let caseVersion:number,trialId:string|undefined,conditions:Record<string,unknown>;
         if(input.datasetId !== undefined){
-            const inspected = inspectCaseDeclaration(repo, input.datasetId, input.caseId);
+            const inspected = inspectCaseDeclaration(repo, input.datasetId, input.caseId, packaged);
             caseVersion = inspected.declaration.caseVersion; conditions = publicVersions(inspected.conditions);
             if (expectedCaseConditions && !isDeepStrictEqual(conditions, publicVersions(expectedCaseConditions)))
                 throw Error('Case inspection changed; refresh the Case view');
@@ -88,7 +88,7 @@ export function addFeedback(repo: string, input: {
     } finally { release(); }
 }
 
-export function feedbackStatus(repo: string, executionId?: string, dataset?: LocalDataset | string) {
+export function feedbackStatus(repo: string, executionId?: string, dataset?: LocalDataset | string, packaged: readonly LocalDataset[] = []) {
     const records = readFeedbackRecords(repo, executionId);
     const report = executionId ? readReport(reportPath(repo, executionId)) : undefined;
     if (report && report.executionId !== executionId) throw new Error('Execution identity mismatch');
@@ -99,11 +99,11 @@ export function feedbackStatus(repo: string, executionId?: string, dataset?: Loc
         if (record.kind !== 'case-quality' || !record.conditions || original?.id !== datasetId) return false;
         try {
             if (record.conditions.contract === 'flowmate-case-inspection/v1') {
-                const inspected = inspectCaseDeclaration(repo, datasetId, record.caseId);
+                const inspected = inspectCaseDeclaration(repo, datasetId, record.caseId, packaged);
                 return inspected.declaration.caseVersion === record.caseVersion &&
                     isDeepStrictEqual(publicVersions(inspected.conditions), record.conditions);
             }
-            const actual = typeof dataset === 'string' ? findDataset(repo, { dataset: datasetId }) : dataset!;
+            const actual = typeof dataset === 'string' ? findDataset(repo, { dataset: datasetId }, repo, packaged) : dataset!;
             return actual.cases.some(task => task.id === record.caseId && task.version === record.caseVersion &&
                 isDeepStrictEqual(caseFeedbackConditions(actual, task.id), record.conditions));
         } catch {

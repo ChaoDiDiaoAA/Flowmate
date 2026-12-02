@@ -50,8 +50,7 @@ test('safe partial diagnostics, explicit export and Host recheck preserve the or
     expect(await page.evaluate(() => Reflect.apply(window.flowmate.restartHost, null, [{ executable: 'forbidden' }]))).toMatchObject({ ok: false, error: { code: 'input_invalid' } });
     expect(await page.evaluate(() => window.flowmate.restartHost())).toMatchObject({ ok: false, error: { code: 'host_still_running' } });
     await page.getByRole('button', { name: '设置', exact: true }).click();
-    await page.getByRole('tab', { name: '性能', exact: true }).click();
-    await page.locator('.diagnostics-panel > summary').click();
+    await page.getByRole('tab', { name: '诊断', exact: true }).click();
     const refresh = page.getByRole('button', { name: '收集诊断', exact: true });
     await refresh.focus(); await page.keyboard.press('Enter');
     await expect(page.getByTestId('installation-diagnostics')).toContainText('诊断已收集，可以导出。');

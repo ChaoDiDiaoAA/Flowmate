@@ -11,6 +11,7 @@ import { appError, fail, ok } from '@flowmate/contracts';
 import type { ProviderConfig, Result } from '@flowmate/contracts';
 import type { SafeConfigSnapshot, SdkUsageValues, TokenColumns, UsageRecord } from '@flowmate/contracts';
 import type { AssistantMessage } from '@earendil-works/pi-ai';
+import { codexExecutionThinkingLevelMap } from './codex-models.ts';
 
 export type FetchLike = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>;
 
@@ -220,6 +221,7 @@ export async function prepareModelRuntime(
   }
   try {
     if (config.connection) {
+      const thinkingLevelMap = catalogModel?.thinkingLevelMap ?? codexExecutionThinkingLevelMap(config.modelRef.model, config.connection);
       runtime.registerProvider(config.modelRef.provider, {
         baseUrl: config.connection.baseUrl,
         api: config.connection.api,
@@ -228,7 +230,7 @@ export async function prepareModelRuntime(
           name: config.modelRef.model,
           input: ['text'],
           reasoning: config.connection.reasoning ?? catalogModel?.reasoning ?? false,
-          ...(catalogModel?.thinkingLevelMap ? { thinkingLevelMap: { ...catalogModel.thinkingLevelMap } } : {}),
+          ...(thinkingLevelMap ? { thinkingLevelMap: { ...thinkingLevelMap } } : {}),
           contextWindow: config.connection.contextWindow ?? catalogModel!.contextWindow,
           maxTokens: config.connection.maxTokens ?? modelMaxTokens!,
           cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },

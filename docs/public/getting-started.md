@@ -52,7 +52,7 @@ For long chats, use [Session details and history](agent-runtime.md#agentsession-
 
 Choose **Local workspace** for local Work, or follow the [Cloud workspace setup](personal-agent.md#cloud-workspace) before creating a cloud Work. Use **Timeline** to inspect saved receipts and **Tasks** for attempts. Check the original receipt if a response is missing. Viewing history and reconnecting do not replay input. The [Personal Agent guide](personal-agent.md) explains continuation and recovery.
 
-To enable optional long-term memory, open **Settings → Connections → Long-term memory**. Select the location, connect OpenViking, and choose the policy for new chats or Work. Start with [OpenViking memory](agent-runtime.md#openviking-memory) for the capture and recall boundaries.
+To enable optional long-term memory, open **Settings → Long-term memory**. Select the location, connect OpenViking, and choose the policy for new chats or Work. Start with [OpenViking memory](agent-runtime.md#openviking-memory) for the capture and recall boundaries.
 
 ## Add capabilities deliberately
 

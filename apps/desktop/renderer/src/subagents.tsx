@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { SubagentDetail, SubagentSummary } from '@flowmate/contracts';
 import { SessionHistory } from './session-history.tsx';
 
 const status = { created: '已接收', running: '处理中', completed: '已完成', failed: '失败', cancelled: '已停止' } as const;
 
 type Props = { parentRunId: number; parentSessionId: number; hostEpoch: number; ready: boolean;
-  refreshToken: string; compact?: boolean; busy?: boolean; onObserve(runId: number, sessionId: number): void };
+  refreshToken: string; compact?: boolean; busy?: boolean; presentation?: 'activity'; onObserve(runId: number, sessionId: number): void };
 
 export function Subagents(props: Props) {
   const [items, setItems] = useState<readonly SubagentSummary[]>([]), [next, setNext] = useState<number | null>(null);
@@ -13,10 +13,22 @@ export function Subagents(props: Props) {
   const [loading, setLoading] = useState(false), [detailLoading, setDetailLoading] = useState(false), [stopping, setStopping] = useState(false);
   const [error, setError] = useState<string | null>(null), [detailError, setDetailError] = useState<string | null>(null), [notice, setNotice] = useState<string | null>(null);
   const [history, setHistory] = useState(false);
+  const [stopTarget, setStopTarget] = useState<SubagentDetail | null>(null);
+  const stopDialog = useRef<HTMLDialogElement>(null);
+  const stopOpener = useRef<HTMLButtonElement | null>(null);
   const [summaries, setSummaries] = useState<Record<number, SubagentDetail>>({});
   const alive = useRef(true), ready = useRef(props.ready), selection = useRef<number | null>(null);
   const reads = useRef({ list: 0, detail: 0, stop: 0 }); ready.current = props.ready;
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+  useLayoutEffect(() => {
+    if (!stopTarget) return;
+    const dialog = stopDialog.current;
+    dialog?.showModal();
+    return () => {
+      dialog?.close();
+      requestAnimationFrame(() => { if (stopOpener.current?.isConnected) stopOpener.current.focus({ preventScroll: true }); });
+    };
+  }, [stopTarget]);
   async function readDetail(childRunId: number) {
     const token = ++reads.current.detail;
     const current = () => alive.current && ready.current && reads.current.detail === token && selection.current === childRunId;
@@ -73,8 +85,9 @@ export function Subagents(props: Props) {
     } catch { if (current()) { setNotice('停止结果待确认，请核对原记录后再重试。'); await readDetail(childRunId); } }
     finally { if (current()) setStopping(false); }
   }
-  if (props.compact && !items.length && !error) return null;
-  return <section className={`panel ${props.compact ? 'chat-subagents' : ''}`} data-testid="subagents-panel"><div className="panel-head"><div><h2>分工</h2>
+  if ((props.compact || props.presentation === 'activity') && !items.length && !error) return null;
+  const panelStyle = props.presentation === 'activity' ? 'activity-subagents' : 'panel';
+  return <section className={`${panelStyle} ${props.compact ? 'chat-subagents' : ''}`} data-testid="subagents-panel"><div className="panel-head"><div><h2>分工</h2>
     </div>
     <button className="secondary-button" disabled={!props.ready || loading} onClick={refresh}>刷新分工</button></div>
     {!props.ready && <p className="notice bad" role="alert">连接不可用，记录未重新核对。</p>}
@@ -105,11 +118,26 @@ export function Subagents(props: Props) {
       <div className="button-row"><button className="secondary-button" onClick={() => props.onObserve(detail.childRunId, detail.childSessionId)}>查看分工活动</button>
         <button className="secondary-button" onClick={() => props.onObserve(props.parentRunId, props.parentSessionId)}>查看原请求活动</button>
         <button className="secondary-button" disabled={!props.ready || stopping || !!detailError || !['created', 'running'].includes(detail.status) || detail.cancelRequestedAt !== null}
-          onClick={() => void stop()}>停止分工</button>
+          onClick={event => {
+            if (props.presentation !== 'activity') { void stop(); return; }
+            stopOpener.current = event.currentTarget;
+            setStopTarget(detail);
+          }}>停止分工</button>
         <button className="secondary-button" onClick={() => setHistory(value => !value)}>{history ? '收起分工历史' : '查看分工历史'}</button></div>
       {notice && <p role="status">{notice}</p>}
       {history && <div data-testid="subagent-history"><SessionHistory key={detail.childSessionId} sessionId={detail.childSessionId} hostEpoch={props.hostEpoch}
         navigationToken={detail.childRunId} hostReady={props.ready} readOnly onOwner={(sessionId, runId) => { if (sessionId === detail.childSessionId && runId === detail.childRunId) props.onObserve(runId, sessionId); }} /></div>}
     </div>}
+    {stopTarget && <dialog ref={stopDialog} className="invoice-work-dialog" aria-labelledby="activity-stop-title"
+      onCancel={event => { event.preventDefault(); setStopTarget(null); }}>
+      <header><h2 id="activity-stop-title">停止分工</h2></header>
+      <p>停止「{stopTarget.description}」？已保存的结果仍可回看。</p>
+      <div className="button-row">
+        <button type="button" className="secondary-button" autoFocus onClick={() => setStopTarget(null)}>取消</button>
+        <button type="button" className="primary-button" disabled={!props.ready || stopping || !!detailError || detail?.childRunId !== stopTarget.childRunId
+          || !['created', 'running'].includes(detail.status) || detail.cancelRequestedAt !== null}
+          onClick={() => { setStopTarget(null); void stop(stopTarget.childRunId); }}>确认停止</button>
+      </div>
+    </dialog>}
   </section>;
 }

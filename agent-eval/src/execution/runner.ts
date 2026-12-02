@@ -8,7 +8,8 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import { discoverDatasets, REPO_ROOT, caseConditions, caseFiles, resolveCase, restoreCaseInputs, selectCases, assertSemanticSelection, judgeSelection, type LocalDataset, type Check } from '../dataset-loader/local.ts';
 import { productAgent, createProductAgent, type AgentKernel } from '../adapters/agent.ts';
-import { prepareAgentConfig, evaluationEnv, type AgentModelCapabilities } from '../configuration.ts';
+import { prepareAgentConfig, evaluationEnv, type AgentModelCapabilities, type prepareDesktopAgentConnection } from '../configuration.ts';
+import type { EvaluationAgentApiSchema } from '../../../packages/contracts/src/evaluation.ts';
 import { resolveEvaluationBudgets, resolveTrialBudget } from './budgets.ts';
 import { runConfigSchema, parseRunConfig, evaluationRunDefaults } from './plan.ts';
 export { runConfigSchema, parseRunConfig, findDataset, createEvaluationPlan, sameEvaluationPlan } from './plan.ts';
@@ -91,7 +92,7 @@ export async function runLocal(repo: string, options: {
     env?: NodeJS.ProcessEnv;
     fetcher?: Fetcher;
     signal?: AbortSignal;
-    preparedAgent?: Awaited<ReturnType<typeof prepareAgentConfig>>;
+    preparedAgent?: Awaited<ReturnType<typeof prepareDesktopAgentConnection>>;
     preparedJudge?: JudgeConfig | null;
     onProgress?: ProgressObserver;
 } = {}) {
@@ -103,7 +104,9 @@ export async function runLocal(repo: string, options: {
     if (discoverSavedExecutions(repo).some(saved => saved.executionId === executionId)) throw Error('Conflicting duplicate execution ID: ' + executionId);
     const isProductAgent = !deps.kernel || deps.kernel === productAgent;
     let kernel = deps.kernel ?? productAgent;
-    let config: z.infer<typeof runConfigSchema> & { modelCapabilities?: AgentModelCapabilities } = parseRunConfig(options.config ?? {});
+    let config: Omit<z.infer<typeof runConfigSchema>, 'api'> & {
+        api?: z.infer<typeof EvaluationAgentApiSchema>; modelCapabilities?: AgentModelCapabilities;
+    } = parseRunConfig(options.config ?? {});
     const evaluationBudgets = config.evaluationBudgets ?? resolveEvaluationBudgets(evaluationEnv(repo, deps.env ?? process.env));
     config.evaluationBudgets = evaluationBudgets;
     const repeat = options.repeat ?? config.repeat ?? 1;

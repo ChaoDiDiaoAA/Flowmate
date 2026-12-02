@@ -3,7 +3,7 @@ import type { ForkSessionRequest, ForkSessionResult, NativeHistoryPage, SessionH
 import { acceptHistoryRead, beginHistoryRead, createHistoryRead, failHistoryRead, finishHistoryRead, freezeForkRequest, historyError, invalidateHistoryRead,
   historyLease, matchesHistoryDetail, matchesHistoryRead, mergeHistoryPage, sameHistoryIdentity, type HistoryIdentity } from './history-state.ts';
 
-type Props = { sessionId: number; hostEpoch: number; navigationToken: number; hostReady: boolean;
+type Props = { sessionId: number; hostEpoch: number; navigationToken: number; hostReady: boolean; compact?: boolean; messageLabels?: ReadonlyMap<string, string>;
   onOwner(sessionId: number, runId: number | null): void } & ({ readOnly: true } | {
   readOnly?: false;
   initialForkRequest: ForkSessionRequest | null; onForkRequest(request: ForkSessionRequest | null): void;
@@ -35,7 +35,7 @@ function useHistoryRead<T>(identity: HistoryIdentity) {
   return { state: state.current, read, invalidate };
 }
 export function SessionHistory(props: Props) {
-  const [opened, setOpened] = useState(Boolean(props.readOnly)), [entryId, setEntryId] = useState<string | null>(null), [generation, setGeneration] = useState(0);
+  const [opened, setOpened] = useState(Boolean(props.readOnly || props.compact)), [entryId, setEntryId] = useState<string | null>(null), [generation, setGeneration] = useState(0);
   const [title, setTitle] = useState('会话分支'), [confirming, setConfirming] = useState(!props.readOnly && props.initialForkRequest !== null),
     [frozen, setFrozen] = useState(props.readOnly ? null : props.initialForkRequest);
   const [notice, setNotice] = useState<string | null>(null), [pending, setPending] = useState(false);
@@ -108,25 +108,27 @@ export function SessionHistory(props: Props) {
     } catch { if (current()) setNotice(kind === 'fork' ? '分支结果待确认，可再次检查原请求。' : '暂无法读取历史。'); }
     finally { if (current()) setPending(false); }
   }
-  return <section className="session-history"><h3>会话历史</h3>
-    <button className="secondary-button" onClick={() => setOpened(value => !value)}>{opened ? '收起历史' : '浏览历史'}</button>
+  return <section className="session-history">{!props.compact && <h3>会话历史</h3>}
+    {!props.compact && <button className="secondary-button" onClick={() => setOpened(value => !value)}>{opened ? '收起历史' : '浏览历史'}</button>}
     {opened && <><button className="text-button" disabled={!props.hostReady || pages.state.pending} onClick={() => { details.invalidate(); setGeneration(n => n + 1); void load(); }}>刷新历史</button>
       {(!props.hostReady || pages.state.error) && <p className="notice bad" role="alert">暂无法读取历史，请刷新后重试。</p>}
       {!pages.state.error && page && (page.session.historyState === 'invalid' || page.session.availability === 'unusable' || page.session.availability === 'history-unavailable')
         && <p className="notice bad" role="alert">{props.readOnly ? '模型使用受限，已保存历史仍可查看。' : '暂无法读取历史。'}</p>}
       {pages.state.pending && <p role="status">正在读取历史…</p>}
       {page && <>
-        <ol className="history-tree">{page.items.filter(item => ['message', 'branch_summary', 'compaction', 'custom_message'].includes(item.type)).map(item => <li key={item.entryId} data-parent-id={item.parentId ?? ''}>
+        <ol className="history-tree">{page.items.filter(item => item.type === 'message' || item.type === 'branch_summary'
+          || !props.compact && (item.type === 'compaction' || item.type === 'custom_message')).map(item => <li key={item.entryId} data-parent-id={item.parentId ?? ''}>
           <button className="text-button" data-testid={`history-entry-${item.entryId}`} aria-pressed={entryId === item.entryId} onClick={() => setEntryId(item.entryId)}>
-            {new Date(item.timestamp).toLocaleString('zh-CN')} · {item.type === 'message' ? '会话消息' : item.type === 'custom_message' ? '附加消息' : '会话摘要'}</button>
+            {new Date(item.timestamp).toLocaleString('zh-CN')} · {props.messageLabels?.get(item.entryId)
+              ?? (item.type === 'message' ? '会话消息' : item.type === 'custom_message' ? '附加消息' : '会话摘要')}</button>
           <p>{item.isLeaf ? '当前位置' : item.isCurrentPath ? '当前对话' : '其他分支'}</p>
-          <button className="text-button" onClick={() => props.onOwner(item.originSessionId, item.originRunId)}>查看来源</button>
+          {(!props.compact || entryId === item.entryId) && <button className="text-button" onClick={() => props.onOwner(item.originSessionId, item.originRunId)}>查看来源</button>}
           {!item.canSelect && <p>此处只读</p>}</li>)}</ol>
         {page.nextAfterSequence !== null && <button className="secondary-button" disabled={pages.state.pending} onClick={() => void load(page.nextAfterSequence!)}>更多历史</button>}
       </>}
       {details.state.error && <p className="notice bad" role="alert">暂无法读取所选记录。</p>}
       {details.state.pending && <p role="status">正在读取记录…</p>}
-      {selected && <section aria-label="历史记录"><h4>所选记录</h4>
+      {selected && <section aria-label="历史记录"><h4>{props.compact ? '所选消息' : '所选记录'}</h4>
         {details.state.data && <>
           {details.state.data.detail.fields.type !== 'message' || ['user', 'assistant'].includes(details.state.data.detail.fields.role)
             ? <pre data-testid="history-text">{details.state.data.chunks.filter(chunk => chunk.kind === 'text' || chunk.kind === 'summary').map(chunk => chunk.text).join('')}</pre>
@@ -138,6 +140,7 @@ export function SessionHistory(props: Props) {
       </section>}
       {!props.readOnly && confirming && <div className="history-fork"><label>分支名称<input aria-label="分支名称" value={title} onChange={event => setTitle(event.target.value)} /></label>
         <button className="primary-button" disabled={pending || !props.hostReady} onClick={() => void manage('fork')}>{frozen ? '检查原分支请求' : '确认创建分支'}</button>
+        {props.compact && !frozen && <button className="text-button" disabled={pending} onClick={() => setConfirming(false)}>取消</button>}
         {frozen && <p>再次检查会沿用上一次确认的记录和分支名称。</p>}
         {frozen && <button className="text-button" disabled={pending || !props.hostReady || !selected?.canSelect}
           onClick={() => { operation.current++; setFrozen(null); props.onForkRequest(null); setNotice(null); }}>新建分支请求</button>}

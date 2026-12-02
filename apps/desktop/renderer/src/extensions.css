@@ -1,0 +1,147 @@
+.extensions-workbench {
+  min-width: 0;
+  min-height: 100%;
+  padding: 20px clamp(10px, 2.8cqw, 28px) 18px;
+  overflow-wrap: anywhere;
+}
+.extensions-workbench .extensions-heading {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+.extensions-heading h1 { margin: 0; font-size: 25px; }
+.extension-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; min-width: 0; }
+.extension-actions > button, .extension-session :is(button, select), .extensions-workbench .field :is(input, textarea) { border-radius: 8px; }
+.extensions-workbench :is(button, summary, input, textarea):focus-visible, .extension-session :is(button, select):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+.extensions-workbench .extensions-menu { position: relative; margin: 0; }
+.extensions-menu summary { list-style: none; }
+.extensions-menu summary::-webkit-details-marker { display: none; }
+.extensions-menu > div {
+  position: absolute;
+  z-index: 2;
+  inset: calc(100% + 5px) 0 auto auto;
+  min-width: max-content;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.extensions-split, .extension-roles-split { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; align-items: start; }
+.extensions-split:has(> .extension-detail), .extension-roles-split:has(> .extension-role-editor) {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 12px;
+}
+.extensions-directory, .extension-detail, .extension-role-list, .extension-role-editor {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.extension-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 10px;
+  padding: 13px 12px;
+  border-bottom: 1px solid var(--border);
+}
+.extension-row:last-child { border-bottom: 0; }
+.extension-row[data-selected="true"] {
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  box-shadow: inset 2px 0 var(--primary);
+}
+.extension-row:not([data-selected="true"]):hover { background: var(--surface-hover); }
+.extension-row-name {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--foreground);
+  font: inherit;
+  font-weight: 650;
+  text-align: start;
+}
+.extension-row-name::after { position: absolute; inset: 0; content: ''; }
+.extension-row > .extension-switch { position: relative; z-index: 1; }
+.extension-row-copy { min-width: 0; }
+.extension-row-copy p, .extension-detail-content p, .extension-session p, .extension-role-editor p {
+  margin: 5px 0 0;
+  color: var(--foreground-muted);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.extension-row-facts, .extension-detail-setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 8px;
+  color: var(--foreground-muted);
+  font-size: 12px;
+}
+.extension-row-facts { grid-column: 1 / -1; }
+.extension-badge {
+  display: inline-block;
+  padding: 1px 7px;
+  border-radius: 6px;
+  background: var(--surface-muted);
+  color: var(--foreground-muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.extension-badge[data-ready="true"] { color: var(--positive); }
+.extension-badge[data-ready="false"] { color: var(--warning); }
+.extension-detail-header, .extension-detail-setting {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 7px;
+}
+.extension-detail-header { padding: 10px 13px; border-bottom: 1px solid var(--border); }
+.extension-detail-header h2, .extension-role-editor h2 { font-size: 17px; margin: 0; }
+.extension-detail-content, .extension-role-editor, .extension-session { min-width: 0; padding: 12px 13px; }
+.extension-detail-content section, .extension-detail-setting { border-top: 1px solid var(--border); margin-top: 12px; padding-top: 10px; }
+.extension-detail-setting { margin-bottom: 10px; font-size: 13px; }
+.extension-detail-content h3, .extension-session h3 { margin: 0 0 5px; font-size: 13px; }
+.extension-session h2, .settings-extension-entry h2 { font-size: 16px; margin: 0 0 8px; }
+.extension-session select { min-height: 36px; }
+.extension-session > .text-button { margin-block: 3px; }
+.extension-instance, .extension-session-busy { margin-top: 9px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; overflow-wrap: anywhere; }
+.extension-instance .extension-actions, .extension-session-busy > button { margin-top: 9px; }
+.extension-session p[role="alert"], .extension-notice[role="alert"] { color: var(--warning); }
+.extension-empty, .extension-notice { margin: 0; padding: 9px 11px; color: var(--foreground-muted); font-size: 13px; }
+.extension-notice { padding-inline: 0; }
+.extension-roles > .extension-back { padding-inline: 0; margin-bottom: 6px; }
+.extension-role-row {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 5px 8px;
+  width: 100%;
+  padding: 10px 11px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  color: var(--foreground);
+  text-align: start;
+}
+.extension-role-row[aria-current="true"] { background: color-mix(in srgb, var(--primary) 8%, var(--surface)); }
+.extension-role-row:focus-visible { outline-offset: -2px; }
+.extension-role-row small { flex-basis: 100%; color: var(--foreground-muted); }
+.extension-role-editor .field, .extension-role-editor .extension-actions { margin-top: 10px; }
+.extension-role-editor textarea { resize: vertical; }
+.extension-dialog h2 { margin: 0 0 7px; font-size: 17px; }
+.extension-dialog .extension-actions { justify-content: flex-end; }
+.settings-extension-entry { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 12px; }
+.settings-extension-entry p { margin: 0; color: var(--foreground-muted); }
+@container workspace (max-width: 590px) {
+  .extensions-workbench { padding-top: 14px; }
+  .extensions-split:has(> .extension-detail), .extension-roles-split:has(> .extension-role-editor) { gap: 8px; }
+  .extension-row, .extension-detail-content, .extension-role-editor { padding-inline: 8px; }
+}

@@ -146,15 +146,15 @@ test('service-mode Personal candidates use the original Fill bridge through an e
     const invoiceForm = page.getByRole('region', { name: '发票表单', exact: true });
     const totalAmount = invoiceForm.getByLabel('价税合计', { exact: true });
     const discardChanges = invoiceForm.getByRole('button', { name: '放弃更改', exact: true });
-    await invoiceWorks.click(); await localWorkspace.click(); await page.locator('.personal-configuration > summary').click();
+    await invoiceWorks.click(); await localWorkspace.click(); await page.getByRole('button', { name: '助手设置', exact: true }).click();
     await page.getByLabel('事项模型', { exact: true }).selectOption('service-fill');
-    await page.getByRole('button', { name: '保存助手设置', exact: true }).click();
-    await expect(page.getByRole('status').filter({ hasText: '已保存助手设置' })).toBeVisible(); await page.locator('.personal-configuration > summary').click();
+    await page.getByRole('button', { name: '保存设置', exact: true }).click();
+    await expect(page.getByRole('status').filter({ hasText: '已保存助手设置' })).toBeVisible();
     await page.getByRole('button', { name: '新建事项', exact: true }).click();
     await page.getByLabel('事项目标', { exact: true }).fill('Prepare the original service-owned invoice for an explicit foreground Fill.');
     await page.locator('.personal-create input[type=checkbox]').first().check(); expect(requests).toBe(0);
     await page.getByRole('button', { name: '提交事项', exact: true }).click();
-    await expect(page.getByTestId('invoice-work-1')).toHaveAttribute('aria-current', 'true');
+    await expect(page.getByTestId('invoice-work-detail-1')).toBeVisible();
     await expect.poll(() => page.evaluate(async () => { const tasks = await window.flowmate.personalTasks.list({ workId: 1, limit: 10 });
       return tasks.ok && tasks.data.items.some(task => task.runStatus === 'completed' && task.stoppedAt !== null); })).toBe(true);
     await page.getByRole('button', { name: '刷新事项', exact: true }).click();
@@ -181,7 +181,8 @@ test('service-mode Personal candidates use the original Fill bridge through an e
       const session = await window.flowmate.querySession(workspace.data.sessionId); return session.ok ? session.data : null; });
     if (!selected) throw Error('Expected an explicitly selected Chat Session.');
     expect(selected).toMatchObject({ runtimeKind: 'agent_session', availability: 'ready' }); expect(selected.sessionId).not.toBe(original.work.work.sessionId);
-    await invoiceWorks.click(); await localWorkspace.click(); await page.locator('.personal-items button').first().click();
+    await invoiceWorks.click(); await localWorkspace.click();
+    await expect(page.getByRole('region', { name: '选中的发票' })).toBeVisible();
     await app.evaluate(() => Reflect.get(globalThis, 'serviceFillConnectionGate').holdReview());
     await reviewOriginalInvoice.click();
     await expect.poll(() => app!.evaluate(() => Reflect.get(globalThis, 'serviceFillConnectionGate').reviewHeldCount)).toBe(1);
@@ -216,7 +217,8 @@ test('service-mode Personal candidates use the original Fill bridge through an e
     if (!foreground) throw Error('Expected a new explicitly selected Chat after the old NativeSession retired.');
     expect(foreground).toMatchObject({ runtimeKind: 'agent_session', availability: 'ready' }); expect(foreground.sessionId).not.toBe(selected.sessionId);
     expect(foreground.sessionId).not.toBe(original.work.work.sessionId); expect(requests).toBe(3);
-    await invoiceWorks.click(); await localWorkspace.click(); await page.locator('.personal-items button').first().click();
+    await invoiceWorks.click(); await localWorkspace.click();
+    await expect(page.getByRole('region', { name: '选中的发票' })).toBeVisible();
     await reviewOriginalInvoice.click(); await results.click();
     await expect(fill).toBeEnabled(); await fill.click(); await expect.poll(() => fillRequests).toBe(2);
     const runs = await page.evaluate(sessionId => window.flowmate.listSessionRuns({ sessionId }), foreground.sessionId); if (!runs.ok) throw Error(runs.error.code);
@@ -362,7 +364,9 @@ test('the connected desktop uses service credentials and leaves one original bac
       return window.flowmate.saveEvaluationSettings({ role: 'agent', expectedRevision: state.data.settings.revision,
         connection: { baseUrl: 'http://127.0.0.1:1/v1', model: 'eval-only', api: 'openai-completions' }, apiKey: 'evaluation-only-synthetic-key' }); })).toMatchObject({ ok: true });
     const evaluated = await page.evaluate(() => window.flowmate.getState()); if (!evaluated.ok) throw Error(evaluated.error.code);
-    const evaluationRef = evaluated.data.settings.evaluation?.agent?.credentialRef; expect(evaluationRef).toBeTruthy();
+    const evaluationAgent = evaluated.data.settings.evaluation?.agent;
+    if (!evaluationAgent || !('credentialRef' in evaluationAgent)) throw Error('Expected an isolated evaluation reference.');
+    const evaluationRef = evaluationAgent.credentialRef;
     expect(existsSync(join(userData, 'security/credentials', evaluationRef + '.json'))).toBe(true);
     expect(existsSync(join(userData, 'security/service-credentials', evaluationRef + '.json'))).toBe(false); expect(requests).toBe(1);
   } catch (cause) { failure = cause instanceof Error ? cause : new Error(String(cause)); }

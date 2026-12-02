@@ -48,12 +48,21 @@ export const ResourceDependencySchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('extension'), id: ResourceIdSchema, version: ResourceIdSchema }).strict(),
 ]);
 export type ResourceDependency = z.infer<typeof ResourceDependencySchema>;
+// Pilot eligibility follows the reviewed local implementation. READ also covers network tools.
+const optionalCapability = z.object({ kind: z.literal('tool'), name: z.literal('list_invoice_tables') }).strict();
+const optionalCapabilityChecks = z.array(z.object({
+  dependency: optionalCapability, available: z.boolean(), reason: z.string().min(1).max(2048).nullable(),
+}).strict().readonly()).max(RESOURCE_LIMITS.dependencies).readonly().superRefine((checks, context) => {
+  if (!unique(checks.map(check => check.dependency.name)) || checks.some(check => check.available !== (check.reason === null)))
+    report(context, 'Optional capability checks must identify unique tools and explain unavailability.');
+}).optional();
 const manifestFileShape = { path: ResourceFilePathSchema, bytes: integer.max(RESOURCE_LIMITS.fileBytes) };
 const manifestFile = z.object(manifestFileShape).strict().readonly();
 export const ResourceManifestSchema = z.object({ schemaVersion: z.literal(2), kind: z.enum(['prompt', 'skill']),
   id: ResourceIdSchema, version: ResourceIdSchema, bodyFile: z.enum(['prompt.md', 'SKILL.md']),
   keywords: z.array(z.string().min(1).max(RESOURCE_LIMITS.keywordChars)).max(RESOURCE_LIMITS.keywords).readonly(),
   requires: z.array(ResourceDependencySchema).max(RESOURCE_LIMITS.dependencies).readonly(),
+  optionalCapabilities: z.array(optionalCapability).max(RESOURCE_LIMITS.dependencies).readonly().optional(),
   files: z.array(manifestFile).min(1).max(RESOURCE_LIMITS.files).readonly(),
 }).strict().superRefine((value, context) => {
   if (value.bodyFile !== (value.kind === 'prompt' ? 'prompt.md' : 'SKILL.md')
@@ -63,7 +72,10 @@ export const ResourceManifestSchema = z.object({ schemaVersion: z.literal(2), ki
     report(context, 'Files must be unaliased and cannot include their own manifest.');
   if (value.files.reduce((sum, file) => sum + file.bytes, 0) > RESOURCE_LIMITS.packageBytes)
     report(context, 'Resource package exceeds its byte limit.');
-  if (!unique(value.keywords) || !unique(value.requires.map(dependencyKey))) report(context, 'Metadata entries must be unique.');
+  const dependencies = [...value.requires, ...(value.optionalCapabilities ?? [])];
+  if (!unique(value.keywords) || !unique(dependencies.map(dependencyKey))) report(context, 'Metadata entries must be unique.');
+  if (dependencies.length > RESOURCE_LIMITS.dependencies) report(context, 'Resource declares too many capabilities.');
+  if (value.kind !== 'skill' && value.optionalCapabilities?.length) report(context, 'Only Skills may declare optional capabilities.');
 }).readonly();
 export type ResourceManifest = z.infer<typeof ResourceManifestSchema>;
 function dependencyKey(value: ResourceDependency): string {
@@ -76,6 +88,7 @@ export function canonicalResourceManifest(value: ResourceManifest): string {
   return JSON.stringify({ schemaVersion: manifest.schemaVersion, kind: manifest.kind, id: manifest.id,
     version: manifest.version, bodyFile: manifest.bodyFile, keywords: [...manifest.keywords].sort(compare),
     requires: [...manifest.requires].sort((a, b) => compare(dependencyKey(a), dependencyKey(b))),
+    ...(manifest.optionalCapabilities?.length ? { optionalCapabilities: [...manifest.optionalCapabilities].sort((a, b) => compare(a.name, b.name)) } : {}),
     files: [...manifest.files].sort((a, b) => compare(a.path, b.path)) });
 }
 export const ResourceSelectionSchema = z.object({ prompt: promptRef.nullable(),
@@ -89,7 +102,7 @@ export const ResourceBindingSchema = z.object({ bundleId: bundleIdentity, requir
 export type ResourceBinding = z.infer<typeof ResourceBindingSchema>;
 export const SkillIndexEntrySchema = z.object({ ref: skillRef, description: z.string().max(160),
   checks: z.array(z.object({ dependency: ResourceDependencySchema, available: z.boolean(), reason: z.string().max(2048).nullable() }).strict())
-    .max(RESOURCE_LIMITS.dependencies).readonly(), diagnostic: z.string().max(2048).nullable() }).strict().readonly();
+    .max(RESOURCE_LIMITS.dependencies).readonly(), optionalCapabilityChecks, diagnostic: z.string().max(2048).nullable() }).strict().readonly();
 export type SkillIndexEntry = z.infer<typeof SkillIndexEntrySchema>;
 export const SkillIndexSnapshotSchema = z.object({ entries: z.array(SkillIndexEntrySchema).max(RESOURCE_LIMITS.packages).readonly() }).strict().readonly();
 export const FrozenResourcesSchema = z.object({ version: z.literal(2), policyVersion: z.literal('p11-resources-v1'),
@@ -115,6 +128,12 @@ export const FrozenResourcesSchema = z.object({ version: z.literal(2), policyVer
   if (!unique(value.manifests.map(item => resourceRefKey(item.ref))) || value.manifests.length !== included.length
     || value.manifests.some(item => !included.includes(resourceRefKey(item.ref)) || item.ref.kind !== item.manifest.kind
       || item.ref.id !== item.manifest.id || item.ref.version !== item.manifest.version)) report(context, 'Frozen manifests must exactly identify included resources.');
+  for (const { ref, manifest } of value.manifests) {
+    const declared = manifest.optionalCapabilities ?? [];
+    const recorded = value.skillIndex?.entries.find(entry => resourceRefKey(entry.ref) === resourceRefKey(ref))?.optionalCapabilityChecks ?? [];
+    if (recorded.length !== declared.length || recorded.some((check, index) => check.dependency.name !== declared[index]?.name))
+      report(context, 'Frozen optional checks must match the included manifest.');
+  }
 }).readonly();
 export type FrozenResources = z.infer<typeof FrozenResourcesSchema>;
 export function matchesResourceBinding(frozen: FrozenResources | null, binding: ResourceBinding | undefined): boolean {
@@ -150,6 +169,7 @@ export const ResourceCatalogSchema = z.object({ settingsRevision: integer, selec
     disableModelInvocation: z.boolean(), bodyFile: ResourceFilePathSchema, files: z.array(z.object(manifestFileShape).strict().readonly()).max(RESOURCE_LIMITS.files).readonly(), dependencies: z.array(ResourceDependencySchema).max(64).readonly(),
     dependencyChecks: z.array(z.object({ dependency: ResourceDependencySchema, available: z.boolean(),
       reason: z.string().min(1).max(2048).nullable() }).strict().readonly()).max(RESOURCE_LIMITS.dependencies).readonly(),
+    optionalCapabilityChecks,
     diagnostics: z.array(diagnostic).max(128).readonly() }).strict().readonly()).max(RESOURCE_LIMITS.packages).readonly(),
 }).strict().superRefine((value, context) => {
   for (const item of value.items) {
@@ -228,7 +248,9 @@ export function formatSkillReadinessSection(entry: SkillIndexEntry, tools: reado
   });
   const ready = visible.some(ref => resourceRefKey(ref) === resourceRefKey(entry.ref)) && !entry.diagnostic && checks.every(check => check.available);
   const missing = checks.filter(check => !check.available).map(check => `${check.dependency.kind === 'tool' ? check.dependency.name : check.dependency.id}: ${check.reason}`);
-  return `- ${entry.ref.id}: ${entry.description}\n  readiness: ${ready ? 'Ready' : 'Partial'} (${checks.filter(check => check.available).length}/${checks.length} capabilities)${checks.length ? '' : '; No requirements'}${missing.length ? '; missing: '+missing.join(', ') : ''}${entry.diagnostic ? '; '+entry.diagnostic : ''}`;
+  const optional = entry.optionalCapabilityChecks?.map(({ dependency, available }) =>
+    `${dependency.name} (${ready && available && tools.includes(dependency.name) ? 'available for this request' : 'unavailable; use the base procedure'})`);
+  return `- ${entry.ref.id}: ${entry.description}\n  readiness: ${ready ? 'Ready' : 'Partial'} (${checks.filter(check => check.available).length}/${checks.length} capabilities)${checks.length ? '' : '; No requirements'}${missing.length ? '; missing: '+missing.join(', ') : ''}${entry.diagnostic ? '; '+entry.diagnostic : ''}${optional?.length ? '\n  optional enhancements: '+optional.join(', ') : ''}`;
 }
 export function resourceContentKey(value: Pick<ResourceContentEvidence, 'ref' | 'scope' | 'nativeEntryId' | 'path'>): string {
   return JSON.stringify([resourceRefKey(value.ref), value.scope, value.nativeEntryId, value.path]);

@@ -9,12 +9,12 @@ import { syntheticNativeModel } from '../support/native-model.ts';
 
 const manifestFile = join(fixtureDirectory, 'dataset.json'), originalManifest = readFileSync(manifestFile, 'utf8');
 beforeAll(() => { const manifest = JSON.parse(originalManifest); manifest.scoring.judges = []; writeFileSync(manifestFile, JSON.stringify(manifest)); });
-const settings: EvaluationConfigurationSnapshot = { revision: 1,
-  agent: { api: 'openai-completions', baseUrl: 'https://synthetic.invalid/v1', model: 'synthetic-agent' }, judge: null,
+const agentConnection = { api: 'openai-completions' as const, baseUrl: 'https://synthetic.invalid/v1', model: 'synthetic-agent' };
+const settings: EvaluationConfigurationSnapshot = { revision: 1, agent: agentConnection, judge: null,
   credentials: { agent: 'configured', judge: 'missing' } };
 const selection = { datasetId: 'facility-test', selection: 'case', caseId: 'test-lines', repeat: 1, judge: 'required', configuration: {} };
 const credentials = { agent: 'synthetic-agent-key', judge: null };
-const prepared = { apiKey: credentials.agent, configuration: { ...settings.agent!, modelCapabilities: syntheticNativeModel } };
+const prepared = { apiKey: credentials.agent, configuration: { ...agentConnection, modelCapabilities: syntheticNativeModel } };
 function service(options: EvaluationServiceOptions = {}) {
   const value = create?.(fixtureRepo, { sessionId: 'worker-1', prepareAgent: async () => prepared, ...options });
   expect(value).toBeDefined(); return value!;
@@ -90,6 +90,32 @@ test('a necessary Judge missing from the selected plan rejects before preparing 
     expect(s.start({ previewId: preview.data.previewId, requestId: 'start-1' }, { batchId: 'batch-1', settings, credentials })).toMatchObject({ ok: false });
     expect(preparations).toBe(0); await s.shutdown();
   } finally { writeFileSync(manifestFile, stripped); }
+});
+
+test('the desktop worker passes a Codex execution model to the existing product runner', async () => {
+  const end = finished();
+  const native: EvaluationConfigurationSnapshot = { ...settings, agent: {
+    provider: 'codex-cli', executable: 'codex', model: 'gpt-6.1-sol', reasoningEffort: 'high', timeoutMs: 180000,
+  } };
+  let trials = 0;
+  const s = service({ onEvent: end.onEvent, prepareAgent: undefined, runLocal: async (_repo, _options, deps) => {
+    trials++;
+    expect(deps?.preparedAgent?.configuration).toMatchObject({
+      api: 'openai-codex-responses', baseUrl: 'https://chatgpt.com/backend-api', model: 'gpt-6.1-sol', reasoning: 'high',
+      modelCapabilities: { providers: ['openai-codex'] },
+    });
+    expect(deps?.preparedAgent?.apiKey).toBe(credentials.agent);
+    return localResult();
+  } });
+  const preview = s.preview(selection, native);
+  if (!preview.ok) throw Error(preview.error.message);
+  expect(preview.data.ready).toBe(true);
+  expect(s.start({ previewId: preview.data.previewId, requestId: 'codex-agent-start' },
+    { batchId: 'codex-agent-batch', settings: native, credentials })).toMatchObject({ ok: true });
+  await end.wait;
+  expect(s.control()).toMatchObject({ ok: true, data: { state: 'finished', outcome: 'completed' } });
+  expect(trials).toBe(1);
+  await s.shutdown();
 });
 
 test('a required native Judge starts without an HTTP key and reaches the runner as native configuration', async () => {

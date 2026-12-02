@@ -9,6 +9,10 @@ import { cleanupResources, closeDesktopFixture, createHttpProvider, Database, mk
 
 it.afterEach(cleanupResources);
 
+async function refreshWorkspace(page: import('playwright').Page) {
+  await page.getByTestId('workspace-page').getByRole('button', { name: '刷新工作区', exact: true }).click();
+}
+
 it('P7 Workspace remains in shared navigation and preserves a null saved chat', async () => {
   it.setTimeout(45_000);
   const userData = await mkdtemp(join(tmpdir(), 'flowmate-p7-empty-workspace-'));
@@ -24,6 +28,9 @@ it('P7 Workspace remains in shared navigation and preserves a null saved chat', 
     await expect(page.locator('.rail .nav-item')).toHaveCount(13, { timeout: 3000 });
     await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
     await expect(page.getByTestId('workspace-page')).toBeVisible();
+    await expect(page.getByRole('button', { name: '选择发票', exact: true })).toBeVisible({ timeout: 3000 });
+    await expect(page.getByTestId('workspace-page').getByRole('button', { name: '刷新工作区', exact: true })).toBeVisible({ timeout: 3000 });
+    await expect(page.getByTestId('workspace-page').getByText('更多', { exact: true })).toHaveCount(0);
     await expect(page.getByTestId('workspace-summary').locator('dt')).toHaveCount(0);
     const created = await page.evaluate(() => window.flowmate.createSession({ title: 'Saved, unselected chat' }));
     expect(created.ok).toBe(true);
@@ -59,14 +66,15 @@ it('P7 historical hidden invoice material cannot become the current Workspace so
     })).toMatchObject({ ok: true });
     await page.reload();
     await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '活动记录', exact: true }).click();
+    await page.getByRole('tab', { name: '发票操作', exact: true }).click();
     await page.getByLabel('发票或处理记录', { exact: true }).selectOption('processing:1');
     await page.getByRole('button', { name: '查看发票', exact: true }).first().click();
     await expect(page.getByRole('heading', { name: 'Invoice 000002', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: '解析内容', exact: true }).click();
-    await expect(page.locator('.parsed-list')).toContainText('Hidden invoice B source');
+    await expect(page.getByRole('img', { name: '发票原件第 1 页', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: '解析内容', exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({ ok: true, data: { documentRef: { id: 1, version } } });
     await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
-    await page.getByRole('tab', { name: '解析内容', exact: true }).click();
+    await page.getByRole('tab', { name: '解析依据', exact: true }).click();
     await expect(page.locator('.workspace-blocks')).toContainText('Fixture block 1');
     await expect(page.locator('.workspace-blocks')).not.toContainText('Hidden invoice B source');
     for (const fault of [
@@ -75,14 +83,14 @@ it('P7 historical hidden invoice material cannot become the current Workspace so
       { type: 'read_document_original', identity: 'document' }, { type: 'read_document_original', identity: 'version' },
     ] as const) {
       await corruptOneMaterialIdentity(app, userData, fault);
-      await page.getByRole('button', { name: '刷新工作区', exact: true }).click();
+      await refreshWorkspace(page);
       await expect(page.getByRole('alert'), `${fault.type}:${fault.identity}`).toContainText('发票材料已变化，请刷新工作区。');
       await expect(page.locator('.workspace-blocks')).toContainText('Fixture block 1');
       await expect(page.locator('.workspace-blocks')).not.toContainText('Hidden invoice B source');
       await expect(page.getByTestId('workspace-block-b1')).toBeDisabled();
       expect(await app.evaluate(() => (globalThis as typeof globalThis & { p7MaterialIdentityFault: { changed: number } }).p7MaterialIdentityFault.changed)).toBe(1);
       await app.evaluate(() => (globalThis as typeof globalThis & { p7MaterialIdentityFault: { restore(): void } }).p7MaterialIdentityFault.restore());
-      await page.getByRole('button', { name: '刷新工作区', exact: true }).click();
+      await refreshWorkspace(page);
       await expect(page.getByTestId('workspace-block-b1')).toBeEnabled();
     }
     await corruptOneMaterialIdentity(app, userData, { type: 'read_document_page', identity: 'artifact' });
@@ -90,7 +98,7 @@ it('P7 historical hidden invoice material cannot become the current Workspace so
     await expect(page.getByRole('alert')).toContainText('发票材料已变化，请刷新工作区。');
     await expect(page.getByTestId('workspace-block-b51')).toHaveCount(0);
     await app.evaluate(() => (globalThis as typeof globalThis & { p7MaterialIdentityFault: { restore(): void } }).p7MaterialIdentityFault.restore());
-    await page.getByRole('button', { name: '刷新工作区', exact: true }).click();
+    await refreshWorkspace(page);
     await expect(page.getByTestId('workspace-block-b1')).toBeEnabled();
     await page.getByTestId('workspace-block-b1').click();
     await expect(page.getByTestId('workspace-block-b1')).toHaveAttribute('aria-pressed', 'true');
@@ -129,7 +137,7 @@ it('P7 sparse parsed pages are actual identities and unavailable original mappin
     await page.reload();
     await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
     await expect(page.getByRole('button', { name: '选用第 1 页', exact: true })).toBeDisabled();
-    await page.getByRole('tab', { name: '解析内容', exact: true }).click();
+    await page.getByRole('tab', { name: '解析依据', exact: true }).click();
     await expect(page.getByLabel('解析页码', { exact: true }).locator('option')).toHaveText(['第 2 页', '第 5 页']);
     await page.getByLabel('解析页码', { exact: true }).selectOption('5');
     await expect(page.getByTestId('workspace-block-b53')).toBeVisible();
@@ -287,7 +295,7 @@ async function dropOneWorkspaceReceipt(app: Awaited<ReturnType<typeof electron.l
   }, userData);
 }
 
-async function holdOneWorkspaceRead(app: Awaited<ReturnType<typeof electron.launch>>, userData: string, type: 'list_document_pages' | 'query_job_candidate') {
+async function holdOneWorkspaceRead(app: Awaited<ReturnType<typeof electron.launch>>, userData: string, type: 'list_document_pages' | 'query_job_candidate' | 'query_job') {
   await app.evaluate((_electron, { root, type }) => {
     const handles = (process as typeof process & { _getActiveHandles(): unknown[] })._getActiveHandles();
     const child = handles.find(value => value && typeof value === 'object' && 'spawnargs' in value && Array.isArray(value.spawnargs)
@@ -320,9 +328,63 @@ async function holdOneWorkspaceRead(app: Awaited<ReturnType<typeof electron.laun
   }, { root: userData, type });
 }
 
+it('processing history pages real records and ignores an earlier record reply after opening another invoice', async () => {
+  it.setTimeout(60_000);
+  const { userData, env } = await fixture(false, false, true);
+  const app = await electron.launch({ args: [resolve(import.meta.dirname, '../../out/main/index.js')], env, timeout: 30_000 });
+  let failure: Error | undefined;
+  try {
+    const page = await app.firstWindow();
+    const baseline = await page.evaluate(async () => {
+      const session = await window.flowmate.createSession({ title: '历史分页测试' });
+      let current = await window.flowmate.readWorkspace();
+      if (!session.ok || !current.ok) throw new Error('Could not create the history fixture session');
+      current = await window.flowmate.updateWorkspace({ expectedRevision: current.data.revision, change: { kind: 'session', sessionId: session.data.sessionId } });
+      for (const [documentId, count] of [[1, 1], [2, 31]]) {
+        if (!current.ok) throw new Error('Could not read the history fixture workspace');
+        current = await window.flowmate.updateWorkspace({ expectedRevision: current.data.revision, change: { kind: 'document', documentId: documentId! } });
+        if (!current.ok) throw new Error('Could not open a fixture invoice');
+        for (let index = 0; index < count!; index++) {
+          const task = await window.flowmate.startTask({ expectedRevision: current.data.revision, clientSequence: current.data.nextTaskSequence,
+            documentRef: current.data.documentRef!, goal: `分页记录 ${index + 1}` });
+          if (!task.ok) throw new Error('Could not create a fixture processing record');
+          current = { ok: true, data: task.data.workspace };
+        }
+      }
+      return current;
+    });
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '处理历史', exact: true }).click();
+    const list = page.getByRole('region', { name: '处理记录列表', exact: true });
+    const rows = list.getByRole('listitem');
+    await expect(rows).toHaveCount(30);
+    await list.getByRole('button', { name: '加载更早记录', exact: true }).click();
+    await expect(rows).toHaveCount(32);
+    const filter = list.getByRole('combobox', { name: '按发票筛选处理记录', exact: true });
+    await filter.selectOption({ label: 'Invoice 000001' });
+    await expect(rows).toHaveCount(1);
+    await filter.selectOption('');
+    await expect(rows).toHaveCount(30);
+    await list.getByRole('button', { name: '加载更早记录', exact: true }).click();
+    const firstInvoice = list.getByRole('button', { name: /Invoice 000001/ });
+    await expect(firstInvoice).toBeVisible();
+    await holdOneWorkspaceRead(app, userData, 'query_job');
+    await firstInvoice.click();
+    await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'p7ReadGate').held)).toBe(1);
+    await page.getByRole('button', { name: /返回处理历史/ }).click();
+    await expect(firstInvoice).toBeFocused();
+    await list.getByRole('button', { name: /Invoice 000002/ }).first().click();
+    await expect(page.getByRole('heading', { name: 'Invoice 000002', exact: true })).toBeVisible();
+    await app.evaluate(() => Reflect.get(globalThis, 'p7ReadGate').release());
+    await expect(page.getByRole('region', { name: '本次处理详情' })).toContainText('Invoice 000002');
+    await expect(page.getByText('这次处理还没有保存结果。')).toBeVisible();
+    expect(await page.evaluate(() => window.flowmate.readWorkspace())).toEqual(baseline);
+  } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
+  finally { await app.evaluate(() => Reflect.get(globalThis, 'p7ReadGate')?.release()).catch(() => {}); await closeDesktopFixture(app, userData, failure); }
+});
+
 it('P7 real Workspace selects every saved field and line, pages sources, freezes inputs and restores without another model call', async () => {
   it.setTimeout(120_000);
-  const { userData, source, env, candidate, version } = await fixture();
+  const { userData, source, env, candidate, version } = await fixture(false, false, true);
   type Body = { tools?: Array<{ function: { name: string } }>; messages: Array<{ role: string; tool_call_id?: string; content: unknown }> };
   const requests: Body[] = [];
   let candidatePrepared = false, holding = false, release!: () => void;
@@ -378,9 +440,9 @@ it('P7 real Workspace selects every saved field and line, pages sources, freezes
     await expect(page.getByRole('button', { name: '选择发票号码', exact: true })).toBeEnabled();
     for (const type of ['list_document_pages', 'query_job_candidate'] as const) {
       await holdOneWorkspaceRead(app, userData, type);
-      await page.getByRole('button', { name: '刷新工作区', exact: true }).click();
+      await refreshWorkspace(page);
       await expect.poll(() => app!.evaluate(() => (globalThis as typeof globalThis & { p7ReadGate: { held: number } }).p7ReadGate.held)).toBe(1);
-      await page.getByRole('tab', { name: '解析内容', exact: true }).click();
+      await page.getByRole('tab', { name: '解析依据', exact: true }).click();
       await expect(page.getByRole('button', { name: '选用当前解析页', exact: true })).toBeEnabled();
       await app.evaluate(() => (globalThis as typeof globalThis & { p7ReadGate: { release(): void } }).p7ReadGate.release());
       await page.getByRole('tab', { name: '结果', exact: true }).click();
@@ -394,14 +456,14 @@ it('P7 real Workspace selects every saved field and line, pages sources, freezes
     const beforeCandidateFaults = await selected();
     for (const identity of ['document', 'version', 'job', 'candidate', 'sequence'] as const) {
       await corruptOneMaterialIdentity(app, userData, { type: 'query_job_candidate', identity });
-      await page.getByRole('button', { name: '刷新工作区', exact: true }).click();
+      await refreshWorkspace(page);
       await expect(page.getByRole('alert'), identity).toContainText('已保存的结果发生变化，请刷新工作区。');
       await expect(page.locator('.workspace-candidate')).toContainText('P7-CONTROLLED');
       await expect(page.getByRole('button', { name: '选择发票号码', exact: true })).toBeDisabled();
       expect(await selected()).toEqual(beforeCandidateFaults);
       expect(await app.evaluate(() => (globalThis as typeof globalThis & { p7MaterialIdentityFault: { changed: number } }).p7MaterialIdentityFault.changed)).toBe(1);
       await app.evaluate(() => (globalThis as typeof globalThis & { p7MaterialIdentityFault: { restore(): void } }).p7MaterialIdentityFault.restore());
-      await page.getByRole('button', { name: '刷新工作区', exact: true }).click();
+      await refreshWorkspace(page);
       await expect(page.getByRole('button', { name: '选择发票号码', exact: true })).toBeEnabled();
     }
     for (const [index, label] of headerLabels.entries()) {
@@ -420,9 +482,28 @@ it('P7 real Workspace selects every saved field and line, pages sources, freezes
     expect((await selected()).selection).toMatchObject({ kind: 'line', lineIndex: 0, targetId: 1, targetVersion: 1 });
     const beforeSource = await selected();
     await page.getByRole('button', { name: '发票号码的依据 2，第 2 页', exact: true }).click();
-    await expect(page.getByRole('tab', { name: '解析内容', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: '解析依据', exact: true })).toHaveAttribute('aria-selected', 'true');
     await expect(page.getByTestId('workspace-block-b53')).toBeVisible();
-    expect(await selected()).toMatchObject({ revision: beforeSource.revision + 1, activeView: 'candidate', selection: {
+    const evidence = page.getByRole('region', { name: '查看依据', exact: true });
+    await expect(evidence.getByRole('button', { name: '用于提问', exact: true })).toBeEnabled();
+    expect(await selected()).toEqual(beforeSource);
+    for (const size of [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 980, height: 720 }]) {
+      await page.setViewportSize(size);
+      await expect(evidence).toBeVisible();
+      await expect(page.getByRole('complementary', { name: '助手', exact: true })).toBeVisible();
+      await expect.poll(() => page.getByTestId('main-content').evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.screenshot({ path: it.info().outputPath('workspace-evidence-light.png') });
+    await page.evaluate(() => {
+      const shell = document.querySelector('.desktop-shell')!;
+      shell.classList.remove('theme-light', 'theme-system');
+      shell.classList.add('theme-dark');
+    });
+    await expect(evidence).toBeVisible();
+    await page.screenshot({ path: it.info().outputPath('workspace-evidence-dark.png') });
+    await evidence.getByRole('button', { name: '用于提问', exact: true }).click();
+    await expect.poll(selected).toMatchObject({ revision: beforeSource.revision + 1, activeView: 'candidate', selection: {
       kind: 'source', targetId: 1, targetVersion: version, artifactId: 2, page: 2, block: 'b53' } });
     await page.getByRole('button', { name: '选用当前解析页', exact: true }).click();
     await expect(page.getByRole('button', { name: '选用当前解析页', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -446,7 +527,7 @@ it('P7 real Workspace selects every saved field and line, pages sources, freezes
     const countBeforeRestore = requests.length;
     const saved = await selected();
     await holdOneWorkspaceRead(app, userData, 'query_job_candidate');
-    await page.getByRole('button', { name: '刷新工作区', exact: true }).click();
+    await refreshWorkspace(page);
     await expect(page.getByRole('button', { name: '选择税额', exact: true })).toHaveAttribute('aria-pressed', 'true');
     expect((await selected()).revision).toBe(saved.revision);
     expect(requests.length).toBe(countBeforeRestore);
@@ -535,6 +616,38 @@ it('P7 real Workspace selects every saved field and line, pages sources, freezes
     await expect(page.getByRole('button', { name: '选择第 1 行 税率', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByTestId('workspace-summary')).toContainText('P7 saved chat');
     await expect(page.getByTestId('workspace-summary')).not.toContainText('Newer unselected chat');
+    const restored = await selected();
+    const draft = page.getByRole('textbox', { name: '消息输入框', exact: true });
+    await draft.fill('保留换票前的草稿');
+    await page.getByRole('button', { name: '切换发票', exact: true }).click();
+    const picker = page.getByRole('dialog', { name: '选择发票', exact: true });
+    await picker.getByRole('searchbox', { name: '查找已加载的发票', exact: true }).fill('000002');
+    await picker.getByRole('button', { name: 'Invoice 000002', exact: true }).click();
+    await expect(picker).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Invoice 000002', exact: true })).toBeVisible();
+    await expect(page.getByRole('tab', { name: '原件', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('button', { name: '切换发票', exact: true })).toBeFocused();
+    await expect(draft).toHaveValue('保留换票前的草稿');
+    expect(await selected()).toMatchObject({ documentRef: { id: 2 }, sessionId: restored.sessionId,
+      jobId: null, candidateRef: null, selection: null });
+    const beforeHistory = await selected();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '处理历史', exact: true }).click();
+    const historyList = page.getByRole('region', { name: '处理记录列表', exact: true });
+    const priorJob = historyList.getByRole('button', { name: /Invoice 000001/ });
+    await priorJob.click();
+    await expect(page.getByRole('region', { name: '本次处理详情' })).toContainText('Invoice 000001');
+    const source = page.getByRole('button', { name: /查看发票号码的依据 1/ });
+    await source.click();
+    await expect(page.getByRole('region', { name: '历史依据' })).toContainText('Fixture block 1');
+    await page.getByRole('button', { name: '普通对话', exact: true }).click();
+    await expect(draft).toHaveValue('保留换票前的草稿');
+    expect(await selected()).toEqual(beforeHistory);
+    await page.getByRole('button', { name: /返回处理历史/ }).click();
+    await expect(priorJob).toBeFocused();
+    await priorJob.click();
+    await page.getByRole('button', { name: '在工作区打开', exact: true }).click();
+    await expect(page.getByRole('heading', { name: 'Invoice 000001', exact: true })).toBeVisible();
+    expect(await selected()).toMatchObject({ documentRef: { id: 1 }, sessionId: restored.sessionId, jobId: 1 });
     expect(requests.length).toBe(countBeforeReboot);
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
   finally { release(); try { if (app) await closeDesktopFixture(app, userData, failure); } finally { await server.stop(true); } }
@@ -549,6 +662,8 @@ it(`P7 public Workspace recovery distinguishes ${fault} without replay`, async (
   let app: Awaited<ReturnType<typeof electron.launch>> | null = null;
   let failure: Error | undefined;
   let heldPath: string | null = null, originalPath: string | null = null;
+  // Keep the fault fixture outside the managed artifact tree until recovery has been checked.
+  const parkedPath = join(userData, 'p7-detached-material');
   try {
     app = await electron.launch({ args: [resolve(import.meta.dirname, '../../out/main/index.js')], env, timeout: 30_000 });
     const page = await app.firstWindow(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
@@ -580,17 +695,16 @@ it(`P7 public Workspace recovery distinguishes ${fault} without replay`, async (
       documentBefore = db.query('SELECT status,metadata_json,updated_at FROM documents WHERE id=1').get();
       const artifact = db.query('SELECT relative_path FROM artifacts WHERE id=2').get() as { relative_path: string };
       originalPath = fault === 'root-unavailable' ? join(userData, 'artifacts') : join(userData, artifact.relative_path);
-      heldPath = `${originalPath}.p7-held`;
     } finally { db.close(); }
     app = await electron.launch({ args: [resolve(import.meta.dirname, '../../out/main/index.js')], env, timeout: 30_000 });
-    const restoredPage = await app.firstWindow(); await restoredPage.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await restoredPage.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    const restoredPage = await app.firstWindow();
     await restoredPage.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
     await expect(restoredPage.getByTestId('workspace-summary')).toContainText('第 2 页的片段');
     const restoredComposer = restoredPage.getByRole('textbox', { name: '消息输入框' }); await restoredComposer.fill('Recovery preserves this unsent draft.');
-    renameSync(originalPath!, heldPath!);
-    await restoredPage.getByRole('button', { name: '刷新工作区', exact: true }).click();
+    renameSync(originalPath!, parkedPath); heldPath = parkedPath;
+    await refreshWorkspace(restoredPage);
     if (fault === 'target-missing') {
-      await expect(restoredPage.getByTestId('workspace-summary')).toContainText('请在「发票」中选择一张发票。');
+      await expect(restoredPage.getByTestId('workspace-summary')).toContainText('未选择发票');
       expect(await restoredPage.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({ ok: true, data: {
         documentRef: null, jobId: null, candidateRef: null, selection: null, revision: (before as { revision: number }).revision + 1 } });
     } else {
@@ -613,13 +727,13 @@ it(`P7 public Workspace recovery distinguishes ${fault} without replay`, async (
     } finally { afterDb.close(); }
     renameSync(heldPath!, originalPath!); heldPath = null;
     app = await electron.launch({ args: [resolve(import.meta.dirname, '../../out/main/index.js')], env, timeout: 30_000 });
-    const repairedPage = await app.firstWindow(); await repairedPage.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await repairedPage.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    const repairedPage = await app.firstWindow();
     await repairedPage.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
     if (fault !== 'target-missing') {
       await expect(repairedPage.getByTestId('workspace-summary')).toContainText('第 2 页的片段');
       expect(await repairedPage.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({ ok: true, data: {
         revision: (before as { revision: number }).revision, selection: { page: 2, block: 'b53' } } });
-    } else await expect(repairedPage.getByTestId('workspace-summary')).toContainText('请在「发票」中选择一张发票。');
+    } else await expect(repairedPage.getByTestId('workspace-summary')).toContainText('未选择发票');
     expect(requests).toBe(0);
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
   finally {

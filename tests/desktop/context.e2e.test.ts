@@ -227,7 +227,7 @@ async function denseFixture() {
   const desktopProcess = app.process();
   deferCleanup(async () => { if (desktopProcess.exitCode === null && desktopProcess.signalCode === null) {
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate')?.restore()).catch(() => {}); await closeDesktopFixture(app, userData); } });
-  const page = await app.firstWindow(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20_000 });
+  const page = await app.firstWindow(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.locator('.invoice-product').waitFor({ timeout: 20_000 });
   return { app, page, userData, seed, provider, requests: () => requests, rows, tables };
 }
 
@@ -317,6 +317,7 @@ it('refreshes selected Context after newly applied real P6 Input and terminal fa
   const f = await fixture(true, true); let failure: Error | undefined;
   try {
     const baseline = await f.page.evaluate(() => window.flowmate.readWorkspace());
+    await f.page.getByRole('button', { name: '普通对话', exact: true }).click();
     await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
     const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true });
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Original user context');
@@ -386,7 +387,7 @@ it('pages real original snapshots requests and Tool model human bases without ch
     await installReadGate(f.app, f.userData);
     await f.page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '活动记录', exact: true }).click();
     await f.page.getByLabel('选择会话', { exact: true }).selectOption(String(f.seed.sessionId));
-    await f.page.getByLabel('处理请求', { exact: true }).selectOption(String(f.seed.runId));
+    await f.page.getByTestId(`activity-request-${f.seed.runId}`).click();
     await f.page.getByRole('button', { name: '查看所用资料', exact: true }).click();
     const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true });
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Original invoice request');
@@ -420,11 +421,13 @@ it('pages real original snapshots requests and Tool model human bases without ch
     await panel.getByRole('button', { name: '关闭详情', exact: true }).click();
     // This original Job was hidden through the public seed API; existing saved-result navigation therefore reads the historical Job without selecting it.
     await f.page.getByTestId('processing-details').getByRole('button', { name: '查看已保存结果', exact: true }).first().click();
-    await f.page.locator('.route-row').filter({ hasText: '结果 1' }).getByRole('button', { name: '查看', exact: true }).click();
+    const versions = f.page.getByRole('combobox', { name: '查看结果版本', exact: true });
+    await versions.selectOption(String(f.seed.candidateId));
     await f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').hold(1, 'query_run'));
     await f.page.getByRole('button', { name: '查看原请求所用资料', exact: true }).click();
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(1);
     if (await f.page.getByRole('button', { name: '打开助手', exact: true }).isVisible()) await f.page.getByRole('button', { name: '打开助手', exact: true }).click();
+    await f.page.getByRole('button', { name: '普通对话', exact: true }).click();
     await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Other current context');
     await f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').release(0));
@@ -434,7 +437,8 @@ it('pages real original snapshots requests and Tool model human bases without ch
     await f.page.getByRole('button', { name: '查看原请求所用资料', exact: true }).click();
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Original invoice request');
     await panel.getByRole('button', { name: '关闭详情', exact: true }).click();
-    await f.page.locator('.route-row').filter({ hasText: '结果 2' }).getByRole('button', { name: '查看', exact: true }).click();
+    await versions.selectOption(String(f.seed.humanId));
+    await expect(f.page.getByRole('region', { name: '已保存结果', exact: true }).getByRole('heading', { name: /^结果 2/ })).toBeVisible();
     await f.app.evaluate(() => { const gate = Reflect.get(globalThis, 'contextReadGate'); gate.hold(1, 'query_job_candidate'); gate.fail(); });
     await f.page.getByRole('button', { name: '查看原请求所用资料', exact: true }).click();
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(2);

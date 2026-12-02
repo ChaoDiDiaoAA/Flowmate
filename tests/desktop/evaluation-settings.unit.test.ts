@@ -40,7 +40,9 @@ test('dedicated Agent save keeps business and Judge identities and never returns
     expect(saved).toMatchObject({ ok: true, data: { revision: 2, models: [f.model], defaultModelId: 'business',
       evaluation: { agent: connection, judge: { credentialRef: 'b'.repeat(32) } } } });
     if (!saved?.ok) return;
-    const ref = saved.data.evaluation!.agent!.credentialRef;
+    const agent = saved.data.evaluation?.agent;
+    if (!agent || !('credentialRef' in agent)) throw Error('Expected an HTTP evaluation connection');
+    const ref = agent.credentialRef;
     expect(ref).not.toBe('b'.repeat(32)); expect(ref).not.toBe(f.model.credentialRef);
     expect(await f.ports.credentialStore(ref).read()).toEqual({ ok: true, data: 'synthetic-new-agent-key' });
     expect(await f.ports.credentialStore('b'.repeat(32)).read()).toEqual({ ok: true, data: 'synthetic-judge-key' });
@@ -71,7 +73,9 @@ test('model-only changes preserve the key while endpoint changes require their o
       .toMatchObject({ ok: true, data: { evaluation: { agent: { credentialRef: 'a'.repeat(32), model: 'another-model' } } } });
     const changed = await save?.({ expectedRevision: 2, role: 'agent', connection: { ...connection, baseUrl: 'https://another.invalid/v1' } }, f.ports);
     expect(changed).toMatchObject({ ok: true }); if (!changed?.ok) return;
-    const ref = changed.data.evaluation!.agent!.credentialRef;
+    const agent = changed.data.evaluation?.agent;
+    if (!agent || !('credentialRef' in agent)) throw Error('Expected an HTTP evaluation connection');
+    const ref = agent.credentialRef;
     expect(ref).not.toBe('a'.repeat(32)); expect(await f.ports.credentialStore(ref).status()).toBe('missing');
     expect(await f.ports.credentialStore('a'.repeat(32)).status()).toBe('missing');
     expect(await f.ports.credentialStore(f.model.credentialRef).status()).toBe('configured');
@@ -136,7 +140,9 @@ test('a lost publication reply is resolved from saved settings without deleting 
       },
     });
     expect(result).toMatchObject({ ok: true, data: { revision: 2 } }); if (!result?.ok) return;
-    expect(await f.ports.credentialStore(result.data.evaluation!.agent!.credentialRef).read())
+    const agent = result.data.evaluation?.agent;
+    if (!agent || !('credentialRef' in agent)) throw Error('Expected an HTTP evaluation connection');
+    expect(await f.ports.credentialStore(agent.credentialRef).read())
       .toEqual({ ok: true, data: 'synthetic-committed-key' });
   } finally { await rm(f.root, { recursive: true, force: true }); }
 });

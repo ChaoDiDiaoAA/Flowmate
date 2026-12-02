@@ -1,12 +1,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { EvaluationApiSchema, EvaluationHttpJudgeConnectionSchema, SaveEvaluationSettingsSchema,
-  type EvaluationConfigurationSnapshot, type EvaluationSettings } from '../../../../packages/contracts/src/evaluation.ts';
+  type EvaluationCodexModels, type EvaluationConfigurationSnapshot, type EvaluationSettings } from '../../../../packages/contracts/src/evaluation.ts';
 
 type Props = { revision: number; settings: EvaluationSettings | undefined;
   credentials: EvaluationConfigurationSnapshot['credentials'] | undefined; ready: boolean; onSaved(): Promise<void> };
 const defaultJudgeTimeout = EvaluationHttpJudgeConnectionSchema.shape.timeoutMs.parse(undefined);
 const apiLabels = { 'openai-completions': 'OpenAI Chat', 'openai-responses': 'OpenAI Responses',
   'anthropic-messages': 'Anthropic', 'google-generative-ai': 'Google Gemini' };
+const effortLabels = { none: '关闭', minimal: '最低', low: '低', medium: '中', high: '高', xhigh: '很高', max: '最高' };
+type CodexEffort = keyof typeof effortLabels;
 
 function EvaluationModelForm({ role, revision, settings, credentials, ready, onSaved }: Props & { role: 'agent' | 'judge' }) {
   const profile = settings?.[role] ?? null, label = role === 'agent' ? '执行模型' : '评分模型';
@@ -14,21 +16,52 @@ function EvaluationModelForm({ role, revision, settings, credentials, ready, onS
   const savedHttp = profile && 'api' in profile ? profile : null;
   const currentTimeout = profile && 'timeoutMs' in profile ? profile.timeoutMs : defaultJudgeTimeout;
   const [api, setApi] = useState<string>(savedNative ? 'codex-cli' : savedHttp?.api ?? EvaluationApiSchema.options[0]);
-  const [baseUrl, setBaseUrl] = useState(savedHttp?.baseUrl ?? ''), [model, setModel] = useState(profile?.model ?? '');
-  const [executable, setExecutable] = useState(savedNative?.executable ?? 'codex'), [effort, setEffort] = useState(savedNative?.reasoningEffort ?? 'medium');
-  const native = role === 'judge' && api === 'codex-cli';
+  const [baseUrl, setBaseUrl] = useState(savedHttp?.baseUrl ?? ''), [model, setModel] = useState(savedHttp?.model ?? '');
+  const [executable, setExecutable] = useState(savedNative?.executable ?? 'codex');
+  const [effort, setEffort] = useState<CodexEffort | undefined>(savedNative?.reasoningEffort);
+  const [codexModel, setCodexModel] = useState(savedNative?.model ?? '');
+  const [manualModel, setManualModel] = useState(savedNative?.model ?? '');
+  const [catalog, setCatalog] = useState<EvaluationCodexModels | null>(null);
+  const [catalogError, setCatalogError] = useState<string | null>(null);
+  const [catalogRefresh, refreshCatalog] = useState(0);
+  const [catalogLoading, setCatalogLoading] = useState(false);
+  const native = api === 'codex-cli';
+  const modelOptions = catalog?.models.filter(item => role === 'judge' || item.executionSupported) ?? [];
+  const modelChoice = codexModel || modelOptions.find(item => item.isDefault)?.id || modelOptions[0]?.id || '';
+  const detectedModel = modelOptions.find(item => item.id === modelChoice);
+  const manual = role === 'judge' && (modelChoice === '__manual' || Boolean(modelChoice && !detectedModel && (catalog || catalogError)));
+  const selectedEffort = detectedModel ? effort && detectedModel.efforts.includes(effort) ? effort : detectedModel.defaultEffort : effort ?? 'medium';
   const [timeout, setTimeout] = useState(String(currentTimeout)), [apiKey, setApiKey] = useState('');
   const [saving, setSaving] = useState(false), savingRef = useRef(false);
   const [message, setMessage] = useState<{ error: boolean; text: string } | null>(null);
   useEffect(() => {
-    setApi(savedNative ? 'codex-cli' : savedHttp?.api ?? EvaluationApiSchema.options[0]); setBaseUrl(savedHttp?.baseUrl ?? ''); setModel(profile?.model ?? '');
-    setExecutable(savedNative?.executable ?? 'codex'); setEffort(savedNative?.reasoningEffort ?? 'medium');
+    setApi(savedNative ? 'codex-cli' : savedHttp?.api ?? EvaluationApiSchema.options[0]); setBaseUrl(savedHttp?.baseUrl ?? ''); setModel(savedHttp?.model ?? '');
+    setExecutable(savedNative?.executable ?? 'codex'); setEffort(savedNative?.reasoningEffort);
+    setCodexModel(savedNative?.model ?? ''); setManualModel(savedNative?.model ?? '');
     setTimeout(String(currentTimeout)); setApiKey('');
   }, [profile, currentTimeout]);
+  useEffect(() => {
+    if (!native) return;
+    let current = true;
+    setCatalogLoading(true);
+    setCatalogError(null);
+    void window.flowmate.listEvaluationCodexModels().then(result => {
+      if (!current) return;
+      if (result.ok) setCatalog(result.data);
+      else { setCatalog(null); setCatalogError(result.error.message); }
+    }).catch(() => {
+      if (current) { setCatalog(null); setCatalogError('无法读取本机 Codex 模型，请刷新后重试。'); }
+    }).finally(() => { if (current) setCatalogLoading(false); });
+    return () => { current = false; };
+  }, [native, catalogRefresh]);
   async function save(clear: boolean) {
     if (savingRef.current || !ready) return;
     const parsed = SaveEvaluationSettingsSchema.safeParse({ expectedRevision: revision, role,
-      connection: clear ? null : native ? { provider: 'codex-cli', executable: executable.trim(), model: model.trim(), reasoningEffort: effort, timeoutMs: Number(timeout) }
+      connection: clear ? null : native ? {
+        provider: 'codex-cli', executable: detectedModel ? catalog!.executable : executable.trim(),
+        model: detectedModel?.id ?? manualModel.trim(), reasoningEffort: selectedEffort, timeoutMs: Number(timeout),
+        catalogPath: detectedModel ? catalog!.catalogPath : savedNative?.executable === executable.trim() ? savedNative.catalogPath : undefined,
+      }
         : { api, baseUrl: baseUrl.trim(), model: model.trim(), ...(role === 'judge' ? { timeoutMs: Number(timeout) } : {}) },
       ...(!clear && !native && apiKey.trim() ? { apiKey: apiKey.trim() } : {}) });
     if (!parsed.success) { setMessage({ error: true, text: '请检查接口、模型名称、超时设置和不含凭据的服务地址。' }); return; }
@@ -53,39 +86,58 @@ function EvaluationModelForm({ role, revision, settings, credentials, ready, onS
     <div className="form-grid">
       <label className="field"><span>接口类型</span><select value={api} onChange={event => setApi(event.target.value)} disabled={saving}>
         {EvaluationApiSchema.options.map(value => <option key={value} value={value}>{apiLabels[value]}</option>)}
-        {role === 'judge' && <option value="codex-cli">Codex CLI</option>}
+        <option value="codex-cli">本机 Codex</option>
       </select></label>
-      <label className="field"><span>模型标识</span><input value={model} maxLength={128} spellCheck={false} required disabled={saving}
-        onChange={event => setModel(event.target.value)} /></label>
-      {native ? <><label className="field full"><span>程序路径</span><input value={executable} maxLength={2048} required disabled={saving}
-        onChange={event => setExecutable(event.target.value)} /></label>
-        <label className="field full"><span>思考强度</span><select value={effort} disabled={saving}
-          onChange={event => setEffort(event.target.value as typeof effort)}>
-          {Object.entries({ none: '关闭', minimal: '最低', low: '低', medium: '中', high: '高', xhigh: '很高', max: '最高' }).map(([value, name]) => <option key={value} value={value}>{name}</option>)}
-        </select></label></> : <><label className="field full"><span>服务地址</span><input type="url" value={baseUrl} maxLength={2048} spellCheck={false} required disabled={saving}
+      {native ? <>
+        <label className="field"><span>Codex 模型</span><select aria-label="Codex 模型" value={manual ? '__manual' : modelChoice}
+          disabled={saving || catalogLoading} onChange={event => { setCodexModel(event.target.value); setEffort(undefined); }}>
+          <option value="" disabled>{catalogLoading ? '正在读取模型…' : '选择模型'}</option>
+          {modelOptions.map(item => <option key={item.id} value={item.id}>{item.name}{item.isDefault ? ' · Codex 默认' : ''}</option>)}
+          {role === 'judge' && <option value="__manual">手动填写模型</option>}
+        </select></label>
+        {manual && <>
+          <label className="field full"><span>模型标识</span><input value={manualModel} maxLength={128} spellCheck={false} required disabled={saving}
+            onChange={event => setManualModel(event.target.value)} /></label>
+          <label className="field full"><span>程序路径</span><input value={executable} maxLength={2048} required disabled={saving}
+            onChange={event => setExecutable(event.target.value)} /></label>
+        </>}
+        <label className="field full"><span>思考强度</span><select aria-label="思考强度" value={selectedEffort} disabled={saving || catalogLoading || !manual && !detectedModel}
+          onChange={event => setEffort(event.target.value as CodexEffort)}>
+          {(detectedModel?.efforts ?? Object.keys(effortLabels) as CodexEffort[]).map(value => <option key={value} value={value}>{effortLabels[value]}</option>)}
+        </select></label>
+      </> : <>
+        <label className="field"><span>模型标识</span><input value={model} maxLength={128} spellCheck={false} required disabled={saving}
+          onChange={event => setModel(event.target.value)} /></label>
+        <label className="field full"><span>服务地址</span><input type="url" value={baseUrl} maxLength={2048} spellCheck={false} required disabled={saving}
         placeholder="https://provider.example/v1" onChange={event => setBaseUrl(event.target.value)} /></label>
         <label className="field full"><span>API 密钥</span><input type="password" value={apiKey} maxLength={4096} autoComplete="new-password" disabled={saving}
         placeholder={credential === 'configured' ? '留空可保留已保存的密钥' : '输入此模型使用的密钥'} onChange={event => setApiKey(event.target.value)} /></label></>}
       {role === 'judge' && <label className="field full"><span>超时时间（毫秒）</span><input type="number" min={1} max={300_000} step={1}
         value={timeout} required disabled={saving} onChange={event => setTimeout(event.target.value)} /></label>}
     </div>
-    <p className="evaluation-model-credential" role="status">{native ? '使用现有 Codex 本机登录，开始生成时检查登录状态。' : !profile ? '尚未保存连接。' : credential === 'configured'
+    <p className="evaluation-model-credential" role="status">{native ? role === 'agent' && savedNative && credential === 'unavailable'
+      ? '本机 Codex 登录不可用。请在 Codex 中登录后刷新。' : '使用现有 Codex 本机登录。' : !profile ? '尚未保存连接。' : credential === 'configured'
       ? '密钥已安全保存。' : credential === 'unavailable' ? '安全凭据存储不可用。' : '请为此模型配置 API 密钥。'}</p>
     {!native && <p className="evaluation-model-description">更改接口或服务地址后，请重新输入密钥。</p>}
+    {native && catalogError && <p className="notice bad" role="alert">{catalogError}</p>}
+    {native && role === 'agent' && catalog && !catalogLoading && !modelOptions.length
+      && <p className="notice bad" role="alert">本机 Codex 目录中暂无可用于执行评测的模型。</p>}
     {message && <div className={`notice ${message.error ? 'bad' : 'good'}`} role={message.error ? 'alert' : 'status'}>{message.text}</div>}
     <div className="evaluation-model-actions">
       <button className="text-button danger-text" type="button" disabled={saving || !ready || !profile} onClick={() => void save(true)}>清除{label}</button>
+      {native && <button className="text-button" type="button" disabled={saving || catalogLoading}
+        onClick={() => refreshCatalog(value => value + 1)}>刷新 Codex 模型</button>}
       <button className="text-button" type="button" disabled={saving} onClick={() => { void onSaved()
         .then(() => setMessage({ error: false, text: '已刷新配置。' }))
         .catch(() => setMessage({ error: true, text: '暂无法刷新配置。' })); }}>刷新{label}配置</button>
-      <button className="secondary-button" type="submit" disabled={saving || !ready}>{saving ? '正在保存…' : `保存${label}`}</button>
+      <button className="secondary-button" type="submit" disabled={saving || !ready || native && (catalogLoading || !detectedModel && !manual)}>{saving ? '正在保存…' : `保存${label}`}</button>
     </div>
   </form>;
 }
 export function EvaluationModels(props: Props) {
-  return <details className="panel evaluation-models">
-    <summary>评测模型</summary>
+  return <section className="evaluation-models">
+    <header className="model-manager-heading"><h2>评测模型</h2></header>
     <p>评测使用独立模型连接。保存设置不会发起模型请求。</p>
     <div className="evaluation-model-grid">{(['agent', 'judge'] as const).map(role => <EvaluationModelForm key={role} role={role} {...props} />)}</div>
-  </details>;
+  </section>;
 }

@@ -1,0 +1,72 @@
+.research-page, .research-followup { min-width: 0; overflow-wrap: anywhere; font-size: 14px; line-height: 1.55; }
+.research-heading, .research-detail-heading, .research-section-heading, .research-materials-head,
+.research-form-actions, .research-report-toolbar, .research-export-action, .research-list-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-width: 0;
+}
+.research-heading { padding: 4px 0 14px; }
+.research-detail-heading { padding: 6px 0 12px; align-items: flex-start; }
+.research-page h1, .research-page h2, .research-page h3, .research-page h4, .research-followup h2, .research-followup h3, .research-followup h4 { margin: 0; line-height: 1.35; }
+.research-page h1 { font-size: 24px; }
+.research-detail-heading h2 { font-size: 21px; margin-bottom: 6px; }
+.research-page h3, .research-followup h2 { font-size: 16px; }
+.research-page h4, .research-followup h3, .research-followup h4 { font-size: 14px; }
+.research-page p, .research-followup p { margin: 6px 0 10px; }
+.research-page :is(.primary-button, .secondary-button, select), .research-followup .secondary-button { min-height: 34px; border-radius: 8px; }
+.research-page :is(input, select, textarea) { min-width: 0; max-width: 100%; color: var(--foreground); background: var(--surface); }
+.research-page select { border: 1px solid var(--border-strong); text-overflow: ellipsis; }
+.research-page .button-row, .research-followup .button-row { flex-wrap: wrap; }
+.research-help, .research-page small, .research-loading, .research-task time, .research-task-state { color: var(--foreground-muted); font-size: 13px; }
+.research-badge { display: inline-block; padding: 2px 7px; border-radius: 6px; background: var(--surface-muted); color: var(--foreground-muted); font-size: 12px; white-space: nowrap; }
+.research-list-tools { margin-bottom: 12px; justify-content: start; align-items: end; }
+.research-task-index, .research-progress, .research-coverage { list-style: none; padding: 0; margin: 0 0 12px; }
+.research-task-index { border-top: 1px solid var(--border); }
+.research-task-index li { border-bottom: 1px solid var(--border); }
+.research-task { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; width: 100%; min-height: 49px; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--foreground); text-align: left; cursor: pointer; }
+.research-task strong { flex: 1 1 150px; min-width: 0; overflow-wrap: anywhere; }
+.research-task:hover:not(:disabled) { background: var(--surface-muted); }
+.research-form-body { display: grid; gap: 14px; padding-block: 8px; }
+.research-create .field textarea { min-height: 100px; max-height: 320px; border-radius: 8px; }
+.research-scope summary { cursor: pointer; color: var(--foreground-muted); }
+.research-scope[open] .field { margin-top: 8px; }
+.research-materials { display: grid; gap: 8px; min-width: 0; border-block: 1px solid var(--border); padding-block: 12px; }
+.research-material-list { max-height: 240px; overflow: auto; }
+.research-import { position: relative; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; width: fit-content; }
+.research-import input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.research-import:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+.research-material { display: flex; gap: 8px; align-items: center; min-width: 0; padding: 7px 8px; border-radius: 6px; cursor: pointer; }
+.research-material:hover { background: var(--surface-muted); }
+.research-material input { flex: none; width: 16px; height: 16px; accent-color: var(--primary); }
+.research-material strong, .research-material small { display: block; }
+.research-form-actions { justify-content: end; padding-block: 10px; border-top: 1px solid var(--border); }
+.research-tabs { display: flex; gap: 12px; margin: 0 0 12px; border-bottom: 1px solid var(--border); }
+.research-tabs button { min-height: 36px; padding: 0 9px; border: 0; border-bottom: 2px solid transparent; color: var(--foreground-muted); background: transparent; cursor: pointer; }
+.research-tabs button[aria-selected="true"] { color: var(--foreground); border-bottom-color: var(--foreground); font-weight: 600; }
+.research-source, .research-dimension, .research-plan-confirm, .research-report-footer { border-top: 1px solid var(--border); margin-block: 12px; padding-top: 10px; }
+.research-plan, .research-evidence, .research-report-body { max-width: 78ch; }
+.research-plan > .field { margin-block: 10px; }
+.research-prose { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+.research-report-toolbar { border-block: 1px solid var(--border); padding: 8px 0; }
+.research-report-toolbar > .field { flex: 1; min-width: min(180px, 100%); max-width: 370px; }
+.research-report-toolbar > .notice { flex-basis: 100%; }
+.research-report-body { margin: 18px 0 0; line-height: 1.75; }
+.research-report-body > section { margin-top: 18px; }
+.research-report-body h3 { padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.research-report-body .research-answer { font-size: 16px; }
+.research-citations { display: flex; flex-wrap: wrap; gap: 6px; }
+.research-citations:empty { display: none; }
+.research-coverage li, .research-claim-evidence { padding: 6px 9px; border-left: 2px solid var(--border-strong); margin-block: 8px; }
+.research-feedback { white-space: pre-wrap; overflow-wrap: anywhere; }
+.research-empty { padding: 12px 0; }
+.research-empty button { margin-top: 8px; }
+.research-followup { padding: 12px 14px; }
+.research-followup h3 { margin-top: 12px; }
+.research-followup blockquote, .research-followup pre { border-left: 2px solid var(--border-strong); background: var(--surface-muted); padding: 8px 10px; margin: 8px 0; }
+.research-progress li { border-top: 1px solid var(--border); padding: 6px 0; }
+.research-progress li span { display: block; color: var(--foreground-muted); font-size: 13px; }
+.research-page :is(button, select, summary, input, textarea, [tabindex]):focus-visible,
+.research-followup :is(button, [tabindex]):focus-visible { outline: 2px solid var(--focus, var(--primary)); outline-offset: 2px; }

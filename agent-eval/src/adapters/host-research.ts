@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
 import { agentModelCapabilitiesSchema } from '../configuration.ts';
+import { EvaluationAgentApiSchema } from '../../../packages/contracts/src/evaluation.ts';
 import { ResolvedEvaluationBudgetSchema } from '../../../packages/contracts/src/evaluation-budget.ts';
 import { EvaluationAgentOverridesSchema } from '../../../packages/contracts/src/runtime-evaluation.ts';
 import { registerSecrets } from '../execution/evidence-safety.ts';
@@ -153,7 +154,7 @@ export async function prepareHostTrial(trial: AgentTrial, signal: AbortSignal, o
         throw new Error('Invoice message selects an unauthorized sample');
     const config = z.object({ model: z.string().min(1), baseUrl: z.string().url(),
         ...EvaluationAgentOverridesSchema.shape,
-        api: z.enum(['openai-completions', 'openai-responses', 'anthropic-messages', 'google-generative-ai']),
+        api: EvaluationAgentApiSchema,
         modelCapabilities: agentModelCapabilitiesSchema }).passthrough().parse(trial.configuration);
     const resources = ResourceSelectionSchema.parse(config.resources ?? EMPTY_RESOURCE_SELECTION);
     const selectedResources = readSelectedResources(trial.resourceRoot, resources);

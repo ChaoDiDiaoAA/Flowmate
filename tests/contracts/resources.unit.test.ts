@@ -58,6 +58,23 @@ describe('P11 resource trust contracts', () => {
       '{"schemaVersion":2,"kind":"skill","id":"invoice","version":"v1","bodyFile":"SKILL.md","keywords":["发票","税额"],"requires":[{"kind":"tool","name":"read"}],"files":[{"path":"SKILL.md","bytes":128}]}');
   });
 
+  it('accepts the reviewed local optional tool and preserves the old manifest format', () => {
+    const tool = { kind: 'tool', name: 'list_invoice_tables' };
+    const parser = contracts.ResourceManifestSchema;
+    const enhanced = parser.parse({ ...manifest, optionalCapabilities: [tool] });
+    expect(contracts.canonicalResourceManifest(enhanced)).toContain('"optionalCapabilities":[{"kind":"tool","name":"list_invoice_tables"}]');
+    expect(contracts.canonicalResourceManifest(parser.parse({ ...manifest, optionalCapabilities: [] })))
+      .toBe(contracts.canonicalResourceManifest(parser.parse(manifest)));
+    for (const patch of [
+      { optionalCapabilities: [tool, tool] },
+      { optionalCapabilities: [tool], requires: [tool] },
+      { optionalCapabilities: [{ kind: 'tool', name: 'search_research_web' }] },
+      { optionalCapabilities: [{ kind: 'tool', name: 'save_invoice_candidate' }] },
+      { optionalCapabilities: [{ kind: 'skill', id: 'invoice', version: 'v1' }] },
+      { kind: 'prompt', bodyFile: 'prompt.md', files: [{ path: 'prompt.md', bytes: 128 }], optionalCapabilities: [tool] },
+    ]) expect(parser.safeParse({ ...manifest, ...patch }).success).toBe(false);
+  });
+
   it('legacy-resource-omission-is-preserved while resource policy requires its binding', () => {
     const json = { version: 1, policyVersion: 'p8-context-v1', text: 'original request', goalMode: 'answer',
       workspaceContext: null, workingDirectory: null, allowedDocumentIds: [], allowedArtifactIds: [], resourcePolicy: 'none',

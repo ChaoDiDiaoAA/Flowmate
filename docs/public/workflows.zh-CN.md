@@ -97,7 +97,7 @@ flowchart LR
   Accept --> Export[JSON / CSV / Markdown 导出]
 ```
 
-1. 从左侧导航打开 **Invoices**，导入准备好的资料，查看 **Original / Parsed / Results**；在右侧 Assistant 中继续关联对话。
+1. 从左侧导航打开「发票」，点击「导入发票」。在目录选择器中可一次选择多个准备好的发票材料文件夹。批量导入后，列表上方会汇总结果，未成功的材料可展开查看原因。单选会直接打开发票详情。
 2. 点击 **Process this invoice**，再在 Assistant 点击 **Send**。处理和候选保存留有实际 Run/ToolCall 记录。
 3. 选择候选，将票头、明细、金额、不确定性和来源定位与原件、解析证据对照。
 4. **Fill with Agent** 调用真实表单操作，**Edit** 用于人工修改。Fill 需要原候选、目标、revision 以及匹配的应用回执；发出工具请求不证明已填入界面。
