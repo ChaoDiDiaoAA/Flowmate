@@ -206,10 +206,14 @@ export type ResearchSemanticReviewIdentity = z.infer<typeof ResearchSemanticRevi
 const semanticVerdict = z.enum(['supported', 'partially_supported', 'unsupported', 'contradicted']);
 const semanticSentenceLimit = 128 * 33;
 const semanticSentenceIndex = z.number().int().min(0).max(semanticSentenceLimit - 1);
-export const ResearchSemanticReviewFactSchema = z.object({
-  start: z.number().int().min(0).max(3999), end: z.number().int().min(1).max(4000), text: boundedText(4000),
+export const ResearchSemanticQuotedFactSchema = z.object({
+  text: boundedText(4000),
   citations: z.array(citation).max(64).refine(rows => unique(rows.map(researchCitationKey))),
   verdict: semanticVerdict, reason: boundedText(512),
+}).strict();
+export const ResearchSemanticReviewFactSchema = z.object({
+  start: z.number().int().min(0).max(3999), end: z.number().int().min(1).max(4000),
+  ...ResearchSemanticQuotedFactSchema.shape,
 }).strict().refine(fact => fact.end - fact.start === fact.text.length, 'Fact requires exact UTF-16 offsets.');
 export type ResearchSemanticReviewFact = z.infer<typeof ResearchSemanticReviewFactSchema>;
 export const ResearchSemanticDecisionSchema = z.object({
@@ -393,6 +397,27 @@ export type ResearchClaimBody = z.infer<typeof ResearchClaimBodySchema>;
 export type Claim = z.infer<typeof ClaimSchema>;
 export type ResearchReportBody = z.infer<typeof ResearchReportBodySchema>;
 export type ResearchReport = z.infer<typeof ResearchReportSchema>;
+/** Grades the saved version using its matching evidence review and coverage. */
+export function researchReportConfidence(report: ResearchReport): { level: 'high' | 'medium' | 'low' | 'unrated'; reason: string } {
+  const { cited, semanticReview, completeness, conflicts, limitations, unresolvedQuestions, coverage } = report;
+  if (semanticReview?.policyVersion === 'research-semantic-v1')
+    return { level: 'unrated', reason: '该版本的审核缺少来源上下文和引用贡献记录。' };
+  if (cited?.formatVersion !== 3 || !semanticReview
+    || !researchSemanticReviewMatchesReport({ ...cited, completeness, conflicts, limitations, unresolvedQuestions, coverage }, semanticReview, report))
+    return { level: 'unrated', reason: '该版本缺少匹配的逐句证据审核。' };
+  if (semanticReview.status !== 'verified')
+    return { level: 'unrated', reason: '该版本没有通过逐句审核的结论。' };
+  if (conflicts.length || coverage.some(row => row.status === 'conflict'))
+    return { level: 'low', reason: '已有结论通过逐句审核。报告记录了证据冲突。' };
+  const fullCoverage = coverage.every(row => row.status === 'covered' && row.claimIds.length > 0);
+  const hasGaps = !fullCoverage || unresolvedQuestions.length > 0;
+  if (!cited.answer.length && hasGaps)
+    return { level: 'low', reason: '部分正文通过逐句审核。报告仍有证据缺口，且缺少已审核的摘要结论。' };
+  if (completeness === 'full' && !hasGaps)
+    return { level: 'high', reason: `结论通过逐句审核。已覆盖全部 ${coverage.length} 个计划问题。` };
+  return { level: 'medium', reason: hasGaps ? '已有结论通过逐句审核。报告仍有待补证或未解决的问题。'
+    : '已有结论通过逐句审核。该版本记录为部分完成。' };
+}
 export function researchReportClaimIds(report: ResearchReport): number[] {
   return [...new Set([
     ...(report.cited ? researchSentences(report.cited).flatMap(item => item.citations.map(citation => citation.claimId))

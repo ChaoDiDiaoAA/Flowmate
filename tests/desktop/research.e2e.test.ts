@@ -65,8 +65,9 @@ test('research browsing keeps two research drafts and the ordinary conversation 
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toEqual(expected);
     await page.getByRole('button', { name: '研究会话', exact: true }).click();
     await expect(composer).toHaveValue('研究 A 的待发草稿');
-    await page.getByRole('button', { name: '返回研究列表', exact: true }).click();
-    await selectSavedResearch(page, '研究 B 的问题');
+    await page.getByRole('combobox', { name: '研究任务', exact: true }).selectOption({ label: '研究 B 的问题' });
+    await expect(page.getByRole('region', { name: '研究跟进', exact: true })).toContainText('研究 B 的问题');
+    await expect(composer).toBeHidden();
     await page.getByRole('button', { name: '研究会话', exact: true }).click();
     await expect(composer).toHaveValue('研究 B 的待发草稿');
     await nav.getByRole('button', { name: '工作区', exact: true }).click();
@@ -377,6 +378,8 @@ test('research desktop creates and confirms a plan, reads local evidence, export
     await confirm.click();
     await expect(page.locator('.chat-transcript')).toContainText('The research report is saved.', { timeout: 20000 });
     await page.getByRole('tab', { name: '报告', exact: true }).click(); await expect(page.locator('.research-detail')).toContainText('Deployment must run locally.');
+    await expect(page.locator('.research-confidence')).toContainText('置信度 高');
+    await expect(page.getByRole('region', { name: '研究进度', exact: true })).toContainText('计划 1 · 成功 1 · 失败 0');
     expect(reviewRequests).toBe(1);
     await expect(page.getByRole('region', { name: 'Semantic review', exact: true })).toHaveCount(0);
     await expect(page.getByRole('complementary', { name: '助手', exact: true })).toBeVisible();
@@ -438,6 +441,18 @@ test('research desktop creates and confirms a plan, reads local evidence, export
     await expect(page.getByRole('status')).toContainText('已取消导出');
     await expect(page.getByRole('alert')).toHaveCount(0);
     await page.getByLabel('导出格式').selectOption('markdown');
+    await page.getByRole('tab', { name: '证据', exact: true }).click();
+    const evidenceTab = page.getByRole('tabpanel', { name: '证据', exact: true });
+    await evidenceTab.getByRole('button', { name: '本地 1', exact: true }).click();
+    const selectedSource = evidenceTab.getByRole('row', { name: /team-policy\.md/ });
+    await selectedSource.getByRole('button', { name: '查看原文', exact: true }).click();
+    await expect(page.getByRole('region', { name: '保存的原文', exact: true })).toContainText(finding);
+    await evidenceTab.getByRole('button', { name: '网页 0', exact: true }).click();
+    await expect(selectedSource).toHaveCount(0);
+    await expect(page.getByRole('region', { name: '保存的原文', exact: true })).toContainText(finding);
+    await evidenceTab.getByRole('button', { name: '全部 1', exact: true }).click();
+    await expect(selectedSource.getByRole('button', { name: '正在查看', exact: true })).toHaveAttribute('aria-expanded', 'true');
+    await page.getByRole('tab', { name: '报告', exact: true }).click();
     await page.getByRole('button', { name: '在研究会话中提问', exact: true }).click();
     await expect(page.getByRole('textbox', { name: '消息输入框', exact: true })).toBeFocused();
     await page.getByRole('textbox', { name: '消息输入框', exact: true }).fill('Save an updated partial report using the existing evidence.');
@@ -447,7 +462,9 @@ test('research desktop creates and confirms a plan, reads local evidence, export
     await expect(page.getByLabel('已保存的报告', { exact: true }).locator('option')).toHaveCount(2).catch(async error => {
       throw new Error(String(error) + '\nResearch UI: ' + (await page.locator('.research-page').innerText()).slice(0, 3500));
     });
+    await expect(page.locator('.research-confidence')).toContainText('置信度 中');
     await page.getByLabel('已保存的报告', { exact: true }).selectOption({ index: 1 });
+    await expect(page.locator('.research-confidence')).toContainText('置信度 高');
     const chosenVersion = await page.getByLabel('已保存的报告', { exact: true }).inputValue();
     await page.getByRole('button', { name: '刷新研究', exact: true }).click();
     await expect(page.locator('.research-detail')).toHaveAttribute('aria-busy', 'false');

@@ -1144,6 +1144,20 @@ export class RuntimeService {
     }
     if (session.deletePending) return fail(appError('session_delete_incomplete', 'session', 'Retry Delete to finish removing this Session.', true));
     if (session.status !== 'active') return fail(appError('session_archived', 'session', '归档 Session 不能继续执行。'));
+    const recovery = request.research;
+    if (session.nativeUnusable && recovery?.phase === 'researching' && recovery.continuation && confirmedPlan
+      && agent.inspectSessionHistory && agent.inspect(session.nativeSessionId).availability === 'missing') {
+      const recovered = await this.writeRuntimeStorage(store => store.sessions.recoverStoppedResearchHistory({
+        sessionId: session.sessionId, researchId: recovery.researchId, planId: confirmedPlan.planId,
+      }, ({ history, seed, commit }) => {
+        if (!history || !commit) return false;
+        const inspected = agent.inspectSessionHistory!({ history, seed });
+        return inspected.ok && inspected.data.positions.some(position => position.entryId === commit.leafId
+          && position.isCurrentPath && position.contextState === 'complete');
+      }));
+      if (!recovered.ok) return recovered;
+      session = recovered.data;
+    }
     const restored = await installNativeSession(this.dependencies.database, agent, session);
     if (!restored.ok) return restored;
     // Restoring now waits for the database owner; another admission or close may have won meanwhile.
@@ -1949,6 +1963,7 @@ export class RuntimeService {
       ...input,
       runId: active.runId,
       sessionId: request.sessionId,
+      ...(request.research?.phase === 'researching' ? { retainStoppedResearchHistory: true as const } : {}),
       inputId: context.inputId,
       contextSnapshotId: context.contextSnapshotId,
       ...(contextHooks ? { contextHooks } : {}),

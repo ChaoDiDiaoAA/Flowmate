@@ -414,8 +414,8 @@ test('the assistant header sends the chosen model and thinking level while keepi
     await model.selectOption('reasoning');
     await thinking.selectOption('high');
     const toolbar = page.getByRole('group', { name: '助手工具栏', exact: true });
-    await expect(toolbar.getByRole('heading', { name: '助手', exact: true })).toBeVisible();
-    await expect(thinking.locator('option:checked')).toHaveText('思考：高');
+    await expect(toolbar.getByRole('heading', { name: 'Agent Copilot', exact: true })).toBeVisible();
+    await expect(thinking.locator('option:checked')).toHaveText('推理：High');
     const assertSingleRow = async () => {
       const boxes = await Promise.all([toolbar.getByRole('heading').boundingBox(), model.boundingBox(), thinking.boundingBox()]);
       expect(boxes.every(box => box !== null)).toBe(true);
@@ -454,11 +454,17 @@ test('the assistant header sends the chosen model and thinking level while keepi
     release();
     await expect(page.getByText('已完成受控回复。', { exact: true })).toBeVisible();
     await expect(model).toBeEnabled();
+    const reply = page.locator('.chat-assistant-message').filter({ hasText: '已完成受控回复。' });
+    await expect(reply.locator('.copilot-message-meta')).toContainText('isolated-reasoning-model');
+    await reply.getByText('工具活动', { exact: false }).click();
+    await expect(reply.getByText('本轮没有工具调用。')).toBeVisible();
+    await reply.getByText('来源检查器', { exact: false }).click();
+    await expect(reply.getByText('本轮无可核验来源。')).toBeVisible();
     await page.setViewportSize({ width: 1440, height: 900 });
     const firstSessionId = await page.locator('.sidebar-chat.selected').getAttribute('data-session-id');
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
     await expect(model).toHaveValue('ordinary');
-    await expect(thinking).toHaveValue('');
+    await expect(thinking).toHaveValue('off');
     await page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`).click();
     await expect(model).toHaveValue('reasoning');
     await expect(thinking).toHaveValue('high');
@@ -498,7 +504,7 @@ test('the assistant header sends the chosen model and thinking level while keepi
     await expect(restoredPage.getByRole('button', { name: '发送', exact: true })).toBeDisabled();
     await restoredModel.selectOption('ordinary');
     await expect(restoredThinking).toBeDisabled();
-    await expect(restoredThinking).toHaveValue('');
+    await expect(restoredThinking).toHaveValue('off');
     expect(await restoredPage.evaluate(() => window.flowmate.getState())).toMatchObject({ ok: true, data: { settings: { defaultModelId: 'ordinary' } } });
     expect(requests).toHaveLength(1);
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }

@@ -917,7 +917,7 @@ export function makeApplication(
 
 function toolView(call: ToolCallSnapshot): RuntimeToolView {
   return RuntimeToolViewSchema.parse({ toolCallId: call.toolCallId, runId: call.runId, sessionId: call.sessionId,
-    toolName: call.toolName, status: call.status, requestedAt: call.requestedAt, startedAt: call.startedAt,
+    toolName: call.toolName, status: call.status, effect: call.effect, requestedAt: call.requestedAt, startedAt: call.startedAt,
     endedAt: call.endedAt, stoppedAt: call.stoppedAt, committedCandidateId: call.result?.committedCandidateId ?? null,
     errorCode: call.result && call.result.status !== 'succeeded' ? call.result.error.code : null,
     stopped: typeof call.cleanup.stopped === 'boolean' ? call.cleanup.stopped : null,

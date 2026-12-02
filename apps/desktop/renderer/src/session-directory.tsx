@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 're
 import { createPortal } from 'react-dom';
 import type { ForkSessionResult, SessionSnapshot, SessionMessagesPage, SessionRunsPage } from '@flowmate/contracts';
 import { SessionMessagesPageSchema } from '@flowmate/contracts';
+import { CopilotReply } from './copilot-message.tsx';
 import './session-directory.css';
 
 const time = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
@@ -312,6 +313,8 @@ function SessionPreview({ session, back, onRemoved, onForked, ...props }: Props 
     }
   }
   const messages = saved?.kind === 'messages' ? saved.page.items.filter(item => item.role !== 'toolResult' && item.blocks.some(block => block.type === 'text')) : [];
+  const lastReplies = new Map(messages.flatMap(message => message.role === 'assistant' && message.runId !== null
+    ? [[message.runId, message.entryId] as const] : []));
   const messageLabels = new Map(messages.flatMap(message => {
     const text = message.blocks.find(block => block.type === 'text' && block.text.trim());
     return message.entryId && text?.type === 'text' ? [[message.entryId, text.text.trim().slice(0, 60)] as const] : [];
@@ -353,16 +356,23 @@ function SessionPreview({ session, back, onRemoved, onForked, ...props }: Props 
     {readError && <p role="alert">无法读取所选历史消息。 <button type="button" className="text-button" onClick={() => void load(readError.older)}>重试</button></p>}
     {saved && !pending && !readError && messages.length + legacy.length === 0 && <p>这条会话还没有已保存的消息。</p>}
     <div className="session-preview-messages" aria-label="已保存的消息">
-      {messages.map(message => <article key={message.entryId}>
-        <h2>{message.role === 'user' ? '你' : '助手'}</h2>
-        {message.blocks.map((block, index) => block.type === 'text' && <p key={index}>{block.text}</p>)}
-        {message.truncated && <p className="session-directory-note">此处显示节选。可从「分支」查看已保存的正文。</p>}
-        {message.runId !== null && <button type="button" className="text-button" onClick={() => void showSource(message.runId!)}>查看所用资料</button>}
-      </article>)}
-      {legacy.map(run => <article key={run.runId}>
-        {typeof run.input.text === 'string' && <><h2>你</h2><p>{run.input.text}</p></>}
-        {typeof run.output?.text === 'string' && <><h2>助手</h2><p>{run.output.text}</p></>}
-      </article>)}
+      {messages.map(message => {
+        const body = message.blocks.flatMap(block => block.type === 'text' ? [block.text] : []).join('\n\n');
+        const runId = message.runId;
+        const links = <>
+          {message.truncated && <p className="session-directory-note">此处显示节选。可从「分支」查看已保存的正文。</p>}
+          {runId !== null && <button type="button" className="text-button" onClick={() => void showSource(runId)}>查看所用资料</button>}
+        </>;
+        return message.role === 'user'
+          ? <div className="chat-user-message" aria-label="用户消息" key={message.entryId}><p>{body}</p>{links}</div>
+          : <CopilotReply key={message.entryId} runId={runId} sessionId={sessionId} text={body} state=""
+              ended sharedRun={runId !== null && lastReplies.get(runId) !== message.entryId} onInspect={id => void showSource(id)}>{links}</CopilotReply>;
+      })}
+      {legacy.map(run => <div className="session-preview-messages" key={run.runId}>
+        {typeof run.input.text === 'string' && <div className="chat-user-message" aria-label="用户消息"><p>{run.input.text}</p></div>}
+        {typeof run.output?.text === 'string' && <CopilotReply runId={run.runId} sessionId={sessionId} text={run.output.text}
+          state={run.status} ended onInspect={id => void showSource(id)} />}
+      </div>)}
     </div>
     {dialog && <dialog ref={modal} className="invoice-work-dialog" aria-labelledby="session-action-title"
       onCancel={event => { event.preventDefault(); if (!actionPending) setDialog(null); }}>

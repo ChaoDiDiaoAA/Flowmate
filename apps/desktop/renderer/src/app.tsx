@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject, type ReactNode } from 'react';
 import { usePanelLayout } from './panel-layout.tsx';
+import { CopilotReply } from './copilot-message.tsx';
 import { ResearchPage } from './research.tsx';
 import { PersonalAgentPage } from './personal-agent.tsx';
 import { InvoiceFollowup, InvoicesPage } from './invoice-page.tsx';
@@ -306,6 +307,7 @@ export function App() {
   const researchViewSequence = useRef(0);
   const researchReturnSession = useRef<{ sessionId: number | null } | null>(null);
   const [researchRestoreError, setResearchRestoreError] = useState<string | null>(null);
+  const [researchResumeBlockedId, setResearchResumeBlockedId] = useState<number | null>(null);
   const [researchSessionLoading, setResearchSessionLoading] = useState(false);
   const [selectedSession, setSelectedSession] = useState<SessionSnapshot | null>(null);
   const [sessionDetails, setSessionDetails] = useState<{ sessionId: number; basis: ContextBasis | null; token: number; initialRunId?: number | null; initialSnapshotId?: number } | null>(null);
@@ -2489,7 +2491,8 @@ export function App() {
     const preference = sessionModelChoice(sessionId);
     const selected = assistantModels.find(model => model.id === (preference.modelId ?? state?.settings.defaultModelId)) ?? null;
     const levels = selected ? state?.modelThinkingLevels?.[selected.id] ?? [] : [];
-    const thinking = preference.thinking !== undefined && levels.includes(preference.thinking) ? preference.thinking : undefined;
+    const thinking = preference.thinking !== undefined && levels.includes(preference.thinking) ? preference.thinking
+      : levels.includes('off') ? 'off' : levels.length === 1 ? levels[0] : undefined;
     return { preference, selected, levels, thinking };
   }
   const sessionModel = resolveSessionModel(selectedSessionId);
@@ -2498,8 +2501,8 @@ export function App() {
   const effectiveThinking = sessionModel.thinking;
   const sessionModelIssue = sessionModel.preference.modelId && !assistantModel
     ? '此会话选择的模型已不可用，请重新选择。草稿已保留。'
-    : sessionModel.preference.thinking !== undefined && effectiveThinking === undefined && assistantModel
-      ? '此模型已不支持原思考强度，当前沿用现有设置。' : null;
+    : sessionModel.preference.thinking !== undefined && !thinkingLevels.includes(sessionModel.preference.thinking) && assistantModel
+      ? '此模型已不支持原推理档位，请核对当前档位。' : null;
   const modelReady = Boolean(state?.ready && persistedModel && isDraftSaved && persistedModel.kind !== 'legacy'
     && credentialStatus === 'configured'
     && (persistedModel.kind !== 'catalog' || selectedCatalogModel && selectedCatalogProvider?.authMethods.includes('api_key')));
@@ -2609,7 +2612,7 @@ export function App() {
     const saved = rememberSessionModel(sessionId, { ...(id ? { modelId: id } : {}), ...(thinking === undefined ? {} : { thinking }) });
     if (!saved) setAssistantModelNotice('此会话的模型选择暂时无法保存。');
     else if (previous.thinking !== undefined && thinking === undefined) {
-      setAssistantModelNotice('新模型不支持原思考强度，已改为沿用现有设置。');
+      setAssistantModelNotice('新模型不支持原推理档位，请核对当前档位。');
     }
   }
 
@@ -2823,6 +2826,7 @@ export function App() {
       setNotice({ tone: 'info', message: '请先核对这项研究上一次的提交结果。' });
       return;
     }
+    setResearchRestoreError(null);
     openResearchConversation(task, false, false);
     void sendChatMessage(undefined, { sessionId: task.sessionId, text, intent, execution });
   }
@@ -2868,10 +2872,14 @@ export function App() {
     const prompt = submittedDraft.trim();
     let sessionId = researchInput?.sessionId ?? override?.sessionId ?? selectedSessionIdRef.current;
     const directory = researchInput ? '' : workingDirectory;
-    const { selected: model, thinking: requestThinking } = resolveSessionModel(sessionId);
+    const { selected: model, thinking: requestThinking, levels } = resolveSessionModel(sessionId);
     const canSend = researchInput?.sessionId === undefined ? canChat : researchRuntimeReady;
     if ((!canSend && !override) || !state?.ready || busy || !model || !prompt || inputSubmittingRef.current) {
       if (!model && prompt) setNotice({ tone: 'info', message: sessionModelIssue ?? '请选择可用模型，草稿已保留。' });
+      return;
+    }
+    if (levels.length > 0 && requestThinking === undefined) {
+      setNotice({ tone: 'info', message: '请选择当前模型支持的推理档位。草稿已保留。' });
       return;
     }
     if (override?.detached && (goalMode !== 'answer' || directory)) {
@@ -2957,6 +2965,9 @@ export function App() {
     };
     const accepted = await window.flowmate.submitInput(request);
     if (!accepted.ok) {
+      if (researchInput?.intent.continuation && accepted.error.code === 'agent_session_unusable'
+        && researchViewIdRef.current === researchInput.intent.researchId)
+        setResearchResumeBlockedId(researchInput.intent.researchId);
       if (accepted.error.code === 'operation_result_unknown' || accepted.error.code === 'input_delivery_unknown') {
         unknownInputs.current.set(sessionId, { ...request, submittedDraft });
         if (selectedSessionIdRef.current === sessionId) setUnknownInput({ sessionId, clientSequence });
@@ -3502,6 +3513,7 @@ export function App() {
             sidebar={invoiceSidebar} onOpenDocuments={() => void navigate('workspace')} onOpenInvoice={openPersonalInvoice} />
         ) : page === 'research' && state ? (
           <ResearchPage key={`research:${workspaceHostEpoch.current}`} ready={state.ready} documents={documents} restoreError={researchRestoreError}
+            resumeBlocked={researchResumeBlockedId !== null && researchResumeBlockedId === researchViewId}
             canRun={researchCanRun} selectedId={researchViewId} refreshToken={`${contextRefresh}:${busy}:${runId}`}
             sidebar={researchSidebar} followupReset={researchFollowupReset} onFollowup={() => setResearchChatOpen(false)}
             onSelect={showResearch}
@@ -3704,7 +3716,7 @@ export function App() {
         <div className="invoice-work-sidebar-body" hidden={modelChatOpen}>
           <ModelUsage model={viewedModel} defaultModel={savedModels.find(model => model.id === state?.settings.defaultModelId) ?? null}
             assistantModel={assistantModel} sessionTitle={selectedSession ? chatTitle(selectedSession.title) : null}
-            thinking={effectiveThinking === undefined ? '沿用现有设置' : thinkingLabels[effectiveThinking]}
+            thinking={effectiveThinking === undefined ? '未选定' : thinkingLabels[effectiveThinking]}
             available={assistantModels.some(model => model.id === viewedModel?.id)}
             canUse={Boolean(viewedModel) && isDraftSaved && !apiKey.trim() && !busy && !saving && assistantModels.some(model => model.id === viewedModel?.id)}
             check={modelChecks[draft.id] ?? 'unchecked'} onUse={() => selectAssistantModel(draft.id)} />
@@ -3788,6 +3800,7 @@ export function App() {
         runFeedbacks={runFeedbacks}
         onRefreshHistory={() => { if (selectedSessionIdRef.current !== null) void loadSession(selectedSessionIdRef.current); }}
         onSessionDetails={() => { if (selectedSessionIdRef.current !== null) openSessionDetails(selectedSessionIdRef.current); }}
+        onInspectRun={runId => { if (selectedSessionIdRef.current !== null) openSessionDetails(selectedSessionIdRef.current, null, runId); }}
         transcriptRef={chatTranscriptRef}
         input={chatInput}
         composerRef={chatComposerRef}
@@ -3956,6 +3969,7 @@ function AgentChatPanel({
   runFeedbacks,
   onRefreshHistory,
   onSessionDetails,
+  onInspectRun,
   transcriptRef,
   input,
   composerRef,
@@ -4007,6 +4021,7 @@ function AgentChatPanel({
   runFeedbacks: readonly RunFeedback[];
   onRefreshHistory(): void;
   onSessionDetails(): void;
+  onInspectRun(runId: number): void;
   transcriptRef: RefObject<HTMLDivElement | null>;
   input: string;
   composerRef: RefObject<HTMLTextAreaElement | null>;
@@ -4078,6 +4093,7 @@ function AgentChatPanel({
       ?? [...turns].reverse().find(turn => turn.sessionId === selectedSessionId)?.runId;
   const title = selectedSession ? chatTitle(selectedSession.title) : '新对话';
   const displayedMessages = messages.filter(message => message.role !== 'toolResult' && message.blocks.some(block => block.type === 'text'));
+  const lastReplies = new Map(displayedMessages.flatMap(message => message.role === 'assistant' && message.runId !== null ? [[message.runId, message] as const] : []));
   const emptyHint = contextName ? '可以询问当前选中的资料，或继续对话。'
     : presentation === 'main' ? '输入问题，或选择一个入口开始工作。' : '输入消息以使用助手。';
   const modelGroups = new Map<string, ModelProfile[]>();
@@ -4089,7 +4105,7 @@ function AgentChatPanel({
   const activeModel = assistantModels.find(model => model.id === selectedModelId);
   const canAdjustThinking = thinkingLevels.some(level => level !== 'off');
   const assistantHeader = <header className="chat-panel-head chat-assistant-toolbar" role="group" aria-label="助手工具栏">
-      <h2>{researchContext ? '研究助手' : '助手'}</h2>
+      <h2>{presentation === 'sidebar' ? 'Agent Copilot' : '助手'}</h2>
       <div className="chat-model-selectors">
         <div className="chat-toolbar-control"><select aria-label="模型" title={activeModel?.name ?? '模型'} value={activeModel?.id ?? ''}
           disabled={modelControlsDisabled || !assistantModels.length} onChange={event => onModelChange(event.target.value === '__default' ? '' : event.target.value)}>
@@ -4099,11 +4115,11 @@ function AgentChatPanel({
             {models.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}
           </optgroup>)}
         </select></div>
-        <div className="chat-toolbar-control"><select aria-label="思考强度" title="思考强度" value={thinkingLevel ?? ''}
+        <div className="chat-toolbar-control"><select aria-label="思考强度" title="推理档位" value={thinkingLevel ?? ''}
           disabled={modelControlsDisabled || !canAdjustThinking}
-          onChange={event => onThinkingChange(thinkingLevels.find(level => level === event.target.value))}>
-          <option value="">{canAdjustThinking ? '思考：沿用设置' : '思考：不可调'}</option>
-          {canAdjustThinking && thinkingLevels.map(level => <option key={level} value={level}>思考：{thinkingLabels[level]}</option>)}
+          onChange={event => { const level = thinkingLevels.find(value => value === event.target.value); if (level) onThinkingChange(level); }}>
+          {thinkingLevel === undefined && <option value="" disabled>{canAdjustThinking ? '选择推理档位' : '推理：不可调'}</option>}
+          {thinkingLevels.map(level => <option key={level} value={level}>推理：{level[0]!.toUpperCase() + level.slice(1)}</option>)}
         </select></div>
       </div>
     </header>;
@@ -4149,10 +4165,18 @@ function AgentChatPanel({
         data-message-role={message.role} data-message-entry={message.entryId ?? undefined}
         data-message-run={message.runId ?? undefined} data-message-ordinal={message.liveOrdinal ?? undefined}
         data-persistence={message.persistence} key={message.entryId ? `entry:${message.entryId}` : `live:${message.runId}:${message.liveOrdinal}`}>
-        <div className={message.role === 'user' ? 'chat-user-message'
-          : `chat-assistant-message ${message.phase === 'streaming' ? 'sending' : message.stopReason === 'aborted' ? 'cancelled' : message.stopReason === 'error' ? 'failed' : 'completed'}`}>
-          <span className="chat-speaker">{message.role === 'user' ? '你' : '助手'}</span>
-          {message.blocks.map((block, index) => block.type === 'text' && <p key={index}>{block.text}</p>)}
+        {message.role === 'user' ? <div className="chat-user-message" aria-label="用户消息">
+          {message.blocks.map((block, index) => <p key={index}>{block.text}</p>)}
+          {message.truncated && <p className="chat-save-feedback">此处显示的是消息节选，已保存的完整内容仍保留。</p>}
+          {message.persistence !== 'saved' && <span className={`chat-message-save ${message.persistence}`}>
+            保存状态待确认
+          </span>}
+        </div> : <CopilotReply runId={message.runId} sessionId={selectedSessionId}
+          state={message.phase === 'streaming' ? 'sending' : message.stopReason === 'aborted' ? 'cancelled' : message.stopReason === 'error' ? 'failed' : 'completed'}
+          liveModel={busy && message.runId === activeAgentRunId ? activeRunModel?.model : null}
+          ended={message.phase === 'ended' && (!busy || message.runId !== activeAgentRunId)}
+          sharedRun={message.runId !== null && lastReplies.get(message.runId) !== message} onInspect={onInspectRun}
+          text={message.blocks.flatMap(block => block.type === 'text' ? [block.text] : []).join('\n\n')}>
           {message.phase === 'streaming' && <div className="chat-pending"><span className="loader-ring" />正在回复…</div>}
           {message.truncated && <p className="chat-save-feedback">此处显示的是消息节选，已保存的完整内容仍保留。</p>}
           {message.persistence !== 'saved' && <span className={`chat-message-save ${message.persistence}`}>
@@ -4161,20 +4185,19 @@ function AgentChatPanel({
           {message.role === 'assistant' && message.persistence === 'saved' && message.entryId !== null
             && message.phase === 'ended' && message.stopReason === 'stop' && !message.blocks.some(block => block.type === 'toolCall')
             && <button className="text-button" type="button" disabled={!canBranch} onClick={() => onBranch(message.entryId!)}>从此回复继续</button>}
-        </div>
+        </CopilotReply>}
       </article>)}
       {selectedSession?.historyState !== 'legacy-read-only' && turns.filter((turn) => turn.status === 'sending').map((turn) =>
         <div className="chat-input-intent" key={turn.id}><span>正在提交消息…</span><p>{turn.prompt}</p></div>)}
       {selectedSession?.historyState === 'legacy-read-only' && turns.length > 0 && <p className="chat-save-feedback">仅能查看旧会话摘要，完整消息历史不可用。</p>}
       {selectedSession?.historyState === 'legacy-read-only' && turns.map((turn) => <article className="chat-turn" data-testid="legacy-run-summary" key={turn.id}>
-        <div className="chat-user-message"><span className="chat-speaker">你</span><p>{turn.prompt}</p></div>
-        <div className={`chat-assistant-message ${turn.status}`}>
-          <span className="chat-speaker">助手</span>
-          {turn.response && <p>{turn.response}</p>}
+        <div className="chat-user-message" aria-label="用户消息"><p>{turn.prompt}</p></div>
+        <CopilotReply runId={turn.runId} sessionId={turn.sessionId} text={turn.response ?? ''}
+          state={turn.status} ended={turn.status !== 'sending'} onInspect={onInspectRun}>
           {turn.status === 'sending' && <div className="chat-pending"><span className="loader-ring" />{turn.progress ?? '正在回复…'}</div>}
           {turn.status !== 'sending' && !turn.response && <p>{turn.status === 'cancelled' ? '请求已取消。' : '未收到回复。'}</p>}
           {turn.error && <p className="chat-error">{turn.error}</p>}
-        </div>
+        </CopilotReply>
       </article>)}
       {busy && activeAgentSessionId === selectedSessionId && !messages.some((message) => message.phase === 'streaming')
         && <div className="chat-pending"><span className="loader-ring" />正在回复…</div>}

@@ -64,9 +64,7 @@
 .session-directory-rows .chat-directory-open strong { flex: 1 1 125px; min-width: 0; overflow-wrap: anywhere; }
 .session-record-status, .session-directory-rows small, .session-preview-meta, .session-directory-note { color: var(--foreground-muted); font-size: 13px; }
 .session-preview-meta { margin-top: 6px; }
-.session-preview-messages article { border-top: 1px solid var(--border); padding: 12px 4px; }
-.session-preview-messages h2 { margin: 0; font-size: 14px; }
-.session-preview-messages p { margin: 5px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.session-preview-messages { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .session-directory-empty { border-top: 1px solid var(--border); padding-top: 10px; }
 .session-directory-sidebar { padding: 12px 14px; overflow-wrap: anywhere; }
 .session-directory-sidebar h2 { font-size: 16px; margin: 0 0 8px; }

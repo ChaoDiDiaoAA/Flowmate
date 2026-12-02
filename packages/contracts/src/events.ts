@@ -3,6 +3,7 @@ import { AppErrorSchema } from './runtime.ts';
 import { CONTEXT_ERROR_FACTS } from './errors.ts';
 import type { AppError, DbId, Result, RunStatus, TokenColumns } from './runtime.ts';
 import type { ToolCallSnapshot } from './activity.ts';
+import { ToolEffectSchema } from './tools.ts';
 import type { SessionInputSnapshot } from './session-inputs.ts';
 import type { Page } from './workspace.ts';
 
@@ -62,6 +63,7 @@ export type RuntimeSubscriptionInfo = RuntimeEventReadContext & { subscriptionId
 export type RuntimeEventsWake = { type: 'runtime_events_available'; subscriptionId: string; runId: DbId; sequence: number };
 export type RuntimeToolView = Pick<ToolCallSnapshot,
   'toolCallId' | 'runId' | 'sessionId' | 'toolName' | 'status' | 'requestedAt' | 'startedAt' | 'endedAt' | 'stoppedAt'> & {
+  effect?: ToolCallSnapshot['effect'];
   committedCandidateId: DbId | null; errorCode: string | null; stopped: boolean | null;
   deliveryState: ToolCallSnapshot['delivery']['state']; formApplicationOutcome: 'applied' | 'not_applied' | 'unknown' | null;
   context: import('./context.ts').ContextReference | null;
@@ -227,6 +229,7 @@ export const RuntimeEventsWakeSchema: z.ZodType<RuntimeEventsWake> = z.object({ 
 
 export const RuntimeToolViewSchema: z.ZodType<RuntimeToolView> = z.object({ toolCallId: dbId, runId: dbId, sessionId: dbId,
   toolName: nonempty, status: z.enum(['requested', 'running', 'succeeded', 'failed', 'cancelled']),
+  effect: ToolEffectSchema.optional(),
   requestedAt: utc, startedAt: utc.nullable(), endedAt: utc.nullable(), stoppedAt: utc.nullable(),
   committedCandidateId: dbId.nullable(), errorCode, stopped: z.boolean().nullable(),
   deliveryState: z.enum(['not_attempted', 'message_observed', 'request_observed', 'failed', 'unknown']),
