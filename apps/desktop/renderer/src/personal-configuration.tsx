@@ -264,65 +264,6 @@ export function PersonalConfiguration({ api, models, modelThinkingLevels, cloudW
       <div className="invoice-settings-content">
         {!draft && reading && <p role="status">正在读取助手设置…</p>}
         {draft && <>
-          <section className="invoice-settings-group" aria-labelledby="invoice-settings-model">
-            <h2 id="invoice-settings-model">模型</h2>
-            <div className="invoice-settings-fields">
-              {cloud ? <div className="invoice-settings-value"><span>事项模型</span><strong>{draft.modelId ? '由云端工作区配置' : '云端尚未选择模型'}</strong></div> :
-                <label className="field"><span id="invoice-config-model">事项模型</span><select aria-labelledby="invoice-config-model" value={draft.modelId ?? ''} disabled={busy} onChange={event => {
-                  const modelId = event.target.value || null;
-                  const supported = modelId ? modelThinkingLevels?.[modelId] : undefined;
-                  let thinkingLevel = draft.thinkingLevel;
-                  if (supported?.length && !supported.includes(thinkingLevel)) {
-                    thinkingLevel = supported.includes('off') ? 'off' : supported[0]!;
-                  }
-                  setDraft({ ...draft, modelId, thinkingLevel });
-                }}>
-                  <option value="">未选择模型</option>
-                  {draft.modelId && !selectedModel && <option value={draft.modelId} disabled>已选模型不可用</option>}
-                  {selectableModels.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}
-                </select></label>}
-              <label className="field"><span id="invoice-config-thinking">事项思考强度</span><select aria-labelledby="invoice-config-thinking" value={draft.thinkingLevel} disabled={busy || !levels?.length}
-                onChange={event => {
-                  const thinkingLevel = levels?.find(level => level === event.target.value);
-                  if (thinkingLevel) setDraft({ ...draft, thinkingLevel });
-                }}>
-                {unsupportedThinking && <option value={draft.thinkingLevel} disabled>请选择可用档位</option>}
-                {(levels?.length ? levels : [draft.thinkingLevel]).map(level => <option key={level} value={level}>{thinkingLabels[level]}</option>)}
-              </select></label>
-            </div>
-            {!cloud && !selectableModels.length && <button className="text-button" type="button" disabled={saving} onClick={onModels}>管理模型</button>}
-          </section>
-
-          <section className="invoice-settings-group" aria-labelledby="invoice-settings-rules">
-            <h2 id="invoice-settings-rules">处理规则</h2>
-            <label className="field"><span id="invoice-config-rule">业务规则</span><select aria-labelledby="invoice-config-rule" value={selectedPrompt ? resourceRefKey(selectedPrompt) : ''}
-              disabled={busy || resourceStatus !== 'ready'} onChange={event => {
-                const prompt = prompts.find(item => resourceRefKey(item.ref) === event.target.value)?.ref ?? null;
-                setDraft({ ...draft, resources: { ...draft.resources, prompt } });
-              }}>
-              <option value="">不使用业务规则</option>
-              {selectedPrompt && !findResource(selectedPrompt) && <option value={resourceRefKey(selectedPrompt)} disabled>已选规则</option>}
-              {prompts.map(item => {
-                const problem = resourceProblem(item);
-                return <option key={resourceRefKey(item.ref)} value={resourceRefKey(item.ref)} disabled={!!problem}>
-                  {resourceName(item)}{problem ? `（${problem}）` : ''}
-                </option>;
-              })}
-            </select></label>
-            {promptProblem && <div className="invoice-settings-row"><p role="status">{promptProblem}</p>
-              <button className="text-button" type="button" disabled={busy} onClick={() => setDraft({ ...draft, resources: { ...draft.resources, prompt: null } })}>移除规则</button>
-            </div>}
-            <label className="field"><span id="invoice-config-preferences">补充处理要求</span><textarea aria-labelledby="invoice-config-preferences" maxLength={22000} value={draft.preferences}
-              disabled={busy} placeholder="例如优先核对购买方名称和价税合计" onChange={event => setDraft({ ...draft, preferences: event.target.value })} /></label>
-            {!cloud && <div className="invoice-settings-row">
-              <div className="invoice-settings-value"><span>办理文件夹</span><strong>{draft.workingDirectory ?? '自动选择'}</strong></div>
-              <div className="button-row">
-                <button type="button" className="secondary-button" disabled={busy} onClick={() => void chooseFolder()}>选择文件夹</button>
-                {draft.workingDirectory && <button type="button" className="text-button" disabled={busy} onClick={() => setDraft({ ...draft, workingDirectory: null })}>自动选择</button>}
-              </div>
-            </div>}
-          </section>
-
           <section className="invoice-settings-group" aria-labelledby="invoice-settings-skills">
             <div className="invoice-settings-row">
               <h2 id="invoice-settings-skills">事项技能</h2>
@@ -384,6 +325,67 @@ export function PersonalConfiguration({ api, models, modelThinkingLevels, cloudW
               </div>;
             })}
           </section>
+          <details className="invoice-settings-advanced">
+            <summary>模型与办理规则</summary>
+          <section className="invoice-settings-group" aria-labelledby="invoice-settings-model">
+            <h2 id="invoice-settings-model">模型</h2>
+            <div className="invoice-settings-fields">
+              {cloud ? <div className="invoice-settings-value"><span>事项模型</span><strong>{draft.modelId ? '由云端工作区配置' : '云端尚未选择模型'}</strong></div> :
+                <label className="field"><span id="invoice-config-model">事项模型</span><select aria-labelledby="invoice-config-model" value={draft.modelId ?? ''} disabled={busy} onChange={event => {
+                  const modelId = event.target.value || null;
+                  const supported = modelId ? modelThinkingLevels?.[modelId] : undefined;
+                  let thinkingLevel = draft.thinkingLevel;
+                  if (supported?.length && !supported.includes(thinkingLevel)) {
+                    thinkingLevel = supported.includes('off') ? 'off' : supported[0]!;
+                  }
+                  setDraft({ ...draft, modelId, thinkingLevel });
+                }}>
+                  <option value="">未选择模型</option>
+                  {draft.modelId && !selectedModel && <option value={draft.modelId} disabled>已选模型不可用</option>}
+                  {selectableModels.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}
+                </select></label>}
+              <label className="field"><span id="invoice-config-thinking">事项思考强度</span><select aria-labelledby="invoice-config-thinking" value={draft.thinkingLevel} disabled={busy || !levels?.length}
+                onChange={event => {
+                  const thinkingLevel = levels?.find(level => level === event.target.value);
+                  if (thinkingLevel) setDraft({ ...draft, thinkingLevel });
+                }}>
+                {unsupportedThinking && <option value={draft.thinkingLevel} disabled>请选择可用档位</option>}
+                {(levels?.length ? levels : [draft.thinkingLevel]).map(level => <option key={level} value={level}>{thinkingLabels[level]}</option>)}
+              </select></label>
+            </div>
+            {!cloud && !selectableModels.length && <button className="text-button" type="button" disabled={saving} onClick={onModels}>管理模型</button>}
+          </section>
+
+          <section className="invoice-settings-group" aria-labelledby="invoice-settings-rules">
+            <h2 id="invoice-settings-rules">处理规则</h2>
+            <label className="field"><span id="invoice-config-rule">业务规则</span><select aria-labelledby="invoice-config-rule" value={selectedPrompt ? resourceRefKey(selectedPrompt) : ''}
+              disabled={busy || resourceStatus !== 'ready'} onChange={event => {
+                const prompt = prompts.find(item => resourceRefKey(item.ref) === event.target.value)?.ref ?? null;
+                setDraft({ ...draft, resources: { ...draft.resources, prompt } });
+              }}>
+              <option value="">不使用业务规则</option>
+              {selectedPrompt && !findResource(selectedPrompt) && <option value={resourceRefKey(selectedPrompt)} disabled>已选规则</option>}
+              {prompts.map(item => {
+                const problem = resourceProblem(item);
+                return <option key={resourceRefKey(item.ref)} value={resourceRefKey(item.ref)} disabled={!!problem}>
+                  {resourceName(item)}{problem ? `（${problem}）` : ''}
+                </option>;
+              })}
+            </select></label>
+            {promptProblem && <div className="invoice-settings-row"><p role="status">{promptProblem}</p>
+              <button className="text-button" type="button" disabled={busy} onClick={() => setDraft({ ...draft, resources: { ...draft.resources, prompt: null } })}>移除规则</button>
+            </div>}
+            <label className="field"><span id="invoice-config-preferences">补充处理要求</span><textarea aria-labelledby="invoice-config-preferences" maxLength={22000} value={draft.preferences}
+              disabled={busy} placeholder="例如优先核对购买方名称和价税合计" onChange={event => setDraft({ ...draft, preferences: event.target.value })} /></label>
+            {!cloud && <div className="invoice-settings-row">
+              <div className="invoice-settings-value"><span>办理文件夹</span><strong>{draft.workingDirectory ?? '自动选择'}</strong></div>
+              <div className="button-row">
+                <button type="button" className="secondary-button" disabled={busy} onClick={() => void chooseFolder()}>选择文件夹</button>
+                {draft.workingDirectory && <button type="button" className="text-button" disabled={busy} onClick={() => setDraft({ ...draft, workingDirectory: null })}>自动选择</button>}
+              </div>
+            </div>}
+          </section>
+          </details>
         </>}
       </div>
       <footer className="invoice-settings-footer">

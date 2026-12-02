@@ -77,7 +77,7 @@ test('keeps the workbench in the center and one right-side composer across new a
     await expect(input).toHaveValue('Keep this unsent home draft.');
     expect(await composer.evaluate(element => element === document.querySelector('[aria-label="消息输入框"]'))).toBe(true);
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'Personal Agent', exact: true }).click();
-    await expect(page.getByRole('heading', { name: '发票事项', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '连接云端工作区', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '事项跟进', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(input).toBeHidden();
     await page.getByRole('button', { name: '普通对话', exact: true }).click();
@@ -561,7 +561,7 @@ test('each desktop route fits its content at all acceptance sizes and restores t
     const composer = page.getByRole('textbox', { name: '消息输入框', exact: true });
     const shortcuts = page.getByTestId('assistant-start-actions');
     const sizes = [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 980, height: 720 }];
-    const shortcutTargets = [{ name: '打开 Personal Agent', heading: '发票事项', page: 'personal' },
+    const shortcutTargets = [{ name: '打开 Personal Agent', heading: '连接云端工作区', page: 'personal' },
       { name: '打开发票', heading: '发票', page: 'workspace' }, { name: '打开深度研究', heading: '深度研究', page: 'research' }];
     for (const [index, size] of sizes.entries()) {
       await page.setViewportSize(size);
@@ -589,7 +589,7 @@ test('each desktop route fits its content at all acceptance sizes and restores t
         await expect(target).toBeFocused();
         await target.press('Enter');
         await expect(target).toHaveAttribute('aria-current', 'page');
-        await expect(main.getByRole('heading', { name: name === 'Personal Agent' ? '发票事项' : name, exact: true, level: 1 })).toBeVisible();
+        await expect(main.getByRole('heading', { name: name === 'Personal Agent' ? '连接云端工作区' : name, exact: true, level: 1 })).toBeVisible();
         await expectThreeColumns();
         if (name === '发票') await expect(main.getByRole('region', { name: '发票列表', exact: true })).toBeVisible();
         expect(await main.evaluate(el => el.scrollWidth <= el.clientWidth + 1), `${name} at ${size.width}px`).toBe(true);

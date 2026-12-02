@@ -3796,10 +3796,10 @@ export function App() {
       <AgentChatPanel
         key={`chat:${workspaceHostEpoch.current}`}
         hidden={page === 'chats' || page === 'skills' && !skillsChatOpen || page === 'extensions' && !extensionChatOpen || instructionPageOpen && !instructionChatOpen || invoicePageOpen && !invoiceChatOpen || modelPageOpen && !modelChatOpen || page === 'research' && !researchChatOpen || page === 'activity' && !activityChatOpen || page === 'evaluation' && !evaluationChatOpen || page === 'openviking' && !openVikingChatOpen}
-        showHiddenModelControls={!instructionPageOpen && page !== 'skills' && page !== 'extensions' && page !== 'openviking'}
+        showHiddenModelControls={!instructionPageOpen && page !== 'skills' && page !== 'extensions' && page !== 'openviking' && page !== 'personal'}
         conversation={conversationOpen}
         evaluationStatusControl={conversationOpen ? evaluationStatusControl : null}
-        notice={conversationOpen || page === 'research' || page === 'workspace-detail' ? notice : null}
+        notice={conversationOpen || page === 'research' || page === 'workspace-detail' || page === 'personal' ? notice : null}
         runtimeStatus={conversationOpen && (!state?.ready || runtimeReadFailed || runtimeState?.blocked) ? runtimeStatus : null}
         hostEpoch={workspaceHostEpoch.current} hostReady={Boolean(state?.ready)}
         researchContext={page === 'research' || researchSelected}

@@ -7,7 +7,8 @@
 .personal-agent-page, .invoice-work-review, .invoice-work-dialog { min-width: 0; }
 .personal-agent-page { max-width: 1080px; margin-inline: auto; padding-block-start: 18px; }
 .invoice-work-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px 16px; padding-bottom: 14px; border-bottom: 1px solid var(--border); }
-.invoice-work-header h1 { font-size: 22px; line-height: 1.35; margin: 0; }
+.invoice-work-header h1 { font-size: clamp(21px, 3.8cqw, 27px); line-height: 1.35; margin: 0; }
+.invoice-work-header p { margin: 4px 0 0; color: var(--foreground-muted); }
 .invoice-work-header .button-row { margin: 0; }
 .invoice-work-segment { display: inline-flex; gap: 3px; max-width: 100%; flex-wrap: wrap; padding: 3px; border-radius: 9px; background: var(--surface-muted); }
 :where(.personal-agent-page, .invoice-work-review, .invoice-work-dialog, .invoice-work-sidebar) button:not(.primary-button):not(.text-button):not(.chat-send) { min-height: 34px; padding: 5px 10px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--foreground); }
@@ -33,13 +34,6 @@
 .invoice-work-empty { display: grid; justify-items: center; text-align: center; padding: clamp(30px, 9vh, 88px) 12px; color: var(--foreground-muted); }
 .invoice-work-empty h2 { margin: 0; color: var(--foreground); font-size: 19px; }
 .invoice-work-empty.compact { padding: 10px; justify-items: start; text-align: left; }
-.invoice-work-rows { margin: 12px 0; padding: 0; list-style: none; border-block: 1px solid var(--border); }
-.invoice-work-rows li + li { border-top: 1px solid var(--border); }
-.invoice-work-rows li > button:not(.primary-button) { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; width: 100%; min-height: 54px; text-align: left; padding: 8px 10px; border: 0; border-radius: 0; background: transparent; }
-.invoice-work-rows li > button:focus-visible { outline-offset: -2px; }
-.invoice-work-rows strong, .invoice-work-overview h2 { overflow-wrap: anywhere; }
-.invoice-work-rows small { display: block; margin-top: 2px; font-size: 12px; color: var(--foreground-muted); }
-.invoice-work-row-meta { text-align: right; }
 .invoice-work-badge { display: inline-block; width: max-content; border-radius: 4px; padding: 2px 6px; font-size: 12px; background: var(--surface-muted); color: var(--foreground-muted); }
 .invoice-work-badge:is([data-state="completed"], [data-state="accepted"]) { color: var(--positive); }
 .invoice-work-badge:is([data-state="open"], [data-state="unresolved"]) { color: var(--warning); }
@@ -48,7 +42,7 @@
 .invoice-work-progress progress { accent-color: var(--primary); width: min(32%, 160px); }
 .invoice-work-progress small { color: var(--foreground-muted); }
 .invoice-work-overview { padding: 4px 0 12px; }
-.invoice-work-overview h2 { margin: 5px 0 8px; font-size: clamp(19px, 3cqw, 26px); }
+.invoice-work-overview h2 { margin: 5px 0 8px; font-size: clamp(19px, 3cqw, 26px); overflow-wrap: anywhere; }
 .invoice-work-overview p { margin: 0; color: var(--foreground-muted); overflow-wrap: anywhere; }
 .invoice-work-detail-tabs { margin-block: 14px; }
 .personal-agent-page :is(.personal-todo, .invoice-approval-section, [aria-label="事项时间线"] article, [aria-label="独立复核"]) { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 14px; }
@@ -84,9 +78,8 @@
   .invoice-review-layout[data-review-view="original"] > [data-review-pane="fields"],
   .invoice-review-layout[data-review-view="fields"] > [data-review-pane="original"] { display: none; }
 }
-.personal-agent-page fieldset.invoice-location-control { display: block; border: 0; padding: 0; margin: 0; }
 .invoice-work-connected { font-size: 12px; color: var(--positive); }
-.invoice-work-rows strong, .invoice-followup-context strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.invoice-followup-context strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .invoice-work-material-picker { padding: 8px 12px; background: var(--surface-muted); border-radius: 8px; }
 .invoice-work-material-picker fieldset { max-height: 240px; overflow: auto; }
 .invoice-work-material-picker + p { color: var(--foreground-muted); margin: 0; }
@@ -149,17 +142,111 @@
   .invoice-settings-fields { grid-template-columns: minmax(0, 1fr); }
 }
 
-.cloud-workspace-welcome {
-  max-width: 510px;
-  margin: clamp(28px, 8vh, 84px) auto 0;
-  padding: 18px;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  background: var(--surface);
-}
-.cloud-workspace-welcome h2 { margin: 0 0 8px; font-size: 18px; }
-.cloud-workspace-welcome > p { margin: 0 0 12px; color: var(--foreground-muted); }
-.cloud-workspace-welcome .button-row { padding-inline: 0; }
 .cloud-workspace-access { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 7px; }
 .cloud-workspace-offline { color: var(--warning); font-size: 12px; }
 .cloud-workspace-banner { margin: 12px 16px 0; }
+
+.workspace:has(> .personal-workspace-bar) {
+  background: color-mix(in srgb, var(--surface-muted) 45%, var(--surface));
+}
+.personal-workspace-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  min-height: 60px;
+  padding: 10px clamp(14px, 3cqw, 28px);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 16px;
+}
+.personal-workspace-bar fieldset.invoice-location-control { display: block; padding: 0; margin: 0; border: 0; min-width: 0; }
+.personal-workspace-bar .invoice-work-segment { border: 1px solid var(--border); }
+.personal-workspace-bar .invoice-work-segment button {
+  padding: 5px 9px;
+  border: 0;
+  border-radius: 6px;
+  color: var(--foreground-muted);
+  background: transparent;
+  font-size: 13px;
+}
+.personal-workspace-bar .invoice-work-segment button[aria-pressed="true"] {
+  color: var(--foreground);
+  background: var(--surface);
+  font-weight: 600;
+}
+.personal-work-table-wrap {
+  margin: 12px 0;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.personal-work-table { width: 100%; border-collapse: collapse; text-align: start; font-size: 13px; }
+.personal-work-table :is(th, td) { padding: 10px; text-align: start; border-bottom: 1px solid var(--border); }
+.personal-work-table thead th { color: var(--foreground-muted); background: var(--surface-muted); padding-block: 8px; font-size: 12px; }
+.personal-work-table tr:last-child td, .personal-work-table tr:last-child th[scope="row"] { border-bottom: 0; }
+.personal-work-table td { color: var(--foreground-muted); }
+.personal-work-table td:nth-child(3), .personal-work-table time { font-variant-numeric: tabular-nums; }
+.personal-work-table progress { display: block; width: clamp(34px, 8cqw, 78px); height: 5px; margin-top: 4px; accent-color: var(--positive); }
+.personal-work-table .personal-work-title { padding: 3px 0; color: var(--foreground); text-align: start; overflow-wrap: anywhere; font-weight: 600; }
+.personal-work-table .personal-work-title:hover { color: var(--accent); }
+.personal-work-progress-card,
+.personal-form-section,
+.personal-document-choices,
+.personal-connection-settings,
+.personal-item-detail {
+  min-width: 0;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.personal-item-detail section[aria-label="发票审批"] { padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-muted); }
+.personal-agent-page form.personal-create { display: flex; flex-direction: column; }
+.personal-agent-page .personal-create fieldset { margin: 5px 0 0; }
+.personal-document-choices legend { font-weight: 600; }
+.personal-document-choices legend span { margin-inline-start: 6px; color: var(--foreground-muted); font-size: 12px; font-weight: 400; }
+.personal-document-option + .personal-document-option { border-top: 1px solid var(--border); padding-top: 7px; }
+.personal-create .invoice-work-scope { border: 1px solid var(--border); background: var(--surface); }
+.personal-create .invoice-work-scope details { margin: 10px 0 0; }
+.personal-form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 9px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+.personal-form-actions span { color: var(--foreground-muted); font-size: 12px; }
+.personal-form-actions .button-row { padding: 0; margin: 0; }
+.personal-connection-settings { margin-top: 14px; }
+.personal-connection-settings h2 { margin: 0; font-size: 16px; }
+.personal-connection-settings .personal-connection-fields { grid-template-columns: minmax(0, 2fr) minmax(90px, 1fr); border: 0; padding: 0; margin-block: 14px; }
+.personal-connection-settings .personal-connection-fields > label:not(.personal-ssh-address) { grid-column: 1 / -1; }
+.personal-connection-settings .personal-form-actions { justify-content: flex-end; }
+.personal-connection-fields label { min-width: 0; }
+.personal-connect-page .personal-cloud-state { border: 1px solid color-mix(in srgb, var(--warning) 30%, var(--border)); background: color-mix(in srgb, var(--warning) 9%, var(--surface)); }
+.invoice-connection-capabilities p { margin: 6px 0 0; color: var(--foreground-muted); font-size: 12px; }
+.personal-sidebar-summary { padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface-muted); }
+.personal-sidebar-summary :is(h3, p), .invoice-work-followup .invoice-sidebar-empty h3 { margin: 0; }
+.personal-sidebar-summary dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 8px; align-items: baseline; font-size: 12px; }
+.personal-sidebar-summary dd { text-align: end; margin: 0; overflow-wrap: anywhere; }
+.invoice-work-followup .invoice-sidebar-empty { padding: clamp(20px, 8vh, 70px) 2px 14px; }
+.invoice-work-followup .invoice-sidebar-empty h3 { color: var(--foreground); }
+.personal-followup-stale { color: var(--warning); }
+.invoice-settings-advanced { margin-top: 12px; border: 1px solid var(--border); border-radius: 9px; padding: 10px 13px; background: var(--surface); }
+.invoice-settings-advanced > summary { cursor: pointer; font-weight: 600; }
+.invoice-settings-advanced .invoice-settings-group { padding-inline: 0; }
+@container workspace (max-width: 540px) {
+  .personal-work-table .personal-work-date { display: none; }
+  .personal-work-table :is(th, td) { padding: 8px 5px; }
+}

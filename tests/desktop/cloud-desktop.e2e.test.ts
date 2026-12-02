@@ -46,6 +46,9 @@ test('opening Personal Agent reconnects the previously saved cloud workspace wit
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'Personal Agent', exact: true }).click();
     const reconnect = page.getByRole('button', { name: '重新连接', exact: true });
     await expect(reconnect).toBeVisible();
+    await expect(page.getByRole('region', { name: '云端连接设置', exact: true }).getByLabel('SSH 主机')).toBeVisible();
+    await expect(page.getByRole('button', { name: '新建事项', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('region', { name: '事项列表', exact: true })).toHaveCount(0);
     expect(await app.evaluate(() => Reflect.get(globalThis, 'cloudReconnectCounts')().connects)).toBe(1);
     await reconnect.click();
     await expect(page.getByText('云端工作区已连接', { exact: true })).toBeVisible({ timeout: 5000 });
@@ -83,8 +86,7 @@ test('cloud workspace starts the configured local WebBridge without an environme
     const page = await app.firstWindow();
     await waitFor(() => page.evaluate(async () => { const state = await window.flowmate.getState(); return state.ok && state.data.ready; }));
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'Personal Agent', exact: true }).click();
-    await page.getByRole('button', { name: '连接设置', exact: true }).click();
-    await expect(page.getByText('浏览器读取已就绪。', { exact: true })).toBeVisible({ timeout: 30000 });
+    await expect(page.getByRole('region', { name: '云端连接设置' })).toContainText('浏览器读取已就绪。', { timeout: 30000 });
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
   finally { await closeDesktopFixture(app, userData, failure); }
 });
@@ -109,8 +111,7 @@ test('opening Personal Agent automatically starts the installed local KimiCU con
     const page = await app.firstWindow();
     await waitFor(() => page.evaluate(async () => { const state = await window.flowmate.getState(); return state.ok && state.data.ready; }));
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'Personal Agent', exact: true }).click();
-    await page.getByRole('button', { name: '连接设置', exact: true }).click();
-    await expect(page.getByRole('dialog', { name: '云端连接' })).toContainText('桌面操作已就绪。', { timeout: 10_000 });
+    await expect(page.getByRole('region', { name: '云端连接设置' })).toContainText('桌面操作已就绪。', { timeout: 10_000 });
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
   finally { await closeDesktopFixture(app, userData, failure); }
 });
@@ -314,7 +315,6 @@ test('desktop chooses cloud explicitly and creates work from the uploaded cloud 
     });
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'Personal Agent', exact: true }).click();
     await page.getByRole('button', { name: '云端工作区', exact: true }).click();
-    await page.getByRole('button', { name: '连接设置', exact: true }).click();
     await page.getByLabel('云端工作区编号').fill('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
     await page.getByLabel('SSH 主机').fill('example.test');
     await page.getByLabel('SSH 私钥路径').fill('C:\\keys\\flowmate');
@@ -323,6 +323,7 @@ test('desktop chooses cloud explicitly and creates work from the uploaded cloud 
     await expect(page.getByRole('status').filter({ hasText: '云端工作区已连接' })).toBeVisible();
     await page.getByText('助手设置', { exact: true }).click();
     const settings = page.getByRole('region', { name: '助手设置', exact: true });
+    await settings.getByText('模型与办理规则', { exact: true }).click();
     await expect(settings.getByText('由云端工作区配置', { exact: true })).toBeVisible();
     await expect(settings.getByLabel('事项思考强度', { exact: true })).toBeDisabled();
     await expect(settings.getByRole('button', { name: '选择文件夹', exact: true })).toHaveCount(0);

@@ -147,6 +147,7 @@ test('service-mode Personal candidates use the original Fill bridge through an e
     const totalAmount = invoiceForm.getByLabel('价税合计', { exact: true });
     const discardChanges = invoiceForm.getByRole('button', { name: '放弃更改', exact: true });
     await invoiceWorks.click(); await localWorkspace.click(); await page.getByRole('button', { name: '助手设置', exact: true }).click();
+    await page.getByText('模型与办理规则', { exact: true }).click();
     await page.getByLabel('事项模型', { exact: true }).selectOption('service-fill');
     await page.getByRole('button', { name: '保存设置', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: '已保存助手设置' })).toBeVisible();

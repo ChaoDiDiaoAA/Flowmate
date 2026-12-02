@@ -123,6 +123,23 @@ export function PersonalAgentPage(props: Omit<Props, 'location'> & { mode: 'loca
   return mode === 'local' ? <PersonalAgentWorkspace {...props} location={location} /> : <CloudPersonalWorkspace {...props} location={location} />;
 }
 
+function PersonalWorkspaceBar({ location, disabled = false }: { location: ReactNode; disabled?: boolean }) {
+  return <div className="personal-workspace-bar">
+    <strong>Personal Agent</strong>
+    <fieldset className="invoice-location-control" disabled={disabled}>{location}</fieldset>
+  </div>;
+}
+
+function workNextStep(work: InvoiceWorkView) {
+  if (work.execution.stopUnconfirmed) return '核对停止结果';
+  if (work.status === 'completed') return '查看回执';
+  if (work.status === 'cancelled') return '查看记录';
+  if (work.execution.queued) return '等待处理';
+  if (work.execution.runStatus === 'running') return '处理中';
+  if (work.execution.requiresContinue) return '继续办理';
+  return '查看详情';
+}
+
 function newCloudProfile(): CloudDesktopConnection {
   return { workspaceId: crypto.randomUUID(), target: { host: '', port: 22, username: 'flowmate-bridge', privateKeyPath: '', knownHostsPath: '' } };
 }
@@ -130,6 +147,7 @@ function newCloudProfile(): CloudDesktopConnection {
 function CloudPersonalWorkspace(props: Props) {
   const [saved] = useState(() => readCloudConnection(localStorage));
   const [profile, setProfile] = useState<CloudDesktopConnection>(saved.ok && saved.data ? saved.data : newCloudProfile());
+  const [attemptedWorkspace, setAttemptedWorkspace] = useState(saved.ok ? saved.data?.workspaceId ?? null : null);
   const [unreadable, setUnreadable] = useState(!saved.ok);
   const [profileError, setProfileError] = useState<string | null>(saved.ok ? null : '无法读取已保存的连接设置。');
   const [connected, setConnected] = useState<string | null>(null), [busy, setBusy] = useState(false);
@@ -165,6 +183,7 @@ function CloudPersonalWorkspace(props: Props) {
     const parsed = CloudDesktopConnectionSchema.safeParse(profile);
     if (!parsed.success) { setProfileError('请输入有效的工作区编号、非 root SSH 账户、主机、端口和密钥路径。'); return; }
     if (!saveCloudConnection(localStorage, parsed.data)) { setProfileError('无法保存云端连接设置。'); return; }
+    setAttemptedWorkspace(parsed.data.workspaceId);
     connecting.current = true; setBusy(true);
     try {
       if (replace && connected === parsed.data.workspaceId) {
@@ -198,43 +217,51 @@ function CloudPersonalWorkspace(props: Props) {
     <button type="button" onClick={() => setConnectionOpen(true)}>连接设置</button>
   </div>;
   const workspaceAvailable = workspaceId !== null && personal !== null && !workspaceMismatch;
-  return <>
-    {!workspaceAvailable && <section className="page-content personal-agent-page" aria-label="发票事项工作区">
-      <header className="invoice-work-header"><h1>发票事项</h1><div className="button-row">{props.location}</div></header>
-      <section className="cloud-workspace-welcome" aria-label="云端连接状态" aria-busy={busy || !checkedConnection}>
-        <h2>{busy || !checkedConnection ? '正在连接云端工作区' : workspaceMismatch ? '请核对云端工作区' : '连接云端工作区'}</h2>
-        <p>{workspaceMismatch ? '当前连接与保存的工作区不同。请先在连接设置中断开。' : '连接后可查看云端事项、待办、审批与回执。'}</p>
-        {profileError && <p className="notice bad" role="alert">{profileError}</p>}
-        {checkedConnection && !busy && <div className="button-row">
-          {canReconnect && <button className="primary-button" type="button" onClick={() => void connect()}>重新连接</button>}
-          <button className={canReconnect ? 'secondary-button' : 'primary-button'} type="button" onClick={() => setConnectionOpen(true)}>连接设置</button>
-        </div>}
-      </section>
-    </section>}
-    {!workspaceAvailable && props.sidebar && createPortal(<p className="invoice-sidebar-empty">连接工作区后，打开事项查看待办、审批与回执。</p>, props.sidebar)}
-    {workspaceAvailable && !online && profileError && <p role="alert" className="notice bad cloud-workspace-banner">{profileError}</p>}
-    {connectionOpen && <InvoiceWorkDialog title="云端连接" onClose={() => setConnectionOpen(false)}>
+  const isReconnect = !workspaceAvailable && canReconnect && attemptedWorkspace === profile.workspaceId;
+  const connectionSettings = <>
     {connected && !cloudDesktopReady && <p role="status">云端桌面操作暂不可用，请先更新云端服务。</p>}
     <p>请使用专用的非 root SSH 账户，并选用已验证服务器密钥的 known_hosts 文件。这里不会保存密码。</p>
     {profileError && <p role="alert" className="notice bad">{profileError}</p>}
     {unreadable && <button type="button" onClick={() => { try { localStorage.removeItem(CLOUD_CONNECTION_KEY);
       setProfile(newCloudProfile()); setUnreadable(false); setProfileError(null); } catch { setProfileError('无法清除不可读取的连接设置。'); } }}>清除无法读取的连接设置</button>}
-    <fieldset disabled={busy || connected !== null || unreadable}>
+    <fieldset className="personal-connection-fields" disabled={busy || connected !== null || unreadable || !checkedConnection}>
       <label className="field"><span>云端工作区编号</span><input value={profile.workspaceId} onChange={event => { setProfile({ ...profile, workspaceId: event.target.value }); if (!unreadable) setProfileError(null); }} /></label>
-      <label className="field"><span>SSH 主机</span><input value={profile.target.host} onChange={event => update({ host: event.target.value })} /></label>
-      <label className="field"><span>SSH 端口</span><input type="number" min={1} max={65535} value={profile.target.port} onChange={event => update({ port: Number(event.target.value) })} /></label>
+      <label className="field personal-ssh-address"><span>SSH 主机</span><input value={profile.target.host} onChange={event => update({ host: event.target.value })} /></label>
+      <label className="field personal-ssh-address"><span>SSH 端口</span><input type="number" min={1} max={65535} value={profile.target.port} onChange={event => update({ port: Number(event.target.value) })} /></label>
       <label className="field"><span>SSH 用户</span><input value={profile.target.username} onChange={event => update({ username: event.target.value })} /></label>
       <label className="field"><span>SSH 私钥路径</span><input value={profile.target.privateKeyPath} onChange={event => update({ privateKeyPath: event.target.value })} /></label>
       <label className="field"><span>已验证的 known_hosts 路径</span><input value={profile.target.knownHostsPath} onChange={event => update({ knownHostsPath: event.target.value })} /></label>
     </fieldset>
-    {connected ? <><p role="status">云端工作区已连接</p><button type="button" disabled={busy} onClick={() => void disconnect()}>断开云端连接</button>
-      {connected !== profile.workspaceId && <p role="alert">当前连接与保存的工作区不同，请先断开后再选择。</p>}</>
-      : <button type="button" disabled={busy || unreadable} onClick={() => void connect()}>连接云端</button>}
+    <div className="personal-form-actions">
+      {connected ? <button type="button" disabled={busy} onClick={() => void disconnect()}>断开云端连接</button>
+        : <button type="button" className="primary-button" disabled={busy || unreadable || !checkedConnection} onClick={() => void connect()}>
+          {isReconnect ? '重新连接' : '连接云端'}
+        </button>}
+    </div>
+    {connected && workspaceMismatch && <p role="alert">当前连接与保存的工作区不同，请先断开后再选择。</p>}
     <div className="invoice-connection-capabilities" role="status">
       {desktopReady !== null && <p>{desktopReady ? '桌面操作已就绪。' : '本机桌面操作暂不可用。'}</p>}
       {browserReady !== null && <p>{browserReady ? '浏览器读取已就绪。' : '本机浏览器读取暂不可用。'}</p>}
     </div>
-  </InvoiceWorkDialog>}
+  </>;
+  return <>
+    {!workspaceAvailable && <PersonalWorkspaceBar location={props.location} disabled={busy} />}
+    {!workspaceAvailable && <section className="page-content personal-agent-page personal-connect-page" aria-label="发票事项工作区">
+      <header className="invoice-work-header"><div><h1>连接云端工作区</h1><p>通过 SSH 连接查看和办理云端事项。</p></div></header>
+      <p className="notice personal-cloud-state" role="status">{busy || !checkedConnection ? '正在连接云端工作区…'
+        : workspaceMismatch ? '请先断开与保存工作区不匹配的连接。' : '尚未连接。连接后可读取对应工作区的事项。'}</p>
+      <section className="personal-connection-settings" aria-label="云端连接设置" aria-busy={busy || !checkedConnection}>
+        <h2>连接设置</h2>
+        {connectionSettings}
+      </section>
+    </section>}
+    {!workspaceAvailable && props.sidebar && createPortal(<aside className="invoice-work-followup" aria-label="事项跟进">
+      <div className="invoice-sidebar-empty"><h3>等待云端连接</h3><p>连接后，打开事项查看待办、审批与回执。</p></div>
+    </aside>, props.sidebar)}
+    {workspaceAvailable && !online && profileError && <p role="alert" className="notice bad cloud-workspace-banner">{profileError}</p>}
+    {workspaceAvailable && connectionOpen && <InvoiceWorkDialog title="云端连接" onClose={() => setConnectionOpen(false)}>
+      {connectionSettings}
+    </InvoiceWorkDialog>}
   {workspaceAvailable && <PersonalAgentWorkspace {...props} key={workspaceId} ready={online} localReady={props.ready} cloudWorkspaceId={workspaceId}
     cloudDesktopReady={cloudDesktopReady} personal={personal} onConnectionLost={() => setInterrupted(true)}
     connectionButton={connectionButton} review={reviewTarget && online && <CloudInvoiceReview workspaceId={workspaceId} target={reviewTarget} onClose={() => setReviewTarget(null)} onAcceptancePrepared={(target, request) => {
@@ -659,7 +686,7 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
     if (!listLoaded.current) void refresh(null);
   }
   function openItem(itemId: number) {
-    if (operation.current || reviewing) return;
+    if (!props.ready || operation.current || reviewing) return;
     if (selectedItemRef.current?.itemId === itemId) { setView('Invoices'); return; }
     selectedItemRef.current = null; setSelectedItem(null); setTodos([]); setPeerReview(null);
     setView('Invoices'); setDecision(''); setError(null);
@@ -745,7 +772,7 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
     && (!('itemId' in pendingInput) || !selectedItem || pendingInput.itemId === selectedItem.itemId);
   const pendingApprovals = desktopActions.filter(value => value.status === 'waiting').length + browserReads.filter(value => value.status === 'waiting').length;
   const followupItems = items.filter(item => item.disposition === 'unresolved' && (item.todoCount > 0 || item.execution?.state === 'waiting_approval'));
-  const receiptEntries = (timeline?.entries ?? []).filter(entry => (selectedItemId === undefined || entry.itemId === null || entry.itemId === selectedItemId)
+  const receiptEntries = (timeline && timeline.workId === work?.workId ? timeline.entries : []).filter(entry => (selectedItemId === undefined || entry.itemId === null || entry.itemId === selectedItemId)
     && ['supplement_received', 'candidate_accepted', 'item_disposed', 'approval_decided', 'work_cancelled', 'work_completed', 'attempt_stopped'].includes(entry.kind)).slice(0, 4);
   useEffect(() => {
     if (selectedItemId === undefined || followup || reviewing) return;
@@ -753,8 +780,8 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
     if (scroller) scroller.scrollTop = 0;
     itemHeading.current?.focus({ preventScroll: true });
   }, [selectedItemId]);
-  function focusFollowup(target: string) {
-    setView('Invoices'); setFollowup(target);
+  function focusFollowup(target: string, destination: typeof view = 'Invoices') {
+    setView(destination); setFollowup(target);
   }
   useEffect(() => {
     if (!followup || reviewing || openingItem) return;
@@ -769,16 +796,31 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
   }, [followup, reviewing, openingItem, view]);
 
   return <>
+  {!reviewing && <PersonalWorkspaceBar location={props.location} disabled={saving || settingsOpen} />}
   {props.sidebar && createPortal(<aside className="invoice-work-followup" aria-label="事项跟进">
-    {!work || creating ? <p className="invoice-sidebar-empty">打开一项发票事项，查看它的待办、审批与回执。</p> : <>
+    {settingsOpen ? <section className="personal-sidebar-summary" aria-label="配置范围">
+      <p>配置范围</p><h3>{cloud ? '云端工作区' : '本地工作区'}</h3><p>保存后用于此工作区的新建事项。</p>
+      {agent && <dl>
+        <dt>已保存技能</dt><dd>{agent.configuration.resources.enabledSkills.length} 项</dd>
+        <dt>事项模型</dt><dd>{cloud ? '由云端工作区配置' : props.models.find(model => model.id === agent.configuration.modelId)?.name ?? '未选择'}</dd>
+      </dl>}
+    </section> : creating ? <section className="personal-sidebar-summary" aria-label="提交检查">
+      <p>新建事项</p><h3>提交检查</h3>
+      <dl><dt>目标工作区</dt><dd>{cloud ? '云端工作区' : '本地工作区'}</dd>
+        <dt>已选发票</dt><dd>{draft.documents.length} 张</dd>
+        <dt>事项模型</dt><dd>{cloud ? '由云端工作区配置' : props.models.find(model => model.id === agent?.configuration.modelId)?.name ?? '未选择'}</dd>
+      </dl>
+      {cloud && <p>提交后将已选资料交给当前云端工作区。</p>}
+    </section> : !work ? <div className="invoice-sidebar-empty"><h3>选择一项发票事项</h3><p>打开事项即可查看它的待办、审批与回执。</p></div> : <>
       <div className="invoice-followup-context"><span>{selectedItem ? '当前发票' : '当前事项'}</span>
         <strong>{selectedItem ? displayDocument(selectedItem.documentRef.id) : work.goal}</strong></div>
+      {!props.ready && <p className="personal-followup-stale" role="status">显示上次读取的事项记录。</p>}
       <section aria-label="待办"><h3>待办</h3>
         {selectedItem ? currentItemTodos.length > 0 ? currentItemTodos.map(todo => <button type="button" key={todo.todoId} disabled={reviewing || saving || settingsOpen}
           onClick={() => focusFollowup(`todo-${todo.todoId}`)}>{todoDescription(todo).field} · {title(todo.action)} <span aria-hidden="true">›</span></button>)
-          : todoCursor ? <button type="button" disabled={reviewing || saving || settingsOpen} onClick={() => void readItem(selectedItem.itemId, true)}>查看更多待办</button>
+          : todoCursor ? <button type="button" disabled={!props.ready || reviewing || saving || settingsOpen} onClick={() => void readItem(selectedItem.itemId, true)}>查看更多待办</button>
           : <p>当前发票没有需你处理的待办。</p>
-          : followupItems.length > 0 ? followupItems.map(item => <button key={item.itemId} type="button" disabled={saving || settingsOpen} onClick={() => openItem(item.itemId)}>
+          : followupItems.length > 0 ? followupItems.map(item => <button key={item.itemId} type="button" disabled={!props.ready || saving || settingsOpen} onClick={() => openItem(item.itemId)}>
             {displayDocument(item.documentRef.id)} · {item.todoCount > 0 ? `${item.todoCount} 项待办` : '等待审批'} <span aria-hidden="true">›</span></button>)
           : <p>{itemCursor === null ? '当前事项没有已列出的待办。' : '更多发票可在事项详情中查看。'}</p>}
       </section>
@@ -786,28 +828,35 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
         {selectedItem ? pendingApprovals > 0 ? <button type="button" disabled={reviewing || saving || settingsOpen} onClick={() => focusFollowup('approvals')}>查看 {pendingApprovals} 项待审批 <span aria-hidden="true">›</span></button>
           : <p>{openingItem ? '正在读取审批…' : '当前发票没有已列出的待审批请求。'}</p>
           : followupItems.some(item => item.execution?.state === 'waiting_approval')
-          ? followupItems.filter(item => item.execution?.state === 'waiting_approval').map(item => <button key={item.itemId} type="button" disabled={saving || settingsOpen}
+          ? followupItems.filter(item => item.execution?.state === 'waiting_approval').map(item => <button key={item.itemId} type="button" disabled={!props.ready || saving || settingsOpen}
             onClick={() => { openItem(item.itemId); focusFollowup('approvals'); }}>{displayDocument(item.documentRef.id)} · 待审批 <span aria-hidden="true">›</span></button>)
           : <p>打开单张发票，查看对应的审批请求。</p>}
       </section>
       <section aria-label="回执"><h3>回执</h3>
         {pendingForCurrent && <button type="button" disabled={reviewing || settingsOpen} onClick={() => focusFollowup('request')}>原请求待确认 <span aria-hidden="true">›</span></button>}
-        {draft.review?.acceptRequest && draft.review.target.workId === work.workId && <button type="button" disabled={reviewing || saving || settingsOpen} onClick={() => {
+        {draft.review?.acceptRequest && draft.review.target.workId === work.workId && <button type="button"
+          disabled={reviewing || saving || settingsOpen || (!props.ready && draft.review.target.itemId !== selectedItemId)} onClick={() => {
           const target = draft.review?.target;
-          if (target && selectedItem && selectedItem.itemId !== target.itemId) openItem(target.itemId);
+          if (target && selectedItem?.itemId !== target.itemId) openItem(target.itemId);
           focusFollowup('acceptance');
         }}>查看复核回执 <span aria-hidden="true">›</span></button>}
         {receiptEntries.length > 0 ? <ul>{receiptEntries.map(entry => <li key={entry.key}><strong>{title(entry.kind)}</strong><time dateTime={entry.occurredAt}>{dateTime(entry.occurredAt)}</time></li>)}</ul>
           : !pendingForCurrent && !(draft.review?.acceptRequest && draft.review.target.workId === work.workId) && <p>办理记录会在这里显示。</p>}
+        <button type="button" disabled={reviewing || saving || settingsOpen} onClick={() => {
+          if (selectedItemRef.current || openingItem) closeItem();
+          focusFollowup('timeline', 'Timeline');
+          if (props.ready) void refreshTimeline(work.workId);
+        }}>查看办理记录 <span aria-hidden="true">›</span></button>
       </section>
     </>}
   </aside>, props.sidebar)}
   {props.review}
   <section ref={pageRef} className="page-content personal-agent-page" aria-label="发票事项工作区" hidden={reviewing || settingsOpen}>
     <header className="invoice-work-header">
-      <h1 ref={headingRef} tabIndex={-1}>发票事项</h1>
-      <div className="button-row"><fieldset className="invoice-location-control" disabled={saving}>{props.location}</fieldset>
-        <button type="button" title="刷新当前视图" disabled={!props.ready || saving || loading} onClick={() => { setProgressRetry(value => value + 1); void refresh(); }}>刷新事项</button>
+      <div><h1 ref={headingRef} tabIndex={-1}>发票事项</h1>
+        {showingList && <p>查看需要处理的事项及处置进度。</p>}</div>
+      <div className="button-row">
+        <button type="button" className="text-button" title="刷新当前视图" disabled={!props.ready || saving || loading} onClick={() => { setProgressRetry(value => value + 1); void refresh(); }}>刷新事项</button>
         {props.connectionButton}
         <button ref={settingsTrigger} type="button" disabled={!agent || !props.ready || saving} onClick={() => {
           const scroller = pageRef.current?.closest('main');
@@ -815,7 +864,7 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
           setSettingsOpen(true);
           if (scroller) scroller.scrollTop = 0;
         }}>助手设置</button>
-        {showingList && (works.length > 0 || filter !== 'all' || loading || !!error) && <button type="button" className="primary-button" disabled={writeDisabled || !agent} onClick={() => {
+        {showingList && <button type="button" className="primary-button" disabled={writeDisabled || !agent} onClick={() => {
           rememberList(null); if (persist({ source: undefined })) setCreating(true); setError(null);
         }}>{draft.goal.trim() || draft.documents.length ? '继续草稿' : '新建事项'}</button>}
       </div>
@@ -836,7 +885,7 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
         {receiptMissing && <button type="button" disabled={!props.ready || saving} onClick={() => void operate(() => recover(true))}>重试原请求</button>}</div></section>}
     {cloud && props.ready && progressError && <div className="notice" role="alert">{progressError} <button type="button" onClick={() => setProgressRetry(value => value + 1)}>重新读取进度</button></div>}
     {!cloud && progressError && <p role="alert" className="notice">{progressError}</p>}
-    {creating && agent ? <form className="panel personal-create" onSubmit={event => { event.preventDefault(); void operate(async () => {
+    {creating && agent ? <form className="personal-create" onSubmit={event => { event.preventDefault(); void operate(async () => {
       const text = cloud ? draft.cloudTimeoutSeconds?.trim() : undefined, seconds = text ? Number(text) : undefined;
       if (text && (!/^\d+$/.test(text) || !Number.isSafeInteger(seconds) || seconds! < 1 || seconds! > CLOUD_WORK_TIMEOUT_MS_MAX / 1000))
         throw Error('云端执行时限须为 1 至 86400 之间的整数秒。');
@@ -844,13 +893,11 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
         requestId: requestId(), goal: draft.goal, documents: draft.documents, ...(seconds === undefined ? {} : { cloudTimeoutMs: seconds * 1000 }),
         ...(draft.source ? { source: { ...draft.source, items: draft.source.items.filter(item => draft.documents.some(ref => ref.id === item.documentRef.id && ref.version === item.documentRef.version)) } } : {}) } });
     }); }}>
-      <h2>{draft.source ? '创建关联事项' : '新建事项'}</h2><label className="field"><span id="personal-work-goal-label">事项目标</span>
-        <textarea ref={goalInput} aria-labelledby="personal-work-goal-label" required maxLength={22000} value={draft.goal} onChange={event => persist({ goal: event.target.value })} /></label>
-      {cloud && <details><summary>处理时限</summary><label className="field"><span>云端执行时限（秒）</span><input type="number" min={1} max={CLOUD_WORK_TIMEOUT_MS_MAX / 1000} step={1}
-        placeholder="120" value={draft.cloudTimeoutSeconds ?? ''} disabled={writeDisabled} onChange={event => persist({ cloudTimeoutSeconds: event.target.value })} />
-        <small>默认 120 秒，最多 24 小时。</small></label></details>}
+      <h2>{draft.source ? '创建关联事项' : '新建事项'}</h2>
+      <div className="personal-form-section"><label className="field"><span id="personal-work-goal-label">事项目标</span>
+        <textarea ref={goalInput} aria-labelledby="personal-work-goal-label" required maxLength={22000} placeholder="例如：核对购买方名称和价税合计" value={draft.goal} onChange={event => persist({ goal: event.target.value })} /></label></div>
       {draft.source && <p>关联原事项。新事项需要单独确认处置与授权。</p>}
-      <fieldset disabled={writeDisabled}><legend>已选 {draft.documents.length} 张已解析发票</legend>
+      <fieldset className="personal-document-choices" disabled={writeDisabled}><legend>选择已解析发票 <span>已选 {draft.documents.length} 张</span></legend>
         {cloud && draft.source ? draft.source.items.map((item, index) => <label key={item.itemId} className="personal-document-option"><input type="checkbox"
           checked={draft.documents.some(ref => ref.id === item.documentRef.id && ref.version === item.documentRef.version)} onChange={event => persist({ documents: event.target.checked
             ? [...draft.documents.filter(ref => ref.id !== item.documentRef.id), item.documentRef] : draft.documents.filter(ref => ref.id !== item.documentRef.id) })} />
@@ -859,14 +906,20 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
             ? [...draft.documents.filter(ref => ref.id !== document.documentRef.id), document.documentRef] : draft.documents.filter(ref => ref.id !== document.documentRef.id) })} />
           {document.displayName}</label>)}
         {!eligible.length && !(cloud && draft.source) && <div className="invoice-work-empty compact"><p>还没有可选发票。</p>
-          <button type="button" onClick={props.onOpenDocuments}>前往发票导入</button></div>}</fieldset>
-      {documentCursor && !(cloud && draft.source) && <button type="button" disabled={loading || saving} onClick={() => void operate(async () => { const token = generation.current; const page = need(await window.flowmate.listDocuments({ beforeId: documentCursor, limit: 50 })); if (!current(token)) return; setDocuments(previous => [...previous, ...page.items]); setDocumentCursor(page.nextBeforeId); })}>更多发票</button>}
+        <button type="button" onClick={props.onOpenDocuments}>前往发票导入</button></div>}
+      {documentCursor && !(cloud && draft.source) && <button type="button" className="text-button" disabled={loading || saving || !(props.localReady ?? props.ready)} onClick={() => void operate(async () => { const token = generation.current; const page = need(await window.flowmate.listDocuments({ beforeId: documentCursor, limit: 50 })); if (!current(token)) return; setDocuments(previous => [...previous, ...page.items]); setDocumentCursor(page.nextBeforeId); })}>更多发票</button>}</fieldset>
       <div className="invoice-work-scope"><h3>提交范围</h3>
         <p>{cloud ? `提交后会将选中的 ${draft.documents.length} 张发票交给当前云端工作区。发票资料和处理反馈可能发送给云端模型。`
           : `将使用选中的 ${draft.documents.length} 张发票。所选模型将读取办理事项所需的发票资料。`}</p>
+        {cloud && <details><summary>处理时限</summary><label className="field"><span>云端执行时限（秒）</span><input type="number" min={1} max={CLOUD_WORK_TIMEOUT_MS_MAX / 1000} step={1}
+          placeholder="120" value={draft.cloudTimeoutSeconds ?? ''} disabled={writeDisabled} onChange={event => persist({ cloudTimeoutSeconds: event.target.value })} />
+          <small>默认 120 秒，最多 24 小时。</small></label></details>}
       </div>
-      <div className="button-row"><button type="submit" className="primary-button" disabled={writeDisabled || !draft.goal.trim() || draft.documents.length === 0}>提交事项</button>
-        <button type="button" disabled={saving} onClick={() => setCreating(false)}>保留草稿并关闭</button></div></form> : null}
+      <div className="personal-form-actions">
+        <span>已选 {draft.documents.length} 张发票</span><div className="button-row">
+          <button type="button" disabled={saving} onClick={() => setCreating(false)}>保留草稿并关闭</button>
+          <button type="submit" className="primary-button" disabled={writeDisabled || !draft.goal.trim() || draft.documents.length === 0}>提交事项</button></div>
+      </div></form> : null}
     {showingList && <section className="invoice-work-list" aria-label="事项列表" aria-busy={loading}>
       <div className="invoice-work-segment" role="group" aria-label="按事项状态筛选">{workFilters.map(([value, label]) => <button key={value} type="button"
         aria-pressed={filter === value} disabled={saving || !props.ready} onClick={() => {
@@ -875,17 +928,19 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
           void refresh(null);
         }}>{label}</button>)}</div>
       {!works.length && !loading && !error && <div className="invoice-work-empty"><h2>{filter === 'all' ? '还没有发票事项' : '这个状态下还没有事项'}</h2>
-        <p>{filter === 'all' ? '新建事项，把需要补料、复核或处置的发票放在一起办理。' : '切换筛选条件查看其他事项。'}</p>
-        {filter === 'all' && <button type="button" className="primary-button" disabled={writeDisabled || !agent} onClick={() => {
-          rememberList(null); if (persist({ source: undefined })) setCreating(true);
-        }}>{draft.goal.trim() || draft.documents.length ? '继续草稿' : '新建事项'}</button>}</div>}
-      {works.length > 0 && <ul className="invoice-work-rows">{works.map(value => <li key={value.workId}>
-        <button type="button" aria-label={`打开事项：${value.goal}`} data-testid={`invoice-work-${value.workId}`} disabled={saving || loading} onClick={() => void selectWork(value.workId)}>
-          <span><strong>{value.goal}</strong><small>更新于 {dateTime(value.updatedAt)}</small></span>
-          <span className="invoice-work-row-meta"><span className="invoice-work-badge" data-state={value.status}>{title(value.status)}</span>
-            <small>已处置 {value.counts.total - value.counts.unresolved}/{value.counts.total} 张</small></span><span aria-hidden="true">›</span>
-        </button></li>)}</ul>}
-      {workCursor !== null && agent && <button type="button" disabled={loading || saving} onClick={() => void operate(async () => {
+        <p>{filter === 'all' ? '新建事项，把需要补料、复核或处置的发票放在一起办理。' : '切换筛选条件查看其他事项。'}</p></div>}
+      {works.length > 0 && <div className="personal-work-table-wrap"><table className="personal-work-table" aria-label="发票事项">
+        <thead><tr><th scope="col">事项</th><th scope="col">状态</th><th scope="col">已处置</th><th scope="col">下一步</th><th scope="col" className="personal-work-date">更新</th></tr></thead>
+        <tbody>{works.map(value => <tr key={value.workId}>
+          <th scope="row"><button type="button" className="text-button personal-work-title" aria-label={`打开事项：${value.goal}`}
+            data-testid={`invoice-work-${value.workId}`} disabled={!props.ready || saving || loading} onClick={() => void selectWork(value.workId)}>{value.goal}</button></th>
+          <td><span className="invoice-work-badge" data-state={value.status}>{title(value.status)}</span></td>
+          <td>{value.counts.total - value.counts.unresolved}/{value.counts.total} 张
+            <progress max={value.counts.total} value={value.counts.total - value.counts.unresolved} aria-label="事项处置进度" /></td>
+          <td>{workNextStep(value)}</td><td className="personal-work-date"><time dateTime={value.updatedAt}>{dateTime(value.updatedAt)}</time></td>
+        </tr>)}</tbody>
+      </table></div>}
+      {workCursor !== null && agent && <button type="button" disabled={!props.ready || loading || saving} onClick={() => void operate(async () => {
         const token = generation.current, status = filterRef.current;
         const page = need(await personal.invoiceWorks.list({ personalAgentId: agent.personalAgentId, beforeId: workCursor, limit: 30,
           ...(status === 'all' ? {} : { status }) }));
@@ -895,6 +950,7 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
     </section>}
     {!creating && !showingList && work?.workId === draft.selectedWorkId && <div className="personal-work-detail" data-testid={`invoice-work-detail-${work.workId}`} aria-busy={loading}>
       {!handlingItem && <>
+          <section className="personal-work-progress-card" aria-label="事项概览">
           <header className="invoice-work-overview"><span className="invoice-work-badge" data-state={work.status}>{title(work.status)}</span><h2>{work.goal}</h2>
             <div className="invoice-work-progress"><span>已处置 {work.counts.total - work.counts.unresolved}/{work.counts.total} 张</span>
               <progress aria-label="事项处置进度" value={work.counts.total - work.counts.unresolved} max={work.counts.total} />
@@ -907,6 +963,7 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
             {work.status !== 'open' && <button type="button" disabled={writeDisabled} onClick={() => { if (persist({ goal: work.goal, documents: items.map(item => item.documentRef),
               source: { workId: work.workId, items: items.map(item => ({ itemId: item.itemId, documentRef: item.documentRef, candidateRef: item.candidateRef })) } })) setCreating(true); }}>创建关联事项</button>}
           </div>
+          </section>
           <div className="invoice-work-segment invoice-work-detail-tabs" role="group" aria-label="事项视图">{(['Invoices', 'Tasks', 'Timeline'] as const).map(tab => <button type="button" key={tab} aria-pressed={view === tab}
             onClick={() => { setView(tab);
               if (!cloud && tab === 'Timeline') void refreshTimeline(work.workId);
@@ -916,14 +973,17 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
               } }}>{title(tab)}</button>)}</div>
           {view === 'Invoices' && <>
             <h3>发票清单</h3>
-            <ul className="personal-items invoice-work-rows">{items.map(item => <li key={item.itemId}>
-              <button type="button" data-invoice-row={item.itemId} onClick={() => openItem(item.itemId)}>
-                <span><strong>{displayDocument(item.documentRef.id)}</strong><small>{item.todoCount > 0 ? `${item.todoCount} 项待办`
+            {items.length > 0 ? <div className="personal-items personal-work-table-wrap"><table className="personal-work-table" aria-label="发票清单">
+              <thead><tr><th scope="col">发票</th><th scope="col">处置状态</th><th scope="col">跟进</th></tr></thead>
+              <tbody>{items.map(item => <tr key={item.itemId}>
+                <th scope="row"><button type="button" className="text-button personal-work-title" data-invoice-row={item.itemId}
+                  disabled={!props.ready || saving} onClick={() => openItem(item.itemId)}>{displayDocument(item.documentRef.id)}</button></th>
+                <td><span className="invoice-work-badge" data-state={item.disposition}>{title(item.disposition)}</span></td>
+                <td>{item.todoCount > 0 ? `${item.todoCount} 项待办`
                   : item.execution?.state === 'waiting_approval' ? '等待审批' : item.execution?.state === 'active' ? '处理中'
-                    : item.disposition === 'unresolved' && item.candidateRef ? '有待核对的结果' : ''}</small></span>
-                <span className="invoice-work-badge" data-state={item.disposition}>{title(item.disposition)}</span><span aria-hidden="true">›</span>
-              </button></li>)}</ul>
-            {itemCursor !== null && <button type="button" onClick={() => void operate(async () => { const token = generation.current; const page = need(await personal.invoiceWorks.get({ view: 'work', workId: work.workId, afterItemId: itemCursor, limit: 50 })); if (current(token) && draftRef.current.selectedWorkId === work.workId && page.view === 'work') { setItems(previous => [...previous, ...page.items]); setWork(page.work); setItemCursor(page.nextAfterItemId); } })}>更多发票</button>}
+                    : item.disposition === 'unresolved' && item.candidateRef ? '有待核对的结果' : '—'}</td>
+              </tr>)}</tbody></table></div> : !loading && <p>暂无可查看的发票。</p>}
+            {itemCursor !== null && <button type="button" disabled={!props.ready || saving} onClick={() => void operate(async () => { const token = generation.current; const page = need(await personal.invoiceWorks.get({ view: 'work', workId: work.workId, afterItemId: itemCursor, limit: 50 })); if (current(token) && draftRef.current.selectedWorkId === work.workId && page.view === 'work') { setItems(previous => [...previous, ...page.items]); setWork(page.work); setItemCursor(page.nextAfterItemId); } })}>更多发票</button>}
           </>}
           </>}
           {handlingItem && !selectedItem && <p role="status">正在读取发票…</p>}
@@ -1038,7 +1098,7 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
               <p>{title(task.task.runStatus)}{task.task.stoppedAt && ' · 已确认停止'}</p>
             </>}
           </section>}
-          {!handlingItem && view === 'Timeline' && <section aria-label="事项时间线"><h3>事项时间线</h3>
+          {!handlingItem && view === 'Timeline' && <section aria-label="事项时间线" data-invoice-followup="timeline" tabIndex={-1}><h3>事项时间线</h3>
             {timeline?.workId === work.workId && timeline.entries.filter(entry => labels[entry.kind]).map(entry => <article key={entry.key}>
               <h4>{title(entry.kind)}</h4><time dateTime={entry.occurredAt}>{dateTime(entry.occurredAt)}</time>
               {entry.refs.documentRef && <p>{displayDocument(entry.refs.documentRef.id)}</p>}

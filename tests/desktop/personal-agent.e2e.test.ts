@@ -605,6 +605,9 @@ test('Personal Agent creates only from its own module, recovers a lost receipt, 
     await expectInvoiceColumns(page);
     await page.getByLabel('事项目标', { exact: true }).fill('Review the two original invoices.');
     const choices = page.locator('.personal-create input[type=checkbox]'); await expect(choices).toHaveCount(2); await choices.nth(0).check(); await choices.nth(1).check();
+    const submission = page.getByRole('region', { name: '提交检查', exact: true });
+    await expect(submission).toContainText('本地工作区');
+    await expect(submission).toContainText('2 张');
     expect(requests).toBe(0); expect(await page.evaluate(() => window.flowmate.readWorkspace())).toEqual(workspaceBefore);
     await installReadGate(app, userData); await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').fail(1, 'invoice_work_create'));
     await page.getByRole('button', { name: '提交事项', exact: true }).click();
@@ -844,6 +847,7 @@ test('Personal Agent configuration keeps explicit resource versions, failed draf
     await page.getByRole('button', { name: '助手设置', exact: true }).click();
     await expect(settings.getByRole('radio', { name: '不使用外部资料', exact: true })).toBeChecked();
 
+    await settings.getByText('模型与办理规则', { exact: true }).click();
     const prompt = page.getByLabel('业务规则', { exact: true });
     await expect(prompt).toBeVisible();
     const edit = async () => {
@@ -913,6 +917,7 @@ test('Personal Agent configuration keeps explicit resource versions, failed draf
     if (!custom.ok) throw Error(custom.error.code);
     await page.getByRole('button', { name: '助手设置', exact: true }).click();
     await expect(settings.getByRole('status').filter({ hasText: '当前为自定义权限' })).toBeVisible();
+    await settings.getByText('模型与办理规则', { exact: true }).click();
     const rules = settings.getByLabel('补充处理要求', { exact: true });
     await rules.fill('Preserve the existing partial permission.');
     await page.getByRole('button', { name: '发票', exact: true }).click();
