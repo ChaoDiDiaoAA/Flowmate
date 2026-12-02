@@ -20,6 +20,7 @@ test('resizes and remembers panels without disturbing drafts, with keyboard, the
     const ready = async () => {
       await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click();
       await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20000 });
+      await page.getByRole('group', { name: '右栏视图', exact: true }).getByRole('button', { name: '普通对话', exact: true }).click();
     };
     await ready(); await page.setViewportSize({ width: 1500, height: 950 });
     const sidebar = () => page.getByRole('separator', { name: '调整导航栏宽度', exact: true });
@@ -41,11 +42,13 @@ test('resizes and remembers panels without disturbing drafts, with keyboard, the
     const widths = await page.evaluate(() => ['.desktop-shell', 'main'].map(selector => document.querySelector(selector)!.getBoundingClientRect().width));
     expect(widths[1]).toBeCloseTo(widths[0]! - 320 - 480, 1);
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
-    const mainAssistant = page.getByRole('main', { name: '助手', exact: true });
-    await expect(mainAssistant).toBeVisible(); await expect(assistant()).toHaveAttribute('aria-valuenow', '480');
-    await expect(page.getByRole('complementary', { name: '助手', exact: true })).toBeVisible();
+    const workbench = page.getByTestId('main-content');
+    const chat = page.getByRole('complementary', { name: '助手', exact: true });
+    await expect(workbench.getByRole('heading', { name: '工作台', exact: true })).toBeVisible();
+    await expect(assistant()).toHaveAttribute('aria-valuenow', '480');
+    await expect(chat.getByRole('textbox', { name: '消息输入框', exact: true })).toBeVisible();
     await expect(sidebar()).toHaveAttribute('aria-valuenow', '320');
-    expect(await mainAssistant.evaluate(element => element.getBoundingClientRect().width)).toBeCloseTo(widths[0]! - 320 - 480, 1);
+    expect(await workbench.evaluate(element => element.getBoundingClientRect().width)).toBeCloseTo(widths[0]! - 320 - 480, 1);
     await sidebar().focus(); await sidebar().press('ArrowRight'); await expect(sidebar()).toHaveAttribute('aria-valuenow', '330');
     await page.getByRole('button', { name: '模型', exact: true }).click();
     await expect(assistant()).toHaveAttribute('aria-valuenow', '480');
@@ -80,9 +83,6 @@ test('resizes and remembers panels without disturbing drafts, with keyboard, the
       for (const name of ['模型', '评测', '提示词', '技能', '设置']) {
         await page.getByRole('button', { name, exact: true }).click();
         expect(await page.locator('main').evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
-        if (name === '模型') expect(await page.locator('.model-layout').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(1);
-        if (name === '模型') expect(await page.locator('.evaluation-model-grid').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(1);
-        if (name === '评测') expect(await page.locator('.evaluation-layout').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(1);
         if (name === '提示词') expect(await page.locator('.prompt-editors').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(1);
       }
       await page.screenshot({ path: test.info().outputPath('panel-layout-'+theme+'.png') });

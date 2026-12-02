@@ -7,14 +7,14 @@ const CENTER_MINIMUM = 360, STORAGE_KEY = 'flowmate.panel-widths';
 type Widths = typeof DEFAULT_PANEL_WIDTHS;
 type Side = keyof Widths;
 
-export function parsePanelWidths(text: string | null): Widths {
+export function parsePanelWidths(text: string | null): Widths | null {
   try {
     const value = JSON.parse(text ?? 'null');
     if (value && Number.isSafeInteger(value.sidebar) && value.sidebar >= MINIMUM.sidebar
       && Number.isSafeInteger(value.assistant) && value.assistant >= MINIMUM.assistant)
       return { sidebar: value.sidebar, assistant: value.assistant };
   } catch { /* An optional UI preference must not block startup. */ }
-  return { ...DEFAULT_PANEL_WIDTHS };
+  return null;
 }
 
 export function fitPanelWidths(preferred: Widths, width: number, navigationExpanded = false): Widths {
@@ -25,17 +25,18 @@ export function fitPanelWidths(preferred: Widths, width: number, navigationExpan
   return { sidebar, assistant };
 }
 
-export function usePanelLayout(navigationExpanded: boolean) {
+export function usePanelLayout(navigationExpanded: boolean, conversationOpen: boolean) {
   const shellRef = useRef<HTMLDivElement>(null);
   const [preferred, setPreferred] = useState(() => {
     try { return parsePanelWidths(localStorage.getItem(STORAGE_KEY)); }
-    catch { return { ...DEFAULT_PANEL_WIDTHS }; }
+    catch { return null; }
   });
   const [width, setWidth] = useState(() => window.innerWidth), [dragging, setDragging] = useState(false);
   const latest = useRef(preferred);
   const drag = useRef<{ side: Side; x: number; initial: number; pointerId: number; element: HTMLDivElement } | null>(null);
-  const fitted = fitPanelWidths(preferred, width, navigationExpanded);
-  function save() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(latest.current)); } catch { /* Keep the current layout when storage is unavailable. */ } }
+  const defaults = conversationOpen && width >= 1200 ? { ...DEFAULT_PANEL_WIDTHS, assistant: 440 } : DEFAULT_PANEL_WIDTHS;
+  const fitted = fitPanelWidths(preferred ?? defaults, width, navigationExpanded);
+  function save() { try { if (latest.current) localStorage.setItem(STORAGE_KEY, JSON.stringify(latest.current)); } catch { /* Keep the current layout when storage is unavailable. */ } }
   function release() {
     const current = drag.current; drag.current = null;
     if (current?.element.hasPointerCapture(current.pointerId)) current.element.releasePointerCapture(current.pointerId);
@@ -53,7 +54,7 @@ export function usePanelLayout(navigationExpanded: boolean) {
   function change(side: Side, value: number, persist: boolean) {
     const maximum = Math.max(MINIMUM[side], width - CENTER_MINIMUM - fitted[side === 'sidebar' ? 'assistant' : 'sidebar']);
     // Keep the other pane still when resizing. The narrow navigation width is temporary.
-    const next = { ...latest.current, ...(side === 'sidebar' ? { assistant: fitted.assistant } : {}),
+    const next = { ...(latest.current ?? defaults), ...(side === 'sidebar' ? { assistant: fitted.assistant } : {}),
       ...(side === 'assistant' && width >= 1200 ? { sidebar: fitted.sidebar } : {}),
       [side]: Math.round(Math.max(MINIMUM[side], Math.min(value, maximum))) };
     latest.current = next; setPreferred(next); if (persist) save();
@@ -72,10 +73,10 @@ export function usePanelLayout(navigationExpanded: boolean) {
         const current = drag.current;
         if (current?.pointerId === event.pointerId) change(current.side, current.initial + (event.clientX - current.x) * (current.side === 'sidebar' ? 1 : -1), false);
       }} onPointerUp={finishPointer} onPointerCancel={finishPointer} onLostPointerCapture={finishPointer}
-      onDoubleClick={() => change(side, DEFAULT_PANEL_WIDTHS[side], true)} onKeyDown={event => {
+      onDoubleClick={() => change(side, defaults[side], true)} onKeyDown={event => {
         if (!['ArrowLeft', 'ArrowRight', 'Home'].includes(event.key)) return;
         event.preventDefault();
-        change(side, event.key === 'Home' ? DEFAULT_PANEL_WIDTHS[side] : fitted[side] + (event.shiftKey ? 50 : 10)
+        change(side, event.key === 'Home' ? defaults[side] : fitted[side] + (event.shiftKey ? 50 : 10)
           * (event.key === 'ArrowRight' ? 1 : -1) * (side === 'sidebar' ? 1 : -1), true);
       }} />;
   }

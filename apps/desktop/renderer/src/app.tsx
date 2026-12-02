@@ -58,9 +58,10 @@ const thinkingLabels: Record<AssistantThinkingLevel, string> = {
   off: '关闭', minimal: '最低', low: '低', medium: '中', high: '高', xhigh: '很高', max: '最高',
 };
 
-function NavigationIcon({ name }: { name: Exclude<Page, 'conversation'> | 'new-chat' }) {
+function NavigationIcon({ name }: { name: Exclude<Page, 'conversation'> | 'new-chat' | 'chevron-right' }) {
   const paths = {
     'new-chat': 'M12 5v14M5 12h14',
+    'chevron-right': 'm9 6 6 6-6 6',
     workspace: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3Zm3 5h6m-6 4h6',
     'workspace-detail': 'M3 4h18v16H3V4Zm6 0v16m0-10h12',
     tasks: 'M4 6h16M4 12h10M4 18h10m3-5 4 4-4 4',
@@ -363,11 +364,11 @@ export function App() {
   const [sessionLoading, setSessionLoading] = useState(false);
   const [sessionMutating, setSessionMutating] = useState(false);
   const [revokingAccess, setRevokingAccess] = useState(false);
-  const chatPresentation = page === 'conversation' ? 'main' : 'sidebar';
+  const conversationOpen = page === 'conversation';
   const invoicePageOpen = page === 'personal' || page === 'workspace' || page === 'tasks';
   useEffect(() => { setInvoiceChatOpen(false); setInvoiceFieldTarget(null); }, [page]);
   const [navOpen, setNavOpen] = useState(false);
-  const panels = usePanelLayout(navOpen);
+  const panels = usePanelLayout(navOpen, conversationOpen);
   const [run, setRun] = useState<RunSnapshot | null>(null);
   const [runId, setRunId] = useState<number | null>(null);
   const [activeRequestId, setActiveRequestId] = useState<string | null>(null);
@@ -3374,14 +3375,32 @@ export function App() {
         </div>
       </aside>
 
-      <main ref={workspaceMain} className="workspace" data-testid="main-content" hidden={chatPresentation === 'main'}>
+      <main ref={workspaceMain} className={`workspace${conversationOpen ? ' conversation-workspace' : ''}`} data-testid="main-content">
+        {conversationOpen && <><header className="conversation-workspace-header">本地工作区</header>
+        <section className="conversation-home" aria-labelledby="conversation-home-title">
+          <h1 id="conversation-home-title">工作台</h1>
+          <p>在右侧发起对话，或从下方打开一个工作入口。</p>
+          <h2>快速入口</h2>
+          <div className="conversation-shortcuts" data-testid="assistant-start-actions">
+            {([
+              ['personal', 'Personal Agent', '打开 Personal Agent', '跟进发票事项'],
+              ['workspace', '发票', '打开发票', '查看原件和识别结果'],
+              ['research', '深度研究', '打开深度研究', '创建研究并核对来源'],
+            ] as const).map(([target, label, accessibleName, description]) =>
+              <button key={target} type="button" aria-label={accessibleName} onClick={() => void navigate(target)}>
+                <span className="conversation-shortcut-icon"><NavigationIcon name={target} /></span>
+                <span className="conversation-shortcut-copy"><strong>{label}</strong><small>{description}</small></span>
+                <NavigationIcon name="chevron-right" />
+              </button>)}
+          </div>
+        </section></>}
         {openVikingVisited && <div hidden={page !== 'openviking'}>
           <OpenVikingManagementPanel active={page === 'openviking'} sidebar={openVikingSidebar}
             onOpenFollowup={() => setOpenVikingChatOpen(false)}
             onBack={openVikingFromMemory ? () => void returnToMemorySettings() : undefined} />
         </div>}
-        {chatPresentation === 'sidebar' && evaluationStatusControl}
-        {sourceReview && page !== 'workspace-detail' && page !== 'tasks' && <section className="panel invoice-evidence" aria-label="来源依据">
+        {!conversationOpen && evaluationStatusControl}
+        {!conversationOpen && sourceReview && page !== 'workspace-detail' && page !== 'tasks' && <section className="panel invoice-evidence" aria-label="来源依据">
           <div className="panel-head"><h2>来源依据</h2><button className="text-button" onClick={() => { sourceReviewGeneration.current++; setSourceReview(null); }}>关闭来源</button></div>
           <p>{documents.find(item => item.documentRef.id === sourceReview.source.documentId)?.displayName
              ?? historicalDocuments[sourceReview.source.documentId]?.displayName ?? '发票'} · 第 {sourceReview.source.page} 页</p>
@@ -3390,7 +3409,7 @@ export function App() {
           {sourceReview.error && <p role="alert">{sourceReview.error}<button className="text-button" onClick={() => void reviewInvoiceSource(sourceReview.source)}>重新加载来源</button></p>}
           {sourceReview.text !== null && <pre>{sourceReview.text || '未提取到文本'}</pre>}
         </section>}
-        {page !== 'settings' && (!state?.ready || state.backgroundService && state.backgroundService.state !== 'disabled') && <header className="topline">
+        {!conversationOpen && page !== 'settings' && (!state?.ready || state.backgroundService && state.backgroundService.state !== 'disabled') && <header className="topline">
           <div className="top-state" role="status"><span className={`status-dot ${state?.ready ? 'is-ready' : 'is-error'}`} />{state?.backgroundService && state.backgroundService.state !== 'disabled'
             ? state.backgroundService.state === 'ready' ? '后台服务已连接' : '后台服务需要检查' : '离线'}</div>
         </header>}
@@ -3778,10 +3797,10 @@ export function App() {
         key={`chat:${workspaceHostEpoch.current}`}
         hidden={page === 'chats' || page === 'skills' && !skillsChatOpen || page === 'extensions' && !extensionChatOpen || instructionPageOpen && !instructionChatOpen || invoicePageOpen && !invoiceChatOpen || modelPageOpen && !modelChatOpen || page === 'research' && !researchChatOpen || page === 'activity' && !activityChatOpen || page === 'evaluation' && !evaluationChatOpen || page === 'openviking' && !openVikingChatOpen}
         showHiddenModelControls={!instructionPageOpen && page !== 'skills' && page !== 'extensions' && page !== 'openviking'}
-        presentation={chatPresentation}
-        evaluationStatusControl={chatPresentation === 'main' ? evaluationStatusControl : null}
-        notice={chatPresentation === 'main' || page === 'research' || page === 'workspace-detail' ? notice : null}
-        runtimeStatus={chatPresentation === 'main' && (!state?.ready || runtimeReadFailed || runtimeState?.blocked) ? runtimeStatus : null}
+        conversation={conversationOpen}
+        evaluationStatusControl={conversationOpen ? evaluationStatusControl : null}
+        notice={conversationOpen || page === 'research' || page === 'workspace-detail' ? notice : null}
+        runtimeStatus={conversationOpen && (!state?.ready || runtimeReadFailed || runtimeState?.blocked) ? runtimeStatus : null}
         hostEpoch={workspaceHostEpoch.current} hostReady={Boolean(state?.ready)}
         researchContext={page === 'research' || researchSelected}
         selectedSessionId={selectedSessionId}
@@ -3836,7 +3855,6 @@ export function App() {
         modelNotice={sessionModelIssue ?? assistantModelNotice}
         modelControlsDisabled={busy || sessionLoading || inputSubmitting || assistantPreparing || cancelPending || unknownInput !== null}
         onOpenModels={() => void navigate('models')}
-        onQuickStart={target => void navigate(target)}
         onClearWorkspaceMaterial={page === 'workspace-detail' && workspace?.selection && dependentReady
           ? () => { void changeWorkspace({ kind: 'selection', selection: null }); } : undefined}
         contextName={researchSelected ? `研究：${researchTask.title}` : workspace?.documentRef ? [workspaceDocument?.displayName ?? '已选发票',
@@ -3952,7 +3970,7 @@ function turnFromRun(run: AgentRunSnapshot): ChatTurn {
 }
 
 function AgentChatPanel({
-  presentation, hidden, showHiddenModelControls = true, notice, runtimeStatus, evaluationStatusControl,
+  conversation, hidden, showHiddenModelControls = true, notice, runtimeStatus, evaluationStatusControl,
   hostEpoch, hostReady,
   selectedSessionId,
   selectedSession,
@@ -3991,7 +4009,7 @@ function AgentChatPanel({
   activeRunModel,
   activeInputTarget,
   selectedModelId,
-  assistantModels, modelCatalog, thinkingLevels, thinkingLevel, onModelChange, onThinkingChange, modelControlsDisabled, modelNotice, onOpenModels, onQuickStart,
+  assistantModels, modelCatalog, thinkingLevels, thinkingLevel, onModelChange, onThinkingChange, modelControlsDisabled, modelNotice, onOpenModels,
   contextName, onClearWorkspaceMaterial,
   researchContext,
   goalMode,
@@ -3999,7 +4017,7 @@ function AgentChatPanel({
   onGoalModeChange,
   sessionHint,
 }: {
-  presentation: 'main' | 'sidebar';
+  conversation: boolean;
   hidden?: boolean;
   showHiddenModelControls?: boolean;
   notice: Notice;
@@ -4053,7 +4071,6 @@ function AgentChatPanel({
   modelControlsDisabled: boolean;
   modelNotice: string | null;
   onOpenModels(): void;
-  onQuickStart(target: 'personal' | 'workspace' | 'research'): void;
   contextName: string | null;
   onClearWorkspaceMaterial?(): void;
   researchContext: boolean;
@@ -4091,11 +4108,11 @@ function AgentChatPanel({
   const childParent = activeAgentSessionId === selectedSessionId && activeAgentRunId !== null ? activeAgentRunId
     : [...messages].reverse().find(message => message.runId !== null && ownsRun(message.runId))?.runId
       ?? [...turns].reverse().find(turn => turn.sessionId === selectedSessionId)?.runId;
-  const title = selectedSession ? chatTitle(selectedSession.title) : '新对话';
+  const title = selectedSession ? chatTitle(selectedSession.title) : '新建对话';
   const displayedMessages = messages.filter(message => message.role !== 'toolResult' && message.blocks.some(block => block.type === 'text'));
   const lastReplies = new Map(displayedMessages.flatMap(message => message.role === 'assistant' && message.runId !== null ? [[message.runId, message] as const] : []));
   const emptyHint = contextName ? '可以询问当前选中的资料，或继续对话。'
-    : presentation === 'main' ? '输入问题，或选择一个入口开始工作。' : '输入消息以使用助手。';
+    : conversation ? '输入问题，或说说你想完成什么。' : '输入消息以使用助手。';
   const modelGroups = new Map<string, ModelProfile[]>();
   for (const model of assistantModels) {
     const provider = modelProviderName(model, modelCatalog);
@@ -4105,7 +4122,7 @@ function AgentChatPanel({
   const activeModel = assistantModels.find(model => model.id === selectedModelId);
   const canAdjustThinking = thinkingLevels.some(level => level !== 'off');
   const assistantHeader = <header className="chat-panel-head chat-assistant-toolbar" role="group" aria-label="助手工具栏">
-      <h2>{presentation === 'sidebar' ? 'Agent Copilot' : '助手'}</h2>
+      <h2>Agent Copilot</h2>
       <div className="chat-model-selectors">
         <div className="chat-toolbar-control"><select aria-label="模型" title={activeModel?.name ?? '模型'} value={activeModel?.id ?? ''}
           disabled={modelControlsDisabled || !assistantModels.length} onChange={event => onModelChange(event.target.value === '__default' ? '' : event.target.value)}>
@@ -4126,22 +4143,25 @@ function AgentChatPanel({
   const assistantControls = <>
     {assistantHeader}
     {modelNotice && <p className="chat-save-feedback" role="status">{modelNotice}</p>}
-    {contextName && <div className="chat-object-context">
+    {contextName && !conversation && <div className="chat-object-context">
       <span>{contextName}</span>
       {onClearWorkspaceMaterial && <button type="button" className="text-button" onClick={onClearWorkspaceMaterial}>清除选择</button>}
     </div>}
     {assistantModels.length === 0 && <div className="chat-model-row"><button className="text-button" type="button" onClick={onOpenModels}>前往模型设置</button></div>}
   </>;
   return <>{hidden && showHiddenModelControls && <div className="invoice-work-sidebar-tools">{assistantHeader}{modelNotice && <p className="chat-save-feedback" role="status">{modelNotice}</p>}</div>}
-    <section hidden={hidden} className={`agent-chat-panel ${presentation === 'main' ? 'main' : ''}`}
-    data-testid="agent-chat-panel" role={presentation === 'main' ? 'main' : 'complementary'} aria-label="助手">
-    {presentation === 'main' ? <header className="chat-panel-head"><div><h2>{title}</h2></div></header> : assistantControls}
+    <section hidden={hidden} className={`agent-chat-panel${conversation ? ' conversation-chat' : ''}`}
+    data-testid="agent-chat-panel" role="complementary" aria-label="助手">
+    {assistantControls}
+    {runtimeStatus && <div className="chat-runtime-status">{runtimeStatus}</div>}
     {evaluationStatusControl}
     {notice && <div className={`notice ${notice.tone}`} role="status">{notice.message}</div>}
-    {selectedSession && <div className="chat-session-state"><span className={`status-dot ${selectedSession.availability === 'ready' ? 'is-ready' : selectedSession.availability === 'busy' ? 'is-warning' : 'is-error'}`} />
+    {(conversation || selectedSession) && <div className="chat-session-state">
+      {conversation && <h3 className="chat-session-title" title={title}>{title}</h3>}
+      {selectedSession && <><span className={`status-dot ${selectedSession.availability === 'ready' ? 'is-ready' : selectedSession.availability === 'busy' ? 'is-warning' : 'is-error'}`} />
       <button className="text-button" type="button" onClick={onSessionDetails}>会话详情</button>
       <span>{selectedSession.deletePending ? '删除结果待确认，请在会话列表重试' : selectedSession.status === 'archived' ? '已归档，可在会话列表恢复'
-        : selectedSession.historyState === 'legacy-read-only' ? '旧版会话，仅供查阅' : selectedSession.historyState === 'invalid' ? '无法恢复历史' : selectedSession.availability === 'ready' ? '就绪' : selectedSession.availability === 'busy' ? '正在回复' : selectedSession.availability === 'unusable' ? '无法继续' : '不可用'}</span>
+        : selectedSession.historyState === 'legacy-read-only' ? '旧版会话，仅供查阅' : selectedSession.historyState === 'invalid' ? '无法恢复历史' : selectedSession.availability === 'ready' ? '就绪' : selectedSession.availability === 'busy' ? '正在回复' : selectedSession.availability === 'unusable' ? '无法继续' : '不可用'}</span></>}
     </div>}
     {activeAgentRunId !== null && activeAgentSessionId !== null && activeAgentSessionId !== selectedSessionId
       && <div className="chat-active-run">另一段对话正在回复。你可以先在这里编辑草稿。</div>}
@@ -4154,12 +4174,10 @@ function AgentChatPanel({
       </div>
       {historyError && <p className="chat-error" role="alert">{historyError}</p>}
       {unconfirmedCount > 0 && <p className="chat-save-feedback" role="status">有 {unconfirmedCount} 条消息的保存结果待确认，请刷新历史。</p>}
-      {displayedMessages.length === 0 && turns.length === 0 && !historyLoading && <div className="chat-empty"><strong>{researchContext ? '从研究问题开始' : '今天想做什么？'}</strong><p>{researchContext ? '选择一项研究来完善计划或讨论已保存的报告。' : emptyHint}</p>
-        {presentation === 'main' && selectedSessionId === null && <div className="chat-start-actions" data-testid="assistant-start-actions">
-          <button className="secondary-button" type="button" onClick={() => onQuickStart('personal')}>{pageLabels.personal}</button>
-          <button className="secondary-button" type="button" onClick={() => onQuickStart('workspace')}>{pageLabels.workspace}</button>
-          <button className="secondary-button" type="button" onClick={() => onQuickStart('research')}>{pageLabels.research}</button>
-        </div>}
+      {displayedMessages.length === 0 && turns.length === 0 && !historyLoading && <div className="chat-empty">
+        {conversation && <span className="chat-empty-mark"><NavigationIcon name="chats" /></span>}
+        <strong>{researchContext ? '从研究问题开始' : conversation ? '开始对话' : '今天想做什么？'}</strong>
+        <p>{researchContext ? '选择一项研究来完善计划或讨论已保存的报告。' : emptyHint}</p>
       </div>}
       {displayedMessages.map((message) => <article className="chat-turn native-message" data-testid="chat-turn"
         data-message-role={message.role} data-message-entry={message.entryId ?? undefined}
@@ -4216,7 +4234,7 @@ function AgentChatPanel({
       onObserve={() => onSessionDetails()} />}
     {commandError && <p className="chat-save-feedback" role="status">{commandError}</p>}
     <form className="chat-composer" onSubmit={(event) => { event.preventDefault(); void send(); }}>
-      {(activeInputTarget ? activeInputTarget.material !== '普通对话' : presentation === 'main' && Boolean(contextName)) && <div className="chat-context">{activeInputTarget ? `正在使用：${activeInputTarget.material}${activeInputTarget.selection && activeInputTarget.selection !== '未选中内容' ? ` · ${activeInputTarget.selection}` : ''}`
+      {(activeInputTarget ? activeInputTarget.material !== '普通对话' : conversation && Boolean(contextName)) && <div className="chat-context">{activeInputTarget ? `正在使用：${activeInputTarget.material}${activeInputTarget.selection && activeInputTarget.selection !== '未选中内容' ? ` · ${activeInputTarget.selection}` : ''}`
         : `正在使用：${contextName}`}</div>}
       {sessionHint && <p className="chat-config-hint">{sessionHint}</p>}
       {(selectedSession?.historyState === 'legacy-read-only' || selectedSession?.historyState === 'invalid') && input.trim() && <button className="secondary-button" type="button" disabled={!canNewChatAndSend} onClick={onNewChatAndSend}>新建对话并发送</button>}
@@ -4231,6 +4249,5 @@ function AgentChatPanel({
       </div>
     </form>
   </section>
-    {presentation === 'main' && <aside className="assistant-settings" aria-label="助手">{assistantControls}{runtimeStatus}</aside>}
   </>;
 }

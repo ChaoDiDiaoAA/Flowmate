@@ -256,7 +256,7 @@ it('P6 Activity preserves drafts and verified history across a gap, a lost wake 
     await page.reload();
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
     await page.locator('.sidebar-chat[data-session-id="13"]').click();
-    await expect(page.getByRole('main', { name: '助手', exact: true }).getByText('Observation 13', { exact: true })).toBeVisible();
+    await expect(page.getByRole('complementary', { name: '助手', exact: true }).getByText('Observation 13', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '刷新历史', exact: true })).toBeEnabled();
     await openAssistantIfCollapsed(page);
     await page.getByRole('textbox', { name: '消息输入框' }).fill('Draft retained while reading activity');
@@ -1228,15 +1228,23 @@ it('desktop discloses the active Run and frozen invoice after the viewed invoice
     }, server.port)).toMatchObject({ ok: true });
     await page.reload();
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click();
-    for (const source of sources) {
-      await app.evaluate(({ dialog }, selectedDirectory) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [selectedDirectory] }); }, source);
-      await page.getByRole('button', { name: '导入发票', exact: true }).click();
-      await page.getByRole('heading', { name: source.endsWith('000001') ? 'Invoice 000001' : 'Invoice 000002', exact: true }).waitFor();
+    await app.evaluate(({ dialog }, selectedDirectories) => {
+      dialog.showOpenDialog = async () => ({ canceled: false, filePaths: selectedDirectories });
+    }, sources);
+    await page.getByRole('button', { name: '导入发票', exact: true }).click();
+    const invoiceList = page.getByRole('region', { name: '发票列表', exact: true });
+    const backToInvoices = page.getByRole('button', { name: /返回发票列表/ });
+    async function openInvoice(title: string) {
+      if (await backToInvoices.isVisible()) await backToInvoices.click();
+      await invoiceList.getByRole('button', { name: title, exact: true }).click();
+      await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     }
+    const ordinaryChat = page.getByRole('button', { name: '普通对话', exact: true });
+    await expect(invoiceList.getByRole('button', { name: 'Invoice 000002', exact: true })).toBeVisible();
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
     await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '发票', exact: true }).click();
-    await page.locator('.invoice-context .processing-open').filter({ hasText: 'Invoice 000001' }).click();
-    await openAssistantIfCollapsed(page);
+    await openInvoice('Invoice 000001');
+    await ordinaryChat.click();
     await expect(page.locator('.chat-object-context')).toContainText('Invoice 000001');
     const composer = page.getByRole('textbox', { name: '消息输入框' });
     await composer.fill('Explain the original invoice.');
@@ -1250,8 +1258,7 @@ it('desktop discloses the active Run and frozen invoice after the viewed invoice
       return run.data;
     });
     expect(original.config).toMatchObject({ workspaceContext: { documentRef: { id: 1 }, sessionId: original.sessionId } });
-    await page.locator('.invoice-context .processing-open').filter({ hasText: 'Invoice 000002' }).click();
-    await page.getByRole('heading', { name: 'Invoice 000002', exact: true }).waitFor();
+    await openInvoice('Invoice 000002');
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({ ok: true, data: { documentRef: { id: 2 } } });
     await expect(page.locator('.chat-context')).toContainText('正在使用：Invoice 000001');
     await expect(page.locator('.chat-context')).toContainText('Invoice 000001');
@@ -1259,6 +1266,7 @@ it('desktop discloses the active Run and frozen invoice after the viewed invoice
     await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '模型', exact: true }).click();
     await page.getByRole('button', { name: '添加模型', exact: true }).click();
     await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '发票', exact: true }).click();
+    await ordinaryChat.click();
     await expect(page.locator('.chat-context')).toContainText('正在使用：Invoice 000001');
     await expect(page.locator('.chat-context')).toContainText('Invoice 000001');
     await page.getByRole('button', { name: '新建对话', exact: true }).click();

@@ -72,7 +72,7 @@ it('dev rebuilds Main and Preload only after stopping the real Host, and SIGINT 
     browserRef.current = await chromium.connectOverCDP(`http://127.0.0.1:${address.port}`);
     const page = browserRef.current.contexts()[0]!.pages()[0]!;
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
-    await expect(page.getByRole('main', { name: '助手', exact: true })).toBeVisible();
+    await expect(page.getByTestId('main-content').getByRole('heading', { name: '工作台', exact: true })).toBeVisible();
     const input = page.getByRole('textbox', { name: '消息输入框', exact: true });
     await input.click(); await expect(input).toBeFocused();
     await input.press('ControlOrMeta+A'); await input.press('Backspace');

@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { DEFAULT_PANEL_WIDTHS, fitPanelWidths, parsePanelWidths } from '../../apps/desktop/renderer/src/panel-layout.tsx';
+import { fitPanelWidths, parsePanelWidths } from '../../apps/desktop/renderer/src/panel-layout.tsx';
 import { skillIntroduction } from '../../apps/desktop/renderer/src/skill-introductions.ts';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -17,7 +17,7 @@ test('all seventeen builtin introductions are Simplified Chinese and changed des
 test('panel preferences reject malformed and invalid widths without interpreting other settings', () => {
   for (const value of [null, '{broken', 'null', '[]', '{}', '{"sidebar":199,"assistant":380}',
     '{"sidebar":240,"assistant":299}', '{"sidebar":"240","assistant":380}', '{"sidebar":1e300,"assistant":380}'])
-    expect(parsePanelWidths(value)).toEqual(DEFAULT_PANEL_WIDTHS);
+    expect(parsePanelWidths(value)).toBeNull();
   expect(parsePanelWidths('{"sidebar":300,"assistant":560}')).toEqual({ sidebar: 300, assistant: 560 });
 });
 

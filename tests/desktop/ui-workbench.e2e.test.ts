@@ -21,20 +21,31 @@ const stream = (text: string) => new Response('data: ' + JSON.stringify({ id: 'u
   delta: { role: 'assistant', content: text }, finish_reason: null }] }) + '\n\ndata: ' + JSON.stringify({ id: 'ui-optimizer',
   choices: [{ index: 0, delta: {}, finish_reason: 'stop' }] }) + '\n\ndata: [DONE]\n\n', { headers: { 'content-type': 'text/event-stream' } });
 
-test('opens a main conversation without execution and keeps one composer across business pages and recent chats', async () => {
+test('keeps the workbench in the center and one right-side composer across new and recent conversations', async () => {
   test.setTimeout(60_000);
   let requests = 0;
-  const provider = await createHttpProvider(() => { requests++; return stream('Unexpected request'); });
+  const replyGate = Promise.withResolvers<void>();
+  const provider = await createHttpProvider(async () => {
+    requests++;
+    await replyGate.promise;
+    return stream('已收到工作台消息。');
+  });
   const { app, page, userData } = await launch(); let failure: Error | undefined;
   try {
     await page.setViewportSize({ width: 1500, height: 950 });
-    await expect(page.getByRole('main', { name: '助手', exact: true })).toBeVisible();
+    const main = page.getByTestId('main-content');
+    const workbench = main.getByRole('heading', { name: '工作台', exact: true });
+    const chat = page.getByRole('complementary', { name: '助手', exact: true });
+    await expect(workbench).toBeVisible();
+    await expect(chat.getByRole('heading', { name: 'Agent Copilot', exact: true })).toBeVisible();
     await expect(page.getByRole('navigation', { name: '工作区导航' }).getByRole('button').first()).toHaveAccessibleName('Personal Agent');
-    await expect(page.locator('.workspace')).toBeHidden();
     const shortcuts = page.getByTestId('assistant-start-actions');
-    await expect(shortcuts.getByRole('button', { name: '发票事项', exact: true })).toBeVisible();
-    await expect(shortcuts.getByRole('button', { name: '发票', exact: true })).toBeVisible();
-    await expect(shortcuts.getByRole('button', { name: '深度研究', exact: true })).toBeVisible();
+    await expect(main.locator(shortcuts)).toBeVisible();
+    await expect(shortcuts.getByRole('button', { name: '打开 Personal Agent', exact: true })).toBeVisible();
+    await expect(shortcuts.getByRole('button', { name: '打开发票', exact: true })).toBeVisible();
+    await expect(shortcuts.getByRole('button', { name: '打开深度研究', exact: true })).toBeVisible();
+    await expect(main.getByRole('textbox', { name: '消息输入框', exact: true })).toHaveCount(0);
+    await expect(chat.getByRole('textbox', { name: '消息输入框', exact: true })).toBeVisible();
     await expect(page.locator('.agent-chat-panel')).toHaveCount(1);
     await expect(page.getByRole('separator', { name: '调整助手宽度', exact: true })).toBeVisible();
     await expect(page.getByRole('complementary', { name: '助手', exact: true }).getByRole('button', { name: '前往模型设置', exact: true })).toBeVisible();
@@ -75,7 +86,8 @@ test('opens a main conversation without execution and keeps one composer across 
     expect(await composer.evaluate(element => element.isConnected)).toBe(true);
     await expect(input).toHaveValue('Keep this unsent home draft.');
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
-    await expect(page.getByRole('main', { name: '助手', exact: true })).toBeVisible();
+    await expect(workbench).toBeVisible();
+    await expect(input).toBeFocused();
     await expect.poll(() => page.evaluate(async () => {
       const result = await window.flowmate.listSessions(); return result.ok ? result.data.items.length : -1;
     })).toBe(1);
@@ -91,7 +103,7 @@ test('opens a main conversation without execution and keeps one composer across 
     await expect(input).toHaveValue('Keep this conversation draft.');
     await page.screenshot({ path: test.info().outputPath('invoices.png') });
     await page.locator(`.sidebar-chat[data-session-id="${sessionId}"]`).click();
-    await expect(page.getByRole('main', { name: '助手', exact: true })).toBeVisible();
+    await expect(workbench).toBeVisible();
     await expect(input).toHaveValue('Keep this conversation draft.');
     expect(await composer.evaluate(element => element === document.querySelector('[aria-label="消息输入框"]'))).toBe(true);
     await expect(page.getByRole('separator', { name: '调整助手宽度', exact: true })).toBeVisible();
@@ -137,7 +149,7 @@ test('opens a main conversation without execution and keeps one composer across 
     await expect(sessionRow).toBeFocused();
     await sessionRow.press('Enter');
     await page.getByRole('button', { name: '继续对话', exact: true }).click();
-    await expect(page.getByRole('main', { name: '助手', exact: true })).toBeVisible();
+    await expect(workbench).toBeVisible();
     await expect(input).toHaveValue('Keep this conversation draft.');
     await page.getByRole('button', { name: '设置', exact: true }).click();
     await expect(page.getByRole('tab', { name: '常规', exact: true })).toBeVisible();
@@ -146,8 +158,8 @@ test('opens a main conversation without execution and keeps one composer across 
     await page.setViewportSize({ width: 1380, height: 720 });
     await expect(page.locator('.rail').getByRole('button', { name: '设置', exact: true })).toBeInViewport();
     await page.setViewportSize({ width: 980, height: 720 });
-    const main = page.getByRole('main', { name: '助手', exact: true });
     await expect(main).toBeVisible();
+    await expect(workbench).toBeVisible();
     expect(await main.evaluate(element => getComputedStyle(element).position)).not.toBe('fixed');
     await expect(input).toBeVisible(); await expect(input).toHaveValue('Keep this conversation draft.');
     expect(await composer.evaluate(element => element === document.querySelector('[aria-label="消息输入框"]'))).toBe(true);
@@ -162,8 +174,24 @@ test('opens a main conversation without execution and keeps one composer across 
       ['submit_input', 'call_provider', 'start_run', 'start_agent_run'].includes(command.type)).length)).toBe(0);
     expect(requests).toBe(0);
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').restore());
+    await input.press('Enter');
+    await expect.poll(() => requests).toBe(1);
+    await expect(chat.getByRole('button', { name: '停止', exact: true })).toBeEnabled();
+    await expect(workbench).toBeVisible();
+    await expect(main.getByText('Keep this conversation draft.', { exact: true })).toHaveCount(0);
+    replyGate.resolve();
+    await expect(chat.getByText('已收到工作台消息。', { exact: true })).toBeVisible();
+    await expect(workbench).toBeVisible();
+    for (const [width, height] of [[1440, 900], [1280, 800], [980, 720]] as const) {
+      await page.setViewportSize({ width, height });
+      await expect(chat.getByText('已收到工作台消息。', { exact: true })).toBeVisible();
+      await expect(workbench).toBeVisible();
+      await expect(input).toBeVisible();
+      await page.screenshot({ path: test.info().outputPath(`conversation-replied-${width}x${height}.png`) });
+    }
+    expect(requests).toBe(1);
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
-  finally { try { await closeDesktopFixture(app, userData, failure); } finally { await provider.stop(); } }
+  finally { replyGate.resolve(); try { await closeDesktopFixture(app, userData, failure); } finally { await provider.stop(); } }
 });
 
 test('keeps directory and settings usable while hiding technical composer controls', async () => {
@@ -388,7 +416,7 @@ test('the assistant header sends the chosen model and thinking level while keepi
   let failure: Error | undefined;
   try {
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.getByTestId('assistant-start-actions').getByRole('button', { name: '发票', exact: true }).click();
+    await page.getByTestId('assistant-start-actions').getByRole('button', { name: '打开发票', exact: true }).click();
     await expect(page.getByRole('heading', { name: '发票', exact: true })).toBeVisible();
     expect(requests).toEqual([]);
     expect(await page.evaluate(async (baseUrl) => {
@@ -533,17 +561,20 @@ test('each desktop route fits its content at all acceptance sizes and restores t
     const composer = page.getByRole('textbox', { name: '消息输入框', exact: true });
     const shortcuts = page.getByTestId('assistant-start-actions');
     const sizes = [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 980, height: 720 }];
-    const shortcutTargets = [{ label: '发票事项', page: 'personal' }, { label: '发票', page: 'workspace' }, { label: '深度研究', page: 'research' }];
+    const shortcutTargets = [{ name: '打开 Personal Agent', heading: '发票事项', page: 'personal' },
+      { name: '打开发票', heading: '发票', page: 'workspace' }, { name: '打开深度研究', heading: '深度研究', page: 'research' }];
     for (const [index, size] of sizes.entries()) {
       await page.setViewportSize(size);
       await expect(shortcuts).toBeVisible();
       await expectThreeColumns();
+      await expect(page.getByRole('separator', { name: '调整助手宽度', exact: true }))
+        .toHaveAttribute('aria-valuenow', size.width >= 1200 ? '440' : '380');
       await composer.focus();
       await expect(composer).toBeFocused();
       await page.screenshot({ path: test.info().outputPath(`${size.width}-00.png`) });
       const target = shortcutTargets[index]!;
-      await shortcuts.getByRole('button', { name: target.label, exact: true }).press('Enter');
-      await expect(main.getByRole('heading', { name: target.label, exact: true, level: 1 })).toBeVisible();
+      await shortcuts.getByRole('button', { name: target.name, exact: true }).press('Enter');
+      await expect(main.getByRole('heading', { name: target.heading, exact: true, level: 1 })).toBeVisible();
       await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('flowmate.workspace-focus.v1') ?? '{}').page)).toBe(target.page);
       await page.evaluate(() => localStorage.removeItem('flowmate.workspace-focus.v1'));
       await page.reload();
