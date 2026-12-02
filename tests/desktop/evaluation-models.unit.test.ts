@@ -17,11 +17,12 @@ test('评测分别显示执行模型的 HTTP 配置和评分模型的本机配�
   expect(agentForm).toContain('evaluation-runner');
   expect(agentForm).toContain('API 密钥');
   expect(agentForm).toContain('密钥已安全保存。');
-  expect(agentForm).not.toContain('Codex CLI');
-  expect(judgeForm).toContain('Codex CLI');
-  expect(judgeForm).toContain('程序路径');
-  expect(judgeForm).toContain('value="codex-evaluation"');
-  expect(judgeForm).toContain('value="gpt-6.1-terra"');
+  expect(agentForm).not.toContain('aria-label="Codex 模型"');
+  expect(judgeForm).toContain('<option value="codex-cli" selected="">本机 Codex</option>');
+  expect(judgeForm).toContain('aria-label="Codex 模型"');
+  expect(judgeForm).toContain('手动填写模型');
+  expect(judgeForm).not.toContain('程序路径');
+  expect(judgeForm).not.toContain('codex-evaluation');
   expect(judgeForm).toContain('思考强度');
   expect(judgeForm).toContain('<option value="medium" selected="">中</option>');
   expect(judgeForm).toContain('value="180000"');

@@ -10,13 +10,13 @@ test('window selection requires a separate user action and explains the external
   if (typeof component !== 'function') return;
   const html = renderToStaticMarkup(createElement(component, { workId: 7, itemId: 71, disabled: false, hostEpoch: 1, onSelected: () => {} }));
   expect(html).toContain('查找桌面窗口');
-  expect(html).toContain('选用此窗口');
-  expect(html).toContain('金额');
-  expect(html).toContain('本地事项历史');
-  expect(html).toContain('可读取其中的可访问文本');
+  expect(html).toMatch(/<button[^>]*disabled=""[^>]*>选用此窗口<\/button>/u);
+  expect(html).toContain('选用窗口会允许助手读取其中的文字');
+  expect(html).toContain('内容可能发送给所选模型');
+  expect(html).toContain('点击、填写等操作需另行批准');
   const cloud = renderToStaticMarkup(createElement(component, { workId: 7, itemId: 71, disabled: false, hostEpoch: 1,
     workspaceId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', onSelected: () => {} }));
-  expect(cloud).toContain('云端事项历史');
+  expect(cloud).toContain('点击、填写等操作需另行批准');
 });
 
 test('a desktop approval shows the exact target and action and does not offer a decision for uncertain input', () => {

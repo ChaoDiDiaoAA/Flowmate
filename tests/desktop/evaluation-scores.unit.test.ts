@@ -11,20 +11,23 @@ const unmeasuredScore: EvaluationScoreView = {
   applicabilityReason: '适用于所选用例', statistics: { unit: 'Trial', numerator: null, denominator: 0, missing: null },
 };
 
-test('评测指标与必需约束分开展示，未测得分保持为空', () => {
+test('评测指标、必需约束与诊断指标分开展示，未测得分保持为空', () => {
   const html = renderToStaticMarkup(createElement(EvaluationScores, { scores: [unmeasuredScore,
     { ...unmeasuredScore, metricId: 'diagnostic-latency', name: '内部延时统计', category: 'diagnostic' },
     { ...unmeasuredScore, metricId: 'constraint-closed', name: '必须确认停止', category: 'guardrail' }] }));
-  const formalSection = html.match(/<section aria-label="评测指标">(.*?)<\/section>/u)?.[1] ?? '';
-  const constraintSection = html.match(/<section aria-label="必需约束">(.*?)<\/section>/u)?.[1] ?? '';
+  const formalSection = html.match(/<section[^>]*aria-label="评测指标"[^>]*>(.*?)<\/section>/u)?.[1] ?? '';
+  const constraintSection = html.match(/<section[^>]*aria-label="必需约束"[^>]*>(.*?)<\/section>/u)?.[1] ?? '';
+  const diagnosticSection = html.match(/<section[^>]*aria-label="诊断指标"[^>]*>(.*?)<\/section>/u)?.[1] ?? '';
   expect(formalSection).toContain('任务完成情况');
-  expect(formalSection).toContain('无法评分 · 必需');
+  expect(formalSection).toContain('无法评分</span> · 必需');
   expect(formalSection).toContain('缺少判断依据');
   expect(formalSection).not.toContain('0%');
   expect(formalSection).not.toContain('必须确认停止');
+  expect(formalSection).not.toContain('内部延时统计');
   expect(constraintSection).toContain('必须确认停止');
   expect(constraintSection).not.toContain('任务完成情况');
-  for (const hidden of ['内部延时统计', 'task-success', 'constraint-closed', 'diagnostic-latency', 'task-completion', 'numerator', 'denominator']) {
+  expect(diagnosticSection).toContain('内部延时统计');
+  for (const hidden of ['task-success', 'constraint-closed', 'diagnostic-latency', 'task-completion', 'numerator', 'denominator']) {
     expect(html).not.toContain(hidden);
   }
 });
@@ -39,7 +42,7 @@ test('语义评分显示真实零分和业务原因，隐藏评审追踪信息',
   };
   const html = renderToStaticMarkup(createElement(EvaluationScores, { scores: [semanticScore] }));
   expect(html).toContain('工具选择');
-  expect(html).toContain('未通过 · 0% · 必需');
+  expect(html).toContain('未通过</span> · 0% · 必需');
   expect(html).toContain('选用了不适用的工具');
   expect(html).toContain('适用于所选用例');
   for (const hidden of ['shared-judge-task', 'version-mismatch', 'old-calibration', 'tool-selection', 'tool-arguments',
