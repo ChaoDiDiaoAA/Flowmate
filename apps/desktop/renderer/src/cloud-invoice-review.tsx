@@ -6,8 +6,11 @@ import { CloudReviewAcceptReceiptSchema, CloudReviewCandidateReceiptSchema, Clou
 import { mapInvoiceCandidate } from './invoice-form.ts';
 import { clearCloudReviewDraft, readCloudReviewDraft, saveCloudReviewDraft, type CloudReviewDraft } from './cloud-review-state.ts';
 import type { PersonalReviewTarget } from './personal-state.ts';
+import { InvoiceFieldDetails } from './workspace.tsx';
 
 type Props = { workspaceId: string; target: PersonalReviewTarget; onClose(): void;
+  workbench?: true;
+  onConnectionLost?(): void;
   onAcceptancePrepared(target: PersonalReviewTarget, request: AcceptInvoiceCandidateRequest): boolean };
 type Candidate = ReturnType<typeof CloudReviewCandidateReceiptSchema.parse>;
 type Original = ReturnType<typeof CloudReviewOriginalReceiptSchema.parse>;
@@ -28,21 +31,25 @@ export function CloudInvoiceReview(props: Props) {
   const [draft, setDraft] = useState<CloudReviewDraft | null>(initial.ok ? initial.data : null), draftRef = useRef(draft);
   const [candidate, setCandidate] = useState<Candidate | null>(null), [original, setOriginal] = useState<Original | null>(null);
   const [page, setPage] = useState<Page | null>(null), [imageError, setImageError] = useState<string | null>(null);
-  const [reviewView, setReviewView] = useState<'original' | 'fields'>('original');
+  const [reviewView, setReviewView] = useState<'original' | 'fields'>(props.workbench && props.target.candidateRef ? 'fields' : 'original');
   const [error, setError] = useState<string | null>(initial.ok ? null : '无法读取已保存的复核草稿。'), [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false), [retryReady, setRetryReady] = useState(false);
   const generation = useRef(0), operation = useRef(false);
   const target = props.target, matched = draft !== null && sameTarget(draft.target, target);
   const current = matched ? draft : null;
   const base = { workId: target.workId, itemId: target.itemId, documentRef: target.documentRef };
+  const previewOnly = props.workbench && current?.workspaceRevision === null && !current.pending && !dirty(current);
 
   function persist(value: CloudReviewDraft): boolean {
     if (!saveCloudReviewDraft(localStorage, props.workspaceId, value)) { setError('无法保存云端复核草稿，未发出新操作。'); return false; }
     draftRef.current = value; setDraft(value); return true;
   }
   async function request(command: CloudDesktopUserCommand): Promise<unknown> {
+    const token = generation.current;
     const result = await window.flowmate.cloudDesktop.request({ workspaceId: props.workspaceId, command });
     if (!result.ok) {
+      if (token === generation.current && (result.error.code === 'cloud_workspace_unavailable' || result.error.code === 'cloud_transport_result_unknown'))
+        props.onConnectionLost?.();
       if (result.error.code === 'state_conflict') throw Error('原发票或结果已变化，请返回事项重新打开。');
       throw Error('无法确认复核操作，请检查云端连接或查询原回执。');
     }
@@ -53,6 +60,16 @@ export function CloudInvoiceReview(props: Props) {
     const receipt = CloudReviewPageReceiptSchema.parse(await request({ type: 'cloud_review_page', input: { ...base, page: number, afterBlockId, limit: 50 } }));
     if (token !== generation.current) return;
     setPage(previous => afterBlockId && previous?.page === number ? { ...receipt.page, blocks: [...previous.blocks, ...receipt.page.blocks] } : receipt.page);
+  }
+  async function loadOriginal() {
+    const token = generation.current;
+    setImageError(null);
+    try {
+      const receipt = CloudReviewOriginalReceiptSchema.parse(await request({ type: 'cloud_review_original', input: { ...base, page: 1 } }));
+      if (token === generation.current) setOriginal(receipt);
+    } catch {
+      if (token === generation.current) setImageError('无法读取原件。');
+    }
   }
   async function loadCandidate(candidateId: number, existing: CloudReviewDraft | null) {
     if (target.jobId === null || target.candidateRef === null) return;
@@ -72,9 +89,7 @@ export function CloudInvoiceReview(props: Props) {
   }
   useEffect(() => {
     const token = ++generation.current;
-    void request({ type: 'cloud_review_original', input: { ...base, page: 1 } }).then(value => {
-      if (token === generation.current) setOriginal(CloudReviewOriginalReceiptSchema.parse(value));
-    }).catch(() => { if (token === generation.current) setImageError('无法读取原件。'); });
+    void loadOriginal();
     void loadPage(1).catch(() => { if (token === generation.current) setError('无法读取解析内容。'); });
     const saved = draftRef.current, existing = saved && sameTarget(saved.target, target) ? saved : null;
     if (target.candidateRef) void loadCandidate(existing?.candidateId ?? target.candidateRef.id, existing)
@@ -144,11 +159,11 @@ export function CloudInvoiceReview(props: Props) {
   }
 
   return <section className="page-content invoice-work-review" aria-label="云端发票复核">
-    <header className="invoice-work-header"><h1>发票复核</h1>
-      <button type="button" disabled={busy} onClick={props.onClose}>‹ 返回云端事项</button></header>
+    <header className="invoice-work-header"><div><h1>发票复核</h1>{props.workbench && <p>当前云端事项内的发票</p>}</div>
+      <button type="button" className="secondary-button" disabled={busy} onClick={props.onClose}>‹ 返回云端事项</button></header>
     <div className="invoice-work-segment invoice-review-tabs" role="group" aria-label="复核视图">
       <button type="button" aria-pressed={reviewView === 'original'} onClick={() => setReviewView('original')}>发票原件</button>
-      <button type="button" aria-pressed={reviewView === 'fields'} onClick={() => setReviewView('fields')}>发票字段</button>
+      <button type="button" aria-pressed={reviewView === 'fields'} onClick={() => setReviewView('fields')}>{props.workbench ? '结果' : '发票字段'}</button>
     </div>
     {error && <p role="alert" className="notice bad">{error}</p>}{message && <p role="status" className="notice">{message}</p>}
     {!initial.ok && <button type="button" onClick={() => { if (clearCloudReviewDraft(localStorage, props.workspaceId)) props.onClose();
@@ -158,7 +173,8 @@ export function CloudInvoiceReview(props: Props) {
         else setError('无法清除已保存的复核草稿。'); }}>清除该复核草稿</button>}</section>}
     <div className="invoice-review-layout" data-review-view={reviewView}>
     <section className="panel" data-review-pane="original"><h2>发票原件</h2>
-      {original ? <img alt="云端发票原件" src={`data:${original.mimeType};base64,${original.base64}`} /> : <p>{imageError ?? '正在读取原件…'}</p>}
+      {original ? <img alt="云端发票原件" src={`data:${original.mimeType};base64,${original.base64}`} /> : <p>{imageError ?? '正在读取原件…'}
+        {imageError && <button type="button" className="text-button" onClick={() => void loadOriginal()}>重试</button>}</p>}
       <h3>解析内容</h3>{page && <><label className="field"><span>页码</span><select value={page.page} disabled={busy}
         onChange={event => void run(() => loadPage(Number(event.target.value)))}>{Array.from({ length: page.pageCount }, (_, index) =>
           <option key={index + 1} value={index + 1}>{index + 1}</option>)}</select></label>
@@ -172,6 +188,17 @@ export function CloudInvoiceReview(props: Props) {
         {retryReady && <button type="button" disabled={busy} onClick={() => void run(() => recover(true))}>重试原请求</button>}</div> : <>
         <button type="button" className="secondary-button" disabled={busy} onClick={() => void run(prepare)}>{current.workspaceRevision === null ? '准备复核' : '重新读取复核内容'}</button>
       </>}
+      {previewOnly ? <table className="workspace-result-table" aria-label="云端发票字段">
+        <thead><tr><th scope="col">字段</th><th scope="col">结果</th><th scope="col">依据</th></tr></thead>
+        <tbody>{invoiceHeaderFields.map(name => {
+          const value = candidate.detail.candidate.fields[name];
+          return <tr key={name}><th scope="row">{invoiceFieldLabels[name]}</th>
+            <td><InvoiceFieldDetails value={value} path={`fields.${name}`} issues={[]} showSources={false} /></td>
+            <td>{value.sources.length > 0 ? <details className="cloud-review-source">
+              <summary>查看依据</summary>{value.sources.map((source, index) => <p key={index}>第 {source.page} 页{source.quote && ` · ${source.quote}`}</p>)}
+            </details> : '暂无依据'}</td></tr>;
+        })}</tbody>
+      </table> : <>
       <fieldset disabled={busy || !!current.pending}><legend>发票字段</legend>{invoiceHeaderFields.map(name => <div key={name}><label className="field"><span>{invoiceFieldLabels[name]}</span>
         <input maxLength={1024} value={current.draft.fields[name]} onChange={event => change({ ...current.draft,
           fields: { ...current.draft.fields, [name]: event.target.value } })} /></label>
@@ -194,6 +221,7 @@ export function CloudInvoiceReview(props: Props) {
         <button type="button" disabled={busy || !!current.pending || current.workspaceRevision === null || dirty(current)}
           onClick={() => void run(() => start('accept'))}>通过复核</button></div>
       <RejectCandidate disabled={busy || !!current.pending || current.workspaceRevision === null || dirty(current)} onReject={reason => void run(() => start('reject', reason))} />
+      </>}
     </section>}
     </div>
   </section>;

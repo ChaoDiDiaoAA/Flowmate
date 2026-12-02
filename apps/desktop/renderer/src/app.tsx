@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject, type Reac
 import { usePanelLayout } from './panel-layout.tsx';
 import { CopilotReply } from './copilot-message.tsx';
 import { ResearchPage } from './research.tsx';
-import { PersonalAgentPage } from './personal-agent.tsx';
+import { PersonalAgentPage, PersonalWorkspaceBar, PersonalWorkspaceModes, type InvoiceWorkbenchEntry } from './personal-agent.tsx';
 import { InvoiceFollowup, InvoicesPage } from './invoice-page.tsx';
 import { MemorySettingsPanel } from './memory.tsx';
 import { OpenVikingManagementPanel } from './openviking-management.tsx';
@@ -202,6 +202,13 @@ export function App() {
     try { return localStorage.getItem('flowmate.invoice-work-location') === 'local' ? 'local' : 'cloud'; }
     catch { return 'cloud'; }
   });
+  const [workbenchLocation, setWorkbenchLocation] = useState<'local' | 'cloud'>(() => {
+    try { return localStorage.getItem('flowmate.workbench-location') === 'cloud' ? 'cloud' : 'local'; }
+    catch { return 'local'; }
+  });
+  const [workbenchEntry, setWorkbenchEntry] = useState<InvoiceWorkbenchEntry | null>(null);
+  const [workbenchSide, setWorkbenchSide] = useState<'chat' | 'followup' | null>(null);
+  const workbenchReturnPosition = useRef<{ scroll: number; kind: InvoiceWorkbenchEntry['kind'] } | null>(null);
   useEffect(() => {
     try { localStorage.setItem('flowmate.invoice-work-location', personalMode); } catch { /* Keep the current location for this window. */ }
   }, [personalMode]);
@@ -365,7 +372,13 @@ export function App() {
   const [sessionMutating, setSessionMutating] = useState(false);
   const [revokingAccess, setRevokingAccess] = useState(false);
   const conversationOpen = page === 'conversation';
-  const invoicePageOpen = page === 'personal' || page === 'workspace' || page === 'tasks';
+  const workbenchOpen = page === 'workspace-detail';
+  const workbenchReview = personalReview && workspace?.documentRef?.id === personalReview.documentRef.id
+    && workspace.documentRef.version === personalReview.documentRef.version ? personalReview : null;
+  const workbenchChat = workbenchSide === null ? workbenchLocation === 'local' && !workbenchEntry && !workbenchReview : workbenchSide === 'chat';
+  const workbenchPersonalOpen = workbenchOpen && (workbenchLocation === 'cloud' || workbenchEntry !== null);
+  const invoicePageOpen = page === 'personal' || page === 'workspace' || page === 'tasks' || workbenchOpen;
+  const invoiceSidebarChat = workbenchOpen ? workbenchChat : invoiceChatOpen;
   useEffect(() => { setInvoiceChatOpen(false); setInvoiceFieldTarget(null); }, [page]);
   const [navOpen, setNavOpen] = useState(false);
   const panels = usePanelLayout(navOpen, conversationOpen);
@@ -1072,9 +1085,12 @@ export function App() {
     const prepared = pendingPersonalFill.current !== null && pendingPersonalFill.current.formInstanceId === invoiceFormRef.current?.formInstanceId;
     const sharesInvoiceForm = invoicePage(page) && invoicePage(next) || prepared && (invoicePage(page) && next === 'personal' || page === 'personal' && invoicePage(next));
     if (next !== page && !sharesInvoiceForm && !await confirmFormLeave()) return false;
-    if (page === 'personal' && next !== page && settingsLeaveGuard.current && !await settingsLeaveGuard.current()) return false;
+    if ((page === 'personal' || workbenchOpen) && next !== page && settingsLeaveGuard.current && !await settingsLeaveGuard.current()) return false;
     if (page === 'extensions' && next !== page && extensionLeaveGuard.current && !await extensionLeaveGuard.current()) return false;
-    if (page === 'workspace-detail' && next !== page) closeWorkspaceEvidence();
+    if (workbenchOpen && next !== page) {
+      closeWorkspaceEvidence();
+      setWorkbenchEntry(null); setWorkbenchSide(null); workbenchReturnPosition.current = null;
+    }
     if (next !== page && (page === 'settings' || next === 'settings')) setNotice(null);
     if (next !== page) setModelChatOpen(false);
     if (next !== page) setEvaluationChatOpen(false);
@@ -1114,6 +1130,38 @@ export function App() {
       void loadWorkspaceCandidate();
     }
     return true;
+  }
+  async function changeWorkbenchLocation(location: 'local' | 'cloud') {
+    if (location === workbenchLocation || settingsLeaveGuard.current && !await settingsLeaveGuard.current() || !await confirmFormLeave()) return;
+    if (sourceReview) closeWorkspaceEvidence(true);
+    setWorkbenchEntry(null); setWorkbenchSide(null); workbenchReturnPosition.current = null;
+    setWorkbenchLocation(location);
+    try { localStorage.setItem('flowmate.workbench-location', location); } catch { /* Keep this window's choice. */ }
+    if (workspaceMain.current) workspaceMain.current.scrollTop = 0;
+  }
+  async function openWorkbenchEntry(entry: InvoiceWorkbenchEntry) {
+    if (!await confirmFormLeave()) return;
+    workbenchReturnPosition.current = { scroll: workspaceMain.current?.scrollTop ?? 0, kind: entry.kind };
+    setWorkbenchEntry(entry); setWorkbenchSide('followup');
+    if (workspaceMain.current) workspaceMain.current.scrollTop = 0;
+  }
+  function returnToWorkbench(settingsSaved = false) {
+    const position = workbenchReturnPosition.current;
+    workbenchReturnPosition.current = null;
+    setWorkbenchEntry(null); setWorkbenchSide(null);
+    if (settingsSaved) setNotice({ tone: 'good', message: '已保存助手设置，将用于新建事项。' });
+    requestAnimationFrame(() => {
+      const main = workspaceMain.current;
+      if (main && position) {
+        main.scrollTop = position.scroll;
+        const trigger = position.kind === 'followup' ? invoiceSidebar?.previousElementSibling : main;
+        trigger?.querySelector<HTMLElement>(`[data-workbench-entry="${position.kind}"]`)?.focus({ preventScroll: true });
+      }
+    });
+  }
+  function createWorkbenchInvoice() {
+    const document = workspaceDocument?.status === 'available' && !workspaceDocument.isHidden ? workspaceDocument : null;
+    void openWorkbenchEntry({ kind: 'create', document: document ?? undefined });
   }
   async function openMemoryManagement() {
     memoryReturnScroll.current = workspaceMain.current?.scrollTop ?? 0;
@@ -1647,7 +1695,7 @@ export function App() {
     else setNotice({ tone: 'bad', message: errorMessage(result) });
   }
 
-  async function openPersonalInvoice(target: PersonalReviewTarget): Promise<void> {
+  async function openPersonalInvoice(target: PersonalReviewTarget, destination: 'workspace' | 'workspace-detail' = 'workspace'): Promise<void> {
     const epoch = workspaceHostEpoch.current;
     const draft = readPersonalDraft(localStorage); if (!draft.ok) throw new Error(draft.error.message);
     if (draft.data.review?.acceptRequest && (draft.data.review.target.workId !== target.workId || draft.data.review.target.itemId !== target.itemId))
@@ -1663,13 +1711,17 @@ export function App() {
       && prepared.formInstanceId === form?.formInstanceId && form.valid && workspace?.jobId === target.jobId
       && workspace.documentRef?.id === target.documentRef.id && workspace.documentRef.version === target.documentRef.version
       && workspace.candidateRef?.id === target.candidateRef?.id && workspace.candidateRef?.sequence === target.candidateRef?.sequence) {
-      await navigate('workspace'); return;
+      if (await navigate(destination) && destination === 'workspace-detail') {
+        returnToWorkbench(); setLocalWorkspaceView('candidate');
+      }
+      return;
     }
     if (epoch !== workspaceHostEpoch.current || !await confirmFormLeave()) return;
     setFormPreparing(true); setOpeningPersonalInvoice(true);
     try {
-      if (!await navigate('workspace')) return;
-      await selectWorkspaceDocument(target.documentRef.id);
+      if (!await navigate(destination)) return;
+      const chosen = await selectWorkspaceDocument(target.documentRef.id, destination === 'workspace-detail' ? target.documentRef : undefined);
+      if (destination === 'workspace-detail' && !chosen) throw Error('无法核对原事项中的发票。请回到原事项后重试。');
       if (target.jobId !== null) {
         const selected = await changeWorkspace({ kind: 'job', jobId: target.jobId });
         if (!selected || selected.documentRef?.id !== target.documentRef.id || selected.documentRef.version !== target.documentRef.version)
@@ -1689,6 +1741,7 @@ export function App() {
       if (!savePersonalDraft(localStorage, { ...saved.data, selectedWorkId: target.workId, review: { target, acceptRequest } }))
         throw new Error('无法保存本次复核的位置，请回到原事项后重试。');
       setPersonalReview(target);
+      if (destination === 'workspace-detail') { returnToWorkbench(); setLocalWorkspaceView(target.candidateRef ? 'candidate' : 'original'); }
     } catch (cause) {
       if (epoch === workspaceHostEpoch.current) setNotice({ tone: 'bad', message: cause instanceof Error ? cause.message : '无法打开这张发票。' });
       throw cause;
@@ -2945,6 +2998,9 @@ export function App() {
     setBusy(true);
     setCancelPending(false);
     setNotice(null);
+    const requestedGoal = researchInput || workbenchOpen && workbenchLocation === 'cloud' ? 'answer' : goalMode;
+    const attachWorkspace = !researchInput && !override?.detached
+      && (!workbenchOpen || requestedGoal === 'save-candidate' || Boolean(current?.selection));
     const request: DesktopSessionInputRequest = {
       sessionId,
       clientSequence,
@@ -2953,14 +3009,14 @@ export function App() {
       text: prompt,
       modelId: model.id,
       ...(requestThinking === undefined ? {} : { thinkingLevel: requestThinking }),
-      ...(!researchInput && !override?.detached ? { workspace: {
+      ...(attachWorkspace ? { workspace: {
         revision: current!.revision,
         documentRef: current!.documentRef,
         jobId: current!.jobId,
         candidateRef: current!.candidateRef,
         sessionId,
       } } : {}),
-      goalMode: researchInput ? 'answer' : goalMode,
+      goalMode: requestedGoal,
       ...(researchInput ? { research: researchInput.intent, ...researchInput.execution } : {}),
       ...(directory ? { workingDirectory: directory } : {}),
     };
@@ -3248,6 +3304,9 @@ export function App() {
     && originalImage.documentRef.version === workspace.documentRef.version ? originalImage : null;
   const workspaceIndex = parsedIndex && parsedIndex.documentRef.id === workspace?.documentRef?.id
     && parsedIndex.documentRef.version === workspace.documentRef.version && parsedIndex.parsedArtifactId === workspaceDocument?.parsedArtifactId ? parsedIndex : null;
+  const selectedMaterialLabel = workspace?.selection
+    ? [workbenchLocation === 'cloud' ? '本地资料' : null, workspaceDocument?.displayName ?? '已选发票', selectionLabel(workspace.selection)].filter(Boolean).join(' · ')
+    : '未选中内容';
 
   const invoicePageDocument = historicalInvoice ?? workspaceDocument;
   const invoicePageJob = jobs.find(job => job.jobId === workspace?.jobId && job.documentRef.id === invoicePageDocument?.documentRef.id
@@ -3414,10 +3473,13 @@ export function App() {
             ? state.backgroundService.state === 'ready' ? '后台服务已连接' : '后台服务需要检查' : '离线'}</div>
         </header>}
 
-        {personalReview && (page === 'workspace' || page === 'workspace-detail') && workspace?.documentRef?.id === personalReview.documentRef.id
+        {personalReview && (page === 'workspace' || workbenchOpen && workbenchLocation === 'local' && !workbenchEntry) && workspace?.documentRef?.id === personalReview.documentRef.id
           && workspace.documentRef.version === personalReview.documentRef.version && <section className="notice personal-review-return" aria-label="发票事项复核">
             <span>接受发票结果后，返回发票事项确认此票的处置。</span>
-            <button type="button" disabled={formSubmitting || formPreparing || workspacePending > 0} onClick={() => { setPersonalMode('local'); void navigate('personal'); }}>返回发票事项</button>
+            <button type="button" disabled={formSubmitting || formPreparing || workspacePending > 0} onClick={() => {
+              if (workbenchOpen) void openWorkbenchEntry({ kind: 'followup', target: personalReview });
+              else { setPersonalMode('local'); void navigate('personal'); }
+            }}>返回发票事项</button>
           </section>}
 
         <section hidden={page !== 'prompts'} className="page-content prompt-workbench">
@@ -3467,11 +3529,19 @@ export function App() {
             onSource={source => void reviewInvoiceSource(source)} taskGoal={taskGoal} onTaskGoalChange={setTaskGoal}
             onView={view => { if (historicalInvoice) setHistoricalInvoiceView(view); else void changeWorkspace({ kind: 'view', view }); }}
           />
+        ) : workbenchPersonalOpen ? (
+          state ? <PersonalAgentPage key={`workbench:${workspaceHostEpoch.current}:${workbenchLocation}:${workbenchEntry?.kind ?? 'browse'}`}
+            ready={state.ready} hostEpoch={workspaceHostEpoch.current} models={state.settings.models} modelThinkingLevels={state.modelThinkingLevels}
+            settingsLeaveGuard={settingsLeaveGuard} mode={workbenchLocation} onModeChange={location => void changeWorkbenchLocation(location)}
+            workbench workbenchEntry={workbenchEntry ?? undefined} onReturnToWorkbench={workbenchLocation === 'local' ? returnToWorkbench : undefined}
+            sidebar={invoiceSidebar} onOpenDocuments={() => void navigate('workspace')} onModels={() => void navigate('models')}
+            onOpenInvoice={target => openPersonalInvoice(target, 'workspace-detail')} />
+            : <p role="status" className="page-content">正在恢复工作区…</p>
         ) : page === 'workspace-detail' ? (
+          <><PersonalWorkspaceBar workbench location={<PersonalWorkspaceModes mode={workbenchLocation} workbench onModeChange={location => void changeWorkbenchLocation(location)} />} />
           <WorkspacePage workspace={workspace} state={workspaceState}
             document={workspaceDocument}
             job={jobs.find(item => item.jobId === workspace?.jobId) ?? (workspace?.jobId ? historicalJobs[workspace.jobId] ?? null : null)}
-            chatName={selectedSession?.title ?? sessions.find(item => item.sessionId === workspace?.sessionId)?.title ?? null}
             candidate={workspaceCandidate ?? candidateDetail} candidateLoading={workspaceCandidateLoading} candidateError={workspaceCandidateError}
             parsedPage={workspaceParsed} original={workspaceOriginal} materialLoading={materialLoading} materialError={materialError}
             pages={workspaceIndex?.pages.map(page => page.page) ?? []}
@@ -3486,7 +3556,17 @@ export function App() {
             onCloseEvidence={() => closeWorkspaceEvidence(true)}
             onChooseDocument={reference => selectWorkspaceDocument(reference.id, reference)}
             onOpenInvoices={() => void navigate('workspace')}
+            onCreateWork={createWorkbenchInvoice} onSettings={() => void openWorkbenchEntry({ kind: 'settings' })}
+            onFollowup={() => setWorkbenchSide('followup')}
             onSelectCandidate={(jobId, candidateId) => void selectCandidate(jobId, candidateId)} />
+          {workbenchReview && state && <PersonalAgentPage key={`followup:${workspaceHostEpoch.current}:${workbenchReview.workId}:${workbenchReview.itemId}`}
+            ready={state.ready} hostEpoch={workspaceHostEpoch.current} models={state.settings.models} modelThinkingLevels={state.modelThinkingLevels}
+            settingsLeaveGuard={settingsLeaveGuard} mode="local" onModeChange={location => void changeWorkbenchLocation(location)} workbench
+            workbenchEntry={{ kind: 'followup', target: workbenchReview }}
+            sidebar={invoiceSidebar} onOpenDocuments={() => void navigate('workspace')} onModels={() => void navigate('models')}
+            onOpenInvoice={target => openPersonalInvoice(target, 'workspace-detail')}
+            onOpenWorkbenchFollowup={section => void openWorkbenchEntry({ kind: 'followup', target: workbenchReview, section })} />}
+          </>
         ) : page === 'tasks' ? (
           <ProcessingHistory key={workspaceHostEpoch.current} ready={Boolean(state?.ready)} documents={documents}
             linkedJobId={linkedHistoryJobId} sidebar={invoiceSidebar} workspaceJobId={workspace?.jobId ?? null}
@@ -3716,11 +3796,22 @@ export function App() {
         )}
       </main>
       <div className={invoicePageOpen || modelPageOpen || instructionPageOpen || page === 'skills' || page === 'extensions' || page === 'chats' || page === 'research' || page === 'activity' || page === 'evaluation' || page === 'openviking' ? 'invoice-work-sidebar' : 'invoice-work-sidebar-inactive'}>
-      {invoicePageOpen && <div className="invoice-work-sidebar-switch" role="group" aria-label="右栏视图">
+      {workbenchOpen ? <div className="invoice-work-sidebar-switch" role="group" aria-label="工作区右栏">
+        <button type="button" aria-pressed={workbenchChat} onClick={() => setWorkbenchSide('chat')}>Agent Copilot</button>
+        <button type="button" aria-pressed={!workbenchChat} data-workbench-entry="followup" onClick={() => setWorkbenchSide('followup')}>事项跟进</button>
+      </div> : invoicePageOpen && <div className="invoice-work-sidebar-switch" role="group" aria-label="右栏视图">
         <button type="button" aria-pressed={!invoiceChatOpen} onClick={() => setInvoiceChatOpen(false)}>{page === 'tasks' ? '本次处理' : page === 'personal' ? '事项跟进' : '发票跟进'}</button>
         <button type="button" aria-pressed={invoiceChatOpen} onClick={() => setInvoiceChatOpen(true)}>普通对话</button>
       </div>}
-      {invoicePageOpen && <div ref={page === 'personal' || page === 'tasks' ? setInvoiceSidebar : undefined} className="invoice-work-sidebar-body" hidden={invoiceChatOpen}>
+      {invoicePageOpen && <div ref={page === 'personal' || page === 'tasks' || workbenchOpen ? setInvoiceSidebar : undefined} className="invoice-work-sidebar-body" hidden={invoiceSidebarChat}>
+        {workbenchOpen && !workbenchPersonalOpen && !workbenchReview && <aside className="invoice-work-followup" aria-label="事项跟进">
+          <div className="invoice-sidebar-empty">
+            <h3>当前发票未关联事项</h3>
+            <p>选择已有事项，或用当前发票新建事项。</p>
+            <button type="button" disabled={!state?.ready} onClick={() => void openWorkbenchEntry({ kind: 'followup' })}>打开已有事项</button>
+            <button type="button" disabled={!state?.ready} onClick={createWorkbenchInvoice}>新建发票事项</button>
+          </div>
+        </aside>}
         {page === 'workspace' && <InvoiceFollowup document={invoicePageDocument} candidate={invoicePageCandidate}
           currentJob={invoicePageJob}
           processing={invoicePageProcessing} stopping={cancelPending} onStop={() => void cancelAgentRun()}
@@ -3795,8 +3886,8 @@ export function App() {
       </>}
       <AgentChatPanel
         key={`chat:${workspaceHostEpoch.current}`}
-        hidden={page === 'chats' || page === 'skills' && !skillsChatOpen || page === 'extensions' && !extensionChatOpen || instructionPageOpen && !instructionChatOpen || invoicePageOpen && !invoiceChatOpen || modelPageOpen && !modelChatOpen || page === 'research' && !researchChatOpen || page === 'activity' && !activityChatOpen || page === 'evaluation' && !evaluationChatOpen || page === 'openviking' && !openVikingChatOpen}
-        showHiddenModelControls={!instructionPageOpen && page !== 'skills' && page !== 'extensions' && page !== 'openviking' && page !== 'personal'}
+        hidden={page === 'chats' || page === 'skills' && !skillsChatOpen || page === 'extensions' && !extensionChatOpen || instructionPageOpen && !instructionChatOpen || invoicePageOpen && !invoiceSidebarChat || modelPageOpen && !modelChatOpen || page === 'research' && !researchChatOpen || page === 'activity' && !activityChatOpen || page === 'evaluation' && !evaluationChatOpen || page === 'openviking' && !openVikingChatOpen}
+        showHiddenModelControls={!instructionPageOpen && page !== 'skills' && page !== 'extensions' && page !== 'openviking' && page !== 'personal' && !workbenchOpen}
         conversation={conversationOpen}
         evaluationStatusControl={conversationOpen ? evaluationStatusControl : null}
         notice={conversationOpen || page === 'research' || page === 'workspace-detail' || page === 'personal' ? notice : null}
@@ -3857,11 +3948,12 @@ export function App() {
         onOpenModels={() => void navigate('models')}
         onClearWorkspaceMaterial={page === 'workspace-detail' && workspace?.selection && dependentReady
           ? () => { void changeWorkspace({ kind: 'selection', selection: null }); } : undefined}
-        contextName={researchSelected ? `研究：${researchTask.title}` : workspace?.documentRef ? [workspaceDocument?.displayName ?? '已选发票',
+        workbenchChatName={workbenchOpen ? selectedSession?.title ?? sessions.find(item => item.sessionId === workspace?.sessionId)?.title ?? null : undefined}
+        contextName={workbenchOpen ? selectedMaterialLabel : researchSelected ? `研究：${researchTask.title}` : workspace?.documentRef ? [workspaceDocument?.displayName ?? '已选发票',
           workspace.jobId ? '已选处理任务' : null, workspace.candidateRef ? `结果 ${workspace.candidateRef.sequence}` : null,
           selectionLabel(workspace.selection)].filter(Boolean).join(' · ') : null}
-        goalMode={researchSelected ? 'answer' : goalMode}
-        canGenerate={!researchSelected && Boolean(workspace?.documentRef && workspace.jobId)}
+        goalMode={researchSelected || workbenchOpen && workbenchLocation === 'cloud' ? 'answer' : goalMode}
+        canGenerate={!researchSelected && !(workbenchOpen && workbenchLocation === 'cloud') && Boolean(workspace?.documentRef && workspace.jobId)}
         onGoalModeChange={setGoalMode}
         sessionHint={!runtimeReady ? '' : !selectedSession ? selectedSessionId !== null ? '正在加载会话，可以先编辑消息。' : ''
           : selectedSession.historyState === 'legacy-read-only' ? '旧版会话仅供查阅，请新建对话继续。'
@@ -4010,7 +4102,7 @@ function AgentChatPanel({
   activeInputTarget,
   selectedModelId,
   assistantModels, modelCatalog, thinkingLevels, thinkingLevel, onModelChange, onThinkingChange, modelControlsDisabled, modelNotice, onOpenModels,
-  contextName, onClearWorkspaceMaterial,
+  contextName, workbenchChatName, onClearWorkspaceMaterial,
   researchContext,
   goalMode,
   canGenerate,
@@ -4072,6 +4164,7 @@ function AgentChatPanel({
   modelNotice: string | null;
   onOpenModels(): void;
   contextName: string | null;
+  workbenchChatName?: string | null;
   onClearWorkspaceMaterial?(): void;
   researchContext: boolean;
   goalMode: 'answer' | 'save-candidate';
@@ -4111,7 +4204,9 @@ function AgentChatPanel({
   const title = selectedSession ? chatTitle(selectedSession.title) : '新建对话';
   const displayedMessages = messages.filter(message => message.role !== 'toolResult' && message.blocks.some(block => block.type === 'text'));
   const lastReplies = new Map(displayedMessages.flatMap(message => message.role === 'assistant' && message.runId !== null ? [[message.runId, message] as const] : []));
-  const emptyHint = contextName ? '可以询问当前选中的资料，或继续对话。'
+  const inInvoiceWorkbench = workbenchChatName !== undefined;
+  const emptyHint = inInvoiceWorkbench ? '可在中栏选用发票资料，或继续普通对话。'
+    : contextName ? '可以询问当前选中的资料，或继续对话。'
     : conversation ? '输入问题，或说说你想完成什么。' : '输入消息以使用助手。';
   const modelGroups = new Map<string, ModelProfile[]>();
   for (const model of assistantModels) {
@@ -4122,7 +4217,7 @@ function AgentChatPanel({
   const activeModel = assistantModels.find(model => model.id === selectedModelId);
   const canAdjustThinking = thinkingLevels.some(level => level !== 'off');
   const assistantHeader = <header className="chat-panel-head chat-assistant-toolbar" role="group" aria-label="助手工具栏">
-      <h2>Agent Copilot</h2>
+      {!inInvoiceWorkbench && <h2>Agent Copilot</h2>}
       <div className="chat-model-selectors">
         <div className="chat-toolbar-control"><select aria-label="模型" title={activeModel?.name ?? '模型'} value={activeModel?.id ?? ''}
           disabled={modelControlsDisabled || !assistantModels.length} onChange={event => onModelChange(event.target.value === '__default' ? '' : event.target.value)}>
@@ -4144,9 +4239,11 @@ function AgentChatPanel({
     {assistantHeader}
     {modelNotice && <p className="chat-save-feedback" role="status">{modelNotice}</p>}
     {contextName && !conversation && <div className="chat-object-context">
+      {inInvoiceWorkbench && <strong className="workbench-chat-context-label">已选资料</strong>}
       <span>{contextName}</span>
       {onClearWorkspaceMaterial && <button type="button" className="text-button" onClick={onClearWorkspaceMaterial}>清除选择</button>}
     </div>}
+    {workbenchChatName && <p className="workbench-current-chat">{workbenchChatName}</p>}
     {assistantModels.length === 0 && <div className="chat-model-row"><button className="text-button" type="button" onClick={onOpenModels}>前往模型设置</button></div>}
   </>;
   return <>{hidden && showHiddenModelControls && <div className="invoice-work-sidebar-tools">{assistantHeader}{modelNotice && <p className="chat-save-feedback" role="status">{modelNotice}</p>}</div>}
@@ -4176,7 +4273,7 @@ function AgentChatPanel({
       {unconfirmedCount > 0 && <p className="chat-save-feedback" role="status">有 {unconfirmedCount} 条消息的保存结果待确认，请刷新历史。</p>}
       {displayedMessages.length === 0 && turns.length === 0 && !historyLoading && <div className="chat-empty">
         {conversation && <span className="chat-empty-mark"><NavigationIcon name="chats" /></span>}
-        <strong>{researchContext ? '从研究问题开始' : conversation ? '开始对话' : '今天想做什么？'}</strong>
+        <strong>{researchContext ? '从研究问题开始' : conversation ? '开始对话' : inInvoiceWorkbench ? '围绕当前工作区提问' : '今天想做什么？'}</strong>
         <p>{researchContext ? '选择一项研究来完善计划或讨论已保存的报告。' : emptyHint}</p>
       </div>}
       {displayedMessages.map((message) => <article className="chat-turn native-message" data-testid="chat-turn"

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { invoiceHeaderFields, invoiceLineFields } from '../../../../packages/contracts/src/invoice.ts';
 import type { CandidateJobDetail, CandidateSummary, DocumentOriginalImage, DocumentSnapshot, StoredInvoiceField, InvoiceIssue, InvoiceToolOutput,
   JobSnapshot, SourceRef, WorkspaceSelection, WorkspaceSnapshot, WorkspaceView } from '@flowmate/contracts';
-import { invoiceFieldLabels as labels, selectionLabel, sameWorkspaceSelection, type WorkspaceState } from './workspace-state.ts';
+import { invoiceFieldLabels as labels, sameWorkspaceSelection, type WorkspaceState } from './workspace-state.ts';
 
 import './workspace-page.css';
 
@@ -157,7 +157,7 @@ export function workspaceIssueLabel(issue: InvoiceIssue): string {
 
 export function WorkspacePage(props: {
   state: WorkspaceState; workspace: WorkspaceSnapshot | null; document: DocumentSnapshot | null;
-  job: JobSnapshot | null; chatName: string | null; candidate: CandidateJobDetail | null;
+  job: JobSnapshot | null; candidate: CandidateJobDetail | null;
   candidateLoading: boolean; candidateError: string | null;
   parsedPage: InvoiceToolOutput<'read_invoice_document'> | null; original: DocumentOriginalImage | null;
   pages: readonly number[];
@@ -166,6 +166,7 @@ export function WorkspacePage(props: {
   onRefresh(): void; onView(view: WorkspaceView): void; onPage(page: number): void; onMoreBlocks(): void;
   onSelection(selection: WorkspaceSelection | null): void; onViewSource(source: SourceRef): void;
   onCloseEvidence(): void; onChooseDocument(reference: DocumentRef): Promise<boolean>; onOpenInvoices(): void;
+  onCreateWork(): void; onSettings(): void; onFollowup(): void;
   onSelectCandidate(jobId: number, candidateId: number): void;
 }) {
   const { workspace, document, job, dependentReady } = props;
@@ -183,6 +184,7 @@ export function WorkspacePage(props: {
   const pickerButton = useRef<HTMLButtonElement>(null);
   const evidenceTitle = useRef<HTMLHeadingElement>(null);
   const evidenceOrigin = useRef<HTMLButtonElement | null>(null);
+  const evidenceScroll = useRef<number | null>(null);
 
   const currentDocument = !!document && document.documentRef.id === workspace?.documentRef?.id && document.documentRef.version === workspace.documentRef.version;
   const parsedPage = currentDocument && props.parsedPage?.documentRef.id === document.documentRef.id
@@ -277,6 +279,7 @@ export function WorkspacePage(props: {
 
   function openEvidence(source: SourceRef, opener: HTMLButtonElement) {
     evidenceOrigin.current = opener;
+    evidenceScroll.current = opener.closest('main')?.scrollTop ?? null;
     props.onViewSource(source);
   }
 
@@ -286,6 +289,9 @@ export function WorkspacePage(props: {
     requestAnimationFrame(() => {
       if (opener?.isConnected) opener.focus({ preventScroll: true });
       else resultTab.current?.focus({ preventScroll: true });
+      const main = resultTab.current?.closest('main');
+      if (main && evidenceScroll.current !== null) main.scrollTop = evidenceScroll.current;
+      evidenceScroll.current = null;
     });
   }
   const resultTab = useRef<HTMLButtonElement>(null);
@@ -295,37 +301,41 @@ export function WorkspacePage(props: {
     requestAnimationFrame(() => pickerButton.current?.focus({ preventScroll: true }));
   }
 
-  const field = (value: StoredInvoiceField, path: string, label: string) => <article className={`workspace-field ${selected(fieldSelection(path)) ? 'selected' : ''}`} key={path}>
-    <div><strong>{label}</strong><InvoiceFieldDetails value={value} path={path} issues={[]} showSources={false} /></div>
-    <button type="button" className="text-button" disabled={!dependentReady || !selectedCandidate} aria-label={`选择${label}`}
-      aria-pressed={selected(fieldSelection(path))} onClick={() => useSelection(fieldSelection(path))}>用于提问</button>
-    {value.sources.length > 0 && <div className="workspace-sources">{value.sources.map((source, index) => <button key={index} type="button" className="text-button"
+  const field = (value: StoredInvoiceField, path: string, label: string) => <tr className={selected(fieldSelection(path)) ? 'selected' : undefined} key={path}>
+    <th scope="row">{label}</th><td><InvoiceFieldDetails value={value} path={path} issues={[]} showSources={false} /></td>
+    <td><div className="workspace-sources">{value.sources.map((source, index) => <button key={index} type="button" className="text-button"
       disabled={!dependentReady || (viewingPreview ? !preview : !selectedCandidate)} aria-label={`${label}的依据 ${index + 1}，第 ${source.page} 页`}
-      onClick={event => openEvidence(source, event.currentTarget)}>查看依据 · 第 {source.page} 页</button>)}</div>}
-  </article>;
+      onClick={event => openEvidence(source, event.currentTarget)}>查看依据 · 第 {source.page} 页</button>)}
+      {!value.sources.length && <span>暂无依据</span>}
+      <button type="button" className="text-button" disabled={!dependentReady || !selectedCandidate} aria-label={`选择${label}`}
+        aria-pressed={selected(fieldSelection(path))} onClick={() => useSelection(fieldSelection(path))}>用于提问</button>
+    </div></td>
+  </tr>;
+  const fieldTable = (rows: ReactNode, caption: string) => <table className="workspace-result-table" aria-label={caption}>
+    <thead><tr><th scope="col">字段</th><th scope="col">结果</th><th scope="col">依据与选材</th></tr></thead><tbody>{rows}</tbody>
+  </table>;
 
   return <section className="page-content workspace-page" data-testid="workspace-page">
     <header className="workspace-object-header">
       <div className="workspace-heading-row">
-        <div><h1>工作区</h1>{workspace?.documentRef && <h2>{document?.displayName ?? '正在读取发票…'}</h2>}</div>
+        <div><h1>{workspace?.documentRef ? document?.displayName ?? '正在读取发票…' : '本地工作区'}</h1>
+          <p>{workspace?.documentRef ? '本地资料' : '核对发票原件、解析依据和结果。'}</p></div>
         <div className="workspace-actions">
-          <button ref={pickerButton} type="button" className={workspace?.documentRef ? 'secondary-button' : 'primary-button'}
-            disabled={!dependentReady} onClick={() => setPickerOpen(true)}>{workspace?.documentRef ? '切换发票' : '选择发票'}</button>
-          <button type="button" className="secondary-button" disabled={props.state.status === 'saving'}
+          <button type="button" className="text-button" disabled={props.state.status === 'saving'}
             onClick={props.onRefresh}>刷新工作区</button>
+          <button type="button" className="secondary-button" data-workbench-entry="settings" disabled={!dependentReady} onClick={props.onSettings}>事项助手设置</button>
+          {workspace?.documentRef && <button ref={pickerButton} type="button" className="secondary-button"
+            disabled={!dependentReady} onClick={() => setPickerOpen(true)}>切换发票</button>}
+          <button type="button" className="primary-button" data-workbench-entry="create" disabled={!dependentReady} onClick={props.onCreateWork}>＋ 新建事项</button>
         </div>
       </div>
-      <section className="workspace-summary" data-testid="workspace-summary" aria-label="当前工作区">
-        {workspace?.documentRef ? <dl>
-          {job && <div><dt>处理任务</dt><dd>{job.goal}</dd></div>}
-          {workspaceCandidateId && <div><dt>当前结果</dt><dd>{props.candidate ? resultStatus[props.candidate.candidate.status] : '已选用'}</dd></div>}
-          {props.chatName && <div><dt>会话</dt><dd>{props.chatName}</dd></div>}
-          <div><dt>已选资料</dt><dd>{selectionLabel(workspace.selection)}</dd></div>
-        </dl> : <div className="workspace-empty">
-          <h2>未选择发票</h2><p>选择一张发票后，可查看原件、核对结果和选用资料。</p>
-        </div>}
-      </section>
     </header>
+    {workspace?.documentRef ? job && <p className="workspace-task-name" data-testid="workspace-summary">当前处理 · {job.goal}</p>
+      : <section className="workspace-empty" data-testid="workspace-summary">
+        <h2>未选择发票</h2><p>选择一张发票后，可查看原件、核对结果和选用资料。</p>
+        <div className="workspace-actions"><button ref={pickerButton} type="button" className="primary-button" disabled={!dependentReady}
+          onClick={() => setPickerOpen(true)}>选择发票</button><button type="button" className="secondary-button" onClick={props.onOpenInvoices}>前往发票</button></div>
+      </section>}
     {pickerOpen && <WorkspaceInvoicePicker document={document} onChoose={props.onChooseDocument} onOpenInvoices={props.onOpenInvoices} onClose={closePicker} />}
     {props.state.status !== 'ready' && <div className={`notice ${props.state.status === 'loading' || props.state.status === 'saving' ? 'info' : 'bad'}`} role="status">
       {props.state.status === 'saving' ? '正在保存选材…' : props.state.status === 'loading' ? '正在恢复工作区…' : props.state.message ?? '无法确认工作区，请刷新后重试。'}
@@ -367,7 +377,7 @@ export function WorkspacePage(props: {
             </p>}
             {!evidence.loading && evidence.text && <blockquote>{evidence.text}</blockquote>}
             <button type="button" className="secondary-button" disabled={!dependentReady || !selectedCandidate || evidence.loading || !!evidence.error || !evidenceSelection}
-              aria-pressed={selected(evidenceSelection)} onClick={() => useSelection(evidenceSelection)}>用于提问</button>
+              aria-label="用于提问" aria-pressed={selected(evidenceSelection)} onClick={() => useSelection(evidenceSelection)}>用此段提问</button>
           </section>}
           <div className="workspace-view-tools">
             <label className="field"><span id="workspace-page-number">解析页码</span><select aria-labelledby="workspace-page-number" value={parsedPage?.page ?? props.pages[0] ?? 1}
@@ -410,8 +420,9 @@ export function WorkspacePage(props: {
             </div>}
             {candidate.candidate.issues.length > 0 && <section className="workspace-issues" aria-label="待核对项"><h3>待核对</h3>
               <ul>{[...new Set(candidate.candidate.issues.map(workspaceIssueLabel))].map(issue => <li key={issue}>{issue}</li>)}</ul>
+              <button className="text-button" type="button" onClick={props.onFollowup}>查看事项跟进</button>
             </section>}
-            <div className="workspace-fields">{invoiceHeaderFields.map(name => field(candidate.candidate.fields[name], `fields.${name}`, labels[name]))}</div>
+            {fieldTable(invoiceHeaderFields.map(name => field(candidate.candidate.fields[name], `fields.${name}`, labels[name])), '发票字段')}
             <h3>发票明细</h3>{candidate.candidate.lines.length ? candidate.candidate.lines.map((line,index) => <section className="workspace-line" key={index}>
               <div className="workspace-view-tools"><h4>第 {index + 1} 行</h4>
                 <button type="button" className="secondary-button" aria-label={`选用第 ${index + 1} 行`} disabled={!dependentReady || !selectedCandidate}
@@ -420,7 +431,7 @@ export function WorkspacePage(props: {
                   用于提问
                 </button>
               </div>
-              <div className="workspace-fields">{invoiceLineFields.map(name => field(line[name], `lines.${index}.${name}`, `第 ${index + 1} 行 ${labels[name]}`))}</div>
+              {fieldTable(invoiceLineFields.map(name => field(line[name], `lines.${index}.${name}`, `第 ${index + 1} 行 ${labels[name]}`)), `第 ${index + 1} 行明细`)}
             </section>) : <p>暂无发票明细。</p>}
             {candidate.candidate.sources.length > 0 && <details className="workspace-all-sources"><summary>查看其他来源</summary>
               <ul>{candidate.candidate.sources.map((source,index) => <li key={index}><button type="button" className="text-button"

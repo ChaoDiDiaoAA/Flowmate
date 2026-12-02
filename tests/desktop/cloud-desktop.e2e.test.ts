@@ -166,7 +166,7 @@ test('cloud desktop preload keeps workspace and invoice identities across IPC', 
   finally { await closeDesktopFixture(app, userData, failure); }
 });
 
-test('desktop chooses cloud explicitly and creates work from the uploaded cloud invoice reference', async () => {
+test('desktop workbench chooses cloud explicitly and creates work from the uploaded cloud invoice reference', async () => {
   test.setTimeout(90_000);
   const userData = await mkdtemp(join(tmpdir(), 'flowmate-cloud-work-ui-'));
   const env: Record<string, string> = {};
@@ -217,6 +217,7 @@ test('desktop chooses cloud explicitly and creates work from the uploaded cloud 
           bodyFile: 'prompt.md', files: [{ path: 'prompt.md', bytes: 4 }], dependencies: [], dependencyChecks: [], diagnostics: [] }] } }));
       ipcMain.removeHandler('flowmate:cloud-state'); ipcMain.handle('flowmate:cloud-state', () => ({ ok: true, data: { workspaceId: null } }));
       ipcMain.removeHandler('flowmate:cloud-connect'); ipcMain.handle('flowmate:cloud-connect', (_event, input) => ({ ok: true, data: { workspaceId: input.workspaceId } }));
+      ipcMain.removeHandler('flowmate:cloud-disconnect'); ipcMain.handle('flowmate:cloud-disconnect', () => ({ ok: true, data: undefined }));
       ipcMain.removeHandler('flowmate:cloud-upload'); ipcMain.handle('flowmate:cloud-upload', (_event, input) => {
         frames.push({ type: 'upload', input }); return { ok: true, data: { workspaceId: input.workspaceId,
           uploadId: '11111111-1111-4111-8111-111111111111', sourceDocumentRef: input.documentRef, cloudDocumentRef: { id: 101, version: 'v1' } } }; });
@@ -313,7 +314,7 @@ test('desktop chooses cloud explicitly and creates work from the uploaded cloud 
         }
       });
     });
-    await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'Personal Agent', exact: true }).click();
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '工作区', exact: true }).click();
     await page.getByRole('button', { name: '云端工作区', exact: true }).click();
     await page.getByLabel('云端工作区编号').fill('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
     await page.getByLabel('SSH 主机').fill('example.test');
@@ -321,6 +322,7 @@ test('desktop chooses cloud explicitly and creates work from the uploaded cloud 
     await page.getByLabel('已验证的 known_hosts 路径').fill('C:\\keys\\known_hosts');
     await page.getByRole('button', { name: '连接云端', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: '云端工作区已连接' })).toBeVisible();
+    await expect(page.getByRole('group', { name: '工作区右栏', exact: true }).getByRole('button', { name: '事项跟进', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await page.getByText('助手设置', { exact: true }).click();
     const settings = page.getByRole('region', { name: '助手设置', exact: true });
     await settings.getByText('模型与办理规则', { exact: true }).click();
@@ -426,9 +428,15 @@ test('desktop chooses cloud explicitly and creates work from the uploaded cloud 
     await page.keyboard.press('Escape');
     await page.getByRole('button', { name: '查看原件并复核', exact: true }).click();
     await expect(page.getByRole('heading', { name: '发票复核', exact: true })).toBeVisible();
+    const reviewTabs = page.getByRole('group', { name: '复核视图' });
+    const originalTab = reviewTabs.getByRole('button', { name: '发票原件', exact: true });
+    if (await originalTab.isVisible()) await originalTab.click();
     await expect(page.getByText('Total 113.00', { exact: true })).toBeVisible();
-    const fieldsTab = page.getByRole('group', { name: '复核视图' }).getByRole('button', { name: '发票字段', exact: true });
+    const fieldsTab = reviewTabs.getByRole('button', { name: '结果', exact: true });
     if (await fieldsTab.isVisible()) await fieldsTab.click();
+    await expect(page.getByRole('table', { name: '云端发票字段', exact: true })).toBeVisible();
+    expect((await app.evaluate(() => Reflect.get(globalThis, 'cloudWorkFrames')) as Array<{ command?: { type: string } }>)
+      .some(value => value.command?.type === 'cloud_review_open')).toBe(false);
     await page.getByRole('button', { name: '准备复核', exact: true }).click();
     await page.getByRole('button', { name: '通过复核', exact: true }).click();
     await expect(page.getByRole('button', { name: '检查原回执', exact: true })).toBeVisible();
@@ -442,6 +450,12 @@ test('desktop chooses cloud explicitly and creates work from the uploaded cloud 
     expect(attached?.input.decision?.acceptRequest).toEqual((acceptedCommand?.input as { request?: unknown }).request);
     expect(after.find(value => value.command?.type === 'cloud_delivery_retry')?.command?.input).toEqual({ workId: 7, sessionId: 8,
       attemptId: 2, requestId: 'original-phase', nativeSubmissionId: 3 });
+    await page.getByRole('button', { name: '连接设置', exact: true }).click();
+    await page.getByRole('button', { name: '断开云端连接', exact: true }).click();
+    const connection = page.getByRole('region', { name: '云端连接设置', exact: true });
+    await expect(connection.getByLabel('SSH 主机')).toHaveValue('example.test');
+    await expect(page.getByTestId('invoice-work-detail-7')).toHaveCount(0);
+    await expect(page.getByRole('complementary', { name: '事项跟进', exact: true })).toContainText('等待云端连接');
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
   finally { await closeDesktopFixture(app, userData, failure); }
 });

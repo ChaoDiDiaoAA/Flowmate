@@ -642,6 +642,14 @@ test('Personal Agent creates only from its own module, recovers a lost receipt, 
     if (!selected) throw Error('Expected the original Work invoice.');
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({ ok: true,
       data: { documentRef: selected.documentRef, jobId: selected.jobId, candidateRef: selected.candidateRef } });
+    const workspaceNav = page.getByTestId('workspace-sidebar');
+    await workspaceNav.getByRole('button', { name: '工作区', exact: true }).click();
+    const workbenchFollowup = page.getByRole('complementary', { name: '事项跟进', exact: true });
+    await expect(workbenchFollowup).toContainText(documents[0]!.displayName);
+    await expect(workbenchFollowup.getByRole('region', { name: '回执', exact: true })).toBeVisible();
+    await workbenchFollowup.getByRole('button', { name: '查看办理记录', exact: false }).click();
+    await expect(page.getByRole('region', { name: '事项时间线', exact: true })).toBeFocused();
+    await workspaceNav.getByRole('button', { name: '发票', exact: true }).click();
     await page.getByRole('button', { name: '结果', exact: true }).click();
     await page.getByRole('button', { name: '编辑结果', exact: true }).click(); await expect(page.getByRole('button', { name: '接受结果', exact: true })).toBeEnabled();
     await page.getByRole('button', { name: '接受结果', exact: true }).click();

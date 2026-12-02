@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } 
 import { createPortal } from 'react-dom';
 import { CLOUD_WORK_TIMEOUT_MS_MAX, CloudDesktopConnectionSchema, CloudProgressEventSchema, CloudReviewAcceptReceiptSchema, compareInvoiceWorkTimelineCursor, ok, type CloudDesktopConnection, type DesktopBridge, type DesktopState, type DocumentSnapshot, type InvoiceWorkView, type InvoiceWorkItemView,
   type BrowserReadView, type BrowserTarget, type DesktopActionView, type InvoicePeerReviewView, type InvoiceWorkTodoView, type InvoiceWorkTimelinePage, type ModelProfile,
-  type PersonalAgentSnapshot,
+  type DocumentRef, type PersonalAgentSnapshot,
   type PersonalTaskView, type PersonalTaskGetResult, type Result } from '@flowmate/contracts';
 import { capturePersonalWrite, emptyPersonalDraft, executePersonalWrite, readPersonalDraft, recoverPersonalWrite,
   savePersonalDraft, personalReceiptText, type PersonalDraft, type PersonalReviewTarget, type PersonalWriteCommand,
@@ -20,10 +20,17 @@ import './business-pages.css';
 import './invoice-work.css';
 import { PersonalCandidateFeedback, type AssociatedExecution } from './personal-candidate-feedback.tsx';
 
+export type InvoiceWorkbenchEntry =
+  | { kind: 'create'; document?: DocumentSnapshot }
+  | { kind: 'settings' }
+  | { kind: 'followup'; target?: PersonalReviewTarget; section?: string };
+
 type Props = { ready: boolean; hostEpoch: number; models: readonly ModelProfile[];
   modelThinkingLevels: DesktopState['modelThinkingLevels']; settingsLeaveGuard: RefObject<(() => Promise<boolean>) | null>;
   location: ReactNode; sidebar: HTMLDivElement | null; onOpenDocuments(): void;
-  onModels(): void; onOpenInvoice(target: PersonalReviewTarget): Promise<void> };
+  onModels(): void; onOpenInvoice(target: PersonalReviewTarget): Promise<void>;
+  workbench?: true; workbenchEntry?: InvoiceWorkbenchEntry; onReturnToWorkbench?(settingsSaved?: boolean): void;
+  onOpenWorkbenchFollowup?(section: string): void };
 type WorkspaceProps = Props & { personal?: Pick<DesktopBridge, 'personalAgent' | 'invoiceWorks' | 'personalTasks'>;
   cloudWorkspaceId?: string; localReady?: boolean; cloudDesktopReady?: boolean;
   connectionButton?: ReactNode; review?: ReactNode;
@@ -115,17 +122,20 @@ function InvoiceWorkDialog({ title, onClose, children }: { title: string; onClos
 }
 
 export function PersonalAgentPage(props: Omit<Props, 'location'> & { mode: 'local' | 'cloud'; onModeChange(mode: 'local' | 'cloud'): void }) {
-  const { mode, onModeChange } = props;
-  const location = <div className="invoice-work-segment" role="group" aria-label="事项位置">
+  const location = <PersonalWorkspaceModes mode={props.mode} onModeChange={props.onModeChange} workbench={props.workbench} />;
+  return props.mode === 'local' ? <PersonalAgentWorkspace {...props} location={location} /> : <CloudPersonalWorkspace {...props} location={location} />;
+}
+
+export function PersonalWorkspaceModes({ mode, onModeChange, workbench }: { mode: 'local' | 'cloud'; onModeChange(mode: 'local' | 'cloud'): void; workbench?: true }) {
+  return <div className="invoice-work-segment" role="group" aria-label={workbench ? '工作区位置' : '事项位置'}>
     <button type="button" aria-pressed={mode === 'local'} onClick={() => onModeChange('local')}>本地工作区</button>
     <button type="button" aria-pressed={mode === 'cloud'} onClick={() => onModeChange('cloud')}>云端工作区</button>
   </div>;
-  return mode === 'local' ? <PersonalAgentWorkspace {...props} location={location} /> : <CloudPersonalWorkspace {...props} location={location} />;
 }
 
-function PersonalWorkspaceBar({ location, disabled = false }: { location: ReactNode; disabled?: boolean }) {
+export function PersonalWorkspaceBar({ location, disabled = false, workbench }: { location: ReactNode; disabled?: boolean; workbench?: true }) {
   return <div className="personal-workspace-bar">
-    <strong>Personal Agent</strong>
+    <strong>{workbench ? '工作区' : 'Personal Agent'}</strong>
     <fieldset className="invoice-location-control" disabled={disabled}>{location}</fieldset>
   </div>;
 }
@@ -203,11 +213,18 @@ function CloudPersonalWorkspace(props: Props) {
   async function disconnect() {
     if (!connected || busy) return; setBusy(true);
     try { const result = await window.flowmate.cloudDesktop.disconnect({ workspaceId: connected });
-      if (result.ok) { setConnected(null); setInterrupted(false); setConnectionOpen(false); setProfileError(null); setCloudDesktopReady(false); } else setProfileError('无法断开云端连接，请重试。');
+      if (result.ok) {
+        setConnected(null); setRetainedWorkspace(null); setReviewTarget(null); setInterrupted(false);
+        setConnectionOpen(false); setProfileError(null); setCloudDesktopReady(false);
+      } else setProfileError('无法断开云端连接，请重试。');
     } catch { setProfileError('无法断开云端连接，请重试。'); } finally { setBusy(false); }
   }
-  const update = (value: Partial<CloudDesktopConnection['target']>) => { setProfile(previous => ({ ...previous, target: { ...previous.target, ...value } }));
-    if (!unreadable) setProfileError(null); };
+  const update = (value: Partial<CloudDesktopConnection['target']>) => {
+    setProfile(previous => ({ ...previous, target: { ...previous.target, ...value } }));
+    // The same workspace number can be entered for a different SSH identity.
+    setRetainedWorkspace(null); setReviewTarget(null);
+    if (!unreadable) setProfileError(null);
+  };
   const workspaceMismatch = connected !== null && connected !== profile.workspaceId;
   const configured = CloudDesktopConnectionSchema.safeParse(profile).success && !unreadable;
   const canReconnect = configured && !workspaceMismatch && (connected === null || interrupted);
@@ -245,7 +262,7 @@ function CloudPersonalWorkspace(props: Props) {
     </div>
   </>;
   return <>
-    {!workspaceAvailable && <PersonalWorkspaceBar location={props.location} disabled={busy} />}
+    {!workspaceAvailable && <PersonalWorkspaceBar location={props.location} disabled={busy} workbench={props.workbench} />}
     {!workspaceAvailable && <section className="page-content personal-agent-page personal-connect-page" aria-label="发票事项工作区">
       <header className="invoice-work-header"><div><h1>连接云端工作区</h1><p>通过 SSH 连接查看和办理云端事项。</p></div></header>
       <p className="notice personal-cloud-state" role="status">{busy || !checkedConnection ? '正在连接云端工作区…'
@@ -264,7 +281,8 @@ function CloudPersonalWorkspace(props: Props) {
     </InvoiceWorkDialog>}
   {workspaceAvailable && <PersonalAgentWorkspace {...props} key={workspaceId} ready={online} localReady={props.ready} cloudWorkspaceId={workspaceId}
     cloudDesktopReady={cloudDesktopReady} personal={personal} onConnectionLost={() => setInterrupted(true)}
-    connectionButton={connectionButton} review={reviewTarget && online && <CloudInvoiceReview workspaceId={workspaceId} target={reviewTarget} onClose={() => setReviewTarget(null)} onAcceptancePrepared={(target, request) => {
+    connectionButton={connectionButton} review={reviewTarget && online && <CloudInvoiceReview workspaceId={workspaceId} target={reviewTarget}
+      workbench={props.workbench} onConnectionLost={() => setInterrupted(true)} onClose={() => setReviewTarget(null)} onAcceptancePrepared={(target, request) => {
       const current = readPersonalDraft(localStorage, workspaceId); if (!current.ok) return false;
       const prior = current.data.review?.acceptRequest;
       if (prior && JSON.stringify(prior) !== JSON.stringify(request)) return false;
@@ -308,13 +326,17 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
   const taskRef = useRef(task);
   useEffect(() => { taskRef.current = task; }, [task]);
   const [timeline, setTimeline] = useState<InvoiceWorkTimelinePage | null>(null);
-  const [creating, setCreating] = useState(false), [view, setView] = useState<'Invoices' | 'Tasks' | 'Timeline'>('Invoices');
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const entrySection = props.workbenchEntry?.kind === 'followup' ? props.workbenchEntry.section : undefined;
+  const [creating, setCreating] = useState(props.workbenchEntry?.kind === 'create');
+  const [view, setView] = useState<'Invoices' | 'Tasks' | 'Timeline'>(entrySection === 'timeline' ? 'Timeline' : 'Invoices');
+  const [settingsOpen, setSettingsOpen] = useState(props.workbenchEntry?.kind === 'settings');
+  const workbenchEntryApplied = useRef(false);
+  const [lastCloudReadAt, setLastCloudReadAt] = useState<number | null>(null);
   const settingsTrigger = useRef<HTMLButtonElement>(null);
   const settingsOrigin = useRef(0);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [disposition, setDisposition] = useState<'rejected' | 'excluded' | null>(null);
-  const [followup, setFollowup] = useState<string | null>(null);
+  const [followup, setFollowup] = useState<string | null>(entrySection ?? null);
   const [filter, setFilter] = useState<WorkFilter>('all');
   const filterRef = useRef<WorkFilter>('all'), listLoaded = useRef(false);
   const listPosition = useRef<{ workId: number | null; top: number } | null>(null);
@@ -335,7 +357,7 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
     draftRef.current = next; setDraft(next); setDraftError(null); return true;
   }
   function current(token: number) { return token === generation.current; }
-  async function readItem(itemId: number, append = false) {
+  async function readItem(itemId: number, append = false, expectedDocument?: DocumentRef) {
     const workId = draftRef.current.selectedWorkId; if (workId === null) return;
     const token = ++itemGeneration.current;
     if (!append) { setOpeningItem(true); setDesktopActions([]); setDesktopCursor(null); setBrowserReads([]); setBrowserCursor(null);
@@ -344,6 +366,8 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
       const page = need(await personal.invoiceWorks.get({ view: 'item', workId, itemId,
         ...(append && todoCursor !== null ? { afterTodoId: todoCursor } : { includePeerReview: true }), limit: 50 }));
       if (token !== itemGeneration.current || workId !== draftRef.current.selectedWorkId || page.view !== 'item') return;
+      if (expectedDocument && (page.item.documentRef.id !== expectedDocument.id || page.item.documentRef.version !== expectedDocument.version))
+        throw Error('原事项中的发票已变化。请从事项发票清单重新打开。');
       setWork(previous => previous?.workId === workId && previous.revision > page.work.revision ? previous : page.work);
       selectedItemRef.current = page.item; setSelectedItem(page.item);
       if (page.peerReview) setPeerReview({ workId, itemId, itemRevision: page.item.revision, view: page.peerReview });
@@ -430,12 +454,19 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
       }
       const assistant = need(savedAgent), docs = need(material);
       const status = filterRef.current;
-      const list = (reloadList || !listLoaded.current) ? need(await personal.invoiceWorks.list({ personalAgentId: assistant.personalAgentId, limit: 30,
+      const list = (!props.onOpenWorkbenchFollowup && (reloadList || !listLoaded.current)) ? need(await personal.invoiceWorks.list({ personalAgentId: assistant.personalAgentId, limit: 30,
         ...(status === 'all' ? {} : { status }) })) : null;
       if (!current(token)) return;
       receiveAgent(assistant);
-      if (list) { setWorks(list.items); setWorkCursor(list.nextBeforeId); listLoaded.current = true; }
-      setDocuments(docs.items); setDocumentCursor(docs.nextBeforeId);
+      if (list) {
+        setWorks(list.items); setWorkCursor(list.nextBeforeId); listLoaded.current = true;
+        if (cloud && workId === null) setLastCloudReadAt(Date.now());
+      }
+      const entry = props.workbenchEntry;
+      const document = entry?.kind === 'create' && entry.document;
+      setDocuments(document && !docs.items.some(item => item.documentRef.id === document.documentRef.id)
+        ? [document, ...docs.items] : docs.items);
+      setDocumentCursor(docs.nextBeforeId);
       if (workId === null) { setWork(null); setItems([]); setTasks([]); setTask(null); setTimeline(null); return; }
       const [saved, attempts, activity] = await Promise.all([personal.invoiceWorks.get({ view: 'work', workId, limit: 50 }),
         personal.personalTasks.list({ workId, limit: 30 }), personal.invoiceWorks.timeline({ workId, limit: 50 })]);
@@ -448,6 +479,7 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
       if (!current(token) || workId !== draftRef.current.selectedWorkId || value.view !== 'work') return;
       setWork(previous => previous?.workId === workId && previous.revision > value.work.revision ? previous : value.work);
       setItems(value.items); setItemCursor(value.nextAfterItemId); setTasks(executions.items); setTaskCursor(executions.nextBeforeAttemptId); setTimeline(events);
+      if (cloud) setLastCloudReadAt(Date.now());
       setWorks(previous => previous.flatMap(row => row.workId !== workId ? [row]
         : status === 'all' || value.work.status === status ? [value.work] : []));
       const resumedItem = selectedItemRef.current?.workId === workId ? selectedItemRef.current.itemId : null;
@@ -461,9 +493,19 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
   }
   useEffect(() => {
     if (props.ready) {
+      const entry = props.workbenchEntry;
+      if (entry && !workbenchEntryApplied.current) {
+        workbenchEntryApplied.current = true;
+        const saved = draftRef.current;
+        if (initial.ok && entry.kind === 'create' && entry.document && !saved.goal.trim()
+          && !saved.documents.length && !saved.pending && !saved.source) persist({ documents: [entry.document.documentRef] });
+        if (initial.ok && entry.kind === 'followup' && saved.selectedWorkId !== (entry.target?.workId ?? null))
+          persist({ selectedWorkId: entry.target?.workId ?? null });
+      }
       void refresh();
-      const target = draftRef.current.review?.target;
-      if (target && target.workId === draftRef.current.selectedWorkId) void readItem(target.itemId);
+      const target = entry?.kind === 'followup' ? entry.target : draftRef.current.review?.target;
+      if (entrySection !== 'timeline' && target && target.workId === draftRef.current.selectedWorkId)
+        void readItem(target.itemId, false, target.documentRef);
     }
     return () => { generation.current++; itemGeneration.current++; taskGeneration.current++; };
   }, [props.ready, props.hostEpoch]);
@@ -566,7 +608,7 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
     })();
     return () => { active = false; };
   }, [cloud, props.ready, work?.workId, work?.sessionId, work?.execution.attempt?.attemptId, progressRetry]);
-  useEffect(() => { if (creating) goalInput.current?.focus(); }, [creating]);
+  useEffect(() => { if (creating && agent) goalInput.current?.focus(); }, [creating, agent?.personalAgentId]);
   useEffect(() => {
     const scroller = pageRef.current?.closest('main');
     if (creating) { if (scroller) scroller.scrollTop = 0; return; }
@@ -781,10 +823,11 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
     itemHeading.current?.focus({ preventScroll: true });
   }, [selectedItemId]);
   function focusFollowup(target: string, destination: typeof view = 'Invoices') {
+    if (props.onOpenWorkbenchFollowup) { props.onOpenWorkbenchFollowup(target); return; }
     setView(destination); setFollowup(target);
   }
   useEffect(() => {
-    if (!followup || reviewing || openingItem) return;
+    if (!followup || reviewing || openingItem || followup !== 'request' && !work) return;
     const target = pageRef.current?.querySelector<HTMLElement>(`[data-invoice-followup="${followup}"]`);
     const scroller = pageRef.current?.closest('main');
     if (target && scroller) {
@@ -793,11 +836,9 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
       if (bounds.top < viewport.top || bounds.bottom > viewport.bottom) scroller.scrollTop += bounds.top - viewport.top - 12;
     }
     setFollowup(null);
-  }, [followup, reviewing, openingItem, view]);
+  }, [followup, reviewing, openingItem, view, work?.workId]);
 
-  return <>
-  {!reviewing && <PersonalWorkspaceBar location={props.location} disabled={saving || settingsOpen} />}
-  {props.sidebar && createPortal(<aside className="invoice-work-followup" aria-label="事项跟进">
+  const followupPanel = props.sidebar && createPortal(<aside className="invoice-work-followup" aria-label="事项跟进">
     {settingsOpen ? <section className="personal-sidebar-summary" aria-label="配置范围">
       <p>配置范围</p><h3>{cloud ? '云端工作区' : '本地工作区'}</h3><p>保存后用于此工作区的新建事项。</p>
       {agent && <dl>
@@ -843,15 +884,21 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
         {receiptEntries.length > 0 ? <ul>{receiptEntries.map(entry => <li key={entry.key}><strong>{title(entry.kind)}</strong><time dateTime={entry.occurredAt}>{dateTime(entry.occurredAt)}</time></li>)}</ul>
           : !pendingForCurrent && !(draft.review?.acceptRequest && draft.review.target.workId === work.workId) && <p>办理记录会在这里显示。</p>}
         <button type="button" disabled={reviewing || saving || settingsOpen} onClick={() => {
+          if (props.onOpenWorkbenchFollowup) { props.onOpenWorkbenchFollowup('timeline'); return; }
           if (selectedItemRef.current || openingItem) closeItem();
           focusFollowup('timeline', 'Timeline');
           if (props.ready) void refreshTimeline(work.workId);
         }}>查看办理记录 <span aria-hidden="true">›</span></button>
       </section>
     </>}
-  </aside>, props.sidebar)}
+  </aside>, props.sidebar);
+  if (props.onOpenWorkbenchFollowup) return followupPanel;
+  return <>
+  {(!reviewing || props.workbench) && <PersonalWorkspaceBar location={props.location} disabled={saving || settingsOpen || reviewing} workbench={props.workbench} />}
+  {followupPanel}
   {props.review}
   <section ref={pageRef} className="page-content personal-agent-page" aria-label="发票事项工作区" hidden={reviewing || settingsOpen}>
+    {props.onReturnToWorkbench && <button type="button" className="text-button" disabled={saving} onClick={() => props.onReturnToWorkbench?.()}>‹ 返回工作区</button>}
     <header className="invoice-work-header">
       <div><h1 ref={headingRef} tabIndex={-1}>发票事项</h1>
         {showingList && <p>查看需要处理的事项及处置进度。</p>}</div>
@@ -864,17 +911,18 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
           setSettingsOpen(true);
           if (scroller) scroller.scrollTop = 0;
         }}>助手设置</button>
-        {showingList && <button type="button" className="primary-button" disabled={writeDisabled || !agent} onClick={() => {
+        {(showingList || props.workbench && !creating) && <button type="button" className="primary-button" disabled={writeDisabled || !agent} onClick={() => {
           rememberList(null); if (persist({ source: undefined })) setCreating(true); setError(null);
         }}>{draft.goal.trim() || draft.documents.length ? '继续草稿' : '新建事项'}</button>}
       </div>
     </header>
     {!showingList && !creating && <div className="invoice-work-path">
       <button type="button" className="text-button" disabled={saving} onClick={showList}>‹ 返回事项列表</button>
-      {handlingItem && <button type="button" className="text-button" disabled={saving} onClick={closeItem}>‹ 返回事项详情</button>}
+      {handlingItem && <button type="button" className="text-button" disabled={saving} onClick={closeItem}>{props.workbench && cloud ? '切换发票' : '‹ 返回事项详情'}</button>}
     </div>}
     {!props.ready && <p role="status" className="notice">{cloud
-      ? '连接已中断。当前显示的是上次读取的状态，已保存的草稿仍保留。'
+      ? lastCloudReadAt === null ? '连接已中断。已保存的草稿仍保留。'
+        : `连接已中断。上次读取于 ${dateTime(new Date(lastCloudReadAt).toISOString())}。已保存的草稿仍保留。`
       : '连接未就绪，已保存的草稿仍保留。'}</p>}
     {draftError && <section className="notice bad"><p role="alert">{draftError}</p><button type="button" onClick={() => persist(emptyPersonalDraft())}>清除无法读取的本地草稿</button></section>}
     {error && !settingsOpen && <p role="alert" className="notice bad">{error}</p>}{message && <p role="status" className="notice">{message}</p>}
@@ -907,7 +955,13 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
           {document.displayName}</label>)}
         {!eligible.length && !(cloud && draft.source) && <div className="invoice-work-empty compact"><p>还没有可选发票。</p>
         <button type="button" onClick={props.onOpenDocuments}>前往发票导入</button></div>}
-      {documentCursor && !(cloud && draft.source) && <button type="button" className="text-button" disabled={loading || saving || !(props.localReady ?? props.ready)} onClick={() => void operate(async () => { const token = generation.current; const page = need(await window.flowmate.listDocuments({ beforeId: documentCursor, limit: 50 })); if (!current(token)) return; setDocuments(previous => [...previous, ...page.items]); setDocumentCursor(page.nextBeforeId); })}>更多发票</button>}</fieldset>
+      {documentCursor && !(cloud && draft.source) && <button type="button" className="text-button" disabled={loading || saving || !(props.localReady ?? props.ready)} onClick={() => void operate(async () => {
+        const token = generation.current;
+        const result = need(await window.flowmate.listDocuments({ beforeId: documentCursor, limit: 50 }));
+        if (!current(token)) return;
+        setDocuments(previous => [...previous, ...result.items.filter(item => !previous.some(saved => saved.documentRef.id === item.documentRef.id))]);
+        setDocumentCursor(result.nextBeforeId);
+      })}>更多发票</button>}</fieldset>
       <div className="invoice-work-scope"><h3>提交范围</h3>
         <p>{cloud ? `提交后会将选中的 ${draft.documents.length} 张发票交给当前云端工作区。发票资料和处理反馈可能发送给云端模型。`
           : `将使用选中的 ${draft.documents.length} 张发票。所选模型将读取办理事项所需的发票资料。`}</p>
@@ -917,7 +971,7 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
       </div>
       <div className="personal-form-actions">
         <span>已选 {draft.documents.length} 张发票</span><div className="button-row">
-          <button type="button" disabled={saving} onClick={() => setCreating(false)}>保留草稿并关闭</button>
+          <button type="button" disabled={saving} onClick={() => { setCreating(false); if (props.workbenchEntry?.kind === 'create') props.onReturnToWorkbench?.(); }}>保留草稿并关闭</button>
           <button type="submit" className="primary-button" disabled={writeDisabled || !draft.goal.trim() || draft.documents.length === 0}>提交事项</button></div>
       </div></form> : null}
     {showingList && <section className="invoice-work-list" aria-label="事项列表" aria-busy={loading}>
@@ -1146,6 +1200,7 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
         setMessage('已保存助手设置，将用于新建事项。');
       }
       setSettingsOpen(false);
+      if (props.workbenchEntry?.kind === 'settings') { props.onReturnToWorkbench?.(!!saved); return; }
       window.requestAnimationFrame(() => {
         const scroller = pageRef.current?.closest('main');
         if (scroller) scroller.scrollTop = settingsOrigin.current;
