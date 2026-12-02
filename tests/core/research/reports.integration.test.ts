@@ -5,7 +5,7 @@ import { join } from 'node:path';
 import { writeFileSync } from 'node:fs';
 import { PiProviderAdapter } from '@flowmate/runtime-pi';
 import { InMemoryCredentialStore } from '@earendil-works/pi-ai';
-import { ok, type ProviderPort } from '@flowmate/contracts';
+import { ok, researchReportConfidence, type ProviderPort } from '@flowmate/contracts';
 
 function unsupportedReview(text: string, unsupported: string, reason: string) {
   const response = supportedResearchReviewResponse(text);
@@ -101,6 +101,7 @@ it('records a coverage gap, reads one bounded supplementary passage and saves it
   const requestsBefore = f.requests.length, query = { researchId: f.task.researchId, reportId: report.reportId };
   const exported = need(await f.app.exportResearchReport(query));
   const [reportMarkdown, reviewMarkdown] = exported.markdown.split('\n## Semantic review\n');
+  expect(reportMarkdown).toContain(`Confidence: high · ${researchReportConfidence(report).reason}`);
   expect(reportMarkdown).toContain('[[1]](#reference-1)');
   expect(reportMarkdown!.match(/\[\[2\]\]\(#reference-2\)/g)).toHaveLength(2);
   expect(reviewMarkdown).toContain('**Citation contributions**');

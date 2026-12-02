@@ -150,6 +150,7 @@ type ActiveExecution = {
   nativeFailures: Set<string>;
   toolBinding?: AgentToolBinding;
   toolRequests: Map<string, ToolRequestState>;
+  researchBudgetRefusal?: ReturnType<typeof appError>;
   assistantBindings: WeakMap<object, RequestContextBinding>;
   modelCallUsages: ModelCallUsage[];
   modelCalls: NonNullable<AgentNativeOutcome['agent']['modelCalls']>;
@@ -1942,6 +1943,7 @@ export class PiAgentAdapter implements AgentPort {
   }
 
   private failToolRun(record: SessionRecord, active: ActiveExecution, error: ReturnType<typeof appError>): void {
+    delete active.researchBudgetRefusal;
     if (error.code === 'session_history_invalid') {
       // SDK may append after notifying observers; keep only the confirmed prefix.
       record.historyFailure ??= error;
@@ -1991,11 +1993,18 @@ export class PiAgentAdapter implements AgentPort {
       }
       const observed = await binding.observeRequest(name, raw, { nativeToolCallId, signal, ...(requestBinding ? { requestBinding } : {}) });
       if (!observed.ok) {
-        this.failToolRun(record, active, observed.error);
-        // Pi awaits this listener after saving the generating assistant.
-        // Abort alone still enters its tool batch and appends an unowned result.
-        // Reject the awaited event so Pi takes its actual aborted-assistant path.
-        throw new Error(observed.error.code);
+        if (active.input.retainStoppedResearchHistory && observed.error.code === 'tool_budget_exceeded' && !signal.aborted
+          && (!active.failure || active.researchBudgetRefusal)) {
+          // The generating assistant is already saved. Let Pi write a refusal for every call in its batch.
+          active.researchBudgetRefusal ??= observed.error;
+          active.failure = active.researchBudgetRefusal;
+          active.stopReason = observed.error.code;
+          this.closeInputAdmission(active);
+        } else {
+          this.failToolRun(record, active, observed.error);
+          // Abort alone still enters Pi's tool batch and may append an unowned result.
+          throw new Error(observed.error.code);
+        }
       }
       const state: ToolRequestState = { name, raw: structuredClone(raw), sdkRaw: raw, ...(requestBinding ? { requestBinding } : {}), invoked: false, terminal: false,
         messageObserved: false, messageObservedAt: null, requestObservedAtSequence: null };
@@ -2005,7 +2014,9 @@ export class PiAgentAdapter implements AgentPort {
     const rejectUninvoked = async (state: ToolRequestState, nativeToolCallId: string, feedbackText?: string) => {
       if (state.invoked || state.terminal) return;
       const definition = this.toolsByName.get(state.name);
-      const error = !definition
+      const budgetRefusal = active.researchBudgetRefusal;
+      const error = budgetRefusal ? appError('tool_budget_exceeded', 'runtime', budgetRefusal.message, false,
+        active.runId, active.sessionId, nativeToolCallId) : (!definition
         ? appError('tool_not_found', 'tool', '此 Run 未注册请求的工具。', false, active.runId, active.sessionId, nativeToolCallId)
         : !binding.context.scope.allowedTools.includes(state.name)
           ? appError('tool_access_denied', 'runtime', '此 Run 未获准使用请求的工具。', false, active.runId, active.sessionId, nativeToolCallId)
@@ -2015,11 +2026,17 @@ export class PiAgentAdapter implements AgentPort {
             ? appError('tool_invalid_input', 'tool', '工具参数不符合输入 Schema。', false, active.runId, active.sessionId, nativeToolCallId)
             : state.failureStage === 'sdk_before'
               ? appError(state.sdkBlocked ? 'tool_sdk_blocked' : 'tool_sdk_before_failed', 'tool', 'The SDK rejected this tool before execution.', false, active.runId, active.sessionId, nativeToolCallId)
-              : appError('tool_execution_not_started', 'tool', 'The SDK did not start this tool execution.', false, active.runId, active.sessionId, nativeToolCallId);
+              : appError('tool_execution_not_started', 'tool', 'The SDK did not start this tool execution.', false, active.runId, active.sessionId, nativeToolCallId));
       const rejected = await binding.rejectRequest(state.name, state.raw, { nativeToolCallId, signal,
         ...(state.requestBinding ? { requestBinding: state.requestBinding } : {}) },
-        feedbackText === undefined ? error : { ...error, message: feedbackText }, state.failureStage ?? 'unknown');
-      if (!rejected.ok) this.failToolRun(record, active, rejected.error);
+        budgetRefusal || feedbackText === undefined ? error : { ...error, message: feedbackText }, state.failureStage ?? 'unknown');
+      if (!rejected.ok) {
+        // The executor's budget remains closed even after it records an admitted call's refusal.
+        const saved = budgetRefusal && await binding.queryCall?.(nativeToolCallId);
+        if (!saved || !saved.ok || saved.data.startedAt !== null || !saved.data.cleanup.stopped
+          || saved.data.result?.status !== 'failed' || saved.data.result.error.code !== budgetRefusal?.code)
+          this.failToolRun(record, active, rejected.error);
+      }
       state.terminal = true;
     };
 
@@ -2073,9 +2090,14 @@ export class PiAgentAdapter implements AgentPort {
   }
 
   private installExecutionHooks(record: SessionRecord, session: AgentSession, activeToolNames: readonly string[]): void {
+    const finishTurn = session.agent.finishTurn;
+    session.agent.finishTurn = (turn, signal) => record.active?.researchBudgetRefusal
+      ? Promise.resolve({ action: 'end' as const }) : finishTurn?.(turn, signal);
     const beforeToolCall = session.agent.beforeToolCall;
     session.agent.beforeToolCall = async (context, hookSignal) => {
       await this.waitForHistory(record);
+      if (record.active?.researchBudgetRefusal)
+        return { block: true, reason: record.active.researchBudgetRefusal.message };
       const registry = this.verifyChildRegistry(record);
       if (!registry.ok) {
         if (record.active) this.failToolRun(record, record.active, registry.error);
@@ -3236,7 +3258,22 @@ export class PiAgentAdapter implements AgentPort {
         && (isDeepStrictEqual(record.receipt, compaction.observation.generated ? compaction.observation.saved : compaction.baseline)
           || committedNativeFailure)
         && (await this.verifyModelUse(record, true)).ok && this.validateMessages(record, session.messages, true).ok;
-      if (active.promptEntered && active.failure && !intactCompactionFailure) record.unusable = true;
+      const stoppedLeaf = record.manager.getEntries().at(-1);
+      // A stop before the first tool can leave the SDK's empty error terminal.
+      const stoppedDuringModel = stoppedLeaf?.type === 'message' && stoppedLeaf.message.role === 'assistant'
+        && stoppedLeaf.message.stopReason === 'error' && stoppedLeaf.message.content.length === 0 && active.toolRequests.size === 0;
+      const intactResearchStop = input.retainStoppedResearchHistory && signal.aborted && active.failure?.code === 'agent_cancelled'
+        && stopped && active.queueCleared && !record.unusable && !record.historyFailure && !!record.memory
+        && stoppedLeaf?.type === 'message' && stoppedLeaf.message.role === 'assistant'
+        && (stoppedLeaf.message.stopReason === 'aborted' || stoppedDuringModel)
+        && record.receipt?.leafId === stoppedLeaf.id && stoppedLeaf.id === record.manager.getLeafId()
+        && this.validateMessages(record, session.messages, true).ok;
+      const intactBudgetStop = active.researchBudgetRefusal && !signal.aborted && stopped && active.queueCleared
+        && !record.unusable && !record.historyFailure && !!record.memory && stoppedLeaf?.type === 'message'
+        && stoppedLeaf.message.role === 'toolResult' && record.receipt?.leafId === stoppedLeaf.id
+        && stoppedLeaf.id === record.manager.getLeafId() && [...active.toolRequests.values()].every(state => state.terminal)
+        && this.validateMessages(record, session.messages, true).ok;
+      if (active.promptEntered && active.failure && !intactCompactionFailure && !intactResearchStop && !intactBudgetStop) record.unusable = true;
       if (record.memory && !record.historyFailure) {
         const snapshot = this.exportSession(nativeSessionId);
         const saved = snapshot.ok ? await record.memory.save(snapshot.data, []) : snapshot;

@@ -2,7 +2,7 @@ import { BrowserWindow } from 'electron';
 import { mkdtemp, writeFile, unlink, rmdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { researchCitationKey } from '@flowmate/contracts';
+import { researchCitationKey, researchReportConfidence } from '@flowmate/contracts';
 import type { ResearchReportDocument, ResearchSentence } from '@flowmate/contracts';
 
 const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -11,6 +11,7 @@ const escape = (text: string) => text.replaceAll('&', '&amp;').replaceAll('<', '
 export function researchPrintHtml(document: ResearchReportDocument): string {
   const { report, title, references } = document;
   if (!report.cited) throw Error('research_pdf_legacy');
+  const confidence = researchReportConfidence(report);
   const numbers = new Map(references.map(reference => [researchCitationKey(reference), reference.number]));
   const marker = (citation: ResearchSentence['citations'][number], showClaim = false) => {
     const number = numbers.get(researchCitationKey(citation));
@@ -59,6 +60,7 @@ p,li{widows:2;orphans:2} a{color:#145388} blockquote{margin:.5em 0 1em;padding-l
 .meta{color:#444;font-size:9pt} .refs{break-before:page}
 </style></head><body><h1>${escape(title)}</h1>
 <p class="meta">Report ${report.reportId} · Plan ${report.planId} rev. ${report.revision} · ${report.completeness} · ${escape(report.createdAt)}</p>
+<p class="meta">Confidence: ${confidence.level} · ${escape(confidence.reason)}</p>
 ${!report.cited.answer.length && !report.cited.sections.length ? '<p>No citable findings</p>' : ''}
 ${report.cited.answer.length ? '<h2>Research answer</h2>' + paragraph(report.cited.answer) : ''}
 ${report.cited.sections.map(item => `<h2>${escape(item.title)}</h2>${paragraph(item.sentences)}`).join('')}

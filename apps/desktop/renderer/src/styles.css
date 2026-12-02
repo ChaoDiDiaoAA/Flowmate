@@ -323,12 +323,42 @@ h1 { margin-bottom: 0; color: var(--foreground); line-height: 1.25; font-family:
 .chat-empty p { margin: 5px 0 0; line-height: 1.5; font-size: 14px; }
 .chat-more-runs { align-self: center; min-height: 26px; padding: 0 9px; border: 1px solid var(--border); border-radius: 4px; color: var(--foreground-muted); background: var(--surface); font-size: 12px; }
 .chat-turn { display: flex; flex-direction: column; gap: 8px; }
-.chat-user-message, .chat-assistant-message { min-width: 0; border: 0; background: var(--surface-muted); padding: 10px 12px; border-radius: 8px; }
-.chat-user-message { align-self: flex-end; width: fit-content; border-right: 0; max-width: 88%; background: var(--surface-muted); }
-.chat-assistant-message { align-self: stretch; width: 100%; background: transparent; padding: 10px 0; }
+.chat-user-message, .chat-assistant-message { min-width: 0; border: 1px solid var(--border); padding: 12px; border-radius: 12px; }
+.chat-user-message { align-self: flex-end; width: fit-content; max-width: 88%; margin-left: auto; background: light-dark(#e5f1f8, #233644); border-color: light-dark(#bfdaeb, #395364); }
+.chat-assistant-message { align-self: stretch; width: 100%; background: var(--surface); }
 .chat-assistant-message.failed, .chat-assistant-message.cancelled { border-left: 2px solid var(--negative); padding-left: 12px; }
-.chat-speaker { display: block; color: var(--foreground-subtle); font-weight: 500; letter-spacing: 0; font-family: var(--font-sans-stack); font-size: 12px; }
 .chat-user-message p, .chat-assistant-message p { margin: 5px 0 0; color: var(--foreground); font-size: 12px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
+.copilot-message-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding-bottom: 8px; margin-bottom: 10px; border-bottom: 1px solid var(--border); color: var(--foreground-muted); font-size: 12px; overflow-wrap: anywhere; }
+.copilot-markdown { display: flow-root; line-height: 1.65; overflow-wrap: anywhere; }
+.copilot-markdown > :first-child { margin-top: 0; }
+.copilot-markdown > :last-child { margin-bottom: 0; }
+.copilot-markdown :is(h2, h3, h4, h5, h6) { margin: 14px 0 6px; line-height: 1.35; }
+.copilot-markdown h2 { font-size: 18px; }
+.copilot-markdown h3 { font-size: 16px; }
+.copilot-markdown p { margin: 0 0 8px; white-space: normal; }
+.copilot-markdown :is(ul, ol) { margin: 6px 0 10px; padding-inline-start: 20px; }
+.copilot-markdown li + li { margin-top: 3px; }
+.copilot-markdown a { color: light-dark(#075b82, #80c2eb); }
+.copilot-markdown :is(code, pre), .copilot-tool-row small { font-family: var(--font-numeric-stack); }
+.copilot-markdown :is(code, pre) { background: var(--surface-muted); border-radius: 4px; }
+.copilot-markdown code { padding-inline: 3px; }
+.copilot-markdown pre { padding: 9px; overflow: auto; }
+.copilot-table { max-width: 100%; overflow-x: auto; margin-block: 8px; }
+.copilot-table table { width: 100%; border-collapse: collapse; }
+.copilot-table :is(th,td) { border: 1px solid var(--border); padding: 5px 8px; text-align: start; }
+.copilot-table th { background: var(--surface-muted); }
+.copilot-verification { display: grid; gap: 6px; margin-top: 12px; }
+.copilot-verification details { min-width: 0; overflow-wrap: anywhere; border: 1px solid var(--border); background: var(--surface-muted); border-radius: 8px; }
+.copilot-verification summary { padding: 7px 9px; cursor: pointer; font-weight: 600; }
+.copilot-verification summary span { float: right; font-size: 12px; color: var(--foreground-muted); }
+.copilot-verification details > :not(summary) { margin: 0; padding: 6px 9px; border-top: 1px solid var(--border); }
+.copilot-tool-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 2px 8px; align-items: center; }
+.copilot-tool-row button { grid-column: 1 / -1; justify-self: start; }
+.copilot-verification small, .copilot-shared-run { display: block; color: var(--foreground-muted); }
+.copilot-tool-status { font-size: 12px; }
+.copilot-tool-status[data-state="succeeded"] { color: var(--positive); }
+.copilot-tool-status:is([data-state="failed"], [data-state="cancelled"]) { color: var(--negative); }
+.copilot-source-row blockquote, .copilot-markdown blockquote { margin: 6px 0; border-inline-start: 2px solid var(--border-strong); padding-inline: 8px; white-space: pre-wrap; }
 .chat-pending { display: flex; align-items: center; gap: 8px; margin-top: 8px; color: var(--foreground-muted); font-size: 12px; }
 .chat-pending .loader-ring { width: 12px; height: 12px; flex-basis: 12px; }
 .chat-error { color: var(--negative) !important; }

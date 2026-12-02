@@ -67,6 +67,20 @@ function row(sentenceIndex: number, facts: ReturnType<typeof fact>[], complete =
 }
 const revenue = new Map([[1, claim(1, ['Revenue rose 12%.'])]]);
 
+test('binds an exact, unique reviewer fact to its original UTF-16 span without model offsets', async () => {
+  const sentence = '📄 Revenue rose 12%.';
+  const decision = row(0, [fact('Revenue rose 12%.', 'supported')]);
+  const { start: _start, end: _end, ...quotedFact } = decision.facts[0]!;
+  const response = () => modelOutput({ sentences: [{ ...decision, facts: [quotedFact] }] });
+  expect(await reviewResearchReport(input(sentence), revenue, async () => response())).toMatchObject({
+    status: 'verified', sentences: [{ facts: [{ text: quotedFact.text, start: 3, end: sentence.length }] }],
+  });
+  for (const text of ['Revenue rose 12%. Revenue rose 12%.', 'Revenue fell 12%.']) {
+    await expect(reviewResearchReport(input(text), revenue, async () => response()))
+      .rejects.toMatchObject({ error: { code: 'research_semantic_review_invalid' } });
+  }
+});
+
 test('rejects irrelevant or contradicted extra citations even when the fact is supported', async () => {
   const draft = input('Revenue rose 12%.');
   draft.report.answer[0]!.citations.push(extra);

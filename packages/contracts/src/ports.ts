@@ -199,6 +199,8 @@ export type AgentExecutionInput = NativeInput & {
   verifyInputUse?: (inputIds: readonly DbId[]) => Result<void> | Promise<Result<void>>;
   completeInputResult?: (inputIds: readonly DbId[], resultEntryId: string) => Result<void> | Promise<Result<void>>;
   onInputAdmissionClosed?: () => void;
+  /** A confirmed research investigation can resume a cleanly stopped, complete history. */
+  retainStoppedResearchHistory?: true;
 };
 
 export type AgentNativeEventName =

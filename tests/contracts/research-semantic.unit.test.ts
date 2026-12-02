@@ -1,8 +1,8 @@
 import { expect, test } from 'bun:test';
 import {
   CitedResearchReportBodySchema, projectCitedResearchReport, researchCitations, ResearchReportSchema,
-  RESEARCH_SEMANTIC_POLICY_VERSION, researchReviewBindingsMatch, ResearchSemanticReviewSchema,
-  researchSemanticReviewMatchesReport, ReviewedResearchReportBodySchema, ReviewedResearchReportRecordSchema, SourceSnapshotSchema,
+  RESEARCH_SEMANTIC_POLICY_VERSION, researchReportConfidence, researchReviewBindingsMatch, ResearchSemanticReviewSchema,
+  researchSemanticReportContext, researchSemanticReviewMatchesReport, ReviewedResearchReportBodySchema, ReviewedResearchReportRecordSchema, SourceSnapshotSchema,
   type Claim,
 } from '@flowmate/contracts';
 
@@ -39,6 +39,44 @@ const receipt = { ...historicalReceipt, policyVersion: RESEARCH_SEMANTIC_POLICY_
   context: { mode: 'full', segments: [segment] }, stages: [final],
   sentences: historicalReceipt.sentences.map(row => ({ ...row, citationReviews: [citationReview] })) };
 const meta = { ...identity, reportId: 2, createdAt: at };
+
+test('grades supported findings with the coverage and conflicts saved for that version', () => {
+  const supported = ReviewedResearchReportBodySchema.parse(body);
+  const reviewed = (version: typeof supported) => {
+    const semanticReview = { ...receipt, reportContext: researchSemanticReportContext(version),
+      sentences: [...version.answer, ...version.sections.flatMap(section => section.sentences)]
+        .map((_, sentenceIndex) => ({ ...receipt.sentences[0], sentenceIndex })) };
+    return ResearchReportSchema.parse({ ...projectCitedResearchReport(ReviewedResearchReportRecordSchema.parse({ ...version, semanticReview })), ...meta });
+  };
+  const sections = [{ title: 'Revenue', sentences: supported.answer }];
+  const coverage = [{ ...supported.coverage[0]!, status: 'gap' as const, reason: 'Revenue detail is missing.' }];
+  const complete = reviewed({ ...supported, sections, completeness: 'full' });
+  const partial = reviewed({ ...supported, coverage, unresolvedQuestions: ['Revenue detail is missing.'] });
+  const conflict = reviewed({ ...supported, coverage: [{ ...coverage[0]!, status: 'conflict' }] });
+  const criticalGap = reviewed({ ...supported, answer: [], sections, coverage });
+  const explicitlyConflicted = reviewed({ ...supported, conflicts: ['Sources disagree on the revenue period.'] });
+  expect(researchReportConfidence(complete)).toMatchObject({ level: 'high', reason: expect.any(String) });
+  expect(researchReportConfidence(partial).level).toBe('medium');
+  expect(researchReportConfidence(conflict).level).toBe('low');
+  expect(researchReportConfidence(criticalGap).level).toBe('low');
+  expect(researchReportConfidence(explicitlyConflicted).level).toBe('low');
+  expect(researchReportConfidence({ ...complete, toolCallId: 20 }).level).toBe('unrated');
+  expect(researchReportConfidence({ ...complete, conflicts: ['Unreviewed change.'] }).level).toBe('unrated');
+});
+
+test('leaves legacy reports and reports with no supported findings unrated', () => {
+  const historical = CitedResearchReportBodySchema.parse({ ...body, formatVersion: 2 });
+  expect(researchReportConfidence(ResearchReportSchema.parse({ ...projectCitedResearchReport(historical), ...meta })).level).toBe('unrated');
+  const historicalReview = ReviewedResearchReportRecordSchema.parse({ ...body, semanticReview: historicalReceipt });
+  expect(researchReportConfidence(ResearchReportSchema.parse({ ...projectCitedResearchReport(historicalReview), ...meta })).level).toBe('unrated');
+  const empty = ReviewedResearchReportBodySchema.parse({ ...body, answer: [],
+    coverage: [{ questionId: 'q', claimIds: [], status: 'gap', reason: 'Revenue is missing.' }] });
+  const semanticReview = { ...identity, policyVersion: RESEARCH_SEMANTIC_POLICY_VERSION, reviewedAt: at,
+    status: 'no_findings', reportContext: researchSemanticReportContext(empty),
+    evidenceBindings: [], context: { mode: 'full', segments: [] }, stages: [], sentences: [] };
+  const saved = ReviewedResearchReportRecordSchema.parse({ ...empty, semanticReview });
+  expect(researchReportConfidence(ResearchReportSchema.parse({ ...projectCitedResearchReport(saved), ...meta })).level).toBe('unrated');
+});
 
 test('accepts historical v2 projections and separates v3 model input from the saved receipt', () => {
   const v2 = CitedResearchReportBodySchema.parse({ ...body, formatVersion: 2 });

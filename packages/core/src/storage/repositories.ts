@@ -112,7 +112,7 @@ import type {
 } from '@flowmate/contracts';
 import type { RunAgentConfigFacts, RuntimeAgentConfigFacts, AgentFacts, RunScope, LegacyRunScope } from '@flowmate/contracts';
 import { DelegateArgsSchema, RequestContextBindingSchema, SubagentProvenanceSchema, SubagentSummarySchema, TokenColumnsSchema, SUBAGENT_TOOL_NAMES,
-  NativeSessionHistorySchema } from '@flowmate/contracts';
+  NativeAgentMessageSchema, NativeSessionHistorySchema } from '@flowmate/contracts';
 import type { DelegateArgs, SubagentOrigin, SubagentConfig, SubagentPage, SubagentDetail, QuerySubagentRequest } from '@flowmate/contracts';
 import { SubagentDetailSchema } from '@flowmate/contracts';
 import { AppErrorSchema, CandidateDraftSchema, CheckResultSchema, DocumentRefSchema, INVOICE_REVIEW_TOOL_NAMES, NATIVE_TOOL_NAMES, InvoiceIssueSchema, RunScopeSchema, SourceRefSchema, ToolEffectSchema, WorkspaceContextSchema, WorkspaceExpectationSchema, WorkspaceInputSchema, WorkspaceSelectionSchema, InvoiceFormTargetSchema, InvoiceFormApplicationReceiptSchema, InvoiceFormBridgeRequestSchema, FillInvoiceFormInputSchema, PersonalInvoiceFormInputSchema, InvoiceWorkWorkingContextSchema } from '@flowmate/contracts';
@@ -350,6 +350,8 @@ export interface SessionRepository {
   createFork(input: { request: ForkSessionRequest; history: NativeSessionHistory; frozen: SessionHistorySnapshot; at: string;
     qualify: (snapshot: SessionHistorySnapshot) => Result<void> }): Result<DbId>;
   markHistoryUnusable(sessionId: DbId): Result<void>;
+  recoverStoppedResearchHistory(input: { sessionId: DbId; researchId: DbId; planId: DbId },
+    complete: (bundle: NativeHistoryRecoveryBundle) => boolean): Result<AgentSessionRow>;
   readHistorySnapshot<T>(sessionId: DbId, read: (value: SessionHistorySnapshot) => Result<T>, writeInputIds?: readonly DbId[]): Result<T>;
   create(input: NewAgentSession): Result<AgentSessionRow>;
   create(input: NewDurableSession): Result<DurableSessionRow>;
@@ -3347,6 +3349,78 @@ export function createSessionRepository(db: Database, events?: RuntimeEventStore
     markHistoryUnusable(sessionId) {
       const result = writeTransaction(() => markUnusableInTransaction(db, sessionId));
       return result.ok ? ok(undefined) : result;
+    },
+    recoverStoppedResearchHistory({ sessionId, researchId, planId }, complete) {
+      return writeTransaction(() => {
+        const unavailable = () => new MemoryCommitFault(appError('agent_session_unusable', 'session', '无法确认原研究会话可以安全继续。已保存的计划和证据仍可查看。'));
+        const saved = this.readHistorySnapshot(sessionId, value => ok(value));
+        if (!saved.ok) throw new MemoryCommitFault(saved.error);
+        const { row, bundle, blocked } = saved.data;
+        const { history, commit, seed } = bundle;
+        if (blocked || row.status !== 'active' || row.deletePending || !history?.unusable || !commit?.leafId
+          || commit.commitRevision === Number.MAX_SAFE_INTEGER) throw unavailable();
+        const run = db.query<{ id: number; status: string; cleanup_json: string; error_json: string | null }, [number, number, number]>(`
+          SELECT r.id, r.status, r.cleanup_json, r.error_json FROM research_tasks t
+          JOIN research_runs rr ON rr.run_id=t.current_run_id AND rr.research_id=t.id AND rr.session_id=t.session_id
+          JOIN runs r ON r.id=rr.run_id AND r.session_id=t.session_id
+          WHERE t.id=? AND t.session_id=? AND t.current_plan_id=? AND rr.plan_id=t.current_plan_id AND rr.phase='researching'
+            AND r.kind='agent' AND r.parent_run_id IS NULL AND r.status IN ('cancelled','failed') AND r.stopped_at IS NOT NULL
+            AND NOT EXISTS(SELECT 1 FROM runs other WHERE other.session_id=t.session_id
+              AND (other.id>r.id OR other.status IN ('created','running')))
+        `).get(researchId, sessionId, planId);
+        if (!run || !run.error_json) throw unavailable();
+        const code = validatedError(JSON.parse(run.error_json))?.code;
+        const budgetStop = run.status === 'failed' && code === 'tool_budget_exceeded';
+        const userStop = run.status === 'cancelled' && code === 'agent_cancelled';
+        const shutdownStop = run.status === 'failed' && code === 'runtime_shutdown';
+        const deadlineStop = run.status === 'failed' && code === 'agent_timeout';
+        if (!budgetStop && !userStop && !shutdownStop && !deadlineStop) throw unavailable();
+        const cleanup = validatedCleanup(JSON.parse(run.cleanup_json));
+        const stopReason = budgetStop ? code : shutdownStop ? 'shutdown' : deadlineStop ? 'timeout' : 'user';
+        if (!cleanup.stopped || cleanup.stopReason !== stopReason || cleanup.lateObservationRequired || cleanup.errors.length) throw unavailable();
+        if (!db.query("SELECT 1 FROM session_inputs WHERE session_id=? AND run_id=? AND status='consumed' AND processing_status=? AND native_entry_id IS NOT NULL").get(sessionId, run.id, run.status)
+          || db.query("SELECT 1 FROM session_inputs WHERE session_id=? AND (status IN ('pending','unknown','admitted') OR processing_status='pending')").get(sessionId)) throw unavailable();
+        const tools = db.query<{ status: string; effect: string; cleanup_json: string | null }, [number]>(
+          'SELECT status,effect,cleanup_json FROM tool_calls WHERE run_id=?').all(run.id);
+        if ((userStop && tools.length > 0 && !tools.some(tool => tool.status === 'cancelled')) || tools.some(tool => {
+          if ((userStop && tool.effect !== 'READ') || !['succeeded', 'failed', 'cancelled'].includes(tool.status) || !tool.cleanup_json) return true;
+          const settled = readToolCleanup(JSON.parse(tool.cleanup_json));
+          return !settled.stopped || settled.errors.length > 0;
+        })) throw unavailable();
+        const leaf = history.entries.find(entry => entry.id === commit.leafId);
+        const terminal = NativeAgentMessageSchema.safeParse(leaf?.message);
+        const owned = (entryId: string) => seed.origins.some(origin => origin.nativeEntryId === entryId
+          && origin.originSessionId === sessionId && origin.originRunId === run.id);
+        if (leaf?.type !== 'message' || !terminal.success || terminal.data.role !== 'assistant' || !owned(leaf.id)) throw unavailable();
+        const emptyStopError = terminal.data.stopReason === 'error' && terminal.data.content.length === 0
+          && userStop && tools.length === 0;
+        if (terminal.data.stopReason !== 'aborted' && !emptyStopError
+          && !(shutdownStop && terminal.data.stopReason === 'error')) throw unavailable();
+        let checkpoint = leaf.id;
+        if (budgetStop) {
+          const budget = db.query<{ limit: number }, [number]>(
+            "SELECT json_extract(body_json,'$.execution.budget.maxToolCalls') AS 'limit' FROM research_plans WHERE id=?").get(planId);
+          if (!budget || tools.length !== budget.limit || db.query('SELECT 1 FROM runs WHERE parent_run_id=?').get(run.id)
+            || terminal.data.errorMessage !== code || terminal.data.content.length !== 1
+            || terminal.data.content[0]?.type !== 'text' || terminal.data.content[0].text !== '') throw unavailable();
+          const batch = history.entries.find(entry => entry.id === leaf.parentId);
+          const refusal = NativeAgentMessageSchema.safeParse(batch?.message);
+          if (batch?.type !== 'message' || !batch.parentId || !owned(batch.id) || !refusal.success
+            || refusal.data.role !== 'assistant' || refusal.data.stopReason !== 'toolUse') throw unavailable();
+          const calls = refusal.data.content.filter(part => part.type === 'toolCall');
+          if (!calls.length || calls.some(call => db.query(
+            'SELECT 1 FROM tool_calls WHERE session_id=? AND native_tool_call_id=?').get(sessionId, call.id))) throw unavailable();
+          // Keep the original aborted branch. Only the active continuation moves before the denied batch.
+          checkpoint = batch.parentId;
+          if (!owned(checkpoint)) throw unavailable();
+        }
+        const candidate = { ...bundle, history: { ...history, leafId: checkpoint }, commit: { ...commit, leafId: checkpoint } };
+        if (!complete(candidate)) throw unavailable();
+        if (db.query(`UPDATE session_native_history SET leaf_id=?,unusable=0,commit_revision=commit_revision+1
+          WHERE session_id=? AND unusable=1 AND commit_revision=? AND entry_count=? AND leaf_id=?`)
+          .run(checkpoint, sessionId, commit.commitRevision, commit.entryCount, commit.leafId).changes !== 1) throw unavailable();
+        return { ...row, nativeUnusable: false };
+      });
     },
     create,
     bindDurableConversation(sessionId, nativeConversationId, at) {

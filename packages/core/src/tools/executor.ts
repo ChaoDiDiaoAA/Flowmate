@@ -221,7 +221,16 @@ export function createToolExecutor(input: ExecutorStorage & {
 
   function rejectRequest(name: string, raw: unknown, context: ToolExecutionContext, error: AppError,
     stage: ToolRuntimeObservation['failureStage'] = 'unknown', store?: SqlDatabaseStore): Result<void> {
-    const requested = observeRequest(name, raw, context, store);
+    let requested = observeRequest(name, raw, context, store);
+    if (!requested.ok && requested.error.code === 'tool_budget_exceeded' && error.code === 'tool_budget_exceeded' && store) {
+      const research = store.research.bindingForRun(context.runId);
+      if (!research.ok) return research;
+      if (research.data?.phase === 'researching' && research.data.sessionId === context.sessionId) {
+        // This refusal needs provenance for the saved Pi result but does not reserve an execution slot.
+        requested = recorderFor(store.toolCalls).request({ context, call: { nativeToolCallId: context.nativeToolCallId, signal: context.signal,
+          ...(context.requestBinding ? { requestBinding: context.requestBinding } : {}) }, name, definition: byName.get(name), raw });
+      }
+    }
     if (!requested.ok) return requested;
     if (requested.data.status !== 'requested') return ok(undefined);
     const rejected = reject(requested.data, budgetFor(context.runId), error, stage, false, store?.toolCalls);
