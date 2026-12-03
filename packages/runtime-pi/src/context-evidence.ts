@@ -1,14 +1,17 @@
 import { isDeepStrictEqual } from 'node:util';
+import { zstdDecompressSync } from 'node:zlib';
 import type { Context } from '@earendil-works/pi-ai';
 import { sanitizeSurrogates } from '@earendil-works/pi-ai/utils/sanitize-unicode';
-import { appError, fail, ok } from '@flowmate/contracts';
+import { appError, fail, ok, RUNTIME_CONFIG } from '@flowmate/contracts';
 import type { ContextEvidenceReason, Result } from '@flowmate/contracts';
 
 export type InclusionFact = { inclusion: 'confirmed'; reason: null } | { inclusion: 'unavailable'; reason: ContextEvidenceReason };
 type ExpectedUser = { texts: string[]; images: string[]; toolIds?: string[]; order?: ('text' | 'image')[] };
 type AnthropicContent = { type: 'text'; text: string } | { type: 'image'; source: { type: 'base64'; media_type: string; data: string } };
 type AnthropicBlock = AnthropicContent | { type: 'tool_result'; tool_use_id: string; content: string | AnthropicContent[]; is_error: boolean };
-type OpenAIPayloadCodec = { api: 'openai-completions' | 'openai-responses'; users: ExpectedUser[]; toolImages: { callId: string; texts: string[]; images: string[] }[] };
+type OpenAIPayloadCodec = { api: 'openai-completions' | 'openai-responses' | 'openai-codex-responses'; users: ExpectedUser[];
+  toolImages: { callId: string; texts: string[]; images: string[] }[];
+  codexResults: { callId: string; output: string | Array<{ type: string; text?: string; image_url?: string; detail?: string }> }[] };
 export type PayloadCodec = OpenAIPayloadCodec
   | { api: 'anthropic-messages'; users: AnthropicBlock[][] };
 const imageCaption = 'Attached image(s) from tool result:';
@@ -30,7 +33,7 @@ function withoutAnthropicCache(raw: unknown): unknown {
 /** Message boundaries remain intact; identity was established before this text codec. */
 export function preparePayloadCodec(api: string, context: Pick<Context, 'messages'>, supportsImages: boolean): Result<PayloadCodec | undefined> {
   const hasImages = context.messages.some(m => Array.isArray(m.content) && m.content.some(b => b.type === 'image'));
-  if (hasImages && (!supportsImages || !['openai-completions', 'openai-responses', 'anthropic-messages'].includes(api))) return mismatch();
+  if (hasImages && (!supportsImages || !['openai-completions', 'openai-responses', 'openai-codex-responses', 'anthropic-messages'].includes(api))) return mismatch();
   if (api === 'anthropic-messages') {
     const users: AnthropicBlock[][] = [], toolIds = new Map<string, string>();
     for (const message of context.messages) if (message.role === 'assistant') for (const block of message.content) {
@@ -62,15 +65,25 @@ export function preparePayloadCodec(api: string, context: Pick<Context, 'message
     }
     return ok({ api, users });
   }
-  if (api !== 'openai-completions' && api !== 'openai-responses') return ok(undefined);
+  if (api !== 'openai-completions' && api !== 'openai-responses' && api !== 'openai-codex-responses') return ok(undefined);
   const users: ExpectedUser[] = []; const toolImages: OpenAIPayloadCodec['toolImages'] = [];
+  const codexResults: OpenAIPayloadCodec['codexResults'] = [];
   for (let index = 0; index < context.messages.length; index++) {
     const message = context.messages[index]!;
     if (message.role === 'user') {
       const texts = typeof message.content === 'string' ? [sanitizeSurrogates(message.content)]
         : message.content.filter(block => block.type === 'text').map(block => sanitizeSurrogates(block.text));
       const blocks = typeof message.content === 'string' ? [{ type: 'text' as const, text: message.content }] : message.content;
+      if (api === 'openai-codex-responses' && !blocks.length) continue;
       users.push({ texts, images: blocks.flatMap(block => block.type === 'image' ? [`data:${block.mimeType};base64,${block.data}`] : []), order: blocks.map(block => block.type) });
+    } else if (api === 'openai-codex-responses' && message.role === 'toolResult') {
+      const text = message.content.filter(block => block.type === 'text').map(block => block.text).join('\n');
+      const images = message.content.filter(block => block.type === 'image');
+      const output = supportsImages && images.length ? [
+        ...(text.trim() ? [{ type: 'input_text', text: sanitizeSurrogates(text) }] : []),
+        ...images.map(image => ({ type: 'input_image', detail: 'auto', image_url: `data:${image.mimeType};base64,${image.data}` })),
+      ] : sanitizeSurrogates(text.trim() ? text : images.length ? '(see attached image)' : '(no tool output)');
+      codexResults.push({ callId: message.toolCallId.split('|')[0]!, output });
     } else if (api === 'openai-responses' && message.role === 'toolResult' && message.content.some(b => b.type === 'image')) {
       const text = message.content.filter(b => b.type === 'text').map(b => b.text).join('\n');
       toolImages.push({ callId: message.toolCallId.split('|')[0]!, texts: text ? [sanitizeSurrogates(text)] : [], images: message.content.flatMap(b => b.type === 'image' ? [`data:${b.mimeType};base64,${b.data}`] : []) });
@@ -87,13 +100,17 @@ export function preparePayloadCodec(api: string, context: Pick<Context, 'message
       if (images.length) users.push({ texts: [imageCaption], images, toolIds });
     }
   }
-  return ok({ api, users, toolImages });
+  return ok({ api, users, toolImages, codexResults });
 }
 
 /** No payload, image URL, or tool result text leaves this request-local comparison. */
 export function checkPayload(codec: PayloadCodec | undefined, payload: unknown): Result<InclusionFact> {
   if (!codec) return ok({ inclusion: 'unavailable', reason: 'payload_codec_unavailable' });
-  const body = record(payload), messages = body?.[codec.api === 'openai-responses' ? 'input' : 'messages'];
+  const body = record(payload);
+  if (codec.api === 'openai-codex-responses' && body?.previous_response_id != null)
+    return ok({ inclusion: 'unavailable', reason: 'body_unavailable' });
+  const responses = codec.api === 'openai-responses' || codec.api === 'openai-codex-responses';
+  const messages = body?.[responses ? 'input' : 'messages'];
   if (!Array.isArray(messages)) return mismatch();
   if (codec.api === 'anthropic-messages') {
     let userIndex = 0;
@@ -113,10 +130,23 @@ export function checkPayload(codec: PayloadCodec | undefined, payload: unknown):
     }
     return userIndex === codec.users.length ? ok({ inclusion: 'confirmed', reason: null }) : mismatch();
   }
-  let userIndex = 0; let toolImageIndex = 0;
+  let userIndex = 0; let toolImageIndex = 0; let codexResultIndex = 0;
+  const codexCalls = new Set<string>();
   for (let index = 0; index < messages.length; index++) {
     const message = record(messages[index]);
     if (!message) return mismatch();
+    if (codec.api === 'openai-codex-responses') {
+      if ((message.type === 'function_call' || message.type === 'custom_tool_call') && typeof message.call_id === 'string') {
+        if (codexCalls.has(message.call_id)) return mismatch();
+        codexCalls.add(message.call_id);
+      }
+      if (message.type === 'function_call_output' || message.type === 'custom_tool_call_output') {
+        const expected = codec.codexResults[codexResultIndex++];
+        if (!expected || expected.callId !== message.call_id || !codexCalls.has(expected.callId)
+          || !isDeepStrictEqual(expected.output, message.output)) return mismatch();
+        continue;
+      }
+    }
     if (message.type === 'function_call_output' && Array.isArray(message.output) && message.output.some(b => record(b)?.type === 'input_image')) {
       const expected = codec.toolImages[toolImageIndex++];
       if (!expected || expected.callId !== message.call_id || !isDeepStrictEqual(message.output, [
@@ -132,10 +162,10 @@ export function checkPayload(codec: PayloadCodec | undefined, payload: unknown):
       for (const raw of message.content) {
         const block = record(raw);
         if (!block) return mismatch();
-        if (block.type === (codec.api === 'openai-responses' ? 'input_text' : 'text') && typeof block.text === 'string') { texts.push(block.text); order.push('text'); }
+        if (block.type === (responses ? 'input_text' : 'text') && typeof block.text === 'string') { texts.push(block.text); order.push('text'); }
         else if (codec.api === 'openai-completions' && block.type === 'image_url' && typeof record(block.image_url)?.url === 'string')
           { images.push(record(block.image_url)!.url as string); order.push('image'); }
-        else if (codec.api === 'openai-responses' && block.type === 'input_image' && typeof block.image_url === 'string' && block.detail === 'auto')
+        else if (responses && block.type === 'input_image' && typeof block.image_url === 'string' && block.detail === 'auto')
           { images.push(block.image_url); order.push('image'); }
         else return mismatch();
       }
@@ -155,17 +185,32 @@ export function checkPayload(codec: PayloadCodec | undefined, payload: unknown):
       }
     }
   }
-  return userIndex === codec.users.length && toolImageIndex === codec.toolImages.length ? ok({ inclusion: 'confirmed', reason: null }) : mismatch();
+  return userIndex === codec.users.length && toolImageIndex === codec.toolImages.length && codexResultIndex === codec.codexResults.length
+    ? ok({ inclusion: 'confirmed', reason: null }) : mismatch();
+}
+
+async function readWireBody(api: string, request: RequestInfo | URL, init?: RequestInit): Promise<string | null> {
+  try {
+    const original = request instanceof Request ? request : null;
+    const encoding = new Headers(init?.headers ?? original?.headers).get('content-encoding');
+    if (api === 'openai-codex-responses' && encoding === 'zstd') {
+      const bytes = init?.body instanceof Uint8Array ? init.body
+        : init?.body === undefined && original ? new Uint8Array(await original.clone().arrayBuffer()) : null;
+      const limit = RUNTIME_CONFIG.llmPayload.maxChatContextBytes * 4;
+      return bytes && bytes.byteLength <= limit
+        ? zstdDecompressSync(bytes, { maxOutputLength: limit }).toString('utf8') : null;
+    }
+    if (encoding && encoding !== 'identity') return null;
+    if (typeof init?.body === 'string') return init.body;
+    if (init?.body === undefined && original) return await original.clone().text();
+  } catch { /* An opaque or unreadable body cannot establish delivery. */ }
+  return null;
 }
 
 export async function checkWire(codec: PayloadCodec | undefined, request: RequestInfo | URL, init?: RequestInit): Promise<Result<InclusionFact>> {
   if (!codec) return ok({ inclusion: 'unavailable', reason: 'payload_codec_unavailable' });
-  let body: string;
-  try {
-    if (typeof init?.body === 'string') body = init.body;
-    else if (init?.body === undefined && request instanceof Request) body = await request.clone().text();
-    else return ok({ inclusion: 'unavailable', reason: 'body_unavailable' });
-  } catch { return ok({ inclusion: 'unavailable', reason: 'body_unavailable' }); }
+  const body = await readWireBody(codec.api, request, init);
+  if (body === null) return ok({ inclusion: 'unavailable', reason: 'body_unavailable' });
   try { return checkPayload(codec, JSON.parse(body)); } catch { return mismatch(); }
 }
 
@@ -179,8 +224,10 @@ export type ResourceInclusion = { inclusion: 'confirmed' | 'not-included' | 'unk
 /** Compare only the declared carrier; an assistant quoting a Skill is not input evidence. */
 export function checkResourcePayload(api: string, payload: unknown, expected: readonly ResourcePayloadText[]): ResourceInclusion[] {
   const unknown = (reason: string) => expected.map(() => ({ inclusion: 'unknown' as const, reason }));
-  if (api !== 'openai-completions' && api !== 'openai-responses' && api !== 'anthropic-messages') return unknown('payload_codec_unavailable');
-  const body = record(payload), messages = body?.[api === 'openai-responses' ? 'input' : 'messages'];
+  if (!['openai-completions', 'openai-responses', 'openai-codex-responses', 'anthropic-messages'].includes(api)) return unknown('payload_codec_unavailable');
+  const body = record(payload);
+  if (api === 'openai-codex-responses' && body?.previous_response_id != null) return unknown('body_unavailable');
+  const messages = body?.[api === 'openai-responses' || api === 'openai-codex-responses' ? 'input' : 'messages'];
   if (!Array.isArray(messages)) return unknown('payload_shape_unavailable');
   const text = (content: unknown): string | null => {
     if (typeof content === 'string') return content;
@@ -206,13 +253,15 @@ export function checkResourcePayload(api: string, payload: unknown, expected: re
         return block?.type === 'tool_result' ? [{ role: 'tool', text: text(block.content), toolCallId: block.tool_use_id }] : [];
       })];
     }
-    const role = message.type === 'function_call_output' ? 'tool' : message.role === 'developer' ? 'system' : message.role;
-    const content = message.type === 'function_call_output' ? message.output : message.content;
+    const toolResult = message.type === 'function_call_output' || message.type === 'custom_tool_call_output';
+    const role = toolResult ? 'tool' : message.role === 'developer' ? 'system' : message.role;
+    const content = toolResult ? message.output : message.content;
     const texts = typeof content === 'string' ? [content] : Array.isArray(content)
       ? content.flatMap(block => typeof record(block)?.text === 'string' ? [record(block)!.text as string] : []) : [];
     return [{ role, text: texts.join('\n'), toolCallId: message.tool_call_id ?? message.call_id }];
   });
   if (api === 'anthropic-messages') carriers.push({ role: 'system', text: text(body?.system), toolCallId: undefined });
+  if (api === 'openai-codex-responses') carriers.push({ role: 'system', text: text(body?.instructions), toolCallId: undefined });
   return expected.map(item => {
     if (item.text === null) return { inclusion: 'unknown', reason: 'derived-source-only' };
     const matching = carriers.filter(carrier => carrier.role === item.role && (item.toolCallId === undefined ||
@@ -227,7 +276,7 @@ export function checkResourcePayload(api: string, payload: unknown, expected: re
 export async function checkResourceWire(api: string, request: RequestInfo | URL, init: RequestInit | undefined,
   expected: readonly ResourcePayloadText[]): Promise<ResourceInclusion[]> {
   try {
-    const body = typeof init?.body === 'string' ? init.body : init?.body === undefined && request instanceof Request ? await request.clone().text() : null;
+    const body = await readWireBody(api, request, init);
     return body === null ? expected.map(() => ({ inclusion: 'unknown', reason: 'body_unavailable' }))
       : checkResourcePayload(api, JSON.parse(body), expected);
   } catch { return expected.map(() => ({ inclusion: 'unknown', reason: 'body_unavailable' })); }

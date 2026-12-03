@@ -55,7 +55,8 @@ export class EvaluationClient {
   private processingCapturedTraces = false;
   private readonly exports = new Map<string, { executionId: string; promise: Promise<Result<EvaluationWorkerData<'export_evaluation'>>> }>();
 
-  constructor(private readonly repository: string, private readonly evaluationRepository = repository, private readonly launch?: EvaluationWorkerLaunch) {}
+  constructor(private readonly repository: string, private readonly evaluationRepository = repository, private readonly launch?: EvaluationWorkerLaunch,
+    private readonly codexProxy?: string) {}
   public get state(): EvaluationControlState | null { return this.current ? structuredClone(this.current) : null; }
   public get processId(): number | undefined { return this.child?.pid; }
   public get canRestartHost(): boolean { return !this.closing && !this.exporting && !this.workflowWriting && !this.crashBlocked && !active(this.current); }
@@ -110,7 +111,8 @@ export class EvaluationClient {
     this.sessionId = randomUUID(); this.workerSequence = 0; this.publicationSequence = 0; this.closeAcknowledged = false;
     const session = this.sessionId, child = spawn(this.launch?.executable ?? (process.env.FLOWMATE_BUN_EXECUTABLE?.trim() || 'bun'),
       ['--no-env-file', this.launch?.entry ?? join(this.repository, 'agent-eval/src/desktop/worker.ts'), '--repo', this.evaluationRepository,
-        ...(installed ? ['--runtime-root', installed.layout.runtimeRoot] : []), '--session-id', session],
+        ...(installed ? ['--runtime-root', installed.layout.runtimeRoot] : []), '--session-id', session,
+        ...(this.codexProxy ? ['--codex-proxy', this.codexProxy] : [])],
       { cwd: this.launch?.cwd ?? this.repository, env: safeChildEnvironment(false), windowsHide: true, stdio: ['pipe', 'pipe', 'pipe'] });
     this.child = child;
     let settle!: (value: Result<void>) => void, settled = false;

@@ -67,6 +67,15 @@ test('research original frame strings, block positions and UTF-16 witness offset
   expect(restored(JSON.stringify(encoded))).toEqual(input);
 });
 
+test('the new research request can reference one exact duplicate of the original frame', () => {
+  const researchFrame = { blocks: [{ key: 'claim:1', text: long }], links: [], sources: [] };
+  const input = original({ researchFrame, facts: { 'research-frame': { present: true, actual: researchFrame, source: 'Original frame' } } });
+  const encoded = encodeSharedTextInput(JSON.stringify(input), true);
+  expect(JSON.parse(encoded).input.evidence.facts['research-frame'].actual).toBeNull();
+  expect(JSON.parse(encoded).input.evidence.researchFrame).toEqual(researchFrame);
+  expect(restored(encoded)).toEqual(input);
+});
+
 test('only an oversized native request uses a declared shared-text rubric and one actual native submission', async () => {
   let submissions = 0;
   const call = await runCompactJudge(native, plan, evidence, undefined, undefined, runnerFor(plan, (data, args) => {
@@ -118,7 +127,7 @@ test('native shared-text research still derives counts only from unchanged origi
     blocks: [{ kind: 'claim', key: 'claim:1', claimId: 1, text: '😀' + text }], links: [], sources: [],
     integrity: { valid: true, issues: [], links: [], sourceBindings: [] },
     gold: { status: 'verified', claims: [], chains: [], forbidden: [] }, rule: 'Independent original synthetic frame.' };
-  const proof = { atoms: [{ block: 0, start: 2, length: text.length, correct: 0, needsCitation: false, covered: 0, gold: 0, matchUncertain: false }], links: [], chains: [] };
+  const proof = { atoms: [{ block: 0, start: 2, length: text.length, correct: 0, needsCitation: false, covered: 0, gold: 0, matchUncertain: false }], links: {}, chains: {} };
   let submissions = 0;
   const call = await runCompactJudge(native, selected, { ...evidence, researchFrame }, undefined, undefined, async (_exe, args, options) => {
     if (args.includes('--version')) return { code: 0, stdout: 'codex-cli controlled', stderr: '' };
@@ -128,7 +137,7 @@ test('native shared-text research still derives counts only from unchanged origi
       { type: 'turn.completed', usage: { input_tokens: 1 } },
     ].map(event => JSON.stringify(event)).join('\n') };
   });
-  expect(submissions).toBe(1); expect(call.configuration.rubric?.id).toBe('semantic-metric-batch');
+  expect(submissions).toBe(1); expect(call.configuration.rubric).toMatchObject({ id: 'semantic-research-metric-batch', version: 4 });
   expect(call.error).toBeNull(); expect(call.compact?.validationErrors).toEqual({});
   expect(call.compact?.judgment?.r).toEqual([[0, 1, 0]]);
   expect(compactScores(call)[0]).toMatchObject({ status: 'FAIL', value: 0, actual: { row: [0, 1, 0] } });

@@ -26,6 +26,9 @@ Use only evidence entries whose keys occur in evidenceBySentence[sentenceIndex].
 Check the entire supplied source context for qualifications, definitions, exceptions, corrections and contradictions. Context can restrict or explain a selected quote, but cannot replace an irrelevant selected quote with support from elsewhere. If another passage is necessary as direct support, require the author to change the citation. Treat unresolved material cross-references as incomplete review.
 Return one strict JSON object with exactly this shape: {"sentences":[{"sentenceIndex":0,"complete":true,"facts":[{"text":"x","citations":[{"claimId":1,"evidenceIndex":0}],"verdict":"supported","reason":"Short explanation."}],"citationReviews":[{"claimId":1,"evidenceIndex":0,"verdict":"contributes","reason":"What this exact selected quote establishes.","contributions":[{"factIndex":0,"role":"direct_support","reason":"Specific contribution."}]}]}]}. Review EVERY selected citation separately. Citation verdicts are contributes, irrelevant, contradicted. Only contributes has nonempty contributions. Roles are direct_support or necessary_premise; allow valid joint reasoning and independent corroboration, not merely related background. Do not attach irrelevant citations to a fact's citations array. Fact verdicts are supported, partially_supported, unsupported, contradicted. For absent support use an empty citations array. Use one short sentence for each reason. Also return contextFindings:[{sourceSnapshotId,sentenceIndex,kind,locator:{start,end,quote}}] for material context used, with original source UTF-16 offsets and exact quote. kinds: qualification, contradiction, definition, correction, unresolved. Return [] when none. No other fields, Markdown or commentary.`;
 
+const citationInstructions = '\nFor each sentenceIndex, return exactly one citationReviews item for each pair in selectedCitationsBySentence[sentenceIndex]. Include selected citations that do not contribute. Do not add related evidence to citationReviews. For each selected citation and factIndex, the contribution must appear in citationReviews exactly when that fact lists the citation. Check both directions before returning.';
+const finalSystemPrompt = systemPrompt + citationInstructions;
+
 const responseSchema = z.object({ sentences: z.array(ResearchSemanticDecisionSchema.extend({
   facts: z.array(z.union([ResearchSemanticQuotedFactSchema, ResearchSemanticReviewFactSchema])).max(4000),
   citationReviews: ResearchSemanticDecisionSchema.shape.citationReviews.unwrap(),
@@ -44,7 +47,7 @@ function checkSize(bytes: number): void {
 function evidenceForReport(payload: Pick<ReviewInput, 'question' | 'scope' | 'report' | 'sources'>, sentences: ResearchSentence[],
   claims: ReadonlyMap<number, Claim>, identity: ResearchSemanticReviewIdentity) {
   const catalog = new Map<string, Citation & { key: string; relation: 'supports' | 'refutes'; sourceSnapshotId: number; quote: string }>();
-  let bytes = Buffer.byteLength(systemPrompt) + Buffer.byteLength(JSON.stringify(payload));
+  let bytes = Buffer.byteLength(finalSystemPrompt) + Buffer.byteLength(JSON.stringify(payload));
   checkSize(bytes);
   const allowed = sentences.map((sentence, index) => {
     const allowed = new Map<string, boolean>();
@@ -98,7 +101,8 @@ function evidenceForReport(payload: Pick<ReviewInput, 'question' | 'scope' | 're
     if (!source || source.truncated) invalid('Context requires an available, non-truncated saved source.');
     return { claimId, evidenceIndex, ref, source };
   });
-  const data = { ...payload, evidenceBySentence: allowed.map(rows => [...rows.keys()]), evidence: [...catalog.values()] };
+  const data = { ...payload, selectedCitationsBySentence: sentences.map(sentence => sentence.citations),
+    evidenceBySentence: allowed.map(rows => [...rows.keys()]), evidence: [...catalog.values()] };
   return { data, allowed, bindings };
 }
 
@@ -127,7 +131,7 @@ async function reviewContext(data: ReturnType<typeof evidenceForReport>['data'],
     return { sourceSnapshotId: source.sourceSnapshotId, text };
   });
   const fullText = JSON.stringify({ ...data, sourceContexts: bodies });
-  if (Buffer.byteLength(systemPrompt) + Buffer.byteLength(fullText) <= maxBytes) {
+  if (Buffer.byteLength(finalSystemPrompt) + Buffer.byteLength(fullText) <= maxBytes) {
     for (const body of bodies) segments.push({ sourceSnapshotId: body.sourceSnapshotId, start: 0, end: body.text.length,
       readStart: 0, readEnd: body.text.length, complete: true, findings: [] });
     return { text: fullText, context: { mode: 'full' as const, segments }, stages };
@@ -182,7 +186,7 @@ async function reviewContext(data: ReturnType<typeof evidenceForReport>['data'],
     segments.push({ ...segment, findings: parsed.data.findings });
   }
   const text = JSON.stringify({ ...data, contextFindings: segments.map(segment => ({ sourceSnapshotId: segment.sourceSnapshotId, findings: segment.findings })) });
-  checkSize(Buffer.byteLength(systemPrompt) + Buffer.byteLength(text));
+  checkSize(Buffer.byteLength(finalSystemPrompt) + Buffer.byteLength(text));
   return { text, context: { mode: 'segmented' as const, segments }, stages };
 }
 
@@ -201,7 +205,7 @@ export async function reviewResearchReport({ report: rawReport, reviewedAt, ques
   const { data, allowed, bindings } = evidenceForReport({ question, scope, report, sources }, sentences, claims, identity);
   const { text, context, stages } = await reviewContext(data, bindings, sourceBodies ?? new Map(), verify);
 
-  const result = await verify({ systemPrompt, text, requiredCalls: 1 }).catch((error: unknown) => {
+  const result = await verify({ systemPrompt: finalSystemPrompt, text, requiredCalls: 1 }).catch((error: unknown) => {
     if (error instanceof ToolExecutionFailure) throw error;
     throw new ToolExecutionFailure(appError('research_semantic_review_failed', 'tool', 'The semantic reviewer could not complete the request.'));
   });
@@ -258,7 +262,17 @@ export async function reviewResearchReport({ report: rawReport, reviewedAt, ques
         invalid(`${label} lacks selected direct evidence.`);
     }
     const checked = { ...row, ...original, facts, verdict: researchSemanticVerdict({ ...row, facts }) };
-    if (!researchCitationContributionsValid(checked)) invalid(`Sentence ${row.sentenceIndex + 1} has missing, repeated or inconsistent citation contribution links.`);
+    if (!researchCitationContributionsValid(checked)) {
+      const selected = new Set(original.citations.map(researchCitationKey));
+      const reviewedKeys = row.citationReviews.map(researchCitationKey);
+      const missing = [...selected].filter(key => !reviewedKeys.includes(key));
+      const unexpected = reviewedKeys.filter((key, index) => !selected.has(key) || reviewedKeys.indexOf(key) !== index);
+      const detail = [
+        missing.length ? 'Missing selected citation reviews: ' + missing.slice(0, 5).join(', ') + '.' : '',
+        unexpected.length ? 'Unexpected or repeated reviews: ' + unexpected.slice(0, 5).join(', ') + '.' : '',
+      ].filter(Boolean).join(' ');
+      invalid(`Sentence ${row.sentenceIndex + 1} has inconsistent citation contributions. ${detail || 'Match each selected citation and factIndex in both directions.'}`);
+    }
     reviewed.set(row.sentenceIndex, checked);
   }
   if (reviewed.size !== sentences.length) invalid('The semantic reviewer did not return an exact cover of the report sentences.');

@@ -3,6 +3,12 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseEnv } from 'node:util';
 
+/** Fixed confirmation windows for the installed research Smoke replay. */
+export function researchSmokeTiming(datasetId: string, selection: string | undefined, caseId: string) {
+  if (datasetId === 'flowmate-research-v1' && selection === 'smoke' && ['FM-051', 'FM-055'].includes(caseId))
+    return { investigationMs: 420000, toolMs: 180000 };
+}
+
 /** Preview reads budget fields without requiring unrelated model credentials to be valid. */
 export function readEvaluationBudgets(repo: string, env: NodeJS.ProcessEnv = process.env) {
   const file = join(repo, 'agent-eval/configs/.env');

@@ -1,7 +1,7 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { CalibrationReport } from './calibration.ts';
 import type { JudgeCall } from '../types.ts';
-import { compactScores, semanticMetricBatchRubric, type CompactPlan } from './compact.ts';
+import { compactScores, compactRubricFor, type CompactPlan } from './compact.ts';
 import { metricEvaluatorSnapshots } from './evaluators.ts';
 
 /** Matching describes scope and versions, never Judge quality or human acceptance. */
@@ -13,7 +13,7 @@ export function calibrationCoverage(report:CalibrationReport|undefined,plan:Comp
  if(!configuration)return result('version-mismatch','The target Judge configuration is unavailable');
  const {rubric:_,...connection}=configuration,{rubric:__,...original}=report.configuration;
  if(report.history||report.scoringVersion!==2||new Set(report.evaluators?.map(def=>def.id)).size!==report.evaluators?.length||
-  !isDeepStrictEqual(connection,original)||!report.rubrics.some(r=>isDeepStrictEqual(r,semanticMetricBatchRubric)))
+  !isDeepStrictEqual(connection,original)||!report.rubrics.some(r=>isDeepStrictEqual(r,compactRubricFor(plan))))
   return result('version-mismatch','Judge, batch rules or selected Evaluator definitions differ');
  const definitions=metricEvaluatorSnapshots(plan);
  if(definitions.some(def=>!report.evaluators?.some(saved=>saved.id===def.id)))

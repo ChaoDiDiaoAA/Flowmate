@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { appError, ToolExecutionFailure, SourceSnapshotSchema, ResearchLocatorSchema, EvidenceRefSchema, RESEARCH_WEB_TOOL_NAMES } from '@flowmate/contracts';
+import { appError, ToolExecutionFailure, SourceSnapshotSchema, ResearchLocatorSchema, EvidenceRefSchema, RESEARCH_WEB_TOOL_NAMES, ResearchLocalReadInputSchema } from '@flowmate/contracts';
 import type { ToolDefinition, ToolCallContext, ProductToolContext, Result, SourceSnapshot } from '@flowmate/contracts';
 import type { DbHandle } from '../storage/database.ts';
 import type { FileStore } from '../storage/file-store.ts';
@@ -12,8 +12,6 @@ const usageSchema = z.object({ requestId: z.string().max(256).nullable(), credit
 const bodyReceipt = z.object({ source: SourceSnapshotSchema, excerpt: ResearchLocatorSchema, evidenceRef: EvidenceRefSchema.nullable(), usage: usageSchema }).strict();
 const webInput = z.object({ stepId: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/) }).strict();
 const webReceipt = bodyReceipt.extend({ evidenceRef: EvidenceRefSchema });
-const localInput = z.object({ artifactId: z.number().int().positive().nullable(), documentId: z.number().int().positive().nullable(),
-  stepId: z.string().regex(/^[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}$/).optional() }).strict();
 
 export function createResearchReadQueue() {
   const groups = new Map<number, { active: number; waiting: Array<() => void> }>();
@@ -124,7 +122,7 @@ export function createResearchReadTools(options: { database: Pick<DbHandle, 'rea
     ...webTools,
     { name: 'read_research_local', version: 'p15-v3', label: 'Read selected research material', effect: 'READ', executionMode: 'parallel',
       description: 'Read one selected local artifact or parsed document; set the other ID to null. For a plan with steps, pass its exact stepId and material parameters. A succeeded step reuses its original source. Saves a body snapshot. In investigation copy the complete returned evidenceRef into claim evidence[].ref; it already has the confirmed plan, original source execution and exact UTF-16 locator. During planning evidenceRef is null; query the saved source after confirmation to get a usable reference.',
-      inputSchema: localInput, outputSchema: bodyReceipt,
+      inputSchema: ResearchLocalReadInputSchema, outputSchema: bodyReceipt,
       execute: async (input, call, context) => {
         input = structuredClone(input); call = { ...call }; context = structuredClone(context);
         const { binding, toolCallId } = await identity(call, context);

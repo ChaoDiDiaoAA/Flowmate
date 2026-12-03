@@ -31,14 +31,17 @@ export function summarizeRunQuality(inspection: ReportInspection) {
     const modeCounts = new Map<EvaluationFailureMode, number>();
     const metricCounts = new Map<string, RunQuality['metrics'][number]>();
     let countedScores = 0, applicableScores = 0, total = 0, coverageKnown = true;
-    let executionErrors = 0, unjudgeable = 0, notRun = 0;
+    let executionErrors = 0, scoringErrors = 0, unjudgeable = 0, notRun = 0;
 
     for (const trial of metadata.trials) {
         const original = originalTrials.get(trial.trialId);
         const execution = original?.execution ?? savedExecutions.get(trial.trialId);
         const originalScores = original?.scores ?? trial.scores;
         const modes = new Set<EvaluationFailureMode>();
-        if (trial.status === 'ERROR') executionErrors++;
+        if (trial.status === 'ERROR') {
+            if (execution?.status === 'completed' && !execution.error?.infrastructure) scoringErrors++;
+            else executionErrors++;
+        }
         if (trial.status === 'UNJUDGEABLE') unjudgeable++;
         if (trial.status === 'NOT_RUN') notRun++;
         const cancelled = execution?.status === 'cancelled';
@@ -125,7 +128,7 @@ export function summarizeRunQuality(inspection: ReportInspection) {
     const quality: RunQuality = {
         score: countedScores ? total / countedScores * 100 : null,
         countedScores, applicableScores: coverageKnown ? applicableScores : null,
-        executionErrors, unjudgeable, notRun, failureModes, metrics: [...metricCounts.values()],
+        executionErrors, scoringErrors, unjudgeable, notRun, failureModes, metrics: [...metricCounts.values()],
     };
     return { quality, failures };
 }

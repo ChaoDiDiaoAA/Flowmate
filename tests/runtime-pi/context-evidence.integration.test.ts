@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test';
 import { Type, type AssistantMessage, type Context, type Model } from '@earendil-works/pi-ai';
 import { streamSimple } from '@earendil-works/pi-ai/api/anthropic-messages';
+import { streamSimple as streamCodex } from '@earendil-works/pi-ai/api/openai-codex-responses';
 import { normalizeContext } from '@earendil-works/pi-ai/utils/transcript';
 import { checkPayload, checkResourcePayload, checkResourceWire, checkWire, preparePayloadCodec,
   type ResourcePayloadText } from '../../packages/runtime-pi/src/context-evidence.ts';
@@ -14,6 +15,43 @@ const assistant = (ids: string[]): AssistantMessage => ({ role: 'assistant', api
   content: ids.map(id => ({ type: 'toolCall', id, name: 'read', arguments: {} })), stopReason: 'toolUse', timestamp: 2,
   usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, totalTokens: 0,
     cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 } } });
+
+test('Codex checks the exact tool result and its call identity on the wire', async () => {
+  const context: Context = { messages: [{role:'user',content:'Use the source.',timestamp:1}, assistant(['call_source|fc_source']),
+    {role:'toolResult',toolCallId:'call_source|fc_source',toolName:'read',isError:false,timestamp:3,content:[{type:'text',text:'Exact quote.'}]}] };
+  const codec = need(preparePayloadCodec('openai-codex-responses', context, true));
+  const input = [{role:'user',content:[{type:'input_text',text:'Use the source.'}]},
+    {type:'function_call',call_id:'call_source',id:'fc_source',name:'read',arguments:'{}'},
+    {type:'function_call_output',call_id:'call_source',output:'Exact quote.'}];
+  expect(need(checkPayload(codec,{input}))).toEqual({inclusion:'confirmed',reason:null});
+  expect(need(await checkWire(codec,'https://unused.invalid',{body:JSON.stringify({input})})).inclusion).toBe('confirmed');
+  for(const changed of [input.slice(0,2),[...input.slice(0,2),{...input[2],call_id:'wrong'}],[...input.slice(0,2),{...input[2],output:'Changed'}]])
+    expect(checkPayload(codec,{input:changed})).toMatchObject({ok:false,error:{code:'context_payload_mismatch'}});
+  expect(need(checkPayload(codec,{input:input.slice(2),previous_response_id:'resp_prior'}))).toMatchObject({inclusion:'unavailable'});
+});
+
+test('the installed Codex SDK emits observable tool outputs and images through SSE', async () => {
+  const codex: Model<'openai-codex-responses'> = { ...model, api:'openai-codex-responses', provider:'openai-codex' };
+  const context = normalizeContext({ messages: [
+    {role:'user',content:'Read.',timestamp:1},
+    {...assistant(['call_read|fc_read']),api:codex.api,provider:codex.provider,model:codex.id},
+    {role:'toolResult',toolCallId:'call_read|fc_read',toolName:'read',isError:false,timestamp:3,
+      content:[{type:'text',text:'Source quote.'},{type:'image',mimeType:'image/png',data:'TOOL'}]},
+  ] });
+  const tokenBody = Buffer.from(JSON.stringify({'https://api.openai.com/auth':{chatgpt_account_id:'synthetic-account'}})).toString('base64url');
+  const codec = need(preparePayloadCodec(codex.api,context,true));
+  let sdk: unknown, wire: unknown;
+  await streamCodex(codex,context,{apiKey:`e30.${tokenBody}.test`,transport:'sse',maxRetries:0,
+    onPayload(payload){sdk=checkPayload(codec,payload);},
+    fetch:Object.assign(async (request: RequestInfo | URL, init?: RequestInit)=>{
+      wire=await checkWire(codec,request,init);
+      const response={id:'offline', status:'completed',output:[],usage:{input_tokens:1,output_tokens:0,total_tokens:1}};
+      return new Response(`data: ${JSON.stringify({type:'response.completed',response})}\n\n`,{headers:{'content-type':'text/event-stream'}});
+    },{preconnect(){}}),
+  }).result();
+  expect(sdk).toEqual({ok:true,data:{inclusion:'confirmed',reason:null}});
+  expect(wire).toEqual(sdk);
+});
 
 async function sample(context: Context, resources: ResourcePayloadText[] = [], requestModel = model) {
   const codec = need(preparePayloadCodec(requestModel.api, context, true));

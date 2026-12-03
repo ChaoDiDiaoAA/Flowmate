@@ -263,10 +263,17 @@ export function createToolExecutor(input: ExecutorStorage & {
       return { call: unavailableCall(context, name), result: { status: 'failed', error: failure }, fatal: true };
     }
     const bound = Object.freeze({ ...contextCheck.data, scope: contextCheck.data.scope });
-    try { finalArguments = structuredClone(finalArguments); rawArguments = structuredClone(rawArguments); }
+    const definition = byName.get(name);
+    try {
+      finalArguments = structuredClone(finalArguments);
+      rawArguments = structuredClone(rawArguments);
+      if (definition?.normalizeArguments) {
+        const parsed = definition.inputSchema.safeParse(finalArguments);
+        if (parsed.success) finalArguments = definition.normalizeArguments(parsed.data);
+      }
+    }
     catch { return { call: unavailableCall(bound, name), result: { status: 'failed',
       error: appError('tool_invalid_input', 'tool', '工具参数无法固定。') }, fatal: true }; }
-    const definition = byName.get(name);
     const identity = `${bound.runId}:${bound.nativeToolCallId}`;
     const budget = budgetFor(bound.runId);
     const accept = (task: Promise<ToolExecution>, launch?: () => void) => ok({ task, launch });

@@ -35,6 +35,7 @@ import { parseHostCommand, parseRuntimeHostResult, isRuntimeHostCommand, isConte
 import type { HostCommand, HostOutput } from './protocol.ts';
 import type { ForegroundReference } from '../service/protocol.ts';
 import type { ServiceCredentialSettingsAuthority, ServiceCredentialSettingsScope } from '../../packages/core/src/configuration/service-credentials.ts';
+import { evaluationCodexProxy, fetchEvaluationCodexThrough } from '../../packages/shared/src/evaluation-network.ts';
 import { createDesktopBridge } from './desktop-bridge.ts';
 
 export type ProductCommandDispatcherOptions = {
@@ -47,6 +48,8 @@ export type ProductCommandDispatcherOptions = {
   evaluationOverrides?: EvaluationAgentOverrides;
   evaluationWorkspaceRoot?: string;
   evaluationTrialRoot?: string;
+  evaluationCodexProxy?: string;
+  evaluationResearchSmokeTiming?: import('../../packages/contracts/src/runtime-evaluation.ts').EvaluationResearchSmokeTiming;
   extensionEvaluationProfile?: import('@flowmate/contracts').ExtensionEvaluationProfile;
   caseEvaluationFaultProfile?: import('@flowmate/contracts').CaseEvaluationFaultProfile;
   send(output: HostOutput): Promise<void>;
@@ -101,6 +104,10 @@ const closingReads: readonly HostCommand['type'][] = [
 /** One product owner and command implementation, independent of transport and process exit. */
 export async function createProductCommandDispatcher(options: ProductCommandDispatcherOptions): Promise<Result<ProductCommandDispatcher>> {
   const { userDataRoot, invoiceSourceRoot, extensionEvaluationProfile, caseEvaluationFaultProfile, runtimeRoot, evaluationOverrides, evaluationWorkspaceRoot, evaluationTrialRoot, send } = options;
+  const codexProxy = evaluationTrialRoot && options.evaluationCodexProxy
+    ? evaluationCodexProxy('PROXY ' + options.evaluationCodexProxy.replace(/^http:\/\//u, '')) : undefined;
+  // Report review uses the Provider adapter even when the initiating run uses the Agent adapter.
+  const evaluationFetch = codexProxy ? fetchEvaluationCodexThrough(codexProxy) : undefined;
   const pathsResult = resolveProductPaths(userDataRoot);
   if (!pathsResult.ok) {
     send({ version: 1, type: 'ready', state: { version: 1, ready: false, host: 'error', appVersion: '0.0.0', userDataPath: userDataRoot } as Omit<DesktopState, 'modelCredentials'> });
@@ -286,6 +293,7 @@ export async function createProductCommandDispatcher(options: ProductCommandDisp
     invoiceSourceRoot,
     extensionEvaluationProfile,
     caseEvaluationFaultProfile,
+    evaluationResearchSmokeTiming: evaluationTrialRoot ? options.evaluationResearchSmokeTiming : undefined,
     ...(extensionEvaluationProfile || caseEvaluationFaultProfile || evaluationOverrides || evaluationTrialRoot ? { sampleSource: 'evaluation' as const } : {}),
     systemPromptOverride: evaluationOverrides?.systemPrompt,
     thinkingLevelOverride: evaluationOverrides?.reasoning,
@@ -295,7 +303,7 @@ export async function createProductCommandDispatcher(options: ProductCommandDisp
       enabled: () => evaluationTrialRoot !== undefined || readObservabilitySettings(evaluationWorkspaceRoot!).capture, secrets: () => [...traceSecrets],
       ...(evaluationWorkspaceRoot ? { onComplete: (trace: import('@flowmate/contracts').TraceBundle) => {
         void send({ version: 1, type: 'evaluation_trace_available', traceId: trace.id, workspaceRoot: evaluationWorkspaceRoot }); } } : {}) } } : {}),
-    provider: new PiProviderAdapter({ credentialsFor }),
+    provider: new PiProviderAdapter({ credentialsFor, fetch: evaluationFetch }),
     personalAgent: {
       browser: createBrowserBridge((request, signal) => desktopBridge.request(request, signal)),
       observeInvoiceForm: async (context, signal) => {
@@ -357,6 +365,7 @@ export async function createProductCommandDispatcher(options: ProductCommandDisp
       onReady: control => { personalControl = control; },
     },
     agentFactory: (tools, resourceContents, observeModel) => new PiAgentAdapter({ resourceContents, credentialsFor, observeModel,
+      fetch: evaluationFetch,
       systemPromptOverride: evaluationOverrides?.systemPrompt, thinkingLevelOverride: evaluationOverrides?.reasoning, cwd: paths.runtimeDir, agentDir: paths.runtimeDir,
       resourceBundleRoot: join(paths.runtimeDir, 'resource-bundles'), promptTrace, tools }),
     promptTrace,

@@ -61,10 +61,21 @@ test('the actual application Host rejects an unsupported report, then saves and 
         }
         requests.push(body);
         const index = requests.length;
+        if (index === 1 || index === 3) {
+            const modelInput = JSON.stringify(body.messages);
+            expect(modelInput).toContain('Check source tables and parenthetical notes');
+            expect(modelInput).toContain('native resolution, documented resampling, and final product resolution');
+            expect(modelInput).not.toContain('thermal-resampled-grid');
+        }
         let reply: { tool: string; args: unknown } | string = index === 2 ? 'Plan saved; confirm its exact version.' : 'Research report saved.';
         const selected = JSON.stringify(body.messages).match(/artifactIds\\?":\[([\d,]*)\]/);
-        if (index === 1) reply = { tool: 'save_research_plan', args: { ...researchPlan,
-            sourcePolicy: { ...researchPlan.sourcePolicy, artifactIds: JSON.parse('[' + selected?.[1] + ']') } } };
+        if (index === 1) {
+            expect(JSON.stringify(body.messages)).toContain('420000');
+            expect(JSON.stringify(body.messages)).toContain('180000');
+            reply = { tool: 'save_research_plan', args: { ...researchPlan,
+                execution: { ...researchPlan.execution, timeoutMs: 300000, budget: { ...researchPlan.execution.budget, toolTimeoutMs: 120000 } },
+                sourcePolicy: { ...researchPlan.sourcePolicy, artifactIds: JSON.parse('[' + selected?.[1] + ']') } } };
+        }
         if (index === 3) reply = { tool: 'Agent', args: { subagent_type: 'research-investigator', description: 'Synthetic cost evidence', prompt: 'Read the selected local cost source and return its saved source identity.' } };
         if (index === 4) reply = { tool: 'read_research_local', args: { artifactId: JSON.parse('[' + selected?.[1] + ']')[0], documentId: null } };
         if (index === 5) reply = 'CHILD_EVIDENCE: sourceSnapshotId:1; Usage is metered.';
@@ -100,6 +111,7 @@ test('the actual application Host rejects an unsupported report, then saves and 
     const trial: AgentTrial = { identity: { executionId: 'engineering-host', trialId: 'research-1', caseId: 'synthetic-research', caseVersion: 1 },
         directory: mkdtempSync(join(tmpdir(), 'eval-host-trial-')), input: { prompt: researchPlan.question, materials: [{ sample: 'synthetic', file: 'policy.md', text }] },
         requires: ['agent', 'research', 'subagent'], configuration: { modelCapabilities: syntheticNativeModel, model: 'eval-host-fixture', baseUrl: `http://127.0.0.1:${server.port}/v1`, api: 'openai-completions',
+            researchSmokeTiming: { investigationMs: 420000, toolMs: 180000 },
             extensions: { enabledExtensions: [{ id: extension.id, version: extension.version }] } }, steps: [
             { id: 'plan', action: 'research-plan', instruction: researchPlan.question },
             { id: 'stale', action: 'research-confirm', instruction: 'Do not accept a changed revision.', planFromStep: 'plan', revisionOffset: 1, expected: 'research_plan_stale' },
@@ -115,6 +127,7 @@ test('the actual application Host rejects an unsupported report, then saves and 
             JSON.stringify({ error: result.error, requests: requests.length, reviews: reviewRequests.length }))
             .toEqual({ identity: trial.identity, status: 'completed', endpointReached: true });
         expect(result.evidence.research).toMatchObject({ present: true, actual: { reportCount: 1, sourceTexts: [{ text }],
+            plans: [{ body: { execution: { timeoutMs: 420000, budget: { toolTimeoutMs: 180000 } } } }],
             reports: [{ answer: 'Usage is metered.', sections: [{ text: 'Usage is metered.' }],
                 semanticReview: { status: 'verified', sentences: [{ verdict: 'supported' }, { verdict: 'supported' }] } }] } });
         expect(result.evidence['research-integrity']).toMatchObject({ present: true, actual: { valid: true, reports: [{ reportId: expect.any(Number) }] } });
@@ -126,6 +139,10 @@ test('the actual application Host rejects an unsupported report, then saves and 
         const originalTools = z.object({ calls: z.array(z.object({ tool: ToolCallSnapshotSchema }).passthrough()) }).passthrough()
             .parse(result.evidence['tool-evidence']!.actual).calls.map(call => call.tool);
         expect(originalTools).toHaveLength(7);
+        expect(originalTools.find(call=>call.toolName==='save_research_plan')?.args).toMatchObject({
+            raw: { execution: { timeoutMs: 300000, budget: { toolTimeoutMs: 120000 } } },
+            final: { execution: { timeoutMs: 420000, budget: { toolTimeoutMs: 180000 } } },
+        });
         expect(originalTools.filter(call => call.toolName === 'save_research_report')).toEqual(expect.arrayContaining([
             expect.objectContaining({ result: expect.objectContaining({ status: 'failed', error: expect.objectContaining({ code: 'research_semantic_rejected' }),
                 data: expect.objectContaining({ semanticReview: expect.objectContaining({ status: 'rejected', sentences: [
@@ -156,7 +173,7 @@ test('the actual application Host rejects an unsupported report, then saves and 
         let researchJudgeRequests=0;
         const scoredResearch=await evaluateAll({task:researchTask,result,projected:trial.input,judge:judgeConfig({FLOWMATE_JUDGE_API:'openai-completions',FLOWMATE_JUDGE_PROVIDER:'openai-compatible',FLOWMATE_JUDGE_MODEL:'llama-3.3-70b-versatile',
             FLOWMATE_JUDGE_BASE_URL:'https://unused.invalid/v1',FLOWMATE_JUDGE_API_KEY:'independent-fixture-key'}),fetcher:async()=>{
-                researchJudgeRequests++;return judgeResponse({choices:[{message:{content:namedJudgment(researchTask.expected.semantic!,{v:1,r:drIds.map(()=>null),f:[],research:{atoms:[{block:0,start:0,length:frame.blocks[0]!.text.length,correct:1,needsCitation:true,covered:1,gold:1,matchUncertain:false}],links:[{atom:0,state:1}],chains:[]}})},finish_reason:'stop'}]});
+                researchJudgeRequests++;return judgeResponse({choices:[{message:{content:namedJudgment(researchTask.expected.semantic!,{v:1,r:drIds.map(()=>null),f:[],research:{atoms:[{block:0,start:0,length:frame.blocks[0]!.text.length,correct:1,needsCitation:true,covered:1,gold:1,matchUncertain:false}],links:[{atom:0,state:1}],chains:[]}},frame)},finish_reason:'stop'}]});
             }},[]);
         expect(researchJudgeRequests,JSON.stringify(scoredResearch.scores.filter(s=>drIds.includes(s.metricId)))).toBe(1);expect(scoredResearch.judgeCalls[0]!.error).toBeNull();
         expect(scoredResearch.scores.filter(s=>s.metricId.startsWith('DR')&&s.metricId!=='DR06').map(s=>s.value)).toEqual([1,1,1,1,1]);

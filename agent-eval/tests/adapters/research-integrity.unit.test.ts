@@ -67,6 +67,27 @@ test('new plan-bound read receipts preserve the original source integrity checks
     }
 });
 
+test('a confirmed local read binds the step receipt, plan revision and material', () => {
+    const f = fixture();
+    const step = { id: 'read_policy', questionIds: ['cost-1'], tool: 'read_research_local',
+        input: { artifactId: 3, documentId: null } };
+    const calls = (f.tools.actual as { calls: Array<{ tool: ToolCallSnapshot }> }).calls;
+    const captured = f.evidence.actual as { task: Record<string, unknown> };
+    Object.assign(f.plan.body, { steps: [step] });
+    Object.assign(calls[0]!.tool.args.final!, { steps: [step] });
+    Object.assign((calls[0]!.tool.result!.data as { body: object }).body, { steps: [step] });
+    Object.assign(calls[1]!.tool.args.final!, { stepId: step.id });
+    Object.assign(calls[1]!.tool.result!.data!, { evidenceRef: f.claim.evidence[0]!.ref });
+    captured.task.workflow = { planId: 10, revision: 1, phase: 'synthesizing',
+        steps: [{ ...step, status: 'succeeded', runId: 5, toolCallId: 21, sourceSnapshotId: 7, error: null }] };
+    expect(inspect(f)).toMatchObject({ present: true, actual: { valid: true, issues: [] } });
+    Object.assign(calls[1]!.tool.args.final!, { stepId: 'wrong_step' });
+    expect(issues(f).codes).toContain('origin-receipt');
+    Object.assign(calls[1]!.tool.args.final!, { stepId: step.id });
+    Object.assign((calls[1]!.tool.result!.data as { evidenceRef: object }).evidenceRef, { revision: 2 });
+    expect(issues(f).codes).toContain('origin-receipt');
+});
+
 test('source identity, declared bytes, quote offsets and surrogate boundaries are checked independently of supported/full', () => {
     for (const [change, expected] of [
         [(f: ReturnType<typeof fixture>) => { f.claim.evidence[0]!.ref.runId = 999; }, 'reference-origin'],

@@ -15,7 +15,7 @@ import { parseJudgment } from '../scoring/judges/harness.ts';
 import { compactPlanSchema, compactResultSchema, compactRubric, metricRubrics, metricPolicyFor, metricParsePolicy, normalizeMetricJson, parseStrictMetricJudgment, parseMetricJudgment, parseCompactJudgment,parseLegacyCompactJudgment, compactScores, type CompactPlan } from '../scoring/judges/compact.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { isSharedTextRubric } from '../scoring/judges/compact.ts';
-import { isNamedRubric, isMetricBatchRubric, usesSharedText, metricBatchParsePolicy, parseMetricBatchJudgment, researchWitnessInstructions } from '../scoring/judges/compact.ts';
+import { isNamedRubric, isMetricBatchRubric, isScopedResearchRubric, usesSharedText, metricBatchParsePolicy, parseMetricBatchJudgment, researchWitnessForRubric, researchWitnessFormat } from '../scoring/judges/compact.ts';
 import { readEvaluatorSnapshots } from '../scoring/judges/evaluators.ts';
 import { EvaluationCalibrationViewSchema } from '../../../packages/contracts/src/evaluation.ts';
 import { decodeJudgeInput } from '../scoring/judges/shared-text.ts';
@@ -23,7 +23,7 @@ import { artifactJson } from '../artifacts.ts';
 import { scanEvidence, protectedSecrets } from '../execution/evidence-safety.ts';
 import { inside } from '../dataset-loader/local.ts';
 import { agentApiSchema, agentModelCapabilitiesSchema, langfuseUrlSchema } from '../configuration.ts';
-import {researchFrameSchema,unavailableResearchCounts} from '../scoring/research-judgment.ts';
+import {researchCitationBlockScope,researchFrameSchema,unavailableResearchCounts} from '../scoring/research-judgment.ts';
 import {hasNoResearchReport} from '../scoring/research-frame.ts';
 import { safeId } from './paths.ts';
 import { isSafetyMetric, localSafetyFailure } from '../scoring/safety.ts';
@@ -353,13 +353,19 @@ export function validateReport(value: unknown): asserts value is LocalReport {
                 const input = decodeJudgeInput<{plan:unknown;evidence?:{researchFrame?:unknown}}>(call.request.data,usesSharedText(call));
                 const definitions = independent ? readEvaluatorSnapshots(call.compact.plan,input.evidence) : undefined;
                 if(independent){
-                    const controlled=z.object({plan:compactPlanSchema,evidence:z.unknown(),researchWitnessRubric:z.string().optional()}).strict().parse(input);
-                    if(controlled.researchWitnessRubric!==(call.compact.plan.criteria.some(c=>c.metricId.startsWith('DR'))?researchWitnessInstructions:undefined))
+                    const controlled=z.object({plan:compactPlanSchema,evidence:z.unknown(),researchWitnessRubric:z.string().optional(),
+                        allowedCitationBlocks:z.record(z.array(z.number().int().nonnegative())).optional()}).strict().parse(input);
+                    if(controlled.researchWitnessRubric!==(call.compact.plan.criteria.some(c=>c.metricId.startsWith('DR'))?researchWitnessForRubric(rubric):undefined))
                         throw Error('Research protocol differs from its saved batch template');
+                    const expectedScope=isScopedResearchRubric(rubric)
+                        ? researchCitationBlockScope(researchFrameSchema.parse(input.evidence?.researchFrame)) : undefined;
+                    if(!isDeepStrictEqual(controlled.allowedCitationBlocks,expectedScope))
+                        throw Error('Research citation scope differs from its original frame');
                 }
                 if (!isDeepStrictEqual(input.plan, call.compact.plan)) throw new Error('Compact Judge plan differs from its original request');
                 const parsed = call.compact.judgment!==null && call.raw!==null ? named
-                    ? (independent?parseMetricBatchJudgment:parsePolicy?parseStrictMetricJudgment:parseMetricJudgment)(call.raw,call.compact.plan,input.evidence?.researchFrame)
+                    ? (independent?parseMetricBatchJudgment:parsePolicy?parseStrictMetricJudgment:parseMetricJudgment)(call.raw,call.compact.plan,input.evidence?.researchFrame,
+                        researchWitnessFormat(rubric))
                     : {judgment:call.request.system === legacyCompactRubric.prompt ? parseLegacyCompactJudgment(call.raw,call.compact.plan) : parseCompactJudgment(call.raw,call.compact.plan,input.evidence?.researchFrame),validationErrors:undefined} : null;
                 if (call.compact.judgment !== null && (!call.responseComplete || call.attempts !== 1 || call.error !== null || call.raw === null ||
                     !isDeepStrictEqual(parsed?.judgment, call.compact.judgment) || named && !isDeepStrictEqual(parsed?.validationErrors,call.compact.validationErrors)) ||

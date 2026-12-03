@@ -1,4 +1,15 @@
 import { expect, test } from 'bun:test';
+import { researchSmokeTiming } from '../../src/execution/budgets.ts';
+
+test('reserves the approved investigation and tool windows only for the two research Smoke cases', () => {
+  for (const caseId of ['FM-051', 'FM-055']) {
+    const timing = researchSmokeTiming('flowmate-research-v1', 'smoke', caseId);
+    expect(timing).toEqual({ investigationMs: 420000, toolMs: 180000 });
+    expect(300000 + timing!.investigationMs + 60000 + 60000).toBeLessThanOrEqual(900000);
+  }
+  expect(researchSmokeTiming('flowmate-research-v1', 'full', 'FM-051')).toBeUndefined();
+  expect(researchSmokeTiming('flowmate-agent-v1', 'smoke', 'FM-051')).toBeUndefined();
+});
 import { resolveEvaluationBudgets, resolveTrialBudget } from '../../src/execution/budgets.ts';
 import { parseRunConfig } from '../../src/execution/plan.ts';
 

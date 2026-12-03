@@ -61,6 +61,7 @@ export type ApplicationOptions = {
   invoiceSourceRoot?: string;
   extensionEvaluationProfile?: import('@flowmate/contracts').ExtensionEvaluationProfile;
   caseEvaluationFaultProfile?: import('@flowmate/contracts').CaseEvaluationFaultProfile;
+  evaluationResearchSmokeTiming?: import('../packages/contracts/src/runtime-evaluation.ts').EvaluationResearchSmokeTiming;
   provider?: ProviderPort;
   agent?: AgentPort;
   agentFactory?: (tools: readonly ToolDefinition<any, any>[], resourceContents: Pick<import('@flowmate/contracts').ManagedFileContents, 'read'> | undefined,
@@ -253,7 +254,7 @@ export async function createApplication(options: ApplicationOptions): Promise<Re
     } });
   const researchSynthesis = createResearchSynthesisTools({ database: database.data, files, now,
     review: (input, call) => runtime.reviewResearchReport(input, call) });
-  const assembled = [createResearchPlanTool(database.data, now), ...researchReads, ...researchSynthesis, ...createInvoiceTools({
+  const assembled = [createResearchPlanTool(database.data, now, options.evaluationResearchSmokeTiming), ...researchReads, ...researchSynthesis, ...createInvoiceTools({
     documents: { readParsedForRun: (id, context) => database.data.transaction(scope => documents.readParsedForRun(id, context, {
       repository: scope.documents, files: { read: (artifact, name) => files.read(artifact, name, scope.contents) },
     })).catch(() => fail(appError('storage_read_failed', 'storage', 'Invoice material could not be read.', true))) },

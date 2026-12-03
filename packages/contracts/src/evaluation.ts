@@ -140,7 +140,8 @@ export const evaluationRequests = {
   cancel_evaluation: z.object({ batchId: EvaluationIdSchema }).strict(),
   list_evaluation_executions: z.object({ ...page, viewId: EvaluationIdSchema.optional() }).strict(),
   query_evaluation_result: z.object({ executionId, trialId: EvaluationIdSchema.optional(),
-    view: z.enum(['summary', 'scores', 'observations', 'events', 'artifacts', 'answer', 'evidence', 'quality']),
+    view: z.enum(['summary', 'scores', 'observations', 'events', 'artifacts', 'answer', 'evidence', 'quality', 'metric']),
+    metricId: EvaluationIdSchema.optional(),
     failureMode: evaluationFailureFilter.optional(), viewId: EvaluationIdSchema.optional(), ...textPage }).strict(),
   compare_evaluation: z.object({ left: executionId, right: executionId, mode: z.literal('models').optional() }).strict(),
   add_evaluation_feedback: EvaluationFeedbackRequestSchema,
@@ -283,7 +284,7 @@ export const EvaluationExecutionConditionsSchema = z.object({
 export type EvaluationExecutionConditions = z.infer<typeof EvaluationExecutionConditionsSchema>;
 const evaluationQualitySchema = z.object({
   score: z.number().finite().min(0).max(100).nullable(), countedScores: revision, applicableScores: revision.nullable(),
-  executionErrors: revision, unjudgeable: revision, notRun: revision,
+  executionErrors: revision, scoringErrors: revision.optional(), unjudgeable: revision, notRun: revision,
   failureModes: z.array(z.object({ mode: EvaluationFailureModeSchema, count: revision }).strict()).max(5),
   metrics: z.array(z.object({ name: z.string().max(2000), metricId: z.string().max(200), version: revision,
     counted: revision, unmeasured: revision }).strict()),
@@ -304,6 +305,10 @@ export const EvaluationTrialViewSchema = z.object({ trialId: EvaluationIdSchema,
   caseId: EvaluationIdSchema, caseVersion: z.number().int().positive(), caseName: z.string().max(2000), repetition: z.number().int().positive(),
   status: grade, reason: z.string().max(2000), reasonTruncated: z.boolean(), executionStatus: z.enum(['completed', 'failed', 'timeout', 'cancelled', 'error', 'not-started']).nullable(),
   judgeGenerations: revision.nullable(), usage: z.record(measured).nullable(), artifactReferences: revision.nullable(),
+  executionIssue: z.literal('model-connection').optional(),
+  researchReport: z.object({ saved: z.boolean(),
+    semanticReview: z.enum(['verified', 'rejected', 'no_findings']).nullable(),
+  }).strict().optional(),
 }).strict();
 export type EvaluationTrialView = z.infer<typeof EvaluationTrialViewSchema>;
 export const EvaluationCalibrationViewSchema = z.object({ state:z.enum(['not-provided','insufficient-coverage','version-mismatch','matched']),
@@ -325,6 +330,12 @@ export const EvaluationMetricSummarySchema = z.object({ metricId: EvaluationIdSc
   formula: z.string().max(2000), numerator: revision.nullable(), denominator: revision.nullable(), missing: revision,
   value: z.number().finite().min(0).max(1).nullable(), unknownDenominators: revision, unknownMissing: revision, zeroDenominators: revision,
   unplannedTrials: revision, notApplicable: revision, derivedFrom: z.array(z.string()).optional(), missingUnit: z.literal('Trial').optional(),
+  measuredSamples: revision.optional(), methods: z.array(EvaluationScoreViewSchema.shape.method).max(2).optional(),
+}).strict();
+export const EvaluationMetricEvidenceSchema = z.object({
+  metricId: EvaluationIdSchema, trialId: EvaluationIdSchema, caseName: z.string().max(2000), repetition: z.number().int().positive(),
+  numerator: revision.nullable(), denominator: revision.nullable(), missing: revision.nullable(), unit: z.string(),
+  method: EvaluationScoreViewSchema.shape.method.nullable(), status: EvaluationScoreViewSchema.shape.status, reason: z.string().max(2000),
 }).strict();
 export const EvaluationExecutionListSchema = z.object({ version: z.literal(1), sessionId: EvaluationIdSchema, viewId: EvaluationIdSchema,
   page: EvaluationReadPageSchema, items: z.array(z.object({ executionId: z.string().min(1).max(255),
@@ -338,6 +349,7 @@ export const EvaluationResultSchema = z.object({ version: z.literal(1), sessionI
   trial: EvaluationTrialViewSchema.optional(),
   trials: z.array(EvaluationTrialViewSchema).max(200), scores: z.array(EvaluationScoreViewSchema).max(200), text: z.string().max(32_000),
   metrics: z.array(EvaluationMetricSummarySchema).nullable(),
+  metricId: EvaluationIdSchema.optional(), metricEvidence: z.array(EvaluationMetricEvidenceSchema).max(200).optional(),
   gaps: z.array(z.object({ trialId: EvaluationIdSchema.nullable(), kind: z.enum(['trial', 'observation', 'events', 'artifact', 'export']),
     reference: z.string().max(1024), reason: z.enum(['missing', 'invalid']) }).strict()),
   sourceInvalidation: z.object({ reason: z.string(), paths: z.array(z.string()) }).strict().nullable(),
@@ -415,7 +427,7 @@ export function matchesEvaluationResponse(command: EvaluationCommand, value: Res
     && (!command.input.viewId || data.viewId === command.input.viewId) && data.page.limit <= command.input.limit;
   if (command.type === 'query_evaluation_result') return 'view' in data && 'executionId' in data && data.executionId === command.input.executionId
     && data.trialId === (command.input.trialId ?? null) && data.view === command.input.view && data.page.offset === command.input.offset
-    && data.failureMode === command.input.failureMode
+    && data.failureMode === command.input.failureMode && data.metricId === command.input.metricId
     && (!command.input.viewId || data.viewId === command.input.viewId) && data.page.limit <= command.input.limit;
   if (command.type === 'compare_evaluation') return 'rows' in data && data.left === command.input.left && data.right === command.input.right
     && data.mode === command.input.mode;

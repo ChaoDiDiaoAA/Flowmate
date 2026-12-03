@@ -81,6 +81,32 @@ test('Evaluation opens the registered catalog and reviews a Case without running
     await expect(composer).toHaveValue('保留普通对话草稿');
     await sidebar.getByRole('button', { name: '评测跟进', exact: true }).click();
     await expect(page.getByRole('combobox', { name: '评测集', exact: true })).toHaveValue('facility-test/v1');
+    const metrics = page.getByRole('region', { name: '评测分指标', exact: true });
+    const groups = metrics.getByRole('group', { name: '指标类别' }).getByRole('button');
+    await expect(groups).toHaveCount(9);
+    let metricCount = 0;
+    for (const group of await groups.all()) {
+      await group.click();
+      const rows = metrics.getByRole('table').getByRole('row');
+      const metricButtons = metrics.getByRole('table').getByRole('button');
+      const count = await metricButtons.count();
+      metricCount += count;
+      for (let index = 0; index < count; index++) {
+        const metric = metricButtons.nth(index), name = (await metric.textContent())!;
+        await expect(rows.nth(index + 1)).toContainText('未测');
+        await metric.press('Enter');
+        await expect(metrics.getByRole('heading', { name, exact: true })).toBeFocused();
+        await expect(metrics.getByRole('heading', { name: '计分口径', exact: true })).toBeVisible();
+        await expect(page.getByRole('region', { name: '评测跟进', exact: true })).toContainText(name);
+        await metrics.getByRole('button', { name: '返回类别', exact: true }).click();
+        await expect(metric).toBeFocused();
+      }
+    }
+    expect(metricCount).toBe(39);
+    await metrics.getByRole('button', { name: 'Claim F1', exact: true }).click();
+    await metrics.getByRole('button', { name: 'Claim Precision', exact: true }).click();
+    await expect(metrics.getByRole('heading', { name: 'Claim Precision', exact: true })).toBeVisible();
+    await metrics.getByRole('button', { name: '返回类别', exact: true }).click();
     await page.getByRole('tab', { name: '用例', exact: true }).click();
     await page.getByRole('searchbox', { name: '查找用例' }).fill('Synthetic row');
     const originalCase = page.getByRole('button', { name: /Synthetic row task/ });
@@ -146,12 +172,24 @@ test('Smoke is a separate desktop evaluation scope with its original cases, runs
     }
   }
   for (const [executionId, selection, datasetId] of [['saved-smoke', 'smoke', 'flowmate-agent-v1'],
-    ['saved-full', 'full', 'flowmate-agent-v1'], ['saved-custom-smoke', 'smoke', 'facility-test']] as const) {
+    ['saved-research-smoke', 'smoke', 'flowmate-research-v1'], ['saved-full', 'full', 'flowmate-agent-v1'], ['saved-custom-smoke', 'smoke', 'facility-test']] as const) {
     const archive = createArchive(root, { selection }), reference = archiveReference(archive.file, 'executions', executionId);
     const run: LocalReport = { contract: 'flowmate-agent-run/v1', executionId, dataset: { id: datasetId, version: 1, subject: 'agent' },
       selection, environment: 'isolated', repeat: 1, startedAt: '2026-10-28T00:00:00.000Z', endedAt: '2026-10-28T00:00:01.000Z',
       executionComplete: false, scoring: 'pending', manualReview: 'none', formalAcceptance: 'not-assessed',
       scoringConfiguration: { version: 1, judgeMode: 'off' }, export: { backend: 'local', status: 'disabled' }, trials: [] };
+    if (executionId === 'saved-smoke') {
+      run.contract = 'flowmate-agent-run/v2';
+      run.executionComplete = true;
+      run.scoring = 'complete';
+      run.trials.push({ trialId: 'saved-smoke-trial', caseId: 'FM-001', caseVersion: 1, caseName: '发票字段检查', category: 'test',
+        partition: 'smoke', repetition: 1, traceId: '1'.repeat(32), status: 'FAIL', reason: '实际结果未通过',
+        execution: { identity: { executionId, trialId: 'saved-smoke-trial', caseId: 'FM-001', caseVersion: 1 },
+          input: { prompt: 'Synthetic smoke.', materials: [] }, answer: 'Synthetic output', observations: [], artifacts: [], evidence: {},
+          configuration: {}, usage: {}, startedAt: run.startedAt, endedAt: run.endedAt, started: true, endpointReached: true, status: 'completed' },
+        counts: { FAIL: 1 }, scores: [], judgeCalls: [], feedback: 'none',
+        metricPlan: [{ metricId: 'task-success', unit: 'Trial', version: 1, denominator: 1 }] });
+    }
     writeArchivePart(snapshotReference(reference), { configuration: { model: executionId } });
     saveReport(reference, run);
   }
@@ -165,6 +203,20 @@ test('Smoke is a separate desktop evaluation scope with its original cases, runs
     const selector = page.getByRole('combobox', { name: '评测集', exact: true });
     await selector.selectOption({ label: 'Smoke' }, { timeout: 7_000 });
     await expect(page.getByRole('region', { name: '评测概览', exact: true }).locator('dd').first()).toHaveText('7');
+    const selectedRun = page.getByRole('combobox', { name: '指标运行' });
+    const metrics = page.getByRole('region', { name: '评测分指标', exact: true });
+    await selectedRun.selectOption('saved-smoke');
+    await metrics.getByRole('button', { name: '任务成功率', exact: true }).click();
+    await expect(metrics.getByRole('region', { name: '对应证据', exact: true })).toContainText('0 / 1 Trial');
+    const evidence = metrics.getByRole('button', { name: '发票字段检查 · 第 1 次', exact: true });
+    await evidence.click();
+    await expect(page.getByRole('region', { name: '当前试验', exact: true })).toContainText('发票字段检查');
+    await page.getByRole('button', { name: '返回列表', exact: true }).click();
+    await expect(evidence).toBeVisible();
+    await selectedRun.selectOption('saved-research-smoke');
+    await expect(evidence).toHaveCount(0);
+    await expect(metrics.getByRole('region', { name: '对应证据', exact: true })).toContainText('暂无该指标的归档证据');
+    await metrics.getByRole('button', { name: '返回类别', exact: true }).click();
     await page.getByRole('tab', { name: '用例', exact: true }).click();
     const cases = page.getByRole('region', { name: '评测用例', exact: true });
     await expect(cases.getByRole('listitem')).toHaveCount(7);

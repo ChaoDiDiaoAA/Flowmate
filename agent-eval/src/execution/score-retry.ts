@@ -286,7 +286,7 @@ function completedTrial(file: string, report: LocalReport, source: TrialReport, 
         if (!call.request || !prepared.eligiblePlan || !isDeepStrictEqual(call.compact?.plan, prepared.eligiblePlan)) throw Error('Revision Judge differs from the complete original applicable batch');
         if (report.trials.some(original => original.judgeCalls.some(originalCall => originalCall.callId === call.callId))) throw Error('Scoring revision requires its own independent Judge record');
         const actual = decodeJudgeInput(call.request.data, usesSharedText(call));
-        const expected = JSON.parse(prepareCompactJudgeInput(prepared.eligiblePlan, prepared.evidence).original);
+        const expected = JSON.parse(prepareCompactJudgeInput(prepared.eligiblePlan, prepared.evidence, call.configuration.rubric).original);
         if (!isDeepStrictEqual(actual, expected)) throw Error('Revision Judge evidence differs from original saved Case, Gold or execution facts');
         const original = savedRequest(source);
         if (original && (!isDeepStrictEqual(actual, original.data) || call.request.system !== original.call.request!.system)) throw Error('Revision Judge request differs from its original saved request');

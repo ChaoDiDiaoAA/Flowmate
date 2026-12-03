@@ -4,14 +4,35 @@ import {researchGoldSchema} from '../dataset-loader/research-gold.ts';
 import {formalMetric} from './catalog.ts';
 import type {MetricStatistics} from './types.ts';
 const index = z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER), state = z.number().int().min(0).max(2);
+const legacyLink = z.object({atom:z.number().int().min(-1).max(Number.MAX_SAFE_INTEGER),state}).strict();
+const linkTargets = z.array(z.object({atom:index,state}).strict());
 export const researchProofSchema = z.object({
  atoms: z.array(z.object({block:index,start:index,length:index.positive(),correct:state,needsCitation:z.boolean(),covered:state,gold:index,matchUncertain:z.boolean()}).strict()),
- links: z.array(z.object({atom:z.number().int().min(-1).max(Number.MAX_SAFE_INTEGER),state}).strict()),
+ links: z.union([z.array(legacyLink),z.array(linkTargets)]),
  chains: z.array(state), unavailable:z.literal(true).optional()
 }).strict().superRefine((proof,ctx)=>{
  if(proof.unavailable && (proof.atoms.length || proof.links.length || proof.chains.length)) ctx.addIssue({code:'custom',message:'Unavailable research proof must not contain partial witnesses'});
 });
 export type ResearchProof = z.infer<typeof researchProofSchema>;
+
+/** Bind the Judge's named judgments to the original frame order before calculating ratios. */
+export function parseKeyedResearchProof(input: unknown, raw: unknown, multipleTargets = false): ResearchProof {
+ const frame = researchFrameSchema.parse(input);
+ const fields = z.object({ atoms: z.array(z.unknown()), links: z.record(z.unknown()), chains: z.record(z.unknown()),
+  unavailable: z.literal(true).optional() }).strict().parse(raw);
+ const ordered = (name: string, keys: string[], judgments: Record<string, unknown>) => {
+  const missing = keys.filter(key => !Object.hasOwn(judgments, key));
+  const expected = new Set(keys);
+  const extra = Object.keys(judgments).filter(key => !expected.has(key));
+  if (missing.length || extra.length)
+   throw Error(`Research ${name} identities differ. Missing: ${missing.slice(0, 8).join(', ') || 'none'}. Unknown: ${extra.slice(0, 8).join(', ') || 'none'}.`);
+  return keys.map(key => judgments[key]);
+ };
+ const links = ordered('citation', fields.unavailable ? [] : frame.links.map(link => link.key), fields.links);
+ return researchProofSchema.parse({ ...fields,
+  links: (multipleTargets ? z.array(linkTargets) : z.array(legacyLink)).parse(links),
+  chains: ordered('chain', fields.unavailable ? [] : frame.gold.chains.map(chain => chain.id), fields.chains) });
+}
 
 const id=z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
 export const researchFrameSchema=z.object({contract:z.literal('flowmate-research-frame/v1'),complete:z.boolean(),reportId:id.nullable(),
@@ -25,6 +46,16 @@ export const researchFrameSchema=z.object({contract:z.literal('flowmate-research
  gold:researchGoldSchema,sources:z.array(z.object({sourceSnapshotId:id,text:z.string(),modelRead:z.literal(false),
   binding:z.object({sourceSnapshotId:id,sample:z.string(),file:z.string()}).strict().nullable()}).strict()),rule:z.string().min(1)
 }).strict();
+export function researchCitationApplies(
+ block:z.infer<typeof researchFrameSchema>['blocks'][number],
+ citation:z.infer<typeof researchFrameSchema>['links'][number],
+) {
+ return block.kind==='claim' ? block.claimId!==null && block.claimId===citation.claimId : block.citationKeys?.includes(citation.key)===true;
+}
+export function researchCitationBlockScope(frame: z.infer<typeof researchFrameSchema>) {
+ return Object.fromEntries(frame.links.map(link=>[link.key,
+  frame.blocks.flatMap((block,index)=>researchCitationApplies(block,link)?[index]:[])]));
+}
 const splitPair=(text:string,offset:number)=>offset>0&&offset<text.length&&/[\uD800-\uDBFF]/.test(text[offset-1]!)&&/[\uDC00-\uDFFF]/.test(text[offset]!);
 export type ResearchCount={row:[number,number,number]|null;knownFailure:boolean;statistics:MetricStatistics;opportunities:unknown[]};
 
@@ -54,15 +85,28 @@ export function deriveResearchCounts(input:unknown,proof:Pick<ResearchProof,'ato
   if(atom.gold<0||atom.gold>required.length||!Number.isInteger(atom.gold)||atom.matchUncertain&&atom.gold===0)throw Error('Research Gold match index is invalid');
   if(atom.gold){if(matched.has(atom.gold))throw Error('Duplicate Gold match; matching must be one-to-one');matched.set(atom.gold,atomIndex);}
  }
- const effectiveLinks=proof.links.map((link,i)=>{
-  if(![0,1,2].includes(link.state)||link.atom< -1||link.atom>=proof.atoms.length||!Number.isInteger(link.atom)||link.atom===-1&&link.state===1)throw Error('Research citation target is invalid');
+ const perCitation=proof.links.map((targets,i)=>{
   const original=frame.links[i]!;
-  const citationKeys=link.atom===-1?undefined:frame.blocks[proof.atoms[link.atom]!.block]!.citationKeys;
-  const invalid=original.valid===false||original.relation==='unbound'||(citationKeys!==undefined&&!citationKeys.includes(original.key));
-  const state=invalid?0:original.valid===null?link.state===0?0:2:link.state;
-  return{...link,state,original};
+  const multiple=Array.isArray(targets), links=multiple?targets:[targets];
+  const seen=new Set<number>();
+  return links.map(link=>{
+   if(![0,1,2].includes(link.state)||link.atom< -1||link.atom>=proof.atoms.length||!Number.isInteger(link.atom)||link.atom===-1&&link.state===1)throw Error('Research citation target is invalid');
+   if(seen.has(link.atom))throw Error('Repeated fact in the same research citation');
+   seen.add(link.atom);
+   const block=link.atom===-1?undefined:frame.blocks[proof.atoms[link.atom]!.block]!;
+   const citationKeys=block?.citationKeys;
+   const outOfScope=citationKeys!==undefined&&!citationKeys.includes(original.key);
+   if(multiple && (!block || !researchCitationApplies(block,original)))
+    throw Error('Research citation target falls outside the fact’s original citation scope');
+   const invalid=original.valid===false||original.relation==='unbound'||outOfScope;
+   const state=invalid?0:original.valid===null?link.state===0?0:2:link.state;
+   return{...link,state,original};
+  });
  });
- const uniqueLinks=[...new Map(effectiveLinks.map(link=>[JSON.stringify([link.atom,link.original.ref??link.original.display]),link])).values()];
+ const effectiveLinks=perCitation.flat();
+ const uniqueLinks=Array.isArray(proof.links[0])
+  ? perCitation.map((targets,i)=>({original:frame.links[i]!,targets,state:targets.some(link=>link.state===1)?1:targets.some(link=>link.state===2)?2:0}))
+  : [...new Map(effectiveLinks.map(link=>[JSON.stringify([link.atom,link.original.ref??link.original.display]),link])).values()];
  const coverage=proof.atoms.map((atom,index)=>{
   const links=effectiveLinks.filter(l=>l.atom===index);
   return atom.covered===1&&!links.some(l=>l.state===1)?frame.complete&&!links.some(l=>l.state===2)?0:2:atom.covered;

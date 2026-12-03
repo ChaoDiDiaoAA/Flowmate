@@ -3,6 +3,7 @@ import { Database } from 'bun:sqlite';
 import { InMemoryCredentialStore, createAssistantMessageEventStream, type AssistantMessage, type Context } from '@earendil-works/pi-ai';
 import { streamSimple as completionsStream } from '@earendil-works/pi-ai/api/openai-completions';
 import { streamSimple as responsesStream } from '@earendil-works/pi-ai/api/openai-responses';
+import { streamSimple as codexStream } from '@earendil-works/pi-ai/api/openai-codex-responses';
 import { normalizeContext } from '@earendil-works/pi-ai/utils/transcript';
 import { SessionManager, type AgentSession } from '@earendil-works/pi-coding-agent';
 import { join } from 'node:path';
@@ -45,7 +46,7 @@ function responsesReply() {
     { headers: { 'content-type': 'text/event-stream', 'x-request-id': 'response-success' } });
 }
 async function evidenceFixture(options: {
-  api?: 'openai-completions' | 'openai-responses' | 'pi-messages' | 'google-generative-ai'; retries?: 0 | 1;
+  api?: 'openai-completions' | 'openai-responses' | 'openai-codex-responses' | 'pi-messages' | 'google-generative-ai'; retries?: 0 | 1;
   response?: (ordinal: number) => Response | Promise<Response>;
   replacement?: (payload: unknown) => unknown | Promise<unknown>;
   reject?: (update: ContextEvidenceUpdate) => boolean;
@@ -53,6 +54,7 @@ async function evidenceFixture(options: {
   sdkCallback?: 'same' | 'null-then-id' | 'status' | 'identity' | 'missing-slot';
   wire?: 'request' | 'opaque' | 'remove-user';
   networkThrow?: boolean; ignoreAbort?: boolean;
+  researchTransportFailures?: number;
   syncThrow?: boolean; timeoutMs?: number; afterRecord?: (update: ContextEvidenceUpdate) => void | Promise<void>;
   nativeUnavailable?: boolean; ancestor?: boolean;
 } = {}) {
@@ -60,7 +62,7 @@ async function evidenceFixture(options: {
   const paths = { root, databaseFile: join(root, 'data', 'app.sqlite'), logsDir: join(root, 'logs'),
     artifactsDir: join(root, 'artifacts'), outputsDir: join(root, 'outputs'), runtimeDir: join(root, 'runtime') };
   const store = need(openTestDatabase(paths)), payloads: unknown[] = [], updates: ContextEvidenceUpdate[] = [];
-  let baseCalls = 0;
+  let baseCalls = 0, budgetCharges = 0;
   const api = options.api ?? 'openai-completions';
   const server = Bun.serve({ hostname: '127.0.0.1', port: 0, async fetch(request) {
     payloads.push(await request.json());
@@ -74,6 +76,10 @@ async function evidenceFixture(options: {
     credentials: new InMemoryCredentialStore(), runtimeApiKey: 'synthetic-evidence-key', sessionSetup: session => { sdk = session; },
     fetch: (input, init) => {
       baseCalls++; if (options.syncThrow) throw new Error('PRIVATE_SYNC_THROW');
+      if (options.researchTransportFailures !== undefined) {
+        if (baseCalls <= options.researchTransportFailures) return Promise.reject(new TypeError('fetch failed'));
+        return Promise.resolve(responsesReply());
+      }
       return options.networkThrow ? Promise.reject(new Error('PRIVATE_TOKEN_BODY_DO_NOT_PERSIST'))
         : globalThis.fetch(input, options.ignoreAbort ? { ...init, signal: undefined } : init); } });
   const native = need(adapter.createSession());
@@ -104,6 +110,23 @@ async function evidenceFixture(options: {
     connection: { baseUrl: `http://127.0.0.1:${server.port}/v1`, api, contextWindow: 64000, maxTokens: 16384 },
     parameters: { maxRetries: options.retries ?? 0, maxRetryDelayMs: 1000 } };
   need(await adapter.prepare(native.nativeSessionId, config, { timeoutMs: 5000, stopGraceMs: 500 }, new AbortController().signal, { sessionInputs: true }));
+  if (options.researchTransportFailures !== undefined) {
+    const prepare = adapter.prepare.bind(adapter);
+    adapter.prepare = async (...args) => {
+      const original = await prepare(...args);
+      if (!original.ok) return original;
+      const { execute } = original.data;
+      return ok({ ...original.data, execute: (input, signal, observe) => execute({ ...input,
+        retainStoppedResearchHistory: true, reserveModelRequest: () => { budgetCharges++; return ok(undefined); },
+      }, signal, observe) });
+    };
+    const nativeRuntime = sdk.modelRuntime;
+    const originalStream = nativeRuntime.streamSimple;
+    const account = Buffer.from(JSON.stringify({'https://api.openai.com/auth':{chatgpt_account_id:'fixture-account'}})).toString('base64url');
+    nativeRuntime.streamSimple = (model, context, options) => model.api === 'openai-codex-responses'
+      ? codexStream({...model,api:'openai-codex-responses'},normalizeContext(context),{...options,apiKey:`e30.${account}.fixture`,transport:'sse'})
+      : originalStream.call(nativeRuntime,model,context,options);
+  }
   if (options.replacement || options.onResponse) {
     const wrapped = sdk.agent.streamFunction;
     // Public outer wrapper sends original callback options into Pi's evidence wrapper, never around it.
@@ -187,7 +210,8 @@ async function evidenceFixture(options: {
   };
   const journal = (runId: number) => ContextObservationsSchema.parse(JSON.parse(store.db.query<{ context_observations_json: string }, [number]>
     ('SELECT context_observations_json FROM runs WHERE id=?').get(runId)!.context_observations_json));
-  return { store, adapter, sdk, session, sourceSessionId, runtime, sessions, config, payloads, updates, start, journal, baseCalls: () => baseCalls };
+  return { store, adapter, sdk, session, sourceSessionId, runtime, sessions, config, payloads, updates, start, journal,
+    baseCalls: () => baseCalls, budgetCharges: () => budgetCharges };
 }
 async function begin(app: Application, input: SessionInputRequest) {
   let finish!: (event: AgentRunEvent & { type: 'run_finished' }) => void;
@@ -782,6 +806,19 @@ describe('T06 actual payload and transport evidence', () => {
     expect(request.attempts).toHaveLength(1);
     expect(request.attempts[0]).toMatchObject({ responseAt: null, transportErrorCode: 'provider_transport_error' });
     expect(JSON.stringify(request)).not.toContain('PRIVATE_TOKEN_BODY'); expect(f.payloads).toHaveLength(0);
+  });
+  it.each([1, 2])('recovers once before Codex research response headers (%i transport failures)', async failures => {
+    const f = await evidenceFixture({ api:'openai-codex-responses', researchTransportFailures:failures });
+    const run = await f.start();
+    expect((await run.terminal).result).toMatchObject({ ok:true, data:failures===1 ? {status:'completed'}
+      : {status:'failed',error:{code:'provider_transport_error'}} });
+    const [request] = f.journal(run.accepted.runId).requests;
+    expect(request?.attempts).toMatchObject([
+      {attempt:1,responseStatus:null,transportErrorCode:'provider_transport_error',wireInclusion:'confirmed'},
+      {attempt:2,responseStatus:failures===1?200:null,transportErrorCode:failures===1?null:'provider_transport_error',wireInclusion:'confirmed'},
+    ]);
+    expect(f.baseCalls()).toBe(2);
+    expect(f.budgetCharges()).toBe(2);
   });
   it('records actual baseFetch invocation when it synchronously throws without claiming server receipt', async () => {
     const f = await evidenceFixture({ syncThrow: true, retries: 1 }); const run = await f.start();

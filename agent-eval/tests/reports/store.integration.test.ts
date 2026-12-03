@@ -27,7 +27,7 @@ test('plain research witnesses, independent counts and derived F1 survive report
    ...reference.plan.criteria[0],metricId,unit:formalMetric(metricId).unit,
    denominator:metricId==='DR02'?frame.gold.claims.filter((c:any)=>c.required).length:metricId==='DR06'?frame.gold.chains.length:null}))};
   const config=judgeConfig({FLOWMATE_JUDGE_PROVIDER:'openai-compatible',FLOWMATE_JUDGE_API:'openai-completions',FLOWMATE_JUDGE_MODEL:'llama-3.3-70b-versatile',FLOWMATE_JUDGE_BASE_URL:'https://unused.invalid/v1',FLOWMATE_JUDGE_API_KEY:'synthetic-judge-key'})!;
-  let requests=0;const call=await runCompactJudge(config,plan,{researchFrame:frame},async()=>{requests++;return judgeResponse({choices:[{message:{content:namedJudgment(plan,{v:1,r:plan.criteria.map(()=>null),f:[],research:JSON.parse(reference.referenceWire!).research})},finish_reason:'stop'}]});});
+  let requests=0;const call=await runCompactJudge(config,plan,{researchFrame:frame},async()=>{requests++;return judgeResponse({choices:[{message:{content:namedJudgment(plan,{v:1,r:plan.criteria.map(()=>null),f:[],research:JSON.parse(reference.referenceWire!).research},frame)},finish_reason:'stop'}]});});
   expect(call.error).toBeNull();expect(requests).toBe(1);
   const report=reportFixture();report.contract='flowmate-agent-run/v2';
   const trial=report.trials[0]!;trial.semanticPlan=plan;trial.judgeCalls=[call];trial.scores.push(...compactScores(call));
@@ -38,16 +38,21 @@ test('plain research witnesses, independent counts and derived F1 survive report
   const stored=readReport(file);expect(stored.trials[0]!.scores.filter(s=>s.metricId.startsWith('DR')).map(s=>s.value)).toEqual([1,1,1,1,1,1]);
   const partial=structuredClone(stored),partialFrame=structuredClone(frame);partialFrame.complete=false;partialFrame.links[0].valid=false;
   const partialCall=await runCompactJudge(config,plan,{researchFrame:partialFrame},async()=>judgeResponse({choices:[{
-   message:{content:namedJudgment(plan,{v:1,r:plan.criteria.map(()=>null),f:[],research:{atoms:[],links:[],chains:[],unavailable:true}})},finish_reason:'stop'}]}));
+   message:{content:namedJudgment(plan,{v:1,r:plan.criteria.map(()=>null),f:[],research:{atoms:[],links:[],chains:[],unavailable:true}},partialFrame)},finish_reason:'stop'}]}));
   const partialTrial=partial.trials[0]!;partialTrial.judgeCalls=[partialCall];partialTrial.scores=partialTrial.scores.filter(s=>!s.metricId.startsWith('DR'));
   partialTrial.scores.push(...compactScores(partialCall));partialTrial.scores.push(deriveResearchF1(partialTrial.metricPlan,partialTrial.scores,partialTrial.execution)!);
   Object.assign(partialTrial,aggregate(partialTrial.scores,partialTrial.execution!));
   const partialFile=join(dir,'partial.json');saveReport(partialFile,partial);
   expect(readReport(partialFile).trials[0]!.scores.find(s=>s.metricId==='DR04')).toMatchObject({status:'FAIL',value:null,statistics:{denominator:null,missing:null}});
-  for(const change of ['span','source','count']as const){const forged=JSON.parse(JSON.stringify(stored)),t=forged.trials[0];
+  for(const change of ['span','source','count','scope']as const){const forged=JSON.parse(JSON.stringify(stored)),t=forged.trials[0];
    if(change==='count')t.scores.find((s:any)=>s.metricId==='DR02').statistics.numerator=0;
    else if(change==='span')t.judgeCalls[0].compact.judgment.research.atoms[0].start++;
-   else{const data=JSON.parse(t.judgeCalls[0].request.data);data.evidence.researchFrame.blocks[0].text='Changed original assertion';t.judgeCalls[0].request.data=JSON.stringify(data);}
+   else{
+    const data=JSON.parse(t.judgeCalls[0].request.data);
+    if(change==='scope')data.allowedCitationBlocks[frame.links[0].key]=[];
+    else data.evidence.researchFrame.blocks[0].text='Changed original assertion';
+    t.judgeCalls[0].request.data=JSON.stringify(data);
+   }
    writeFileSync(file,JSON.stringify(forged));expect(()=>readReport(file)).toThrow();
   }
  }finally{rmSync(dir,{recursive:true,force:true});}
@@ -352,9 +357,10 @@ test('report readback rederives same-Trial F1 and rejects copied values or a dro
     const frame=structuredClone((reference.evidence as any).researchFrame);
     frame.gold.claims=frame.gold.claims.filter((c:any)=>c.required).slice(0,2);frame.gold.chains=[];
     frame.blocks=Array.from({length:3},(_,i)=>({...frame.blocks[0],key:'synthetic-f1-'+i,text:'Synthetic original factual statement '+i}));
+    frame.links=frame.links.filter((link: {claimId: number})=>link.claimId===frame.blocks[0].claimId);
     const research={atoms:frame.blocks.map((_:unknown,i:number)=>({block:i,start:0,length:10,correct:i===0?1:0,needsCitation:true,covered:i===0?1:0,gold:i<2?i+1:0,matchUncertain:false})),
         links:frame.links.map(()=>({atom:0,state:1})),chains:[]};
-    const call=await runCompactJudge(config,plan,{researchFrame:frame},async()=>judgeResponse({choices:[{message:{content:namedJudgment(plan,{v:1,r:[null,null],f:[],research})},finish_reason:'stop'}]}));
+    const call=await runCompactJudge(config,plan,{researchFrame:frame},async()=>judgeResponse({choices:[{message:{content:namedJudgment(plan,{v:1,r:[null,null],f:[],research},frame)},finish_reason:'stop'}]}));
     const trial = report.trials[0]!; trial.semanticPlan = structuredClone(plan); trial.judgeCalls = [call];
     trial.metricPlan = [{ metricId: 'task-success', version: 1, unit: 'Trial', denominator: 1 },
         ...plan.criteria.map(({ metricId, version, unit, denominator }) => ({ metricId, version, unit, denominator })),

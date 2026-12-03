@@ -62,9 +62,11 @@ export async function runEvaluationWorker(repo: string, sessionId: string,
 
 export async function startEvaluationWorker(argv: string[] = process.argv.slice(2)): Promise<void> {
   try {
-    for (const flag of ['--repo', '--session-id', '--runtime-root'])
+    for (const flag of ['--repo', '--session-id', '--runtime-root', '--codex-proxy'])
       if (argv.filter(value => value.split('=')[0] === flag).length > 1) throw Error('Invalid Worker arguments');
-    const args = parseArgs({ args: argv, options: { repo: { type: 'string' }, 'session-id': { type: 'string' }, 'runtime-root': { type: 'string' } }, strict: true, allowPositionals: false });
+    const args = parseArgs({ args: argv, options: { repo: { type: 'string' }, 'session-id': { type: 'string' }, 'runtime-root': { type: 'string' },
+      'codex-proxy': { type: 'string' } }, strict: true, allowPositionals: false });
+    if (args.values['codex-proxy']) process.env.FLOWMATE_EVALUATION_CODEX_PROXY = args.values['codex-proxy'];
     const sessionId = EvaluationIdSchema.parse(args.values['session-id']);
     let runtime: EvaluationRuntime | undefined;
     const runtimeRoot = args.values['runtime-root'];

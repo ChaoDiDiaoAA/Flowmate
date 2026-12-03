@@ -11,12 +11,12 @@ import {scanEvidence} from '../../execution/evidence-safety.ts';
 import {scoringMetric} from '../diagnostic-plans.ts';
 import {metricEvaluatorSnapshots,readEvaluatorSnapshots,evaluatorSnapshotSchema,semanticEvaluator,type EvaluatorSnapshot} from './evaluators.ts';
 import {legacyEvaluatorEvidence} from './legacy-evaluators.ts';
-import {isNamedRubric,isMetricBatchRubric,usesSharedText,parseMetricBatchJudgment,researchWitnessInstructions,type CompactPlan} from './compact.ts';
+import {isNamedRubric,isMetricBatchRubric,isScopedResearchRubric,usesSharedText,parseMetricBatchJudgment,researchWitnessForRubric,researchWitnessFormat,type CompactPlan} from './compact.ts';
 import {compactPlanSchema,parseCompactJudgment,parseLegacyCompactJudgment,parseMetricJudgment,parseStrictMetricJudgment,metricParsePolicy,metricRubrics,metricPolicyFor,normalizeMetricJson,compactRubric,compactScores,rubricsFor,isSharedTextRubric} from './compact.ts';
 import { decodeJudgeInput } from './shared-text.ts';
 import {legacyCompactRubric,legacyPlainRubric,legacyPackedRubric} from './packed.ts';
 import {isJsonData} from '../../../../packages/contracts/src/tools.ts';
-import {runCompactJudge} from './harness.ts';
+import {prepareCompactJudgeInput,runCompactJudge} from './harness.ts';
 import {judgeConfig,prepareJudge,publicJudgeConfig,type Fetcher} from './client.ts';
 import type {JudgeCall} from '../types.ts';
 import {createRunDirectory} from '../../reports/paths.ts';
@@ -162,9 +162,12 @@ export function readCalibrationReport(path:string):CalibrationReport {
    const definitions=readEvaluatorSnapshots(selectedPlan,input.evidence);
    if(report.scoringVersion===2&&definitions.some(def=>!report.evaluators?.some(e=>isDeepStrictEqual(e,def))))throw Error('Calibration call differs from its saved Metric definitions');
    const source=sample.reference.evidence;
-   expectedEvidence={...(source!==null&&typeof source==='object'&&!Array.isArray(source)?source:{original:source}),evaluatorRubrics:definitions};
-   if(!isDeepStrictEqual(input,{plan:selectedPlan,evidence:expectedEvidence,
-    ...(selectedPlan.criteria.some(c=>c.metricId.startsWith('DR'))?{researchWitnessRubric:researchWitnessInstructions}:{})}))throw Error('Calibration request differs from its original reference');
+   const expectedInput=isScopedResearchRubric(template)
+    ? JSON.parse(prepareCompactJudgeInput(selectedPlan,source,template).original)
+    : {plan:selectedPlan,evidence:{...(source!==null&&typeof source==='object'&&!Array.isArray(source)?source:{original:source}),evaluatorRubrics:definitions},
+      ...(selectedPlan.criteria.some(c=>c.metricId.startsWith('DR'))?{researchWitnessRubric:researchWitnessForRubric(template)}:{})};
+   expectedEvidence=expectedInput.evidence;
+   if(!isDeepStrictEqual(input,expectedInput))throw Error('Calibration request differs from its original reference');
   }else expectedEvidence=template.id.endsWith('-v3')||isSharedTextRubric(template.id)?legacyEvaluatorEvidence(selectedPlan,sample.reference.evidence):sample.reference.evidence;
   if(!isDeepStrictEqual(input.plan,selectedPlan)||!isDeepStrictEqual(input.evidence,expectedEvidence))throw Error('Calibration request differs from its original reference');
   const policy=metricPolicyFor(template),named=isNamedRubric(template.id);
@@ -177,7 +180,7 @@ export function readCalibrationReport(path:string):CalibrationReport {
   if(call.compact.judgment===null){if(call.error===null)throw Error('Calibration missing judgment has no original error');continue;}
   if(call.attempts!==1||call.error!==null||call.raw===null||call.responseComplete===false)throw Error('Calibration judgment contradicts original completion');
   const frame=(sample.reference.evidence as{researchFrame?:unknown})?.researchFrame;
-  const parsed=named?(independent?parseMetricBatchJudgment:policy?parseStrictMetricJudgment:parseMetricJudgment)(call.raw,call.compact.plan,frame):
+  const parsed=named?(independent?parseMetricBatchJudgment:policy?parseStrictMetricJudgment:parseMetricJudgment)(call.raw,call.compact.plan,frame,researchWitnessFormat(template)):
    {judgment:template.prompt===legacyCompactRubric.prompt?parseLegacyCompactJudgment(call.raw,call.compact.plan):parseCompactJudgment(call.raw,call.compact.plan,frame),validationErrors:undefined};
   if(!isDeepStrictEqual(parsed.judgment,call.compact.judgment)||!isDeepStrictEqual(parsed.validationErrors,call.compact.validationErrors))throw Error('Calibration judgment contradicts original response');
  }

@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { EvaluationScores } from '../../apps/desktop/renderer/src/evaluation.tsx';
+import { EvaluationGateDetails, EvaluationScores } from '../../apps/desktop/renderer/src/evaluation.tsx';
 import type { EvaluationScoreView } from '@flowmate/contracts';
 
 const unmeasuredScore: EvaluationScoreView = {
@@ -10,6 +10,19 @@ const unmeasuredScore: EvaluationScoreView = {
   reasonTruncated: false, evidence: [], evaluatorId: 'task-completion', evaluatorVersion: 1, category: 'formal',
   applicabilityReason: '适用于所选用例', statistics: { unit: 'Trial', numerator: null, denominator: 0, missing: null },
 };
+
+test('报告已保存和复核通过与实际门禁阻塞同时可见', () => {
+  const html = renderToStaticMarkup(createElement(EvaluationGateDetails, {
+    status: 'FAIL', report: { saved: true, semanticReview: 'verified' },
+    scores: [unmeasuredScore, { ...unmeasuredScore, metricId: 'DR05', name: '有效引用覆盖率',
+      status: 'FAIL', value: .5, statistics: { unit: '事实', numerator: 1, denominator: 2, missing: 0 } }],
+  }));
+  expect(html).toContain('报告已保存');
+  expect(html).toContain('语义复核通过');
+  expect(html).toContain('门禁未通过');
+  expect(html).toContain('有效引用覆盖率');
+  expect(html).toContain('1 / 2');
+});
 
 test('评测指标、必需约束与诊断指标分开展示，未测得分保持为空', () => {
   const html = renderToStaticMarkup(createElement(EvaluationScores, { scores: [unmeasuredScore,

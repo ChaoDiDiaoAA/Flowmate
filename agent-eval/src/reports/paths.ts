@@ -1,7 +1,7 @@
 import { existsSync, lstatSync, mkdirSync, realpathSync, readdirSync } from 'node:fs';
 import { join, resolve, basename } from 'node:path';
 import type { LocalDataset } from '../dataset-loader/local.ts';
-import { archiveExecutionLocations } from './archive.ts';
+import { archiveExecutionLocations, isArchiveReference } from './archive.ts';
 
 export type RunScope = 'business' | 'research' | 'mixed' | 'calibration';
 const scopes: RunScope[] = ['business', 'research', 'mixed', 'calibration'];
@@ -35,8 +35,12 @@ function locations(repo: string, id: string) {
     });
 }
 export function reportPath(repo: string, id: string) {
+    safeId(id);
+    return resolveReportPath(repo, id, archiveExecutionLocations(repo).filter(item => item.executionId === id).map(item => item.report));
+}
+function resolveReportPath(repo: string, id: string, archived: string[]) {
     const found = [...locations(repo, id).flatMap(directory => ['report.json', 'summary.json'].filter(name => existsSync(join(directory, name))).map(name => join(directory, name))),
-        ...archiveExecutionLocations(repo).filter(item => item.executionId === id).map(item => item.report)];
+        ...archived];
     if (found.length > 1) throw Error(`Conflicting duplicate execution ID: ${id}`);
     if (!found.length) throw Error(`Saved execution not found: ${id}`);
     if (lstatSync(found[0]!.split('#')[0]!).isSymbolicLink()) throw Error('Linked report rejected');
@@ -66,7 +70,8 @@ export function discoverSavedExecutions(repo: string): SavedExecutionLocation[] 
     return [...found].sort(([left], [right]) => left.localeCompare(right)).map(([executionId, records]) => {
         if (records.length !== 1) return { executionId, report: null, error: 'duplicate-execution' as const };
         const record = records[0]!;
-        if (!record.error) try { reportPath(repo, executionId); }
+        // This directory scan already read every batch and checked duplicate execution identities.
+        if (!record.error) try { resolveReportPath(repo, executionId, record.report && isArchiveReference(record.report) ? [record.report] : []); }
         catch (error) { return { executionId, report: null, error: String(error).includes('Conflicting duplicate') ? 'duplicate-execution' as const : 'invalid-report' as const }; }
         return record;
     });

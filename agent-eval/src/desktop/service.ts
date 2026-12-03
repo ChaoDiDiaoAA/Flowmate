@@ -109,7 +109,12 @@ export function createEvaluationService(repo: string, options: EvaluationService
           else if (state.stop !== 'unconfirmed') state.stop = 'confirmed';
         }
       }
-      state.outcome = controller.signal.aborted ? 'cancelled' : results.length !== plan.datasets.length || results.some(result => result.stopped || !result.report.executionComplete)
+      const trials = results.flatMap(result => result.report.trials);
+      const connectionFailures = trials.filter(trial => ['provider_transport_error', 'provider_network_error'].includes(trial.execution?.error?.code ?? ''));
+      if (connectionFailures.length && !controller.signal.aborted)
+        state.errors.push(`执行模型连接失败，影响 ${connectionFailures.length} 次试验。请检查模型登录、网络或代理，再开始新的评测。`);
+      state.outcome = controller.signal.aborted ? 'cancelled' : results.length !== plan.datasets.length ||
+        connectionFailures.length > 0 && connectionFailures.length === trials.length || results.some(result => result.stopped || !result.report.executionComplete)
         ? 'failed' : 'completed';
     } catch (error) {
       state.outcome = controller.signal.aborted ? 'cancelled' : 'failed';

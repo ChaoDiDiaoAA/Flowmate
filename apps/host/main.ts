@@ -1,6 +1,6 @@
 import { CaseEvaluationFaultProfileSchema, ExtensionEvaluationProfileSchema, type DesktopState } from '@flowmate/contracts';
 import { createWriteStream } from 'node:fs';
-import { EvaluationAgentOverridesSchema, type EvaluationAgentOverrides } from '../../packages/contracts/src/runtime-evaluation.ts';
+import { EvaluationAgentOverridesSchema, EvaluationResearchSmokeTimingSchema, type EvaluationAgentOverrides } from '../../packages/contracts/src/runtime-evaluation.ts';
 import { isAbsolute, join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
 import { createProductCommandDispatcher } from './dispatch.ts';
@@ -52,6 +52,10 @@ const root = startupRoot();
 const invoiceSourceRoot = startupInvoiceSourceRoot() ?? join(process.cwd(), 'data', 'invoices', 'agent-input');
 const extensionEvaluationProfile = startupExtensionEvaluationProfile();
 const runtimeRoot = startupRuntimeRoot();
+const codexProxy = (() => {
+  const flag = '--eval-codex-proxy', index = process.argv.indexOf(flag);
+  return index < 0 ? undefined : process.argv[index + 1];
+})();
 const evaluationWorkspaceRoot = (() => { const flag = '--evaluation-workspace-root', count = process.argv.filter(value => value === flag).length;
   if (!count) return undefined;
   const value = process.argv[process.argv.indexOf(flag) + 1];
@@ -62,6 +66,13 @@ const evaluationTrialRoot = (() => { const flag = '--evaluation-trial-root', cou
   const value = process.argv[process.argv.indexOf(flag) + 1];
   return count === 1 && value && isAbsolute(value) ? resolve(value) : null;
 })();
+const evaluationResearchSmokeTiming = (() => {
+  const flag = '--eval-research-smoke-timing', args = process.argv.filter(value => value === flag);
+  if (!args.length) return undefined;
+  if (args.length !== 1 || !evaluationTrialRoot) return null;
+  try { return EvaluationResearchSmokeTimingSchema.parse(JSON.parse(process.argv[process.argv.indexOf(flag) + 1] ?? '')); }
+  catch { return null; }
+})();
 const evaluationOverrides = (() => { const flag = '--eval-agent-overrides', count = process.argv.filter(value => value === flag).length;
   if (!count) return undefined; if (count !== 1) return null;
   try { return EvaluationAgentOverridesSchema.parse(JSON.parse(process.argv[process.argv.indexOf(flag) + 1] ?? '')); } catch { return null; }
@@ -69,7 +80,7 @@ const evaluationOverrides = (() => { const flag = '--eval-agent-overrides', coun
 const caseEvaluationFaultProfile=(()=>{const flag='--eval-case-fault-profile',count=process.argv.filter(v=>v===flag).length;
   if(!count)return undefined;if(count!==1)return null;
   try{return CaseEvaluationFaultProfileSchema.parse(JSON.parse(process.argv[process.argv.indexOf(flag)+1]??''));}catch{return null;}})();
-if (!root || runtimeRoot === null || evaluationWorkspaceRoot === null || evaluationTrialRoot === null || evaluationWorkspaceRoot && evaluationTrialRoot || evaluationOverrides === null || process.argv.some(arg=>['--eval-runtime-fault-profile','--eval-runtime-policy'].includes(arg)) || extensionEvaluationProfile === null || caseEvaluationFaultProfile===null || [extensionEvaluationProfile,caseEvaluationFaultProfile].filter(Boolean).length>1) {
+if (!root || runtimeRoot === null || evaluationWorkspaceRoot === null || evaluationTrialRoot === null || evaluationResearchSmokeTiming === null || evaluationWorkspaceRoot && evaluationTrialRoot || evaluationOverrides === null || process.argv.some(arg=>['--eval-runtime-fault-profile','--eval-runtime-policy'].includes(arg)) || extensionEvaluationProfile === null || caseEvaluationFaultProfile===null || [extensionEvaluationProfile,caseEvaluationFaultProfile].filter(Boolean).length>1) {
   send({ version: 1, type: 'ready', state: { version: 1, ready: false, host: 'error', appVersion: '0.0.0', userDataPath: '' } as Omit<DesktopState, 'modelCredentials'> });
   process.exitCode = 2;
 } else {
@@ -83,7 +94,9 @@ async function runHost(userDataRoot: string, invoiceSourceRoot: string, extensio
   delete process.env.FLOWMATE_TAVILY_API_KEY;
   delete process.env.TAVILY_API_KEY;
   const created = await createProductCommandDispatcher({ userDataRoot, invoiceSourceRoot, extensionEvaluationProfile, tavilyApiKey,
-    caseEvaluationFaultProfile, runtimeRoot, evaluationOverrides, evaluationWorkspaceRoot, evaluationTrialRoot, send: async output => {
+    caseEvaluationFaultProfile, runtimeRoot, evaluationOverrides, evaluationWorkspaceRoot, evaluationTrialRoot,
+    evaluationCodexProxy: evaluationTrialRoot ? codexProxy : undefined, evaluationResearchSmokeTiming: evaluationResearchSmokeTiming ?? undefined,
+    send: async output => {
       await send(output);
       if (output.type === 'event' && output.event.type === 'host_state' && output.event.state.host === 'closing')
         setTimeout(() => process.exit(0), 30);

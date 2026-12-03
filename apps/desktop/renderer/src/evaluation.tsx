@@ -7,6 +7,8 @@ import type { DesktopState } from '@flowmate/contracts';
 import type { z } from 'zod';
 import { evaluationBusy } from './evaluation-state.ts';
 import { EvaluationModels } from './evaluation-models.tsx';
+import { EvaluationMetrics, metricCategoryName, metricRule, type MetricCategory } from './evaluation-metrics.tsx';
+import type { MetricDefinition } from '../../../../agent-eval/src/scoring/catalog.ts';
 import './evaluation-workbench.css';
 
 type Catalog = Extract<EvaluationCatalog, { view: 'list' }>;
@@ -114,6 +116,26 @@ export function EvaluationScores({ scores }: { scores: EvaluationScoreView[] }) 
   })}</>;
 }
 
+export function EvaluationGateDetails({ status, report, scores }: {
+  status: NonNullable<EvaluationResult['trial']>['status'];
+  report?: NonNullable<EvaluationResult['trial']>['researchReport'];
+  scores: EvaluationScoreView[];
+}) {
+  const gate = { PASS: '门禁通过', FAIL: '门禁未通过', ERROR: '门禁判定异常',
+    UNJUDGEABLE: '门禁无法判定', NOT_RUN: '试验未运行' }[status];
+  const blockers = scores.filter(score => score.required && score.metricId !== 'task-success'
+    && ['FAIL', 'ERROR', 'UNJUDGEABLE', 'NOT_RUN'].includes(score.status));
+  return <section className="eval-reading" aria-label="门禁判定">
+    <h3>{gate}</h3>
+    {report && <p>{report.saved ? '报告已保存' : '尚未保存报告'}
+      {report.semanticReview && ' · ' + { verified: '语义复核通过', rejected: '语义复核未通过', no_findings: '语义复核无待核发现' }[report.semanticReview]}</p>}
+    {blockers.length > 0 && <ul aria-label="必需判据">{blockers.map(score => <li key={score.metricId}>
+      <strong>{score.name}</strong> · {score.statistics?.numerator != null && score.statistics?.denominator != null
+        ? `${score.statistics.numerator} / ${score.statistics.denominator} ${score.statistics.unit}` : score.reason}
+    </li>)}</ul>}
+  </section>;
+}
+
 function RunQuality({ summary, onFailure, breakdown = false }: {
   summary: EvaluationResult['summary']; onFailure?(mode: EvaluationFailureMode): void; breakdown?: boolean;
 }) {
@@ -121,7 +143,8 @@ function RunQuality({ summary, onFailure, breakdown = false }: {
   if (!quality || !outcomes) return <p className="eval-secondary">本次指标暂不可用。</p>;
   const judged = outcomes.passed + outcomes.failed;
   const gaps = [
-    quality.executionErrors && quality.executionErrors + ' 次出错',
+    quality.executionErrors && quality.executionErrors + ' 次执行异常',
+    quality.scoringErrors && quality.scoringErrors + ' 次评分异常',
     quality.unjudgeable && quality.unjudgeable + ' 次无法判定',
     quality.notRun && quality.notRun + ' 次未运行',
   ].filter(Boolean).join(' · ');
@@ -237,8 +260,13 @@ function SavedResult({ executionId, initialTrial = '', blocked, failures = false
           {trialOptions.map(trial => <option value={trial.trialId} key={trial.trialId}>{trial.caseName} · 第 {trial.repetition} 次</option>)}</select></label></div>
       {view === 'summary' && !trialId && <div className="evaluation-table-wrap"><table><thead><tr><th>用例</th><th>执行</th><th>评分</th></tr></thead>
         <tbody>{visibleTrials?.map(trial => <tr key={trial.trialId}><td><button className="text-button" onClick={() => void read('scores', trial.trialId)}>{trial.caseName} · 第 {trial.repetition} 次</button></td>
-          <td><OutcomeStatus status={trial.executionStatus} /></td><td><OutcomeStatus status={trial.status} /><p>{trial.reason}</p></td></tr>)}</tbody></table></div>}
-      {view === 'scores' && <EvaluationScores scores={result.scores} />}
+          <td>{trial.executionIssue === 'model-connection' ? <EvaluationStatus label="执行模型连接失败" tone="negative" /> : <OutcomeStatus status={trial.executionStatus} />}</td>
+          <td>{trial.executionIssue === 'model-connection' && trial.judgeGenerations === 0 ? <EvaluationStatus label="评分模型未调用" />
+            : <><OutcomeStatus status={trial.status} /><p>{trial.reason}</p></>}</td></tr>)}</tbody></table></div>}
+      {view === 'scores' && <>{selectedTrial?.executionIssue === 'model-connection' && selectedTrial.judgeGenerations === 0 &&
+        <p role="status">执行模型连接失败。未取得可用于评分的结果，评分模型未调用。</p>}
+        {selectedTrial && <EvaluationGateDetails status={selectedTrial.status} report={selectedTrial.researchReport} scores={result.scores} />}
+        <EvaluationScores scores={result.scores} /></>}
       {view === 'answer' && <section className="eval-reading" aria-label="原回答"><h3>原回答</h3>
         {result.text ? <pre className="evaluation-text">{result.text}</pre> : <p>这次试验没有可读的已保存回答。</p>}</section>}
       {view === 'evidence' && <section className="eval-reading" aria-label="操作证据"><h3>操作证据</h3>
@@ -258,24 +286,24 @@ function SavedResult({ executionId, initialTrial = '', blocked, failures = false
 
 
 type RunItem = EvaluationExecutionList['items'][number];
-function LatestRunQuality({ run, onFailure }: { run: RunItem; onFailure(mode: EvaluationFailureMode): void }) {
+function useRunQuality(run?: RunItem) {
   const [loaded, setLoaded] = useState<{ run: RunItem; result: EvaluationResult | null } | null>(null);
   useEffect(() => {
+    if (!run) return;
     let active = true;
+    const requestedRun = run;
     async function readQuality() {
       try {
-        const response = await window.flowmate.queryEvaluationResult({ executionId: run.executionId, view: 'quality' });
-        if (active) setLoaded({ run, result: response.ok ? response.data : null });
+        const response = await window.flowmate.queryEvaluationResult({ executionId: requestedRun.executionId, view: 'quality' });
+        if (active) setLoaded({ run: requestedRun, result: response.ok ? response.data : null });
       } catch {
-        if (active) setLoaded({ run, result: null });
+        if (active) setLoaded({ run: requestedRun, result: null });
       }
     }
     void readQuality();
     return () => { active = false; };
   }, [run]);
-  if (loaded?.run !== run) return <p className="eval-secondary" role="status">正在读取本次评测指标…</p>;
-  if (!loaded.result) return <p className="eval-secondary" role="status">本次评测指标读取失败，可刷新重试。</p>;
-  return <RunQuality summary={loaded.result.summary} onFailure={onFailure} />;
+  return loaded?.run === run ? loaded?.result : undefined;
 }
 
 type CaseItem = Catalog['items'][number];
@@ -451,6 +479,9 @@ function CompareResults({ items, onPair, onOpen, smoke }: {
 export function EvaluationPage({ desktop, control, revision, onControl, onModelSettingsSaved, onStop, sidebar }: Props) {
   const [catalog, setCatalog] = useState<CaseItem[] | null>(null), [executions, setExecutions] = useState<RunItem[] | null>(null);
   const [dataset, setDataset] = useState(''), [tab, setTab] = useState<Tab>('overview'), [detail, setDetail] = useState<Detail | null>(null);
+  const [metricRunId, setMetricRunId] = useState('');
+  const [metricCategory, setMetricCategory] = useState<MetricCategory>('task');
+  const [selectedMetric, setSelectedMetric] = useState<MetricDefinition | null>(null);
   const [datasetId, setDatasetId] = useState('all'), [selection, setSelection] = useState('smoke'), [caseId, setCaseId] = useState('');
   const [repeat, setRepeat] = useState('1'), [judge, setJudge] = useState('auto');
   const [preview, setPreview] = useState<EvaluationPreview | null>(null);
@@ -496,6 +527,8 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModelS
   const runs = smokeSelected ? smokeRuns : (executions ?? []).filter(item => item.summary
     ? datasetKey(item.summary.dataset.id, item.summary.dataset.version) === activeKey : activeKey === 'unclassified');
   const topRun = runs.find(item => item.summary !== null) ?? runs[0];
+  const metricRun = runs.find(run => run.executionId === metricRunId && run.summary) ?? topRun;
+  const runQuality = useRunQuality(tab === 'overview' && !detail && !modelsOpen && metricRun?.summary ? metricRun : undefined);
   const sourceCases = (catalog ?? []).filter(item => item.datasetId === datasetId);
   const smokeCount = allCases.filter(item => item.smoke).length;
   const setup = detail?.kind === 'setup';
@@ -596,6 +629,7 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModelS
   }
   function chooseDataset(value: string) {
     setDataset(value); setCaseQuery(''); setCaseCategory(''); setSmokeOnly(false); setCaseOffset(0); setRunOffset(0); setFailedRun('');
+    setMetricRunId(''); setMetricCategory('task'); setSelectedMetric(null);
     setFailedMode('all'); setModelsOpen(false);
     setDetail(null); setInspected(null); caseReadSequence.current++; setPairedCase(null); setViewedTrial(null);
     change(() => {});
@@ -704,6 +738,13 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModelS
         {[...datasets].map(([key, item]) => <option key={key} value={key}>{datasetName(item.id)} · v{item.version}{item.runnable ? '' : ' · 仅可回看'}</option>)}
         {unclassified && <option value="unclassified">无法归类的历史记录</option>}
       </select></label>
+      {browsing && tab === 'overview' && <label className="field"><span>指标运行</span><select aria-label="指标运行"
+        value={metricRun?.summary ? metricRun.executionId : ''} disabled={!runs.some(run => run.summary)}
+        onChange={event => setMetricRunId(event.target.value)}>
+        {!metricRun?.summary && <option value="">暂无运行</option>}
+        {runs.filter(run => run.summary).map(run => <option key={run.executionId} value={run.executionId}>
+          {smokeSelected && run.summary ? datasetName(run.summary.dataset.id) + ' · ' : ''}{executionLabel(run.summary)}</option>)}
+      </select></label>}
       <button className="secondary-button" onClick={() => { void catalogRead(); void historyRead(); }}>刷新</button>
     </div>
     <div className="eval-tabs" role="tablist" aria-label="评测视图" hidden={!browsing}>
@@ -725,9 +766,9 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModelS
       credentials={desktop?.evaluationCredentials} ready={Boolean(desktop?.ready)} onSaved={onModelSettingsSaved} />}
     <div id="eval-workbench-content" role="tabpanel" aria-labelledby={browsing ? 'eval-tab-' + tab : undefined} hidden={!browsing}>
       {tab === 'overview' && <section className="eval-overview eval-view-stack" aria-label="评测概览">
-        <header className="eval-view-heading"><h2>{activeTitle ? activeTitle + ' 概览' : '评测概览'}</h2>
+        {!selectedMetric && <header className="eval-view-heading"><h2>{activeTitle ? activeTitle + ' 概览' : '评测概览'}</h2>
           {(smokeSelected || activeDataset) && <span>{activeDataset && 'v' + activeDataset.version + ' · '}
-            <EvaluationStatus label={canStartSetup ? '可运行' : '仅可回看'} tone={canStartSetup ? 'positive' : 'neutral'} /></span>}</header>
+            <EvaluationStatus label={canStartSetup ? '可运行' : '仅可回看'} tone={canStartSetup ? 'positive' : 'neutral'} /></span>}</header>}
         {blocked && control && <section className="panel eval-active-run" aria-label="运行阶段">
           <header className="eval-view-heading"><h3>当前运行</h3><OutcomeStatus status={control.state} /></header>
           {recentProgress?.datasetId && <p className="eval-secondary">{datasetName(recentProgress.datasetId)}</p>}
@@ -738,7 +779,7 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModelS
         </section>}
         {!catalog && !executions && !catalogError && !historyError ? <p role="status">正在读取评测集和运行记录…</p> : <>
           {!smokeSelected && !activeDataset && <p>{unclassified ? '部分历史结果无法读取完整的评测集信息。' : '暂无已注册的评测集。已有历史结果会按所属评测集显示。'}</p>}
-          {(smokeSelected || activeDataset) && <section className="eval-dataset-overview" aria-label="评测集概况">
+          {!selectedMetric && (smokeSelected || activeDataset) && <section className="eval-dataset-overview" aria-label="评测集概况">
             <dl className="eval-overview-facts"><div><dt>可用用例</dt><dd>{catalog === null ? '—' : allCases.length}</dd></div>
               {!smokeSelected && <div><dt>快速检查用例</dt><dd>{catalog === null ? '—' : smokeCount}</dd></div>}
               <div><dt>已保存运行</dt><dd>{executions === null ? '—' : runs.length}</dd></div></dl>
@@ -747,14 +788,18 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModelS
               {runs.length > 0 && <button className="text-button" onClick={() => selectTab('runs')}>查看运行记录</button>}
             </div>
           </section>}
-          <section className="eval-view-surface eval-latest" aria-label="最近运行">
+          {!selectedMetric && <section className="eval-view-surface eval-latest" aria-label="最近运行">
             <header className="eval-view-heading"><h3>本次评测指标</h3>
-              {topRun && <button className="text-button" onClick={() => openRun(topRun.executionId)}>查看结果</button>}</header>
-            {topRun ? <><p className="eval-run-meta">{topRun.summary ? datasetName(topRun.summary.dataset.id) + ' · ' : ''}{runDescription(topRun.summary)}</p>
-              {browsing && <LatestRunQuality key={topRun.executionId} run={topRun} onFailure={mode => openFailure(topRun.executionId, mode)} />}
+              {metricRun && <button className="text-button" onClick={() => openRun(metricRun.executionId)}>查看结果</button>}</header>
+            {metricRun ? <><p className="eval-run-meta">{metricRun.summary ? datasetName(metricRun.summary.dataset.id) + ' · ' : ''}{runDescription(metricRun.summary)}</p>
+              {runQuality ? <RunQuality summary={runQuality.summary} onFailure={mode => openFailure(metricRun.executionId, mode)} />
+                : <p className="eval-secondary" role="status">{metricRun.summary && runQuality === undefined ? '正在读取本次评测指标…' : '本次评测指标读取失败，可刷新重试。'}</p>}
             </> : <div className="panel eval-empty"><p className="eval-secondary">暂无评测记录。</p></div>}
-          </section>
-          {runs.length > 0 && <section aria-label="最近保存的运行" className="eval-overview-recent">
+          </section>}
+          {browsing && <EvaluationMetrics run={metricRun} result={runQuality ?? null} category={metricCategory} selected={selectedMetric} onSelect={setSelectedMetric}
+            onCategoryChange={category => { setMetricCategory(category); setSelectedMetric(null); }}
+            openTrial={trialId => { if (metricRun) openRun(metricRun.executionId, trialId); }} />}
+          {!selectedMetric && runs.length > 0 && <section aria-label="最近保存的运行" className="eval-overview-recent">
             <header className="eval-view-heading"><h3>最近运行</h3><button className="text-button" onClick={() => selectTab('runs')}>查看全部</button></header>
             <div className="evaluation-table-wrap"><table><thead><tr><th>执行模型</th><th>来源评测集</th><th>评分</th><th>运行时间</th></tr></thead>
               <tbody>{runs.slice(0, 3).map(run => <tr key={run.executionId}>
@@ -916,7 +961,7 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModelS
           <progress aria-label="评测进度" max={recentProgress.total} value={Math.min(recentProgress.index, recentProgress.total)} />
           <span>{recentProgress.index} / {recentProgress.total}</span>
         </div>}
-        {control.errors.length > 0 && <p role="alert">请核对运行状态和已保存结果。</p>}
+        {control.errors.length > 0 && <p role="alert">{control.errors.find(error => error.startsWith('执行模型连接失败')) ?? '请核对运行状态和已保存结果。'}</p>}
         <div className="button-row"><button className="text-button" onClick={() => void controlRead()}>刷新进度</button>
           {['preparing', 'running', 'cancelling'].includes(control.state) && <button className="secondary-button eval-stop" disabled={control.state === 'cancelling'} onClick={onStop}>
             {control.state === 'cancelling' ? '正在停止' : '停止评测'}</button>}</div>
@@ -941,13 +986,22 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModelS
       </section>}
       {!modelsOpen && followedTrial && <section className="eval-followup-card" aria-label="当前试验">
         <h3>{followedTrial.caseName} · 第 {followedTrial.repetition} 次</h3>
-        <p><OutcomeStatus status={followedTrial.status} /></p>
-        {followedTrial.reason && <p>{followedTrial.reason}</p>}
+        <p>{followedTrial.executionIssue === 'model-connection' ? <EvaluationStatus label="执行模型连接失败" tone="negative" />
+          : <OutcomeStatus status={followedTrial.status} />}</p>
+        {followedTrial.executionIssue === 'model-connection' ? followedTrial.judgeGenerations === 0 && <p>评分模型未调用。</p>
+          : followedTrial.reason && <p>{followedTrial.reason}</p>}
       </section>}
       {!modelsOpen && tab === 'models' && pairedCase && <section className="eval-followup-card" aria-label="两边用例证据"><h3>{pairedCase.name} · 第 {pairedCase.repetition} 次</h3>
         <button className="text-button" onClick={() => openRun(pairedCase.left, pairedCase.leftTrial)}>查看基准用例结果</button>
         <button className="text-button" onClick={() => openRun(pairedCase.right, pairedCase.rightTrial)}>查看对照用例结果</button></section>}
-      {browsing && !pairedCase && <section className="eval-followup-card">
+      {browsing && tab === 'overview' && <>
+        <section className="eval-followup-card"><h3>当前查看</h3><p><strong>{selectedMetric?.name ?? metricCategoryName(metricCategory) + '分指标'}</strong></p>
+          <p>{activeTitle ?? '当前评测范围'}{metricRun?.summary ? ' · ' + executionLabel(metricRun.summary) : ' · 暂无运行'}</p></section>
+        {selectedMetric && <section className="eval-followup-card"><h3>如何核对</h3><p>{metricRule(selectedMetric)}</p></section>}
+        <section className="eval-followup-card"><h3>{selectedMetric ? '覆盖说明' : '读取范围'}</h3>
+          <p>{selectedMetric ? '样本为归档中有可计数观测的试验。缺证和零机会以各自状态显示。' : '分指标的得分和原计数来自当前选中的一次运行。'}</p></section>
+      </>}
+      {browsing && !pairedCase && tab !== 'overview' && <section className="eval-followup-card">
         <h3>{tab === 'failures' ? '当前复盘运行' : activeTitle ?? '当前评测范围'}</h3>
         {tab === 'failures' && failureTarget ? <p>{executionLabel(failureTarget.summary)}</p> : topRun
           ? <><p>{executionLabel(topRun.summary)}</p><button className="text-button" onClick={() => openRun(topRun.executionId)}>查看本次结果</button></>

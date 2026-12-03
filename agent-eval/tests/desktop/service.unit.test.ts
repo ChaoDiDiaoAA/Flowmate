@@ -79,6 +79,24 @@ test('a deterministic selection executes the Agent once with an explicit null Ju
   await s.shutdown();
 });
 
+test('a transport failure is reported as an execution failure even after saving the Trial', async () => {
+  const end = finished();
+  const s = service({ onEvent: end.onEvent, runLocal: async () => {
+    const result = localResult();
+    const trial = result.report.trials[0]!;
+    trial.status = 'ERROR';
+    trial.execution!.status = 'failed';
+    trial.execution!.error = { code: 'provider_transport_error', message: 'The request transport failed.', infrastructure: true };
+    return result;
+  } });
+  const preview = s.preview(selection, settings); if (!preview.ok) throw Error(preview.error.message);
+  s.start({ previewId: preview.data.previewId, requestId: 'transport-start' }, { batchId: 'transport-batch', settings, credentials });
+  await end.wait;
+  expect(s.control()).toMatchObject({ ok: true, data: { outcome: 'failed', executionIds: ['unit'],
+    errors: [expect.stringContaining('执行模型连接失败')] } });
+  await s.shutdown();
+});
+
 test('a necessary Judge missing from the selected plan rejects before preparing either model', async () => {
   const stripped = readFileSync(manifestFile, 'utf8'); let preparations = 0;
   try {

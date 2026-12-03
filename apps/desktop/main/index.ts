@@ -12,7 +12,8 @@ import { connectKimiMcp, resolveKimiPaths } from './kimi-mcp.ts';
 import { createKimiDesktop, handleKimiDesktopRequest, isOwnDesktopWindow } from './kimi-desktop.ts';
 import { createKimiWebBridgeManager, handleKimiBrowserRequest, readKimiWebBridgeStatus, resolveKimiWebBridgeExecutable, startKimiWebBridge } from './kimi-webbridge.ts';
 import { createDesktopOperationLock } from './desktop-operation-lock.ts';
-import { app, BrowserWindow, dialog, ipcMain, shell } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, session, shell } from 'electron';
+import { evaluationCodexProxy, evaluationCodexResponses } from '../../../packages/shared/src/evaluation-network.ts';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
 import { spawnSync } from 'node:child_process';
@@ -709,7 +710,8 @@ async function bootstrap(): Promise<void> {
     : testRoot && isAbsolutePath(testRoot) ? join(userDataRoot, 'evaluation-fixture') : appRoot,
     runtimeLayout.mode === 'installed' && runtimeLayout.release ? { executable: runtimeLayout.bunExecutable,
       entry: runtimeLayout.workerLauncher, cwd: runtimeLayout.runtimeRoot,
-      runtime: { mode: 'installed', layout: runtimeLayout, release: runtimeLayout.release } } : undefined);
+      runtime: { mode: 'installed', layout: runtimeLayout, release: runtimeLayout.release } } : undefined,
+    testRoot ? undefined : evaluationCodexProxy(await session.defaultSession.resolveProxy(evaluationCodexResponses).catch(() => 'DIRECT')));
   evaluationWorkspaceRoot = app.isPackaged ? undefined
     : testRoot && isAbsolutePath(testRoot) ? join(userDataRoot, 'evaluation-fixture') : appRoot;
   if (evaluationWorkspaceRoot) mkdirSync(evaluationWorkspaceRoot, { recursive: true });

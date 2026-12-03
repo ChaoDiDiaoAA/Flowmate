@@ -134,6 +134,7 @@ export type AgentTool<I, O> = Tool<I, O> & {
 };
 
 export type ToolDefinition<I, O> = Omit<AgentTool<I, O>, 'execute'> & {
+  normalizeArguments?(input: I): I;
   execute(input: I, call: ToolCallContext, ctx: ProductToolContext): Promise<O>;
 };
 

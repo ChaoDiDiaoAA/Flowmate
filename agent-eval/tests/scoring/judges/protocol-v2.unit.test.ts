@@ -2,8 +2,9 @@ import { expect, test } from 'bun:test';
 import { judgeConfig } from '../../../src/scoring/judges/client.ts';
 import { runCompactJudge, runJudge } from '../../../src/scoring/judges/harness.ts';
 import { compactScores, metricBusinessRubric } from '../../../src/scoring/judges/compact.ts';
-import { judgeResponse } from '../../support/judge-response.ts';
+import { judgeResponse, namedJudgment } from '../../support/judge-response.ts';
 import { loadCalibration } from '../../../src/scoring/judges/calibration.ts';
+import { researchFrameSchema } from '../../../src/scoring/research-judgment.ts';
 
 const config = judgeConfig({ FLOWMATE_JUDGE_PROVIDER: 'openai-compatible', FLOWMATE_JUDGE_API: 'openai-completions', FLOWMATE_JUDGE_MODEL: 'llama-3.3-70b-versatile',
     FLOWMATE_JUDGE_API_KEY: 'protocol-controlled-key', FLOWMATE_JUDGE_BASE_URL: 'https://unused.invalid/v1' })!;
@@ -67,12 +68,16 @@ test('old named templates retain exact unfenced parsing and their historical par
 
 test('research witnesses with string offsets remain errors only for dependent research metrics', async () => {
     const sample=loadCalibration(new URL('../../fixtures/judge-calibration',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1')).samples.find(s=>s.id==='dr01-tune')!.document;
-    const selected={...sample.plan,criteria:[...sample.plan.criteria,plan.criteria[1]!]},wire=JSON.parse(sample.referenceWire!);
-    wire.research.atoms[0].start='0';wire.results.push(item('tool-arguments'));
+    const selected={...sample.plan,criteria:[...sample.plan.criteria,plan.criteria[1]!]};
+    const frame=researchFrameSchema.parse((sample.evidence as {researchFrame?:unknown}).researchFrame);
+    const reference=JSON.parse(sample.referenceWire!);
+    const wire=JSON.parse(namedJudgment(selected,{v:1,r:[null,[1,1,0]],f:[],research:reference.research},frame));
+    wire.research.atoms[0].start='0';
     const call=await runCompactJudge(config,selected,sample.evidence,async()=>response(JSON.stringify(wire)));
     expect(call.error).toBeNull();
     expect(compactScores(call).map(s=>s.status)).toEqual(['ERROR','PASS']);
-    expect(call.configuration.rubric?.id).toBe('semantic-metric-batch');
+    expect(call.compact?.validationErrors?.DR01).toContain('start');
+    expect(call.configuration.rubric).toMatchObject({id:'semantic-research-metric-batch',version:4});
 });
 
 test('actual transport statuses distinguish billing and auth rejection from model text without retry', async () => {

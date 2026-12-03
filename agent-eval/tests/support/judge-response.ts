@@ -1,11 +1,16 @@
 // Feed controlled provider responses through the real Pi streaming adapters.
 /** Translate historical reference fixtures, never model responses, to the current generation contract. */
-export function namedJudgment(plan: {criteria: readonly {metricId:string}[]}, original: string | {v:number;r:unknown[];f:number[][];research?:unknown}): string {
+export function namedJudgment(plan: {criteria: readonly {metricId:string}[]}, original: string | {v:number;r:unknown[];f:number[][];research?:unknown},
+    frame?: {links: ReadonlyArray<{key:string}>; gold: {chains: ReadonlyArray<{id:string}>}}): string {
     const value = typeof original==='string' ? JSON.parse(original) : original;
+    const research = frame && value.research ? { ...value.research,
+        links: Object.fromEntries(value.research.links.map((link: unknown, index: number) => [frame.links[index]!.key, [link]])),
+        chains: Object.fromEntries(value.research.chains.map((chain: unknown, index: number) => [frame.gold.chains[index]!.id, chain])),
+    } : value.research;
     return JSON.stringify({v:1,results:value.r.map((row:number[]|null,index:number)=>({metricId:plan.criteria[index]!.metricId,
         counts:plan.criteria[index]!.metricId.startsWith('DR')||row===null?null:{numerator:row[0],denominator:row[1],unassessable:row[2]},
         failures:value.f.filter((f:number[])=>f[0]===index).map((f:number[])=>({opportunityIndex:f[1],code:f[2]}))})),
-        ...(value.research?{research:value.research}:{})});
+        ...(research?{research}:{})});
 }
 export function judgeResponse(body: Record<string, any>): Response {
     const events: string[] = [];

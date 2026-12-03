@@ -10,7 +10,7 @@ import { discoverDatasets, REPO_ROOT, caseConditions, caseFiles, resolveCase, re
 import { productAgent, createProductAgent, type AgentKernel } from '../adapters/agent.ts';
 import { prepareAgentConfig, evaluationEnv, type AgentModelCapabilities, type prepareDesktopAgentConnection } from '../configuration.ts';
 import type { EvaluationAgentApiSchema } from '../../../packages/contracts/src/evaluation.ts';
-import { resolveEvaluationBudgets, resolveTrialBudget } from './budgets.ts';
+import { researchSmokeTiming, resolveEvaluationBudgets, resolveTrialBudget } from './budgets.ts';
 import { runConfigSchema, parseRunConfig, evaluationRunDefaults } from './plan.ts';
 export { runConfigSchema, parseRunConfig, findDataset, createEvaluationPlan, sameEvaluationPlan } from './plan.ts';
 export {assertModelConfiguration} from '../adapters/agent.ts';
@@ -201,6 +201,7 @@ export async function runLocal(repo: string, options: {
         };
         const item = prepared.find(p => p.task.id === trial.caseId)!;
         const executionBudget = resolveTrialBudget(item.task.requires, config, evaluationBudgets);
+        const smokeTiming = researchSmokeTiming(dataset.manifest.id, options.selection, trial.caseId);
         if (stopReason || deps.signal?.aborted || !item.resolved) {
             trial.reason = item.error ?? stopReason ?? 'Execution stopped before this Trial';
             finishTrial();
@@ -220,7 +221,7 @@ export async function runLocal(repo: string, options: {
             ...(item.task.requires.includes('invoice') ? { invoiceSource: { root: inputs.invoiceRoot ?? join(repo, 'data/invoices/agent-input'), localRoot: inputs.localRoot, materials: item.task.input.materials,files:caseFiles(dataset,item.task) } } : {}),
             requires: item.task.requires, setup: item.task.setup, steps: item.task.steps, configuration: {...fixtureSelection(dataset,item.task,
                 deps.runtime?.mode === 'installed' ? deps.runtime.layout.runtimeRoot : repo),...config,
-                timeoutMs: executionBudget.runTimeoutMs, stopGraceMs: executionBudget.stopGraceMs,
+                timeoutMs: executionBudget.runTimeoutMs, stopGraceMs: executionBudget.stopGraceMs, ...(smokeTiming ? { researchSmokeTiming: smokeTiming } : {}),
                 budget: { ...config.budget, maxModelCalls: executionBudget.maxModelCalls }, evaluationBudget: executionBudget } },
             executionBudget.trialTimeoutMs, executionBudget.stopGraceMs, deps.signal, phase, executionBudget);
         if (result.stopFailed) stopReason = 'Prior Trial stopping unconfirmed: ' + (result.execution.error?.message ?? 'Stop evidence missing');

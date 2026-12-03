@@ -248,7 +248,14 @@ test('all delivered references round-trip through one controlled Judge attempt e
   const directory=join(import.meta.dir,'../../fixtures/judge-calibration'),kit=loadCalibration(directory);let calls=0;
   const result=await calibrateJudge(f.root,{directory,executionId:'reference-protocol'},{env,fetcher:async(_,init)=>{
    const data=JSON.parse(JSON.parse(String(init.body)).messages[1].content);expect(data.evidence).not.toHaveProperty('referenceWire');expect(data.evidence).not.toHaveProperty('references');
-   const sample=kit.samples[calls++]!;return judgeResponse({model:'llama-3.3-70b-versatile',choices:[{message:{content:sample.document.referenceWire??JSON.stringify({v:1,r:sample.document.references.map(r=>r.counts),f:[]})},finish_reason:'stop'}],usage:{prompt_tokens:10,completion_tokens:15}});
+   const sample=kit.samples[calls++]!;
+   const wire=sample.document.referenceWire ? JSON.parse(sample.document.referenceWire) : {v:1,r:sample.document.references.map(r=>r.counts),f:[]};
+   if(wire.research){
+    const frame=data.evidence.researchFrame;
+    wire.research.links=Object.fromEntries(wire.research.links.map((link:unknown,index:number)=>[frame.links[index].key,[link]]));
+    wire.research.chains=Object.fromEntries(wire.research.chains.map((chain:unknown,index:number)=>[frame.gold.chains[index].id,chain]));
+   }
+   return judgeResponse({model:'llama-3.3-70b-versatile',choices:[{message:{content:JSON.stringify(wire)},finish_reason:'stop'}],usage:{prompt_tokens:10,completion_tokens:15}});
   }});
   expect(calls).toBe(kit.samples.length);expect(result.report.criteria.every(c=>c.errors===0&&c.notRun===0&&c.countsCorrect===c.samples)).toBe(true);
   expect(result.report.criteria.some(c=>c.unjudgeable>0)).toBe(true);expect(result.report.samples.every(s=>s.call?.attempts===1)).toBe(true);

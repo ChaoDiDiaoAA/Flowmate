@@ -137,6 +137,16 @@ test('formal aggregates preserve original opportunity counts and exclude interna
     saveReport(join(directory, 'report.json'), report);
     const result = call(service(root), 'result', { executionId: 'formal-run', view: 'summary' });
     expect(result).toMatchObject({ ok: true });
+    const reader = service(root);
+    expect(call(reader, 'result', { executionId: 'formal-run', view: 'quality' })).toMatchObject({ ok: true, data: {
+        metrics: expect.arrayContaining([expect.objectContaining({ metricId: 'task-success', numerator: 1, denominator: 1, value: 1, measuredSamples: 1 })]),
+    } });
+    const evidence = call(reader, 'result', { executionId: 'formal-run', view: 'metric', metricId: 'task-success', limit: 1 });
+    expect(evidence).toMatchObject({ ok: true, data: { metricId: 'task-success', page: { total: 1 }, metricEvidence: [
+        { trialId: report.trials[0]!.trialId, metricId: 'task-success', numerator: 1, denominator: 1, method: 'deterministic' },
+    ] } });
+    expect(call(reader, 'result', { executionId: 'formal-run', view: 'metric', metricId: 'tool-selection', viewId: evidence.data.viewId }))
+        .toMatchObject({ ok: false, error: { code: 'evaluation_view_expired' } });
     expect(result.data.metrics).toHaveLength(39);
     expect(result.data.metrics.find((metric: { metricId: string }) => metric.metricId === 'task-success'))
         .toMatchObject({ numerator: 1, denominator: 1, missing: 0, value: 1, unit: 'Trial' });

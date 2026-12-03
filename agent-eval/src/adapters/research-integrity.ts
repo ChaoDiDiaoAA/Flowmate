@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { isDeepStrictEqual } from 'node:util';
 import { ClaimSchema, ResearchPlanSchema, ResearchReportSchema, researchReportClaimIds, SourceSnapshotSchema,
-    ResearchLocatorSchema, EvidenceRefSchema, type ResearchSourcePolicy } from '../../../packages/contracts/src/research.ts';
+    ResearchLocatorSchema, EvidenceRefSchema, ResearchLocalReadInputSchema, type ResearchSourcePolicy } from '../../../packages/contracts/src/research.ts';
 import { ToolCallSnapshotSchema } from '../../../packages/contracts/src/tool-evidence.ts';
 import { collectedResearchSchema } from './research-evidence.ts';
 import type { CaseExecutionResult, EvidenceFact } from '../types.ts';
@@ -104,8 +104,24 @@ export function inspectResearchEvidence(evidence: EvidenceFact, proof: { runs: E
                 else if (body) sourceBindings.push({ sourceSnapshotId: snapshot.sourceSnapshotId, sample: material[0]!.sample, file: material[0]!.file });
             }
             const call = calls.get(snapshot.toolCallId), observed = sourceReadSchema.safeParse(call?.result?.status === 'succeeded' ? call.result.data : null);
-            origin('source', snapshot.sourceSnapshotId, snapshot, 'read_research_local', SourceSnapshotSchema, snapshot,
-                { artifactId: snapshot.kind === 'local' ? snapshot.artifactId : null, documentId: snapshot.documentId });
+            origin('source', snapshot.sourceSnapshotId, snapshot, 'read_research_local', SourceSnapshotSchema, snapshot);
+            const read = ResearchLocalReadInputSchema.safeParse(call?.args.final);
+            if (call && (!read.success || read.data.artifactId !== (snapshot.kind === 'local' ? snapshot.artifactId : null)
+                || read.data.documentId !== snapshot.documentId)) add('source', snapshot.sourceSnapshotId, 'origin-receipt');
+            if (read.success && read.data.stepId !== undefined) {
+                const ref = observed.success ? observed.data.evidenceRef : null;
+                const plan = ref ? plans.get(ref.planId) : undefined;
+                const step = plan?.body.steps?.find(step => step.id === read.data.stepId);
+                const workflow = task.workflow?.planId === plan?.planId ? task.workflow : undefined;
+                const execution = workflow?.steps.find(step => step.id === read.data.stepId);
+                if (!ref || ref.researchId !== task.researchId || ref.runId !== snapshot.runId || ref.toolCallId !== snapshot.toolCallId
+                    || ref.sourceSnapshotId !== snapshot.sourceSnapshotId || !plan || ref.revision !== plan.revision
+                    || step?.tool !== 'read_research_local' || step.input.artifactId !== read.data.artifactId
+                    || step.input.documentId !== read.data.documentId || workflow && (workflow.revision !== ref.revision
+                        || execution?.status !== 'succeeded' || execution.runId !== snapshot.runId
+                        || execution.toolCallId !== snapshot.toolCallId || execution.sourceSnapshotId !== snapshot.sourceSnapshotId))
+                    add('source', snapshot.sourceSnapshotId, 'origin-receipt');
+            }
             if (observed.success && body) {
                 let end = Math.min(4000, body.text.length); if (splitsPair(body.text, end)) end--;
                 if (observed.data.excerpt.start !== 0 || observed.data.excerpt.end !== end ||

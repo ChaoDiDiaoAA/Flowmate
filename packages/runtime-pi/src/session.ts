@@ -2685,7 +2685,9 @@ export class PiAgentAdapter implements AgentPort {
     const baseFetch: FetchLike = (options?.fetch as FetchLike | undefined)
       ?? this.dependencies.fetch
       ?? ((request, init) => globalThis.fetch(request, init));
-    const fetch: FetchLike = async (request, init) => {
+    const recoverResearchTransport = model.api === 'openai-codex-responses' && requestBinding !== undefined
+      && active.input.retainStoppedResearchHistory === true && active.input.reserveModelRequest !== undefined;
+    const fetch: FetchLike = async (request, init): Promise<Response> => {
       const wire = requestBinding ? await checkWire(codec, request, init) : ok({ inclusion: 'confirmed' as const, reason: null });
       if (!wire.ok) { failStream(wire.error); throw new Error(wire.error.code); }
       if (signal.aborted) { const error = appError('agent_cancelled', 'runtime', 'The request was cancelled before dispatch.');
@@ -2745,6 +2747,13 @@ export class PiAgentAdapter implements AgentPort {
           : appError('provider_transport_error', 'provider', 'The request transport failed.'));
         const safeCode = ContextSafeErrorCodeSchema.safeParse(failure.code);
         await requireEvidence({ kind: 'transport-failed', attempt, at: now().at, code: safeCode.success ? safeCode.data : 'provider_transport_error' });
+        // The failed HTTP attempt produced no response or tool calls. Reuse the exact
+        // full request once, through the same permission, evidence and budget checks.
+        if (recoverResearchTransport && attempt === 1 && wire.data.inclusion === 'confirmed' && typeof request === 'string'
+          && (typeof init?.body === 'string' || init?.body instanceof Uint8Array)
+          && !(outcome.error instanceof Error && ['AbortError','TimeoutError'].includes(outcome.error.name))
+          && !active.failure && !active.signal.aborted && !init?.signal?.aborted
+          && (active.input.remainingRunMs?.() ?? 0) > 0) return fetch(request, init);
         failStream(failure);
       } else if (!active.failure) active.failure = this.providerError(active, outcome.error, true);
       throw outcome.error;
@@ -2806,7 +2815,7 @@ export class PiAgentAdapter implements AgentPort {
         signal,
         fetch: observedFetch(model.api, fetch),
         timeoutMs: requestTimeoutMs,
-        maxRetries: record.config?.parameters.maxRetries,
+        maxRetries: recoverResearchTransport ? 0 : record.config?.parameters.maxRetries,
         maxRetryDelayMs: record.config?.parameters.maxRetryDelayMs,
         onPayload,
         onResponse,

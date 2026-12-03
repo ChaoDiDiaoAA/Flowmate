@@ -47,6 +47,7 @@ const webStep = stepBase.extend({ tool: z.literal('read_research_web'),
   input: z.object({ url: z.string().max(4096) }).strict() }).strict();
 export const ResearchStepSchema = z.union([localStep, searchStep, webStep]);
 export type ResearchStep = z.infer<typeof ResearchStepSchema>;
+export const ResearchLocalReadInputSchema = localStep.shape.input.extend({ stepId: key.optional() }).strict();
 const steps = z.array(ResearchStepSchema).max(128);
 const stepStatus = { status: z.enum(['pending', 'running', 'succeeded', 'failed', 'interrupted']),
   runId: id.nullable(), toolCallId: id.nullable(), sourceSnapshotId: id.nullable(), error: AppErrorSchema.nullable() };

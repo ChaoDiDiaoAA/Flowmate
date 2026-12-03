@@ -73,6 +73,29 @@
 .eval-workbench .evaluation-table-wrap tbody tr:hover { background: color-mix(in srgb, var(--surface-muted) 50%, var(--surface)); }
 .eval-workbench .evaluation-table-wrap tbody tr:last-child td { border-bottom: 0; }
 .eval-workbench .evaluation-table-wrap td { font-variant-numeric: tabular-nums; }
+.eval-workbench .eval-dataset-bar .field { min-width: 0; }
+.eval-workbench .eval-dataset-bar select { max-width: 100%; }
+.eval-formal-metrics { min-width: 0; }
+.eval-metric-categories { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 0; border-block: 1px solid var(--border); }
+.eval-metric-categories button { flex: 1 0 auto; min-height: 34px; border: 1px solid transparent; border-radius: 7px; padding: 4px 9px;
+  background: var(--surface-muted); color: var(--foreground-muted); cursor: pointer; font: inherit; font-size: 13px; }
+.eval-metric-categories button[aria-pressed="true"] { color: var(--positive); font-weight: 650;
+  background: color-mix(in srgb, var(--positive) 11%, var(--surface)); }
+.eval-metric-categories button:hover { border-color: var(--border); }
+.eval-formal-table { width: 100%; background: var(--surface); }
+.eval-formal-table td:first-child { min-width: 155px; }
+.eval-formal-table td { min-width: 75px; }
+.eval-formal-table .text-button { white-space: normal; text-align: start; }
+.eval-metric-heading h3, .eval-metric-definition h4, .eval-formal-metrics h4 { margin: 0; }
+.eval-metric-heading p { margin: 4px 0 0; }
+.eval-metric-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(126px, 1fr)); gap: 12px; margin: 0; padding: 14px;
+  border: 1px solid var(--border); border-radius: 10px; background: var(--surface); }
+.eval-metric-facts > div { padding: 0 10px; border-inline-start: 1px solid var(--border); }
+.eval-metric-facts dt, .eval-metric-definition dt { color: var(--foreground-muted); font-size: 13px; }
+.eval-metric-facts dd { margin: 8px 0 0; font-weight: 650; }
+.eval-metric-facts div:first-child dd { color: var(--positive); font-size: 20px; }
+.eval-metric-definition dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 10px 16px; margin: 12px 0 0; }
+.eval-metric-definition dd { margin: 0; overflow-wrap: anywhere; }
 .eval-workbench .eval-metrics-table td small.eval-improved { color: var(--positive); }
 .eval-workbench .eval-metrics-table td small.eval-declined { color: var(--negative); }
 .eval-workbench .eval-run-table td .text-button { padding-inline: 0; text-align: start; }
@@ -137,6 +160,7 @@
 .eval-progress { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; color: var(--foreground-muted); font-size: 12px; }
 .eval-progress progress { width: 100%; accent-color: var(--primary); }
 @container workspace (max-width: 560px) {
+  .eval-metric-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .eval-workbench .form-grid, .eval-side-by-side { grid-template-columns: minmax(0, 1fr); }
   .eval-tabs { gap: 0 3px; }
   .eval-tabs > button { padding-inline: 7px; }

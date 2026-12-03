@@ -67,6 +67,14 @@ function row(sentenceIndex: number, facts: ReturnType<typeof fact>[], complete =
 }
 const revenue = new Map([[1, claim(1, ['Revenue rose 12%.'])]]);
 
+test('declares the selected citation per sentence and identifies a missing contribution review', async () => {
+  await expect(reviewResearchReport(input('Revenue rose 12%.'), revenue, async ({ text }) => {
+    expect(JSON.parse(text).selectedCitationsBySentence).toEqual([[selected]]);
+    return modelOutput({ sentences: [{ ...row(0, [fact('Revenue rose 12%.', 'supported')]), citationReviews: [] }] });
+  })).rejects.toMatchObject({ error: { code: 'research_semantic_review_invalid',
+    message: expect.stringContaining('Missing selected citation reviews: 1:0') } });
+});
+
 test('binds an exact, unique reviewer fact to its original UTF-16 span without model offsets', async () => {
   const sentence = '📄 Revenue rose 12%.';
   const decision = row(0, [fact('Revenue rose 12%.', 'supported')]);

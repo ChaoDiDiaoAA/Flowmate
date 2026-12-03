@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { agentModelCapabilitiesSchema } from '../configuration.ts';
 import { EvaluationAgentApiSchema } from '../../../packages/contracts/src/evaluation.ts';
 import { ResolvedEvaluationBudgetSchema } from '../../../packages/contracts/src/evaluation-budget.ts';
-import { EvaluationAgentOverridesSchema } from '../../../packages/contracts/src/runtime-evaluation.ts';
+import { EvaluationAgentOverridesSchema, EvaluationResearchSmokeTimingSchema } from '../../../packages/contracts/src/runtime-evaluation.ts';
 import { registerSecrets } from '../execution/evidence-safety.ts';
 import { executionUsage } from '../reports/usage.ts';
 import { attachCapturedTrace } from './trace-capture.ts';
@@ -155,7 +155,9 @@ export async function prepareHostTrial(trial: AgentTrial, signal: AbortSignal, o
     const config = z.object({ model: z.string().min(1), baseUrl: z.string().url(),
         ...EvaluationAgentOverridesSchema.shape,
         api: EvaluationAgentApiSchema,
-        modelCapabilities: agentModelCapabilitiesSchema }).passthrough().parse(trial.configuration);
+        modelCapabilities: agentModelCapabilitiesSchema,
+        researchSmokeTiming: EvaluationResearchSmokeTimingSchema.optional(),
+    }).passthrough().parse(trial.configuration);
     const resources = ResourceSelectionSchema.parse(config.resources ?? EMPTY_RESOURCE_SELECTION);
     const selectedResources = readSelectedResources(trial.resourceRoot, resources);
     const extensions = ExtensionSelectionSchema.parse(config.extensions ?? EMPTY_EXTENSION_SELECTION);
@@ -170,6 +172,9 @@ export async function prepareHostTrial(trial: AgentTrial, signal: AbortSignal, o
           ...(config.controlledReplay ? { controlledReplay: true } : {}),
           ...(config.reasoning === undefined ? {} : { reasoning: config.reasoning }), ...(config.strategy === undefined ? {} : { strategy: config.strategy }) });
     const { productRoot, invoiceSourceRoot, launch } = local;
+    const codexProxy = config.api === 'openai-codex-responses' && process.env.FLOWMATE_EVALUATION_CODEX_PROXY;
+    if (codexProxy) launch.args.push('--eval-codex-proxy', codexProxy);
+    if (isResearch && config.researchSmokeTiming) launch.args.push('--eval-research-smoke-timing', JSON.stringify(config.researchSmokeTiming));
     const client = new HostClient(), modelId = 'eval-agent', credentialRef = randomUUID().replaceAll('-','');
     let settingsRevision=0;
     let controls: ElectronInvoiceControls | undefined;
@@ -325,7 +330,16 @@ export async function prepareHostTrial(trial: AgentTrial, signal: AbortSignal, o
                 baseUrl: config.baseUrl, model: config.model, api: config.api, contextWindow: config.modelCapabilities.contextWindow,
                 maxTokens: Math.min(config.modelCapabilities.maxTokens, config.modelCapabilities.transport?.maxTokens ?? config.modelCapabilities.maxTokens),
                 reasoning: config.modelCapabilities.reasoning }],
-            defaultModelId: modelId, resources, extensions, runtime: RuntimeRequestOverridesSchema.parse({...(config.budget?{budget:config.budget}:{}),...(config.timeoutMs?{timeoutMs:config.timeoutMs}:{}),
+            defaultModelId: modelId, resources, extensions,
+            ...(config.researchSmokeTiming ? { researchPreferences: (
+                'The user approved these exact timers for this research Smoke plan. Set execution.timeoutMs to '
+                + config.researchSmokeTiming.investigationMs + ' and execution.budget.toolTimeoutMs to ' + config.researchSmokeTiming.toolMs
+                + '. In planning, use the user’s original goal and list the needed authorized materials as steps. Do not make optional implementation details deliverables. Leave full material reads to investigation unless a planning decision requires the text. '
+                + 'In investigation, reuse an authorized saved source when no confirmed step needs another read. Finish the first cited report draft within the first half of the investigation. '
+                + 'Reserve enough time and model calls for independent review, targeted corrections and the final reply. For an evidence chain, state each supported link with its own citation and name the intermediate entity that connects adjacent links. '
+                + 'Check source tables and parenthetical notes for transformations between stages. When a source describes grid changes, distinguish native resolution, documented resampling, and final product resolution. Save each stated transformation as a separate claim with its source citation. State the input and output values. Do not infer resampling from matching output values. Before saving, check that the report includes each supported transformation that belongs in the chain. '
+                + 'Mark a required link as a gap only when the authorized sources cannot support it. Keep optional processing details separate from gaps in the requested chain. Save a partial report with explicit gaps when required evidence is incomplete.'
+            ) } : {}), runtime: RuntimeRequestOverridesSchema.parse({...(config.budget?{budget:config.budget}:{}),...(config.timeoutMs?{timeoutMs:config.timeoutMs}:{}),
                 ...(config.stopGraceMs?{stopGraceMs:config.stopGraceMs}:{})}), updatedAt: '2026-10-11T00:00:00.000Z' } }, z.object({revision:z.number().int().nonnegative()}).passthrough())).revision;
         sessionId = (await query({ type: 'create_session', input: { title: isResearch ? 'Evaluation research' : 'Evaluation chat' } }, z.object({ sessionId: id }).passthrough())).sessionId;
         if(autoProfile){
@@ -1371,6 +1385,9 @@ export async function prepareHostTrial(trial: AgentTrial, signal: AbortSignal, o
                         throw new Error('Planning Run did not save an actual Plan for confirmation');
                     const saved = await query({ type: 'query_research_plan', input: { researchId: researchId!, planId: task.currentPlanId } }, ResearchPlanSchema);
                     if (saved.researchId !== researchId || saved.planId !== task.currentPlanId || saved.runId !== run.runId) throw new Error('Saved Plan identity mismatch');
+                    if (config.researchSmokeTiming && (saved.body.execution.timeoutMs !== config.researchSmokeTiming.investigationMs
+                        || saved.body.execution.budget.toolTimeoutMs !== config.researchSmokeTiming.toolMs))
+                        throw new Error('Saved research Smoke Plan did not use the approved investigation and tool timers');
                     planRefs.set(step.id, { planId: saved.planId, revision: saved.revision });
                 }
             }

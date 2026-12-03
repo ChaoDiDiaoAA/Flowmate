@@ -4,7 +4,7 @@ import { dirname } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { appError, fail, ok, evaluationRequests, EvaluationExecutionListSchema, EvaluationExecutionSummarySchema,
-    EvaluationExportViewSchema, EvaluationMetricSummarySchema, EvaluationResultSchema, EvaluationScoreViewSchema, EvaluationTrialViewSchema,
+    EvaluationExportViewSchema, EvaluationMetricEvidenceSchema, EvaluationMetricSummarySchema, EvaluationResultSchema, EvaluationScoreViewSchema, EvaluationTrialViewSchema,
     EvaluationComparisonSchema, EvaluationExecutionConditionsSchema, type EvaluationExecutionSummary, type EvaluationResult, type EvaluationRequest, type EvaluationExportView,
     type EvaluationTrialView, type EvaluationScoreView, type EvaluationReadPageSchema } from '@flowmate/contracts';
 import { inside } from '../dataset-loader/local.ts';
@@ -22,6 +22,42 @@ const failure = (code: string, message: string) => fail(appError(code, 'runtime'
 const savedModelSchema = z.object({ model: z.string().min(1).max(200), reasoning: z.string().max(32).optional() });
 const savedAnswerSchema = z.object({ answer: z.string().nullish() });
 const savedOperationsSchema = z.array(z.object({ kind: z.enum(['span', 'generation', 'tool']), endedAt: z.string().nullable() }));
+const savedMetricSource = EvaluationMetricEvidenceSchema.pick({
+    metricId: true, trialId: true, numerator: true, denominator: true, missing: true, unit: true, status: true, reason: true,
+}).extend({ reason: z.string(), unplanned: z.boolean(), scoreIndex: z.number().int().nonnegative().nullable() }).strip();
+const savedMetricAggregation = z.object({
+    metrics: z.array(EvaluationMetricSummarySchema.extend({ sources: z.array(savedMetricSource) }).strip()),
+}).strip();
+
+function readFormalMetrics(inspection: ReportInspection, metricId?: string) {
+    const archived = savedMetricAggregation.safeParse(inspection.metadata.aggregation);
+    if (!archived.success || inspection.metadata.sourceInvalidation) return { metrics: null, evidence: [] };
+    const trials = new Map(inspection.metadata.trials.map(trial => [trial.trialId, trial]));
+    const measured = (source: z.infer<typeof savedMetricSource>) => (source.status === 'PASS' || source.status === 'FAIL')
+        && source.denominator !== null && source.denominator > 0 && source.missing !== null && source.missing < source.denominator;
+    const method = (source: z.infer<typeof savedMetricSource>) => {
+        const trial = trials.get(source.trialId);
+        const score = source.scoreIndex === null ? undefined : trial?.scores[source.scoreIndex];
+        return (score?.metricId === source.metricId ? score.method : undefined) ??
+            trial?.evaluatorPlan?.find(entry => entry.outputs.some(output => output.metricId === source.metricId && output.applicable))?.kind ??
+            (source.metricId === 'task-success' && !source.unplanned ? 'deterministic' : null);
+    };
+    const metrics = archived.data.metrics.map(({ sources, ...metric }) => {
+        const counted = sources.filter(measured);
+        let measuredSamples = counted.length;
+        if (metric.derivedFrom) measuredSamples = metric.value === null ? 0 : new Set(counted.map(source => source.trialId)).size;
+        const methods = [...new Set(sources.map(method).filter(value => value !== null))];
+        return { ...metric, measuredSamples, methods };
+    });
+    const evidence = archived.data.metrics.find(item => item.metricId === metricId)?.sources.flatMap(source => {
+        const trial = trials.get(source.trialId);
+        if (!trial || source.unplanned && source.scoreIndex === null) return [];
+        const { metricId, trialId, numerator, denominator, missing, unit, status, reason } = source;
+        return [{ metricId, trialId, numerator, denominator, missing, unit, status, reason: clipped(reason),
+            caseName: clipped(trial.caseName), repetition: trial.repetition, method: method(source) }];
+    }) ?? [];
+    return { metrics, evidence };
+}
 function savedOperations(input: unknown, materials: number) {
     const checked = savedOperationsSchema.safeParse(input);
     if (!checked.success && !materials) return '';
@@ -130,19 +166,33 @@ function summary(inspection: Pick<ReportInspection, 'metadata' | 'export'>, evid
         historyGaps: (metadata.history?.gaps ?? []).map(clipped),
         export: exportView(inspection.export) }).value);
 }
+const researchReportEvidence = z.object({ present: z.literal(true), actual: z.object({
+    task: z.object({ currentReportId: z.number().int().positive().nullable() }),
+    reports: z.array(z.object({ reportId: z.number().int().positive(),
+        semanticReview: z.object({ status: z.enum(['verified', 'rejected', 'no_findings']) }).nullish(),
+    })),
+}) });
 function trialViews(inspection: ReportInspection): EvaluationTrialView[] {
     return inspection.metadata.trials.map(trial => {
         const full = inspection.fullReport?.trials.find(value => value.trialId === trial.trialId);
         const facts = z.object({ status: z.enum(['completed', 'failed', 'timeout', 'cancelled', 'error', 'not-started']),
+            error: z.object({ code: z.string() }).optional(),
             usage: z.record(z.number().finite().nonnegative().nullable()).optional(), artifacts: z.array(z.unknown()).optional() }).passthrough()
             .safeParse(inspection.parts.find(part => part.trialId === trial.trialId && part.kind === 'trial')?.data);
-        const observation = z.object({ judgeCalls: z.array(judgeCallSchema).max(1) }).passthrough()
+        const observation = z.object({ judgeCalls: z.array(judgeCallSchema).max(1), evidence: z.record(z.unknown()).optional() }).passthrough()
             .safeParse(inspection.parts.find(part => part.trialId === trial.trialId && part.kind === 'observation')?.data);
         const calls = full?.judgeCalls ?? (observation.success ? observation.data.judgeCalls : null);
+        const executionError = full?.execution?.error?.code ?? facts.data?.error?.code;
+        const executionIssue = ['provider_transport_error', 'provider_network_error'].includes(executionError ?? '') ? 'model-connection' : undefined;
+        const research = researchReportEvidence.safeParse(full?.execution?.evidence.research ?? observation.data?.evidence?.research).data?.actual;
+        const report = research?.reports.find(item => item.reportId === research.task.currentReportId);
+        const researchReport = report ? { saved: true, semanticReview: report.semanticReview?.status ?? null }
+            : research?.task.currentReportId === null ? { saved: false, semanticReview: null } : undefined;
         return EvaluationTrialViewSchema.parse(scanEvidence({ trialId: trial.trialId, traceId: trial.traceId, caseId: trial.caseId,
             caseVersion: trial.caseVersion, caseName: clipped(trial.caseName), repetition: trial.repetition, status: trial.status,
             reason: clipped(trial.reason), reasonTruncated: trial.reason.length > 2000,
             executionStatus: full ? full.execution?.status ?? 'not-started' : facts.success ? facts.data.status : null,
+            executionIssue, researchReport,
             judgeGenerations: calls === null ? null : calls.reduce((total, call) => total + call.attempts, 0),
             usage: full ? full.execution?.usage ?? null : facts.success ? facts.data.usage ?? null : null,
             artifactReferences: full ? full.execution?.artifacts.length ?? 0 : facts.success ? facts.data.artifacts?.length ?? (facts.data.status === 'not-started' ? 0 : null) : null,
@@ -188,8 +238,9 @@ export function createEvaluationReader(repo: string, sessionId: string) {
             return { executionId: location.executionId, summary: { ...summary(metadata, null), executionModel: savedExecutionModel(location.report) }, error: null };
         } catch (error) { return { executionId: location.executionId, summary: null, error: clipped('Saved report read failed: ' + String(error)) }; }
     };
-    let view: { viewId: string; file: string; request: Pick<EvaluationRequest<'query_evaluation_result'>, 'executionId' | 'trialId' | 'view' | 'failureMode'>;
-        inspection: ReportInspection; summary: EvaluationExecutionSummary; trials: EvaluationTrialView[]; scores: EvaluationScoreView[]; text: string } | null = null;
+    let view: { viewId: string; file: string; request: Pick<EvaluationRequest<'query_evaluation_result'>, 'executionId' | 'trialId' | 'view' | 'failureMode' | 'metricId'>;
+        inspection: ReportInspection; summary: EvaluationExecutionSummary; trials: EvaluationTrialView[]; scores: EvaluationScoreView[]; text: string;
+        formal?: ReturnType<typeof readFormalMetrics> } | null = null;
     return {
         listExecutions(input: unknown = {}) {
             const checked = evaluationRequests.list_evaluation_executions.safeParse(input);
@@ -203,8 +254,8 @@ export function createEvaluationReader(repo: string, sessionId: string) {
                     list = { viewId: randomUUID(), locations: discoverSavedExecutions(repo), shown: new Map() };
                 }
                 const current = list!;
-                if (!isDeepStrictEqual(current.locations, discoverSavedExecutions(repo)) || current.locations.some(location =>
-                    current.shown.has(location.executionId) && !isDeepStrictEqual(current.shown.get(location.executionId), listItem(location))))
+                if (request.viewId && (!isDeepStrictEqual(current.locations, discoverSavedExecutions(repo)) || current.locations.some(location =>
+                    current.shown.has(location.executionId) && !isDeepStrictEqual(current.shown.get(location.executionId), listItem(location)))))
                     return failure('evaluation_view_changed', '报告目录或已显示的摘要已变化，请刷新列表。');
                 const paging = page(current.locations.length, request.offset, request.limit, 'rows');
                 const items = current.locations.slice(request.offset, request.offset + request.limit).map(location => {
@@ -218,8 +269,9 @@ export function createEvaluationReader(repo: string, sessionId: string) {
             const checked = evaluationRequests.query_evaluation_result.safeParse(input);
             if (!checked.success) return failure('input_invalid', '结果读取请求无效。');
             const request = checked.data;
-            const identity = { executionId: request.executionId, trialId: request.trialId, view: request.view, failureMode: request.failureMode };
+            const identity = { executionId: request.executionId, trialId: request.trialId, view: request.view, failureMode: request.failureMode, metricId: request.metricId };
             if (request.failureMode && (request.view !== 'summary' || request.trialId) ||
+                (request.view === 'metric' ? !!request.trialId || !metricCatalog.some(metric => metric.id === request.metricId) : request.metricId !== undefined) ||
                 request.view === 'quality' && (request.trialId || request.viewId || request.offset))
                 return failure('input_invalid', '结果读取范围无效。');
             try {
@@ -239,43 +291,56 @@ export function createEvaluationReader(repo: string, sessionId: string) {
                     if (request.view === 'quality') return ok(EvaluationResultSchema.parse(scanEvidence({
                         version: 1, sessionId, viewId: randomUUID(), executionId: request.executionId, trialId: null, view: request.view,
                         page: page(0, 0, request.limit, 'rows'), summary: runSummary, trials: [], scores: [], text: '',
-                        metrics: null, gaps: [], sourceInvalidation: inspection.metadata.sourceInvalidation ?? null,
+                        metrics: readFormalMetrics(inspection).metrics, gaps: [], sourceInvalidation: inspection.metadata.sourceInvalidation ?? null,
                     }).value));
-                    const trials = trialViews(inspection).filter(trial => {
-                        if (!request.failureMode) return true;
-                        const modes = failures.get(trial.trialId);
-                        if (request.failureMode === 'failed') return trial.status === 'FAIL';
-                        if (request.failureMode === 'unmeasured') return trial.status !== 'PASS' && trial.status !== 'FAIL';
-                        if (request.failureMode !== 'all') return modes?.has(request.failureMode) ?? false;
-                        return !!modes?.size || trial.status !== 'PASS';
-                    });
-                    const parts = inspection.parts.filter(part => !request.trialId || part.trialId === request.trialId);
-                    const full = inspection.fullReport?.trials.filter(trial => !request.trialId || trial.trialId === request.trialId);
-                    const currentTrial = request.trialId ? full?.[0]?.execution : null;
-                    const partialAnswer = savedAnswerSchema.safeParse(parts.find(part => part.kind === 'trial')?.data);
-                    const text = request.view === 'answer' ? request.trialId
-                        ? currentTrial?.answer ?? (partialAnswer.success ? partialAnswer.data.answer ?? '' : '') : ''
-                        : request.view === 'evidence' ? request.trialId ? savedOperations(currentTrial?.observations
-                            ?? parts.find(part => part.kind === 'events')?.data, currentTrial?.artifacts.length ?? parts.filter(part => part.kind === 'artifact').length) : ''
-                        : request.view === 'summary' ? request.trialId ? JSON.stringify(inspection.metadata.trials.find(trial => trial.trialId === request.trialId), null, 2) : ''
-                        : request.view === 'scores' ? '' : JSON.stringify(request.view === 'events' ? full ? full.flatMap(trial => trial.execution?.observations ?? []) : parts.filter(part => part.kind === 'events').map(part => part.data)
-                            : request.view === 'artifacts' ? full ? full.flatMap(trial => trial.execution?.artifacts ?? []) : parts.filter(part => part.kind === 'artifact').map(part => part.data)
-                                : full ? full.map(trial => ({ trialId: trial.trialId, evidence: trial.execution?.evidence ?? null, judgeCalls: trial.judgeCalls }))
-                                    : parts.filter(part => part.kind === 'observation').map(part => ({ trialId: part.trialId, observation: part.data })), null, 2);
-                    view = { viewId: randomUUID(), file, request: identity, inspection, summary: runSummary,
-                        trials, scores: scoreViews(inspection, request.trialId), text: scanEvidence(text).value };
+                    if (request.view === 'metric') {
+                        view = { viewId: randomUUID(), file, request: identity, inspection, summary: runSummary,
+                            trials: [], scores: [], text: '', formal: readFormalMetrics(inspection, request.metricId) };
+                    } else {
+                        const trials = trialViews(inspection).filter(trial => {
+                            if (!request.failureMode) return true;
+                            const modes = failures.get(trial.trialId);
+                            if (request.failureMode === 'failed') return trial.status === 'FAIL';
+                            if (request.failureMode === 'unmeasured') return trial.status !== 'PASS' && trial.status !== 'FAIL';
+                            if (request.failureMode !== 'all') return modes?.has(request.failureMode) ?? false;
+                            return !!modes?.size || trial.status !== 'PASS';
+                        });
+                        const parts = inspection.parts.filter(part => !request.trialId || part.trialId === request.trialId);
+                        const full = inspection.fullReport?.trials.filter(trial => !request.trialId || trial.trialId === request.trialId);
+                        const currentTrial = request.trialId ? full?.[0]?.execution : null;
+                        const partialAnswer = savedAnswerSchema.safeParse(parts.find(part => part.kind === 'trial')?.data);
+                        const text = request.view === 'answer' ? request.trialId
+                            ? currentTrial?.answer ?? (partialAnswer.success ? partialAnswer.data.answer ?? '' : '') : ''
+                            : request.view === 'evidence' ? request.trialId ? savedOperations(currentTrial?.observations
+                                ?? parts.find(part => part.kind === 'events')?.data, currentTrial?.artifacts.length ?? parts.filter(part => part.kind === 'artifact').length) : ''
+                            : request.view === 'summary' ? request.trialId ? JSON.stringify(inspection.metadata.trials.find(trial => trial.trialId === request.trialId), null, 2) : ''
+                            : request.view === 'scores' ? '' : JSON.stringify(request.view === 'events' ? full ? full.flatMap(trial => trial.execution?.observations ?? []) : parts.filter(part => part.kind === 'events').map(part => part.data)
+                                : request.view === 'artifacts' ? full ? full.flatMap(trial => trial.execution?.artifacts ?? []) : parts.filter(part => part.kind === 'artifact').map(part => part.data)
+                                    : full ? full.map(trial => ({ trialId: trial.trialId, evidence: trial.execution?.evidence ?? null, judgeCalls: trial.judgeCalls }))
+                                        : parts.filter(part => part.kind === 'observation').map(part => ({ trialId: part.trialId, observation: part.data })), null, 2);
+                        view = { viewId: randomUUID(), file, request: identity, inspection, summary: runSummary,
+                            trials, scores: scoreViews(inspection, request.trialId), text: scanEvidence(text).value };
+                    }
                 }
-                const current = view!, rows = request.view === 'summary' && !request.trialId ? current.trials : request.view === 'scores' ? current.scores : null;
+                const current = view!;
+                let rows: EvaluationTrialView[] | EvaluationScoreView[] | NonNullable<typeof current.formal>['evidence'] | null = current.formal?.evidence ?? null;
+                if (request.view === 'summary' && !request.trialId) rows = current.trials;
+                if (request.view === 'scores') rows = current.scores;
                 const limit = rows ? Math.min(request.limit, 200) : request.limit, paging = page(rows?.length ?? current.text.length, request.offset, limit, rows ? 'rows' : 'characters');
-                const aggregation = z.object({ metrics: z.array(EvaluationMetricSummarySchema.strip()) }).passthrough().safeParse(current.inspection.metadata.aggregation);
-                const metrics = aggregation.success ? aggregation.data.metrics : null;
+                let metrics: EvaluationResult['metrics'] = current.formal?.metrics ?? null;
+                if (!current.formal) {
+                    const aggregation = z.object({ metrics: z.array(EvaluationMetricSummarySchema.strip()) }).passthrough().safeParse(current.inspection.metadata.aggregation);
+                    if (aggregation.success) metrics = aggregation.data.metrics;
+                }
                 const result: EvaluationResult = EvaluationResultSchema.parse(scanEvidence({ version: 1, sessionId, viewId: current.viewId,
                     executionId: request.executionId, trialId: request.trialId ?? null, view: request.view, failureMode: request.failureMode,
                     page: paging, summary: current.summary,
                     trial: request.trialId ? current.trials.find(item => item.trialId === request.trialId) : undefined,
                     trials: request.view === 'summary' && !request.trialId ? current.trials.slice(request.offset, request.offset + limit) : [],
                     scores: request.view === 'scores' ? current.scores.slice(request.offset, request.offset + limit) : [], text: rows ? '' : current.text.slice(request.offset, request.offset + limit),
-                    metrics, gaps: current.inspection.gaps, sourceInvalidation: current.inspection.metadata.sourceInvalidation ?? null }).value);
+                    metrics,
+                    ...(current.formal ? { metricId: request.metricId, metricEvidence: current.formal.evidence.slice(request.offset, request.offset + limit) } : {}),
+                    gaps: current.inspection.gaps, sourceInvalidation: current.inspection.metadata.sourceInvalidation ?? null }).value);
                 return ok(result);
             } catch (error) { return failure('evaluation_report_invalid', String(error)); }
         },

@@ -45,12 +45,31 @@ export const runProcess: ProcessRunner = async (executable, args, options) => {
 export const nativeUsageSchema = z.object({ input_tokens: z.number().int().nonnegative().optional(), cached_input_tokens: z.number().int().nonnegative().optional(),
     output_tokens: z.number().int().nonnegative().optional() }).passthrough()
     .refine(usage => usage.input_tokens !== undefined || usage.cached_input_tokens !== undefined || usage.output_tokens !== undefined);
+export class NativeCodexTurnError extends Error {
+    constructor(readonly eventType: 'turn.failed' | 'error', summary: string, detail?: string) {
+        const diagnostic = detail ? scanEvidence(detail).value.trim().slice(0, 1000) : '';
+        super(diagnostic ? summary + ': ' + diagnostic : summary);
+    }
+}
+
+const codexErrorMessage = z.object({ message: z.string().trim().min(1) }).passthrough();
 export function parseCodexJSONL(stdout: string) {
     let text: string | null = null, complete = false, usage: z.infer<typeof nativeUsageSchema> | null = null, responseModel: string | null = null;
+    let lastError: string | undefined;
     for (const line of stdout.split(/\r?\n/).filter(line => line.trim())) {
         if (complete) throw Error('Native model returned events after its completed turn');
         const event = z.object({ type: z.string() }).passthrough().parse(JSON.parse(line));
-        if (event.type === 'turn.failed' || event.type === 'error') throw Error('Native model turn failed');
+        if (event.type === 'turn.failed') {
+            const failed = codexErrorMessage.safeParse(event.error);
+            throw new NativeCodexTurnError('turn.failed', 'Native model turn failed', failed.success ? failed.data.message : lastError);
+        }
+        // Codex emits the same error event for reconnect progress and terminal errors.
+        // Accept a response only after a unique complete turn and a successful process exit.
+        if (event.type === 'error') {
+            const update = codexErrorMessage.safeParse(event);
+            if (update.success) lastError = update.data.message;
+            continue;
+        }
         if (event.type === 'item.completed') {
             const item = z.object({ type: z.string() }).passthrough().parse(event.item);
             if (item.type === 'agent_message') {
@@ -66,7 +85,10 @@ export function parseCodexJSONL(stdout: string) {
             if (typeof event.model === 'string') responseModel = event.model;
         }
     }
-    if (!complete || text === null) throw Error('Native model response incomplete');
+    if (!complete || text === null) {
+        if (lastError) throw new NativeCodexTurnError('error', 'Native model response incomplete', lastError);
+        throw Error('Native model response incomplete');
+    }
     return { text, usage, responseModel };
 }
 type NativeTextResponse = ReturnType<typeof parseCodexJSONL> & { usageSource: 'codex-cli' | 'unknown'; cliVersion: string; cost: null; internalRetries: null };
@@ -99,6 +121,10 @@ export async function generateJSON(config: NativeTextModelConfig,
             '-c', 'model_reasoning_effort=' + JSON.stringify(config.reasoningEffort), '-c', 'model_instructions_file=' + JSON.stringify(instructionsPath), '-'];
         const result = await runner(config.executable, args, { cwd: directory, stdin: input.data, signal });
         if (result.code !== 0) {
+            // The actual terminal detail can be present on JSONL stdout with empty stderr.
+            try { parseCodexJSONL(result.stdout); } catch (error) {
+                if (error instanceof NativeCodexTurnError) throw error;
+            }
             const diagnostic = scanEvidence(result.stderr).value.trim().slice(0, 6000);
             throw Error('Native model exit ' + result.code + (diagnostic ? ': ' + diagnostic : ''));
         }

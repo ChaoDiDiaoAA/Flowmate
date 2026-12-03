@@ -4,15 +4,59 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { defaultProductSettings } from '@flowmate/core';
 import type { DocumentSnapshot, ProductSettings, Result } from '@flowmate/contracts';
-import { PersonalHistoryPageSchema, PersonalHistoryEntrySchema, InvoiceWorkTimelinePageSchema } from '@flowmate/contracts';
+import { EvaluationCodexEndpoint, PersonalHistoryPageSchema, PersonalHistoryEntrySchema, InvoiceWorkTimelinePageSchema } from '@flowmate/contracts';
 import * as P from '../../packages/contracts/src/personal-agent.ts';
 import * as personalComposition from '../../apps/personal-agent.ts';
 import * as composition from '../../apps/composition.ts';
 import { createProductCommandDispatcher, type ProductCommandDispatcher } from '../../apps/host/dispatch.ts';
+import { evaluationCodexResponses } from '../../packages/shared/src/evaluation-network.ts';
 import type { HostOutput } from '../../apps/host/protocol.ts';
 import { deferCleanup, mkdtemp, waitFor } from '../support/resources.ts';
 
 function need<T>(result: Result<T>): T { if (!result.ok) throw new Error(result.error.code); return result.data; }
+
+it('routes the independent report reviewer through the evaluation Host Codex proxy', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'flowmate-review-network-'));
+  const proxy = 'http://127.0.0.1:7891';
+  const tokenClaims = Buffer.from(JSON.stringify({ 'https://api.openai.com/auth': { chatgpt_account_id: 'synthetic-account' } })).toString('base64url');
+  const requests: Array<{ url: string; proxy: unknown }> = [];
+  const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(Object.assign(async (url: RequestInfo | URL, init?: BunFetchRequestInit) => {
+    requests.push({ url: String(url), proxy: init?.proxy });
+    return new Response('Synthetic authentication rejection', { status: 401 });
+  }, { preconnect: () => { throw Error('Unexpected network preconnect'); } }));
+  const create = composition.createApplication;
+  const credentialRef = '00000000000000000000000000000092';
+  const intercept = spyOn(composition, 'createApplication').mockImplementation(async options => {
+    const signal = AbortSignal.timeout(4000);
+    const reviewer = need(await options.provider!.prepare({ version: 1, name: 'Evaluation report reviewer', revision: 1,
+      modelRef: { provider: 'flowmate-profile-eval-review', model: 'gpt-6.1-sol' }, credentialRef,
+      native: { authPath: join(root, 'runtime/auth.json'), modelsPath: null },
+      connection: { api: 'openai-codex-responses', baseUrl: EvaluationCodexEndpoint, contextWindow: 128000, maxTokens: 16384, reasoning: true },
+      parameters: { maxRetries: 0, maxRetryDelayMs: 0 } }, { timeoutMs: 4000, stopGraceMs: 1000 }, signal));
+    const result = await reviewer.execute({ goal: 'Review this synthetic report.', text: 'No production material.', messageTimestamp: 0 },
+      signal, () => {});
+    expect(result).toMatchObject({ stopped: true, error: { code: 'provider_auth_failed' } });
+    return create(options);
+  });
+  let created: ProductCommandDispatcher | undefined;
+  try {
+    created = need(await createProductCommandDispatcher({ userDataRoot: root, invoiceSourceRoot: root,
+      evaluationTrialRoot: root, evaluationCodexProxy: proxy, send: async () => {},
+      credentials: {
+        async read(ref) {
+          expect(ref).toBe(credentialRef);
+          return { type: 'api_key', key: `e30.${tokenClaims}.test` };
+        },
+        async write() { throw Error('Unexpected credential write'); },
+        async delete() { throw Error('Unexpected credential deletion'); },
+      } }));
+    expect(requests).toEqual([{ url: evaluationCodexResponses, proxy }]);
+  } finally {
+    fetchSpy.mockRestore();
+    intercept.mockRestore();
+    await created?.close();
+  }
+}, 15_000);
 
 async function fixture(readGate?: () => Promise<void>) {
   const root = await mkdtemp(join(tmpdir(), 'flowmate-service-dispatch-'));

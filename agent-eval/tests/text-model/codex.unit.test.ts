@@ -41,6 +41,33 @@ test('JSONL completion requires one final agent message and a completed turn', (
     expect(() => parseCodexJSONL(invalid)).toThrow();
 });
 
+test('native Judge accepts a completed original turn after a reconnect event', async () => {
+  let submissions = 0;
+  const reconnect = JSON.stringify({ type: 'error', message: 'Reconnecting... 1/5' });
+  const record = await runJudge(config, 'judge rubric', 'evidence', undefined, undefined, undefined, undefined,
+    async (_, args) => {
+      if (args.includes('--version')) return { code: 0, stdout: 'codex-cli 0.173.0', stderr: '' };
+      submissions++;
+      return { code: 0, stdout: reconnect + '\n' + events(), stderr: '' };
+    });
+  expect(submissions).toBe(1);
+  expect(record).toMatchObject({ responseComplete: true, attempts: 1, error: null, judgment: { score: 1 } });
+  expect(() => parseCodexJSONL(reconnect)).toThrow('response incomplete');
+});
+
+test('terminal native failure preserves its safe reason and never exposes it as a judgment', async () => {
+  registerSecrets(['synthetic-native-turn-secret']);
+  const record = await runJudge(config, 'judge rubric', 'evidence', undefined, undefined, undefined, undefined,
+    async (_, args) => args.includes('--version') ? { code: 0, stdout: 'codex-cli 0.173.0', stderr: '' } : {
+      code: 1, stdout: JSON.stringify({ type: 'turn.failed',
+        error: { message: 'Upstream connection closed (synthetic-native-turn-secret)' } }), stderr: '',
+    });
+  expect(record).toMatchObject({ responseComplete: false, attempts: 1, raw: null, judgment: null,
+    stopReason: 'error', rawStopReason: 'turn.failed' });
+  expect(record.error).toContain('Upstream connection closed');
+  expect(JSON.stringify(record)).not.toContain('synthetic-native-turn-secret');
+});
+
 test('native generation uses isolated stdin and schema and reports only observed metadata', async () => {
   const invocations: string[][] = []; let cwd = '';
   const catalogPath = join(tmpdir(), 'Codex model catalog.json');
