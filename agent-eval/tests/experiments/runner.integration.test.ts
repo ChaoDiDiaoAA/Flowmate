@@ -1,4 +1,5 @@
-import { expect, test } from 'bun:test';
+import { afterEach, beforeEach, expect, spyOn, test } from 'bun:test';
+import * as configuration from '../../src/configuration.ts';
 import { existsSync, readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -8,6 +9,15 @@ import { runExperiment, compareExperiment, listExperiments, listBaselines, creat
 import { findArchive, archiveReference, readArchivePart } from '../../src/reports/archive.ts';
 import type { AgentKernel } from '../../src/adapters/agent.ts';
 import { reportFixture } from '../support/fixtures.ts';
+
+const readLocalCapabilities = configuration.readLocalCodexModelCapabilities;
+const localModelCache = join(fixtureRepo, 'synthetic-models-cache.json');
+writeFileSync(localModelCache, JSON.stringify({ models: [{ slug: 'gpt-6-luna', context_window: 272000,
+  supported_reasoning_levels: [{ effort: 'max' }] }] }));
+let localCapabilities: ReturnType<typeof spyOn<typeof configuration, 'readLocalCodexModelCapabilities'>>;
+beforeEach(() => { localCapabilities = spyOn(configuration, 'readLocalCodexModelCapabilities')
+  .mockImplementation(connection => readLocalCapabilities(connection, localModelCache)); });
+afterEach(() => localCapabilities.mockRestore());
 
 function input() { return {id:'experiment-'+randomUUID(),benchmark:{id:'baseline',revision:1,selection:'smoke'},
   repeats:3,axes:['model'],control:{id:'control'},candidates:[{id:'candidate'}]}; }
@@ -67,6 +77,7 @@ test('the explicit DeepSeek control uses its own dotenv credential while Luna re
         return [{ report, file: 'controlled-report.json', stopped: false }];
       } });
     expect(record.status).toBe('complete');
+    expect(localCapabilities).toHaveBeenCalled();
     expect(keys).toEqual(['synthetic-dedicated-deepseek-key', 'flowmate-local-no-auth']);
     expect(metadataKeys).toEqual(['Bearer synthetic-dedicated-deepseek-key']);
     expect(JSON.stringify(record)).not.toContain('synthetic-dedicated-deepseek-key');

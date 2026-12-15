@@ -1,3 +1,4 @@
+import { createAuthoredDatasetFixture } from '../support/authored-dataset.ts';
 import { expect, test } from 'bun:test';
 import { parseOptions } from '../../src/cli.ts';
 import { main } from '../../src/cli.ts';
@@ -47,16 +48,17 @@ test('calibration CLI requires its exact subcommand, independent-reference direc
 });
 
 test('trials rejects retired, missing, duplicate and invalid counts before dataset or model preparation', async () => {
+    const authoredRepo = createAuthoredDatasetFixture();
     const originalFetch=globalThis.fetch;let requests=0;
     globalThis.fetch=Object.assign(async()=>{requests++;throw Error('Network forbidden in CLI parameter tests');},originalFetch);
     try {
     await expect(main(['run', '--dataset', 'absent', '--repeat', '5'])).rejects.toThrow('--trials');
     for (const value of ['0', '-1', '1.5', '21', 'abc', 'Infinity'])
-        await expect(main(['run', '--dataset', 'absent', '--trials', value])).rejects.toThrow('1–20');
+        await expect(main(['run', '--dataset', 'absent', '--trials', value], authoredRepo)).rejects.toThrow('1–20');
     await expect(main(['run', '--trials'])).rejects.toThrow('Missing');
     await expect(main(['run', '--trials', '2', '--trials', '3'])).rejects.toThrow('Duplicate');
     for (const value of ['1', '5', '20'])
-        await expect(main(['run', '--dataset', 'absent', '--trials', value])).rejects.toThrow('不存在');
+        await expect(main(['run', '--dataset', 'absent', '--trials', value], authoredRepo)).rejects.toThrow('不存在');
     expect(requests).toBe(0);
     } finally { globalThis.fetch=originalFetch; }
 });

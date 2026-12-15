@@ -1,11 +1,14 @@
+import { createAuthoredDatasetFixture } from '../support/authored-dataset.ts';
 import { expect, test } from 'bun:test';
 import { invoiceHeaderFields, invoiceLineFields } from '@flowmate/contracts';
 import { findDataset } from '../../src/execution/runner.ts';
-import { REPO_ROOT, resolveCase } from '../../src/dataset-loader/local.ts';
+import { resolveCase } from '../../src/dataset-loader/local.ts';
 import { decodeFile } from '../../src/dataset-loader/flat.ts';
 import { evaluateAll } from '../../src/scoring/evaluate.ts';
 import { deriveResearchCounts, unavailableResearchCounts } from '../../src/scoring/research-judgment.ts';
 import { observed } from '../support/fixtures.ts';
+
+const authoredRepo = createAuthoredDatasetFixture();
 
 // Transcribed from source000005, independently of the Gold/score implementation.
 const rows = [
@@ -14,8 +17,8 @@ const rows = [
     { description: 'Nintendo 2DS Console Blue Japan model Combine Shipping available 2', quantity: '5', unit: 'each', unitPrice: '54.99', netAmount: '274.95', taxRate: '10', totalAmount: '302.45' }
 ];
 test('FM-045 independent correct lines pass while missing normalization, wrong tax units and missing rows fail', async () => {
-    const data = findDataset(REPO_ROOT, { dataset: 'flowmate-agent-v1' }), task = data.cases.find(c => c.id === 'FM-045')!;
-    const result = observed(), projected = resolveCase(data, task, REPO_ROOT).projected;
+    const data = findDataset(authoredRepo, { dataset: 'flowmate-agent-v1' }), task = data.cases.find(c => c.id === 'FM-045')!;
+    const result = observed(), projected = resolveCase(data, task, authoredRepo).projected;
     const field = (value: string | null) => ({ raw: value, normalized: value, state: value === null ? 'missing' : 'present', alternatives: [], sources: [] });
     const values = { fields: Object.fromEntries(invoiceHeaderFields.map(key => [key, field(null)])),
         lines: rows.map(row => Object.fromEntries(invoiceLineFields.map(key => [key, field(row[key as keyof typeof row] ?? null)]))) };
@@ -32,7 +35,7 @@ test('FM-045 independent correct lines pass while missing normalization, wrong t
 });
 
 test('FM-051 source-bound reference Report covers twelve required facts; no Report preserves twelve omissions', () => {
-    const data = findDataset(REPO_ROOT, { dataset: 'flowmate-research-v1' }), task = data.cases.find(c => c.id === 'FM-051')!;
+    const data = findDataset(authoredRepo, { dataset: 'flowmate-research-v1' }), task = data.cases.find(c => c.id === 'FM-051')!;
     if (!('contract' in task) || !task.expected.research) throw Error('Research Gold missing');
     const facts = ['Landsat 9 quantitatively characterizes global land-surface change.', 'Landsat 9 carries OLI-2.', 'Landsat 9 carries TIRS-2.',
         'OLI-2 measures visible, near-infrared and shortwave infrared wavelengths.', 'OLI-2 panchromatic resolution is15m.', 'OLI-2 multispectral resolution is30m.',

@@ -1,14 +1,17 @@
+import { createAuthoredDatasetFixture } from '../support/authored-dataset.ts';
 import { afterEach, expect, test } from 'bun:test';
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { randomUUID } from 'node:crypto';
-import { discoverDatasets, resolveCase, REPO_ROOT } from '../../src/dataset-loader/local.ts';
+import { discoverDatasets, resolveCase } from '../../src/dataset-loader/local.ts';
 import { findDataset } from '../../src/execution/plan.ts';
 import { inspectCaseDeclaration } from '../../src/dataset-loader/declarations.ts';
 import { acquireEvaluationWrite, EvaluationWriteConflict } from '../../src/reports/files.ts';
 import { candidateFile, readTraceOperation } from '../../src/curation/store.ts';
 import { publishedBenchmarkFile } from '../../src/curation/publication.ts';
+
+const authoredRepo = createAuthoredDatasetFixture();
 
 const roots: string[] = [];
 afterEach(() => { for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true }); });
@@ -50,9 +53,9 @@ test('uncreated curation paths retain every component without creating directori
     expect(existsSync(join(root, 'agent-eval'))).toBe(false);
 });
 test('removed badcase IDs cannot run and baseline registration remains exactly 62 cases with 7 smoke', () => {
-    expect(() => findDataset(REPO_ROOT, { dataset: 'flowmate-badcase-business-v1' })).toThrow();
-    expect(() => findDataset(REPO_ROOT, { dataset: 'flowmate-badcase-research-v1' })).toThrow();
-    const datasets = discoverDatasets(join(REPO_ROOT, 'agent-eval/src/datasets'));
+    expect(() => findDataset(authoredRepo, { dataset: 'flowmate-badcase-business-v1' })).toThrow();
+    expect(() => findDataset(authoredRepo, { dataset: 'flowmate-badcase-research-v1' })).toThrow();
+    const datasets = discoverDatasets(join(authoredRepo, 'agent-eval/src/datasets'), authoredRepo);
     expect(datasets.flatMap(d => d.cases)).toHaveLength(62);
     expect(datasets.flatMap(d => d.manifest.smoke)).toHaveLength(7);
     expect(datasets.flatMap(d => d.cases).find(c => c.id === 'FM-045')).toBeDefined();

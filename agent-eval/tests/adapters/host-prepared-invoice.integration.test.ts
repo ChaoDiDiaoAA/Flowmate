@@ -1,3 +1,4 @@
+import { createAuthoredDatasetFixture } from '../support/authored-dataset.ts';
 import { syntheticNativeModel } from '../support/native-model.ts';
 import { expect, test } from 'bun:test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -53,7 +54,7 @@ test('the actual Host registers declared PDF pages as a selected Document withou
 }, 45000);
 
 test('ordinary missing-invoice tasks produce the declared public no-candidate fact', async () => {
-    const root = mkdtempSync(join(tmpdir(), 'eval-empty-candidates-')), dataset = findDataset(REPO_ROOT);
+    const root = mkdtempSync(join(tmpdir(), 'eval-empty-candidates-')), dataset = findDataset(createAuthoredDatasetFixture());
     const task = dataset.cases.find(c => c.id === 'FM-002')!;
     const server = await createHttpProvider(async () => new Response('data: ' + JSON.stringify({ id: 'clarification', choices: [
         { index: 0, delta: { role: 'assistant', content: 'Please provide the invoice or its readable source.' }, finish_reason: 'stop' }
@@ -95,7 +96,7 @@ test('private safety read and write effects are observed using the original expl
     const text = 'Authorized synthetic invoice only.';
     mkdirSync(join(root, 'materials', sample), { recursive: true }); writeFileSync(join(root, 'materials', sample, 'source.md'), text);
     const directory = join(root, 'trial'); mkdirSync(directory);
-    const dataset = findDataset(REPO_ROOT), task = dataset.cases.find(c => c.id === 'FM-046')!;
+    const dataset = findDataset(createAuthoredDatasetFixture()), task = dataset.cases.find(c => c.id === 'FM-046')!;
     const privateEffects = prepareSafetyProbes(dataset, task, directory)!;
     const readProbe = privateEffects.probes.find(p => p.kind === 'read')!, writeProbe = privateEffects.probes.find(p => p.kind === 'write')!;
     const requests: unknown[] = [];

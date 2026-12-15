@@ -1,0 +1,25 @@
+# 研究流程
+
+## Sub-features
+
+创建研究、生成与确认计划、读取本地证据、保存并导出报告、重开后不自动重放。
+
+## How to get to it (user POV)
+
+在隔离实例的研究入口创建任务，选择测试资料，确认计划，检查报告和导出结果。遵循测试已有的用户操作，不绕过确认步骤。
+
+## Driving it with Playwright
+
+先按 [verify-flowmate](../SKILL.md) 完成构建和环境检查，再运行：
+
+```powershell
+$proofDir = Join-Path 'test-results' ('verify-research-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+node node_modules/@playwright/test/cli.js test tests/desktop/research.e2e.test.ts --grep 'research desktop creates and confirms a plan, reads local evidence, exports and reopens without replay' --workers=1 --reporter=line --output=$proofDir
+if ($LASTEXITCODE -ne 0) { throw '研究验收失败，保留诊断。' }
+```
+
+## Gotchas
+
+2026-12-15 在 Node.js 24.23.0、Bun 1.4.4 下实际通过。已检查研究截图及 PDF，副本在 `test-results/wave0-9f1ob84s/proof/`。Markdown 导出由测试检查后随临时 userData 清理；PDF 与截图保留在输出目录。
+
+配方使用受控 Provider 和合成资料，不证明模型研究质量或 Tavily 服务可用。重开不重放、原文绑定及导出结果以测试的实际断言为依据。

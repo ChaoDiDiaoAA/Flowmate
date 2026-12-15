@@ -13,7 +13,7 @@ const apis = ['google-generative-ai', 'google-vertex', 'bedrock-converse-stream'
   'openai-completions', 'openai-responses', 'azure-openai-responses', 'openai-codex-responses',
   'anthropic-messages', 'mistral-conversations', 'pi-messages'];
 
-it.each(apis)('uses only verified fetch support for Provider and Agent %s', async (api) => {
+it.each(apis)('uses SSE and verified fetch support for Provider and Agent %s', async (api) => {
   const root = mkdtempSync(join(tmpdir(), 'flowmate-transport-options-'));
   const cwd = join(root, 'project');
   const agentDir = join(root, 'agent');
@@ -71,6 +71,7 @@ it.each(apis)('uses only verified fetch support for Provider and Agent %s', asyn
     const outcome = await prepared.data.execute(input, signal, (event) => observations.push(event));
     const supported = !['google-generative-ai', 'google-vertex', 'bedrock-converse-stream'].includes(api);
     expect(typeof captured[0]?.fetch).toBe(supported ? 'function' : 'undefined');
+    expect(captured[0]?.transport).toBe('sse');
     expect(outcome.error).toBeNull();
     expect(outcome.usage).toMatchObject({ source: 'unknown', reason: 'request-attempts-unobserved',
       attempts: null, attemptsComplete: false });
@@ -85,7 +86,10 @@ it.each(apis)('uses only verified fetch support for Provider and Agent %s', asyn
     expect(agentOutcome.usage).toMatchObject({ source: 'unknown', reason: 'request-attempts-unobserved',
       attempts: null, attemptsComplete: false });
     expect(captured).toHaveLength(2);
-    for (const options of captured) expect(typeof options?.fetch).toBe(supported ? 'function' : 'undefined');
+    for (const options of captured) {
+      expect(typeof options?.fetch).toBe(supported ? 'function' : 'undefined');
+      expect(options?.transport).toBe('sse');
+    }
     nativeFailure = true;
     const failed = await prepared.data.execute(input, signal, () => undefined);
     expect(failed.error?.code).toBe('provider_error');

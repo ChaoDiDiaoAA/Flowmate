@@ -1,4 +1,4 @@
-import { _electron as electron } from 'playwright';
+import { _electron as electron, type Page } from 'playwright';
 import { expect, test as it } from '@playwright/test';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
 import { CandidateDraftSchema } from '@flowmate/contracts';
@@ -8,6 +8,12 @@ import { cleanupResources, closeDesktopFixture, createHttpProvider, Database, in
 
 it.setTimeout(90_000);
 it.afterEach(cleanupResources);
+
+async function selectInvoiceExportFormat(page: Page, format: string) {
+  const menu = page.locator('details.invoice-product-menu');
+  if (await menu.getAttribute('open') === null) await menu.locator('summary').click();
+  await menu.getByRole('combobox', { name: '导出格式', exact: true }).selectOption(format.toLowerCase());
+}
 
 function stream(value: string | { name: string; id: string; args: unknown }) {
   const chunk = (delta: unknown, finish_reason: string | null) => `data: ${JSON.stringify({ id: 'form-fixture', object: 'chat.completion.chunk', created: 1,
@@ -345,11 +351,11 @@ it(`real Fill and manual form public chain: ${outcome}`, async () => {
         return window.flowmate.saveSettings({ ...state.data.settings, models: [...state.data.settings.models, chatModel] },
           { modelId: chatModel.id, apiKey: 'synthetic-assistant-key' });
       })).toMatchObject({ ok: true });
-      const expandAssistant = page.getByRole('button', { name: '打开助手', exact: true });
-      if (await expandAssistant.isVisible()) await expandAssistant.click();
+      await page.getByRole('group', { name: '右栏视图', exact: true }).getByRole('button', { name: '普通对话', exact: true }).click();
       const model = page.getByTestId('agent-chat-panel').getByRole('combobox', { name: '模型', exact: true });
       await model.selectOption('assistant-choice');
       await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
+      await page.getByRole('group', { name: '工作区右栏', exact: true }).getByRole('button', { name: 'Agent Copilot', exact: true }).click();
       await expect(model).toHaveValue('assistant-choice');
       await page.getByRole('button', { name: '选择发票号码', exact: true }).click();
       await expect(page.getByRole('button', { name: '选择发票号码', exact: true })).toHaveAttribute('aria-pressed', 'true');
@@ -373,8 +379,11 @@ it(`real Fill and manual form public chain: ${outcome}`, async () => {
       await expect(page.getByLabel('发票号码', { exact: true })).toHaveValue('P7-MANUAL-VERSION');
       await expect(page.getByRole('dialog', { name: '发票有未保存的更改', exact: true })).toHaveCount(0);
       await page.getByRole('button', { name: '保存结果', exact: true }).click();
-      await expect(page.getByTestId('workspace-summary')).toContainText('结果 2');
-      await expect(page.getByTestId('workspace-summary')).toContainText('未选中内容');
+      const savedResultChoice = page.getByRole('combobox', { name: '查看结果', exact: true });
+      await expect(savedResultChoice).toHaveValue('2');
+      await expect(savedResultChoice.locator('option:checked')).toContainText('当前选用');
+      await expect(savedResultChoice.locator('option:checked')).toContainText('结果 2');
+      await expect(page.getByTestId('agent-chat-panel').locator('.chat-object-context')).toContainText('未选中内容');
       const saved = await page.evaluate(async () => {
         const workspace = await window.flowmate.readWorkspace(); if (!workspace.ok || !workspace.data.jobId || !workspace.data.candidateRef) throw new Error('Saved version missing');
         const detail = await window.flowmate.queryJobCandidate({ jobId: workspace.data.jobId, candidateId: workspace.data.candidateRef.id });
@@ -532,8 +541,7 @@ it(`real Fill and manual form public chain: ${outcome}`, async () => {
     }
     if (outcome === 'unknown-fill-input') {
       checkpoint = 'Fill input accepted but its actual Host reply is lost before any apply';
-      const openAssistant = page.getByRole('button', { name: '打开助手', exact: true });
-      if (await openAssistant.isVisible()) await openAssistant.click();
+      await page.getByRole('group', { name: '右栏视图', exact: true }).getByRole('button', { name: '普通对话', exact: true }).click();
       expect(await page.evaluate(async () => {
         const state = await window.flowmate.getState(); if (!state.ok) return state;
         return window.flowmate.saveSettings({ ...state.data.settings, runtime: { ...state.data.settings.runtime,
@@ -582,8 +590,7 @@ it(`real Fill and manual form public chain: ${outcome}`, async () => {
       return;
     }
     if (outcome === 'accept-export') {
-      const openAssistant = page.getByRole('button', { name: '打开助手', exact: true });
-      if (await openAssistant.isVisible()) await openAssistant.click();
+      await page.getByRole('group', { name: '右栏视图', exact: true }).getByRole('button', { name: '普通对话', exact: true }).click();
       expect(await page.evaluate(async () => {
         const state = await window.flowmate.getState(); if (!state.ok) return state;
         return window.flowmate.saveSettings({ ...state.data.settings, runtime: { budget: { maxModelCalls: 64, maxToolCalls: 100, toolTimeoutMs: 20000 },
@@ -695,7 +702,10 @@ it(`real Fill and manual form public chain: ${outcome}`, async () => {
       await nav.getByRole('button', { name: '会话', exact: true }).click();
       await page.getByRole('dialog', { name: '发票有未保存的更改' }).getByRole('button', { name: '放弃更改', exact: true }).click();
       await nav.getByRole('button', { name: '发票', exact: true }).click();
-      await page.getByRole('button', { name: /结果 2/ }).click();
+      await page.getByRole('group', { name: '发票视图', exact: true }).getByRole('button', { name: '结果', exact: true }).click();
+      const savedResultChoice = page.getByRole('combobox', { name: '查看已保存结果', exact: true });
+      await savedResultChoice.selectOption('2');
+      await expect(savedResultChoice).toHaveValue('2');
       await page.getByRole('button', { name: '编辑结果', exact: true }).click();
       await page.getByLabel('发票号码', { exact: true }).waitFor();
       await page.getByLabel('发票号码', { exact: true }).fill('AFTER-QUERY-3');
@@ -837,7 +847,7 @@ it(`real Fill and manual form public chain: ${outcome}`, async () => {
       await dropOneOwnedHostResponse(app, userData);
       const beforeCancel = await page.evaluate(() => window.flowmate.listActivity({ jobId: 1, limit: 100 }));
       await app.evaluate(({ dialog }) => { dialog.showSaveDialog = async () => ({ canceled: true, filePath: '' }); });
-      await page.getByRole('button', { name: '导出 JSON', exact: true }).click();
+      await selectInvoiceExportFormat(page, 'JSON');
       await page.getByText('已取消导出。', { exact: true }).waitFor();
       expect(await page.evaluate(() => window.flowmate.listActivity({ jobId: 1, limit: 100 }))).toEqual(beforeCancel);
       expect(await app.evaluate(() => (globalThis as typeof globalThis & { saveTransportGate: { exportRequests: unknown[] } }).saveTransportGate.exportRequests)).toHaveLength(0);
@@ -912,12 +922,12 @@ it(`real Fill and manual form public chain: ${outcome}`, async () => {
           return { ok: false, error: { code: 'operation_result_unknown', category: 'runtime', retryable: false, message: 'Native Save response unknown. Check the original managed operation.' } };
         });
       }, lostPath);
-      await page.getByRole('button', { name: '导出 JSON', exact: true }).click();
+      await selectInvoiceExportFormat(page, 'JSON');
       await page.getByText('操作结果待确认，请先检查原回执。', { exact: true }).waitFor();
       expect(await app.evaluate(() => (globalThis as typeof globalThis & { originalNativeResult?: unknown }).originalNativeResult))
         .toMatchObject({ ok: true, data: { outcome: 'saved', destinationPath: lostPath } });
       expect(readFileSync(lostPath)).toEqual(readFileSync(heldDestination));
-      await expect(page.getByRole('button', { name: '导出 JSON', exact: true })).toBeDisabled();
+      await expect(page.getByRole('combobox', { name: '导出格式', exact: true })).toBeDisabled();
       await page.getByRole('button', { name: '检查原回执', exact: true }).click();
       await page.getByText('已确认原导出记录。请检查所选文件，或重新选择保存位置。', { exact: true }).waitFor();
       const managedPath = join(userData, 'outputs', 'invoice-1-result-2.json');
@@ -934,7 +944,7 @@ it(`real Fill and manual form public chain: ${outcome}`, async () => {
     for (const format of ['JSON', 'CSV', 'Markdown']) {
       const destination = join(userData, `chosen-result.${format === 'Markdown' ? 'md' : format.toLowerCase()}`);
       await app.evaluate(({ dialog }, filePath) => { dialog.showSaveDialog = async () => ({ canceled: false, filePath }); }, destination);
-      await page.getByRole('button', { name: `导出 ${format}`, exact: true }).click();
+      await selectInvoiceExportFormat(page, format);
       await page.getByText(`已导出到：${destination}`, { exact: true }).waitFor();
       expect(readFileSync(destination)).toEqual(readFileSync(join(userData, 'outputs', `invoice-1-result-2.${format === 'Markdown' ? 'md' : format.toLowerCase()}`)));
     }

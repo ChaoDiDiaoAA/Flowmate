@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { delimiter, dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { cleanupResources, closeDesktopFixture, createHttpProvider, Database, mkdtemp, waitFor } from '../support/resources.ts';
+import { clickSidebarItem, cleanupResources, closeDesktopFixture, createHttpProvider, Database, mkdtemp, waitFor } from '../support/resources.ts';
 
 it.setTimeout(60_000);
 it.afterEach(cleanupResources);
@@ -127,7 +127,7 @@ it('ordinary desktop Send executes SDK tools, freezes each Run directory, restor
     await revealDirectory();
     await page.getByRole('button', { name: '选择目录', exact: true }).click();
     await expect(workingDirectory).toContainText(directoryB);
-    await page.locator(`.sidebar-chat[data-session-id="${sessionId}"]`).click();
+    await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${sessionId}"]`));
     expect(requests).toHaveLength(9);
     checkpoint = 'second Run directory and restored history';
     await page.getByRole('textbox', { name: '消息输入框' }).fill('NATIVE_SECOND');
@@ -146,7 +146,7 @@ it('ordinary desktop Send executes SDK tools, freezes each Run directory, restor
     await revealDirectory();
     await page.getByRole('button', { name: '选择目录', exact: true }).click();
     await expect(workingDirectory).toContainText(directoryB);
-    await page.locator(`.sidebar-chat[data-session-id="${sessionId}"]`).click();
+    await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${sessionId}"]`));
     await page.getByRole('textbox', { name: '消息输入框' }).fill('NATIVE_STOP');
     checkpoint = 'real native Stop confirmation';
     await page.getByRole('button', { name: '发送', exact: true }).click();
@@ -177,7 +177,7 @@ it('ordinary desktop Send executes SDK tools, freezes each Run directory, restor
     await revealDirectory();
     await page.getByRole('button', { name: '选择目录', exact: true }).click();
     await expect(workingDirectory).toContainText(directoryB);
-    await page.locator(`.sidebar-chat[data-session-id="${budgetSessionId}"]`).click();
+    await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${budgetSessionId}"]`));
     await page.getByRole('textbox', { name: '消息输入框' }).fill('NATIVE_BUDGET');
     await page.getByRole('button', { name: '发送', exact: true }).click();
     // Wait for the sixteen real HTTP/storage turns before checking terminal presentation.

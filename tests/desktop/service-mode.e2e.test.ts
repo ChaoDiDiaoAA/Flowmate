@@ -375,40 +375,67 @@ test('the connected desktop uses service credentials and leaves one original bac
   if (failure) throw failure;
 });
 
-test('an unconfirmed original foreground stop report keeps the desktop and original service connection open', async () => {
-  test.setTimeout(120000); const fixture = await installed('enabled'), userData = fixture.installation.dataRoot;
+for (const delivery of ['whole', 'fragmented'] as const) test(`an unconfirmed original foreground stop report keeps the desktop and original service connection open (${delivery})`, async () => {
+  test.setTimeout(120000);
+  console.log(`[service-stop/${delivery}] preparing fixture`);
+  const fixture = await installed('enabled'), userData = fixture.installation.dataRoot;
   let app: Awaited<ReturnType<typeof launch>> | null = null, failure: Error | undefined;
   try {
+    console.log(`[service-stop/${delivery}] launching desktop`);
     app = await launch(userData); const page = await app.firstWindow();
     expect(await page.evaluate(() => window.flowmate.backgroundService.getServiceState())).toMatchObject({ ok: true, data: { state: 'ready' } });
-    await app.evaluate(async () => {
+    await app.evaluate(async (_electron, delivery) => {
       const { Socket } = process.getBuiltinModule('node:net') as typeof import('node:net');
       const emit = Socket.prototype.emit, write = Socket.prototype.write;
       let remaining = 1, originalSocket: import('node:net').Socket | null = null, connectionId: string | null = null;
       const queriedConnectionIds: string[] = [];
+      let targetSocket: import('node:net').Socket | null = null, targetRequestId: string | null = null, pendingBytes = Buffer.alloc(0);
       Socket.prototype.write = function (this: import('node:net').Socket, ...args: Parameters<typeof write>) {
-        try { const packet = JSON.parse(String(args[0])); if (packet.type === 'service_query_disconnect') queriedConnectionIds.push(packet.input.connectionId); }
+        try {
+          const packet = JSON.parse(String(args[0]));
+          if (packet.type === 'service_query_disconnect') queriedConnectionIds.push(packet.input.connectionId);
+          if (packet.type === 'service_prepare_disconnect' && targetRequestId === null) { targetSocket = this; targetRequestId = packet.requestId; }
+        }
         catch { /* Other original frames are unchanged. */ }
         return Reflect.apply(write, this, args);
       } as typeof write;
       Socket.prototype.emit = function (event: string | symbol, ...args: unknown[]) {
-        if (event === 'data' && Buffer.isBuffer(args[0]) && remaining) {
-          try {
-            const packet = JSON.parse(args[0].toString());
-            if (packet.type === 'response' && packet.value?.ok === true && typeof packet.value.data?.connectionId === 'string'
-              && typeof packet.value.data.stopped === 'boolean') {
-              remaining--; originalSocket = this; connectionId = packet.value.data.connectionId;
-              packet.value.data = { ...packet.value.data, stopped: false, pendingAdmissions: ['controlled-original-admission'], pending: [] };
-              args[0] = Buffer.from(JSON.stringify(packet) + '\n');
-            }
-          } catch { /* Other original transport bytes are unchanged. */ }
+        if (event !== 'data' || !Buffer.isBuffer(args[0]) || this !== targetSocket || !remaining)
+          return Reflect.apply(emit, this, [event, ...args]);
+        // A pipe data event can contain partial or multiple protocol frames.
+        const chunks = delivery === 'fragmented' ? [args[0].subarray(0, 1), args[0].subarray(1)] : [args[0]];
+        for (const chunk of chunks) {
+          pendingBytes = Buffer.concat([pendingBytes, chunk]);
+          const frames: Buffer[] = [];
+          let end: number;
+          while ((end = pendingBytes.indexOf(10)) >= 0) {
+            let frame = pendingBytes.subarray(0, end + 1); pendingBytes = pendingBytes.subarray(end + 1);
+            try {
+              const packet = JSON.parse(frame.toString());
+              if (remaining && packet.type === 'response' && packet.requestId === targetRequestId && packet.value?.ok === true
+                && typeof packet.value.data?.connectionId === 'string' && typeof packet.value.data.stopped === 'boolean') {
+                remaining--; originalSocket = this; connectionId = packet.value.data.connectionId;
+                packet.value.data = { ...packet.value.data, stopped: false, pendingAdmissions: ['controlled-original-admission'], pending: [] };
+                frame = Buffer.from(JSON.stringify(packet) + '\n');
+              }
+            } catch { /* Other original protocol frames are unchanged. */ }
+            frames.push(frame);
+          }
+          if (!remaining && pendingBytes.length) { frames.push(pendingBytes); pendingBytes = Buffer.alloc(0); }
+          if (frames.length) Reflect.apply(emit, this, [event, Buffer.concat(frames)]);
         }
-        return Reflect.apply(emit, this, [event, ...args]);
+        return true;
+      };
+      const restoreRead = () => {
+        Socket.prototype.emit = emit;
+        const bytes = pendingBytes; pendingBytes = Buffer.alloc(0);
+        if (targetSocket && !targetSocket.destroyed && bytes.length) Reflect.apply(emit, targetSocket, ['data', bytes]);
       };
       Reflect.set(globalThis, 'serviceStopReportGate', { get connectionId() { return connectionId; }, queriedConnectionIds,
-        drop() { originalSocket?.destroy(); }, restoreRead() { Socket.prototype.emit = emit; },
-        restore() { Socket.prototype.emit = emit; Socket.prototype.write = write; } });
-    });
+        drop() { originalSocket?.destroy(); }, restoreRead,
+        restore() { restoreRead(); Socket.prototype.write = write; } });
+    }, delivery);
+    console.log(`[service-stop/${delivery}] requesting unconfirmed quit`);
     await app.evaluate(({ app }) => { setImmediate(() => app.quit()); });
     await expect.poll(() => page.evaluate(() => window.flowmate.backgroundService.getServiceState())).toMatchObject({ ok: true,
       data: { state: 'stopping', error: { code: 'service_foreground_stop_unconfirmed' } } });
@@ -416,20 +443,29 @@ test('an unconfirmed original foreground stop report keeps the desktop and origi
     expect(await hasLocalHost(app)).toBe(false);
     const originalConnectionId = await app.evaluate(() => Reflect.get(globalThis, 'serviceStopReportGate').connectionId);
     expect(originalConnectionId).toMatch(/^[0-9a-f-]{36}$/i);
+    console.log(`[service-stop/${delivery}] dropping original connection`);
     await app.evaluate(() => Reflect.get(globalThis, 'serviceStopReportGate').drop());
     await expect.poll(() => page.evaluate(() => window.flowmate.backgroundService.getServiceState())).toMatchObject({ ok: true, data: { state: 'offline' } });
     await app.evaluate(({ app }) => { setImmediate(() => app.quit()); });
     await app.evaluate(() => new Promise<void>(done => setImmediate(done)));
     expect(page.isClosed()).toBe(false);
     expect(app.process().exitCode).toBeNull();
+    console.log(`[service-stop/${delivery}] reconnecting to verify original stop`);
     await app.evaluate(() => Reflect.get(globalThis, 'serviceStopReportGate').restoreRead());
     expect(await page.evaluate(input => window.flowmate.backgroundService.connect(input), { installationId: fixture.installation.installationId }))
       .toMatchObject({ ok: true, data: { state: 'stopping' } });
     expect(await app.evaluate(() => Reflect.get(globalThis, 'serviceStopReportGate').queriedConnectionIds)).toEqual([originalConnectionId]);
     await app.evaluate(() => Reflect.get(globalThis, 'serviceStopReportGate').restore());
+    console.log(`[service-stop/${delivery}] closing desktop`);
     await closeDesktopFixture(app, userData); app = null; expect(fixture.child.exitCode).toBeNull();
+    console.log(`[service-stop/${delivery}] desktop closed; fixture cleanup follows`);
   } catch (cause) { failure = cause instanceof Error ? cause : new Error(String(cause)); }
-  finally { if (app) { await app.evaluate(() => Reflect.get(globalThis, 'serviceStopReportGate')?.restore()).catch(() => {}); await closeDesktopFixture(app, userData, failure); } }
+  finally { if (app) {
+    console.log(`[service-stop/${delivery}] restoring gate after failure`);
+    await app.evaluate(() => Reflect.get(globalThis, 'serviceStopReportGate')?.restore()).catch(() => {});
+    console.log(`[service-stop/${delivery}] closing desktop after failure`);
+    await closeDesktopFixture(app, userData, failure);
+  } }
   if (failure) throw failure;
 });
 

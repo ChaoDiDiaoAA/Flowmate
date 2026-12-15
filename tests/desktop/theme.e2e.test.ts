@@ -26,6 +26,7 @@ it('desktop Theme opens on click and saves the chosen appearance', async () => {
       const state = await window.flowmate.getState();
       return state.ok && state.data.ready && state.data.host === 'ready';
     }));
+    checkpoint = 'appearance controls ready';
     await page.locator('.rail').getByRole('button', { name: '设置', exact: true }).click();
     await page.waitForFunction(() => document.querySelector<HTMLButtonElement>('.settings-appearance button')?.disabled === false);
     const theme = page.getByLabel('主题');

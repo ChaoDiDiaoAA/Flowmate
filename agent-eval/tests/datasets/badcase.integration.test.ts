@@ -1,13 +1,16 @@
+import { createAuthoredDatasetFixture } from '../support/authored-dataset.ts';
 import { expect, test } from 'bun:test';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { discoverDatasets, REPO_ROOT } from '../../src/dataset-loader/local.ts';
+import { discoverDatasets } from '../../src/dataset-loader/local.ts';
 import { findDataset } from '../../src/execution/plan.ts';
 
+const authoredRepo = createAuthoredDatasetFixture();
+
 test('removed supplemental registrations cannot start and do not replace the original baseline Cases', () => {
-    for (const id of ['flowmate-badcase-business-v1', 'flowmate-badcase-research-v1']) expect(() => findDataset(REPO_ROOT, { dataset: id })).toThrow();
-    const baseline = discoverDatasets(join(REPO_ROOT, 'agent-eval/src/datasets'), REPO_ROOT);
+    for (const id of ['flowmate-badcase-business-v1', 'flowmate-badcase-research-v1']) expect(() => findDataset(authoredRepo, { dataset: id })).toThrow();
+    const baseline = discoverDatasets(join(authoredRepo, 'agent-eval/src/datasets'), authoredRepo);
     expect(baseline.map(d => [d.manifest.id, d.cases.length, d.manifest.smoke.length])).toEqual([
         ['flowmate-agent-v1', 50, 5], ['flowmate-research-v1', 12, 2]
     ]);

@@ -1158,7 +1158,7 @@ it('queries real Pi messages through Host across tool delivery, model changes, S
     expect(toolsPage.data.items).toHaveLength(1);
     const actualTool = toolsPage.data.items[0]!;
     expect(actualTool).toMatchObject({ toolCallId: storedTool.id, runId: first.data.runId, sessionId,
-      toolName: 'calculate_invoice_amounts', status: 'succeeded', committedCandidateId: null,
+      toolName: 'calculate_invoice_amounts', status: 'succeeded', effect: 'PURE', committedCandidateId: null,
       errorCode: null, stopped: true, deliveryState: 'request_observed', formApplicationOutcome: null });
     expect(actualTool.requestedAt).toBeString();
     expect(actualTool.startedAt).toBeString();
@@ -1166,7 +1166,7 @@ it('queries real Pi messages through Host across tool delivery, model changes, S
     expect(storedTool.context_snapshot_id).toBeGreaterThan(0);
     expect(storedTool.request_sequence).toBeGreaterThan(0);
     expect(actualTool.context).toEqual({ snapshotId: storedTool.context_snapshot_id, requestSequence: storedTool.request_sequence });
-    expect(Object.keys(actualTool).sort()).toEqual(['toolCallId', 'runId', 'sessionId', 'toolName', 'status',
+    expect(Object.keys(actualTool).sort()).toEqual(['toolCallId', 'runId', 'sessionId', 'toolName', 'status', 'effect',
       'requestedAt', 'startedAt', 'endedAt', 'stoppedAt', 'committedCandidateId', 'errorCode', 'stopped',
       'deliveryState', 'formApplicationOutcome', 'context'].sort());
     expect(RuntimeToolViewSchema.safeParse(actualTool).success).toBe(true);
