@@ -20,6 +20,8 @@
 
 使用 `.unit.test.ts`、`.integration.test.ts`、`.e2e.test.ts`。Unit 是局部行为；Integration 是真实组件接合，外部服务使用替身。Provider CLI 及专属测试已在 P3 退役，当前交互使用桌面。Desktop E2E 经 Electron、Preload、Main、Bun Host、公共 Application、Pi 和本地合成 HTTP Provider，使用独立临时 userData/SQLite，验证配置、显式 Provider 诊断、现行 Session 对话及持久查询。窗口关闭、Quit、Main 退出与 Host 崩溃分别核验；进程被杀只证明中断恢复，不能证明正确停止。所有工程测试都不请求真实 Provider，也不运行 Agent 评测。
 
+会话侧栏测试通过 `clickSidebarItem` 先展开窄窗口的导航，再点击原目标。提示词测试分别覆盖宽、窄视口，并通过可见按钮切换编辑区。保留业务断言，不使用强制点击绕过界面可见性。
+
 Electron E2E 使用 Playwright 默认 `electron.launch({ args, env })`，让已安装 SDK 完成 Inspector/ready 同步，不指定二进制路径而跳过其 loader。正常退出安排在当前 evaluation 返回后，仍须确认真实子进程退出；没有退出确认不能删除未关闭的夹具或认作 Host 已停止。开发入口继续使用自身真实 Node/IPC，不复制 Playwright 私有 loader。
 
 ```powershell

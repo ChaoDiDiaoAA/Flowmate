@@ -5,7 +5,7 @@ import { writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import type { ResourceCatalog } from '@flowmate/contracts';
-import { cleanupResources, closeDesktopFixture, installReadGate, createHttpProvider, mkdtemp, Database } from '../support/resources.ts';
+import { clickSidebarItem, cleanupResources, closeDesktopFixture, installReadGate, createHttpProvider, mkdtemp, Database } from '../support/resources.ts';
 
 it.afterEach(cleanupResources);
 const repository = resolve(import.meta.dirname, '../..');
@@ -391,7 +391,7 @@ it('uses the desktop Prompt in real SDK and HTTP requests, rejects unavailable n
     await expect(page.getByRole('status').filter({ hasText: '已保存' })).toBeVisible();
     await page.getByRole('button', { name: '技能', exact: true }).click(); await page.getByRole('switch', { name: '启用发票整理', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: '已保存' })).toBeVisible();
-    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '打开会话 P11 real desktop request', exact: true }).click();
+    await clickSidebarItem(page, page.getByTestId('workspace-sidebar').getByRole('button', { name: '打开会话 P11 real desktop request', exact: true }));
     const message = page.getByRole('textbox', { name: '消息输入框', exact: true }); await message.fill('/skill:invoice Keep my original P11 input');
     await page.getByRole('button', { name: '发送', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: '所选技能缺少当前任务需要的工具，请检查技能配置。' })).toBeVisible();

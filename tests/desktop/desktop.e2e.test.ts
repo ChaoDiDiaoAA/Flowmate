@@ -6,7 +6,7 @@ import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { cleanupResources, closeDesktopFixture, createHttpProvider, Database, installReadGate, mkdtemp, waitFor } from '../support/resources.ts';
+import { clickSidebarItem, cleanupResources, closeDesktopFixture, createHttpProvider, Database, installReadGate, mkdtemp, waitFor } from '../support/resources.ts';
 
 it.afterEach(cleanupResources);
 
@@ -255,7 +255,7 @@ it('P6 Activity preserves drafts and verified history across a gap, a lost wake 
     });
     await page.reload();
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
-    await page.locator('.sidebar-chat[data-session-id="13"]').click();
+    await clickSidebarItem(page, page.locator('.sidebar-chat[data-session-id="13"]'));
     await expect(page.getByRole('complementary', { name: '助手', exact: true }).getByText('Observation 13', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '刷新历史', exact: true })).toBeEnabled();
     await openAssistantIfCollapsed(page);
@@ -1271,7 +1271,7 @@ it('desktop discloses the active Run and frozen invoice after the viewed invoice
     await expect(page.locator('.chat-context')).toContainText('Invoice 000001');
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
     await expect(page.locator('.chat-context')).not.toContainText('正在使用：Invoice 000001');
-    await page.locator(`.sidebar-chat[data-session-id="${original.sessionId}"]`).click();
+    await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${original.sessionId}"]`));
     await expect(page.locator('.chat-context')).toContainText('正在使用：Invoice 000001');
     await expect(page.locator('.chat-context')).toContainText('Invoice 000001');
     await openAssistantIfCollapsed(page);
@@ -1729,7 +1729,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     expect(await page.locator('.sidebar-chat.selected').count()).toBe(0);
     expect(await composer.inputValue()).toBe('Draft after creation failure.');
     expect(requestBodies).toHaveLength(2);
-    await page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`).click();
+    await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`));
     expect(await composer.inputValue()).toBe('');
     await electronApp.evaluate(() => {
       const gate = (globalThis as unknown as { sessionIpcGate: { calls: number; waiting: Promise<void> | null; release: (() => void) | null } }).sessionIpcGate;
@@ -1764,7 +1764,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     });
     await page.locator('.sidebar-new-chat').click();
     await page.keyboard.type('Draft for the pending conversation.');
-    await page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`).click();
+    await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`));
     expect(await composer.inputValue()).toBe('');
     await electronApp.evaluate(() => {
       const gate = (globalThis as unknown as { sessionIpcGate: { channels: string[]; release: (() => void) | null } }).sessionIpcGate;
@@ -1778,9 +1778,9 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     [firstSessionId, secondSessionId]);
     expect(pendingChatId).not.toBe(firstSessionId);
     expect(pendingChatId).not.toBe(secondSessionId);
-    await page.locator(`.sidebar-chat[data-session-id="${pendingChatId}"]`).click();
+    await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${pendingChatId}"]`));
     expect(await composer.inputValue()).toBe('Draft for the pending conversation.');
-    await page.locator(`.sidebar-chat[data-session-id="${secondSessionId}"]`).click();
+    await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${secondSessionId}"]`));
     expect(await composer.inputValue()).toBe('Draft for second conversation.');
     await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话' }).click();
     await (await deleteDirectorySession(page, pendingChatId)).getByRole('button', { name: '确认删除请求', exact: true }).click();
@@ -1791,7 +1791,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
       gate.channels = ['flowmate:query-session', 'flowmate:list-session-runs', 'flowmate:list-session-messages'];
       gate.waiting = new Promise<void>((resolveGate) => { gate.release = resolveGate; });
     });
-    await page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`).click();
+    await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`));
     expect(await composer.evaluate((element) => element === document.activeElement)).toBe(true);
     await page.keyboard.type('Draft for first conversation.');
     expect(await page.getByRole('button', { name: '发送', exact: true }).isDisabled()).toBe(true);
@@ -1816,10 +1816,10 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话' }).click();
     await (await deleteDirectorySession(page, createdWhileLoadingId)).getByRole('button', { name: '确认删除请求', exact: true }).click();
     await page.locator(`.chat-directory-row[data-session-id="${createdWhileLoadingId}"]`).waitFor({ state: 'detached' });
-    await page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`).click();
+    await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`));
     await page.waitForFunction(() => !document.querySelector<HTMLButtonElement>('.chat-composer button[type="submit"]')?.disabled);
     expect(await composer.inputValue()).toBe('Draft for first conversation.');
-    await page.locator(`.sidebar-chat[data-session-id="${secondSessionId}"]`).click();
+    await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${secondSessionId}"]`));
     expect(await composer.inputValue()).toBe('Draft for second conversation.');
     await page.evaluate(() => {
       const current = window as unknown as { flowmate: { subscribe(listener: (event: unknown) => void): void }; testEvents: unknown[] };
@@ -1881,7 +1881,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     electronApp = await launch();
     page = await electronApp.firstWindow();
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ state: 'visible', timeout: 20_000 });
-    await page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`).click();
+    await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`));
     const restartedComposer = page.getByRole('textbox', { name: '消息输入框' });
     await openAssistantIfCollapsed(page);
     await restartedComposer.fill('Do you remember the total?');
@@ -1925,7 +1925,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
         });
       }
     });
-    await page.locator(`.sidebar-chat[data-session-id="${legacyId}"]`).click();
+    await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${legacyId}"]`));
     await page.getByText('旧版会话，仅供查阅').waitFor({ state: 'visible', timeout: 10_000 });
     await openAssistantIfCollapsed(page);
     await restartedComposer.fill('Continue the older chat.');
@@ -1957,9 +1957,9 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     expect(requestBodies).toHaveLength(requestsBeforeNewChatEntry);
     await refreshWorkspaceButton.click();
     await expect(newChatSendButton).toBeEnabled();
-    await page.locator(`.sidebar-chat[data-session-id="${legacyId}"]`).locator('..').getByRole('button', { name: /重命名会话/ }).click();
+    await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${legacyId}"]`).locator('..').getByRole('button', { name: /重命名会话/ }));
     await page.getByRole('textbox', { name: '会话名称' }).fill('Renamed older chat');
-    await page.locator('.sidebar-chat-edit').getByRole('button', { name: '保存' }).click();
+    await clickSidebarItem(page, page.locator('.sidebar-chat-edit').getByRole('button', { name: '保存' }));
     await page.getByRole('button', { name: '打开会话 Renamed older chat' }).waitFor({ state: 'visible', timeout: 10_000 });
     await openAssistantIfCollapsed(page);
     await restartedComposer.fill('Continue the older chat.');
@@ -2005,7 +2005,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
       }
     });
     await page.getByRole('button', { name: '新建对话并发送' }).click();
-    await page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`).click();
+    await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`));
     await electronApp.evaluate(() => (globalThis as unknown as { newChatSendGate: { workspaceEntered: Promise<void> } }).newChatSendGate.workspaceEntered);
     await electronApp.evaluate(() => (globalThis as unknown as { newChatSendGate: { releaseCreate: (() => void) | null } }).newChatSendGate.releaseCreate?.());
     await page.waitForTimeout(100);
@@ -2035,7 +2035,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({ ok: true, data: { sessionId: firstSessionId } });
     expect(JSON.stringify(requestBodies.at(-1))).toContain('Continue the older chat.');
     expect(JSON.stringify(requestBodies.at(-1))).not.toContain('Invoice total is 1060 CNY.');
-    await page.locator(`.sidebar-chat[data-session-id="${currentSessionId}"]`).click();
+    await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${currentSessionId}"]`));
     await page.locator('[data-testid="chat-turn"]').filter({ hasText: 'Continue the older chat.' })
       .waitFor({ state: 'visible', timeout: 20_000 });
     expect(Number(await page.locator('.sidebar-chat.selected').getAttribute('data-session-id'))).toBe(currentSessionId);
@@ -2815,7 +2815,7 @@ it('reconciles Renderer messages from the public history IPC without replaying a
     await app.evaluate(() => { (globalThis as unknown as { rendererReceipt: { hold: boolean } }).rendererReceipt.hold = true; });
     historyCheckpoint = 'switch Session while history is pending';
     await page.getByRole('button', { name: '刷新历史', exact: true }).click();
-    await page.locator('.sidebar-chat[data-session-id="13"]').click();
+    await clickSidebarItem(page, page.locator('.sidebar-chat[data-session-id="13"]'));
     await page.locator('[data-message-entry="renderer-t1"]').waitFor({ state: 'visible' });
     await app.evaluate(({ BrowserWindow }) => {
       const receipt = (globalThis as unknown as { rendererReceipt: { hold: boolean; release: (() => void) | null } }).rendererReceipt;
@@ -2842,7 +2842,7 @@ it('reconciles Renderer messages from the public history IPC without replaying a
         stopReason: 'stop', toolCallId: null, toolName: null, isError: null, textOrigin: 'native-content' });
     });
     historyCheckpoint = 'refreshed latest page restores its older cursor';
-    await page.locator('.sidebar-chat[data-session-id="12"]').click();
+    await clickSidebarItem(page, page.locator('.sidebar-chat[data-session-id="12"]'));
     await page.locator('[data-message-entry="renderer-gap-59"]').waitFor({ state: 'visible' });
     await page.getByRole('button', { name: '更早的消息', exact: true }).waitFor({ state: 'visible', timeout: 1000 });
     expect(await page.locator('[data-message-entry="renderer-gap-0"]').count()).toBe(0);

@@ -284,12 +284,13 @@ test('keeps directory and settings usable while hiding technical composer contro
   finally { await closeDesktopFixture(app, userData, failure); }
 });
 
-test('optimizes through a real Provider run and copies or appends only to the chat draft', async () => {
+for (const viewport of [{ width: 1380, height: 900 }, { width: 1008, height: 682 }]) test(`optimizes through a real Provider run and copies or appends only to the chat draft at ${viewport.width}px`, async () => {
   test.setTimeout(60_000);
   const payloads: unknown[] = [];
   const provider = await createHttpProvider(async request => { payloads.push(await request.json()); return stream('优化后的提示词：保留约束。'); });
   const { app, page, userData } = await launch(); let failure: Error | undefined;
   try {
+    await page.setViewportSize(viewport);
     expect(await page.evaluate(async baseUrl => {
       const state = await window.flowmate.getState(); if (!state.ok) return state;
       return window.flowmate.saveSettings({ ...state.data.settings, defaultModelId: 'optimizer', models: [{ id: 'optimizer',
@@ -329,6 +330,9 @@ test('optimizes through a real Provider run and copies or appends only to the ch
     await expect(page.getByText('连接通过，模型已就绪。', { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: '提示词', exact: true }).click();
     await expect(page.getByLabel('优化结果', { exact: true })).toHaveValue('Edited optimized prompt');
+    await expect(page.getByRole('tabpanel', { name: '提示词优化', exact: true })).toBeVisible();
+    const originalEditor = page.getByRole('group', { name: '提示词编辑区', exact: true }).getByRole('button', { name: '原提示词', exact: true });
+    if (await originalEditor.isVisible()) await originalEditor.click();
     await page.getByLabel('原提示词', { exact: true }).fill('中'.repeat(22000));
     await expect(page.getByRole('button', { name: '开始优化', exact: true })).toBeDisabled();
     expect(payloads).toHaveLength(1);

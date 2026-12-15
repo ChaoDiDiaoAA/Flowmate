@@ -4,7 +4,7 @@ import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawn } from 'node:child_process';
 import { stat } from 'node:fs/promises';
-import { cleanupResources, closeDesktopFixture, createHttpProvider, Database, mkdtemp } from '../support/resources.ts';
+import { clickSidebarItem, cleanupResources, closeDesktopFixture, createHttpProvider, Database, mkdtemp } from '../support/resources.ts';
 
 test.afterEach(cleanupResources);
 const repository = resolve(import.meta.dirname, '../..');
@@ -161,7 +161,7 @@ test('P9 T08 browses saved history and exact Continue through the real public IP
     const user = page.data.items.find(item => item.preview === 'Saved original user'); expect(user?.canSelect).toBe(true);
     const oldBranch = await f.page.evaluate(input => window.flowmate.branchSession(input as never), { sessionId: f.seed.sessionId, expectedLeafId: page.data.commit.leafId, expectedEntryCount: page.data.commit.entryCount, targetEntryId: user!.entryId });
     expect(oldBranch).toMatchObject({ ok: false, error: { code: 'input_invalid' } });
-    await f.page.locator('.sidebar-chat[aria-current=true]').click();
+    await clickSidebarItem(f.page, f.page.locator('.sidebar-chat[aria-current=true]'));
     await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
     const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true });
     await expect(panel.getByRole('heading', { name: '会话历史', exact: true })).toBeVisible();
@@ -280,7 +280,7 @@ test('P9 T08 retries the whole frozen fork body after the source revision title 
     await expect(targetPanel.getByRole('combobox', { name: '处理记录', exact: true })).toHaveValue(String(f.seed.runId));
     expect((await f.page.evaluate(() => window.flowmate.readWorkspace()))).toMatchObject({ ok: true, data: { sessionId: created.data.session.sessionId } });
     await f.page.keyboard.press('Escape');
-    await f.page.locator(`.sidebar-chat[data-session-id="${f.seed.sessionId}"]`).click(); await expect(composer).toHaveValue('Source draft stays here');
+    await clickSidebarItem(f.page, f.page.locator(`.sidebar-chat[data-session-id="${f.seed.sessionId}"]`)); await expect(composer).toHaveValue('Source draft stays here');
   } catch (error) { failure = error as Error; throw error; }
   finally { await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate')?.restore()).catch(() => {}); await f.provider.stop(); await closeDesktopFixture(f.app, f.userData, failure); }
   const db = new Database(join(f.userData, 'data/app.sqlite'), { readonly: true });
@@ -303,14 +303,14 @@ test('P9 T08 ignores late real pages details and branch replies without changing
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').hold('query_session_history'));
     await panel.getByRole('button', { name: '浏览历史' }).click();
     await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').held.length)).toBe(1);
-    await f.page.keyboard.press('Escape'); await f.page.locator(`.sidebar-chat[data-session-id="${b.data.sessionId}"]`).click();
+    await f.page.keyboard.press('Escape'); await clickSidebarItem(f.page, f.page.locator(`.sidebar-chat[data-session-id="${b.data.sessionId}"]`));
     await f.page.getByRole('button', { name: '会话详情', exact: true }).click(); await panel.getByRole('button', { name: '浏览历史' }).click();
     await expect(panel.locator('.history-tree')).toHaveCount(1);
     await expect(panel.locator('.history-tree > li')).toHaveCount(0);
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').release(0));
     await expect(panel.locator('.history-tree > li')).toHaveCount(0);
     await expect(panel).not.toContainText('Saved original user');
-    await f.page.keyboard.press('Escape'); await f.page.locator(`.sidebar-chat[data-session-id="${f.seed.sessionId}"]`).click();
+    await f.page.keyboard.press('Escape'); await clickSidebarItem(f.page, f.page.locator(`.sidebar-chat[data-session-id="${f.seed.sessionId}"]`));
     await f.page.getByRole('button', { name: '会话详情', exact: true }).click(); await panel.getByRole('button', { name: '浏览历史' }).click();
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').hold('query_session_history_entry', 2));
     await panel.getByTestId(`history-entry-${user.entryId}`).click(); await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').held.length)).toBe(2);
@@ -352,12 +352,12 @@ test('P9 T08 preserves a durable fork across late navigation and a real Workspac
     await openFork(); await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').hold('fork_session'));
     await panel.getByRole('button', { name: '确认创建分支' }).click(); await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').held.length)).toBe(1);
     const late = await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').packet(0).value); expect(late.ok).toBe(true);
-    await f.page.keyboard.press('Escape'); await f.page.locator(`.sidebar-chat[data-session-id="${other.data.sessionId}"]`).click(); await composer.fill('Other draft');
+    await f.page.keyboard.press('Escape'); await clickSidebarItem(f.page, f.page.locator(`.sidebar-chat[data-session-id="${other.data.sessionId}"]`)); await composer.fill('Other draft');
     const beforeLate = await f.page.evaluate(() => window.flowmate.readWorkspace());
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').release(0));
     expect(await f.page.evaluate(() => window.flowmate.readWorkspace())).toEqual(beforeLate); await expect(composer).toHaveValue('Other draft');
     expect(await f.page.evaluate(id => window.flowmate.querySession(id), late.data.session.sessionId)).toMatchObject({ ok: true });
-    await f.page.locator(`.sidebar-chat[data-session-id="${f.seed.sessionId}"]`).click(); await expect(composer).toHaveValue('Unmoved source draft');
+    await clickSidebarItem(f.page, f.page.locator(`.sidebar-chat[data-session-id="${f.seed.sessionId}"]`)); await expect(composer).toHaveValue('Unmoved source draft');
     await openFork(); await panel.getByRole('button', { name: '新建分支请求', exact: true }).click();
     await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').holdWrite('update_workspace'));
     await panel.getByRole('button', { name: '确认创建分支' }).click(); await expect.poll(() => f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').writes.length)).toBe(1);
@@ -369,7 +369,7 @@ test('P9 T08 preserves a durable fork across late navigation and a real Workspac
     const commands = await f.app.evaluate(() => Reflect.get(globalThis, 'historyGate').commands);
     const target = commands.filter((command: { type: string }) => command.type === 'update_workspace').at(-2).input.change.sessionId;
     expect(await f.page.evaluate(id => window.flowmate.querySession(id), target)).toMatchObject({ ok: true });
-    await f.page.keyboard.press('Escape'); await f.page.locator(`.sidebar-chat[data-session-id="${f.seed.sessionId}"]`).click(); await expect(composer).toHaveValue('Unmoved source draft');
+    await f.page.keyboard.press('Escape'); await clickSidebarItem(f.page, f.page.locator(`.sidebar-chat[data-session-id="${f.seed.sessionId}"]`)); await expect(composer).toHaveValue('Unmoved source draft');
     expect(f.requests()).toBe(1);
     await test.info().attach('late-fork-and-selection-conflict', { body: Buffer.from(JSON.stringify(commands)), contentType: 'application/json' });
   } catch (error) { failure = error as Error; throw error; }
@@ -629,8 +629,8 @@ test('P9 T08 fix1 rejects a late fork selection after real pending Workspace res
     const other = await f.page.evaluate(() => window.flowmate.createSession({ title: 'Restored other chat' })); if (!other.ok) throw new Error(other.error.code);
     await f.page.reload();
     const composer = f.page.getByRole('textbox', { name: '消息输入框' });
-    await f.page.locator(`.sidebar-chat[data-session-id="${other.data.sessionId}"]`).click(); await composer.fill('Other preserved draft');
-    await f.page.locator(`.sidebar-chat[data-session-id="${f.seed.sessionId}"]`).click(); await composer.fill('Original preserved draft');
+    await clickSidebarItem(f.page, f.page.locator(`.sidebar-chat[data-session-id="${other.data.sessionId}"]`)); await composer.fill('Other preserved draft');
+    await clickSidebarItem(f.page, f.page.locator(`.sidebar-chat[data-session-id="${f.seed.sessionId}"]`)); await composer.fill('Original preserved draft');
     await f.page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
     const changed = await f.page.evaluate(async sessionId => { const current = await window.flowmate.readWorkspace(); if (!current.ok) return current;
       return window.flowmate.updateWorkspace({ expectedRevision: current.data.revision, change: { kind: 'session', sessionId } }); }, other.data.sessionId);

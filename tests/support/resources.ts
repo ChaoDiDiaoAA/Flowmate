@@ -1,4 +1,4 @@
-import type { ElectronApplication } from 'playwright';
+import type { ElectronApplication, Locator, Page } from 'playwright';
 import { existsSync, mkdtempSync as createTemp, rmSync } from 'node:fs';
 import { once } from 'node:events';
 import { isAbsolute, join, relative, resolve } from 'node:path';
@@ -61,6 +61,12 @@ export async function waitFor(check: () => Promise<boolean>, timeoutMs = 10_000)
     await new Promise(resolveWait => setTimeout(resolveWait, 100));
   }
   throw new Error(`Condition did not become true within ${timeoutMs}ms.`);
+}
+export async function clickSidebarItem(page: Page, item: Locator): Promise<void> {
+  await page.getByTestId('workspace-sidebar').waitFor({ state: 'visible' });
+  const expandNavigation = page.getByTestId('workspace-sidebar').getByRole('button', { name: '展开导航', exact: true });
+  if (await expandNavigation.isVisible()) await expandNavigation.click();
+  await item.click();
 }
 export async function closeDesktopFixture(app: ElectronApplication, userData: string, failure?: Error): Promise<void> {
   const child = app.process();

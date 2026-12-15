@@ -2,7 +2,7 @@ import { _electron as electron, type ElectronApplication, type Page } from 'play
 import { expect, test } from '@playwright/test';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { cleanupResources, closeDesktopFixture, createHttpProvider, Database, mkdtemp } from '../support/resources.ts';
+import { clickSidebarItem, cleanupResources, closeDesktopFixture, createHttpProvider, Database, mkdtemp } from '../support/resources.ts';
 
 test.afterEach(cleanupResources);
 const repository = resolve(import.meta.dirname, '../..');
@@ -199,7 +199,9 @@ test('P10 readonly UI lease discards a late query after switching Session', asyn
     await page.getByRole('button', { name: '会话详情', exact: true }).click();
     await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'p10Lease').calls)).toBeGreaterThan(0);
     await page.getByRole('button', { name: '关闭详情', exact: true }).click();
-    await page.locator(`.sidebar-chat[data-session-id="${ids.b}"]`).click();
+    await page.setViewportSize({ width: 980, height: 720 });
+    await expect(page.locator(`.sidebar-chat[data-session-id="${ids.b}"]`)).toBeHidden();
+    await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${ids.b}"]`));
     await page.getByRole('button', { name: '会话详情', exact: true }).click();
     await expect(page.locator(`.sidebar-chat[data-session-id="${ids.b}"]`)).toHaveAttribute('aria-current', 'true');
     const panel = page.getByTestId('session-compaction');
