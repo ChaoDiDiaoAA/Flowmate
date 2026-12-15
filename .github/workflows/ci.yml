@@ -3,7 +3,7 @@ name: Flowmate engineering checks
 on:
   pull_request:
   push:
-    branches: [main, codex/flowmate-wave-foundation]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
