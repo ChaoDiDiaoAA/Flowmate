@@ -2,7 +2,9 @@
 
 模块优先，后缀分层；不依赖业务 Benchmark，不读取正式用户数据、不调用付费模型或 Langfuse。
 
-打包测试通过 `packaging/source-fixture.ts` 复制当前源码和固定资源，使用合成评测材料，连接已有依赖。不复制本机 `data/` 或私有 `.env`。Windows CI 从既有版本常量读取 rg/fd 版本，安装到 SDK 工具目录后，再执行完整工程入口。
+打包测试通过 `packaging/source-fixture.ts` 复制当前源码和固定资源，使用合成评测材料，连接已有依赖。不复制本机 `data/` 或私有 `.env`。Windows CI 从既有版本常量读取 rg/fd 版本，安装到 SDK 工具目录后，再执行相应测试层。
+
+CI 在三个隔离的 Windows runner 上并行调用现有 `test:unit`、`test:integration` 和 `test:e2e`。每个作业先运行类型检查；E2E 入口包含桌面构建。所有作业通过才算 CI 通过。日志与产物按测试层和运行次数分别保存。本地 `test` 仍按原顺序执行全部检查。
 
 | 目录 | 内容 |
 |---|---|

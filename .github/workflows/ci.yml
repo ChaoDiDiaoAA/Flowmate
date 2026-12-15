@@ -17,6 +17,10 @@ jobs:
   windows:
     runs-on: windows-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        layer: [unit, integration, e2e]
     defaults:
       run:
         shell: pwsh
@@ -56,19 +60,21 @@ jobs:
             }
             Copy-Item -LiteralPath $source -Destination (Join-Path $spec.bin "$name.exe")
           }
-      - name: Run existing engineering checks
+      - name: Run ${{ matrix.layer }} engineering checks
         env:
           TEMP: ${{ runner.temp }}
           TMP: ${{ runner.temp }}
         run: |
           New-Item -ItemType Directory -Force -Path test-results | Out-Null
-          bun --no-env-file run test 2>&1 | Tee-Object -FilePath test-results/ci.log
+          bun --no-env-file run typecheck 2>&1 | Tee-Object -FilePath test-results/ci.log
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          bun --no-env-file run test:${{ matrix.layer }} 2>&1 | Tee-Object -FilePath test-results/ci.log -Append
           exit $LASTEXITCODE
       - name: Preserve test diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: windows-engineering-evidence
+          name: windows-${{ matrix.layer }}-evidence-${{ github.run_attempt }}
           path: |
             test-results/
             ${{ runner.temp }}/flowmate-e2e-*/
