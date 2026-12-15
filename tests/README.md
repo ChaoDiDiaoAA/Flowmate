@@ -2,6 +2,8 @@
 
 模块优先，后缀分层；不依赖业务 Benchmark，不读取正式用户数据、不调用付费模型或 Langfuse。
 
+打包测试通过 `packaging/source-fixture.ts` 复制当前源码和固定资源，使用合成评测材料，连接已有依赖。不复制本机 `data/` 或私有 `.env`。Windows CI 从既有版本常量读取 rg/fd 版本，安装到 SDK 工具目录后，再执行完整工程入口。
+
 | 目录 | 内容 |
 |---|---|
 | contracts/ | 输入、错误与状态契约 |

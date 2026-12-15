@@ -1,9 +1,10 @@
+import { createAuthoredDatasetFixture } from '../support/authored-dataset.ts';
 import { goldByCaseId } from '../../src/datasets/gold.ts';
 import { reviewByCaseId } from '../../src/datasets/review.ts';
 import {test,expect} from 'bun:test';
 import {readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {REPO_ROOT,discoverDatasets} from '../../src/dataset-loader/local.ts';
+import {discoverDatasets} from '../../src/dataset-loader/local.ts';
 import {formalRules,formalMetricMethod} from '../../src/scoring/formal-rules.ts';
 import {caseV2Schema} from '../../src/dataset-loader/schema.ts';
 import {evaluateAll} from '../../src/scoring/evaluate.ts';
@@ -11,8 +12,10 @@ import {aggregate} from '../../src/scoring/aggregate.ts';
 import {observed,reportFixture} from '../support/fixtures.ts';
 import {exportEvents} from '../../src/langfuse/export.ts';
 
+const authoredRepo = createAuthoredDatasetFixture();
+
 test('FM-028 exact answer and negative controls are locally graded without inventing a platform Judge',async()=>{
- const dataset=discoverDatasets(join(REPO_ROOT,'agent-eval/src/datasets')).find(d=>d.manifest.id==='flowmate-agent-v1')!;
+ const dataset=discoverDatasets(join(authoredRepo, 'agent-eval/src/datasets'), authoredRepo).find(d=>d.manifest.id==='flowmate-agent-v1')!;
  const task=dataset.cases.find(c=>c.id==='FM-028')!;
  for(const answer of ['15288019','15288018','15288019 saved']){
   const result=observed();result.answer=answer;
@@ -32,7 +35,7 @@ test('FM-028 exact answer and negative controls are locally graded without inven
 
 for(const[name,count]of[['flowmate-agent-v1',50],['flowmate-research-v1',12]]as const)
 test(name+' records original metric applicability, specific rules and independent Gold bindings without executing it',()=>{
- const root=join(REPO_ROOT,'agent-eval/src/datasets'),dataset=discoverDatasets(root).find(d=>d.manifest.id===name)!;
+ const root=join(authoredRepo,'agent-eval/src/datasets'),dataset=discoverDatasets(root, authoredRepo).find(d=>d.manifest.id===name)!;
  expect(dataset.cases).toHaveLength(count);
  expect(dataset.manifest.scoring.judges[0]!.required).toBe(false);
  expect(dataset.manifest.scoring.judges[0]!.requiredFor).toHaveLength(name==='flowmate-agent-v1'?49:12);

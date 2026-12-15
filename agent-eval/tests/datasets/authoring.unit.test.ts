@@ -1,13 +1,16 @@
+import { createAuthoredDatasetFixture } from '../support/authored-dataset.ts';
 import { expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { authorCaseSchema, authorDatasetSchema } from '../../src/dataset-loader/authoring.ts';
 import { caseV2Schema, controllerStepsSchema } from '../../src/dataset-loader/schema.ts';
 import { validateScenarioTurns } from '../../src/dataset-loader/declarations.ts';
-import { discoverDatasets, resolveCase, REPO_ROOT } from '../../src/dataset-loader/local.ts';
+import { discoverDatasets, resolveCase } from '../../src/dataset-loader/local.ts';
 import { flowmateAgentV1Dataset } from '../../src/datasets/cases.ts';
 import { reviewByCaseId } from '../../src/datasets/review.ts';
 import { scenariosByName } from '../../src/testing/scenarios.ts';
 import { expandHarness } from '../../src/dataset-loader/harness.ts';
+
+const authoredRepo = createAuthoredDatasetFixture();
 
 const sample = () => structuredClone(flowmateAgentV1Dataset.cases[0]!) as any;
 test('authoring requires explicit limits and rejects typos, invalid identities, conflicting constraints and fake types', () => {
@@ -107,7 +110,7 @@ test('scenario triggers resolve each later turn and require actual Skill and rol
 });
 
 test('loading retains every constraint and private turn, preserves authorship and keeps future inputs outside projection', () => {
-    const datasets = discoverDatasets(join(REPO_ROOT, 'agent-eval/src/datasets'));
+    const datasets = discoverDatasets(join(authoredRepo, 'agent-eval/src/datasets'), authoredRepo);
     const hints = new Set<string>(); let userTurns = 0;
     for (const dataset of datasets) for (const task of dataset.cases) {
         const authored = flowmateAgentV1Dataset.cases.find(c => c.id === task.id)!;

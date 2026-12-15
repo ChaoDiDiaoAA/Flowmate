@@ -1,3 +1,4 @@
+import { createAuthoredDatasetFixture } from '../support/authored-dataset.ts';
 import { syntheticNativeModel } from '../support/native-model.ts';
 import { expect, spyOn, test } from 'bun:test';
 import { join } from 'node:path';
@@ -11,9 +12,10 @@ import type { AgentTrial, AgentTrialSession } from '../../src/adapters/agent.ts'
 test('all 62 Case capability declarations fail closed on an unknown requirement before Host or Provider creation', async () => {
     const start = spyOn(HostClient.prototype, 'start');
     try {
+        const authoredRepo = createAuthoredDatasetFixture();
         let count = 0;
         for (const dataset of ['flowmate-agent-v1', 'flowmate-research-v1'])
-            for (const task of discoverDatasets(join(REPO_ROOT, 'agent-eval/src/datasets')).find(d=>d.manifest.id===dataset)!.cases) {
+            for (const task of discoverDatasets(join(authoredRepo, 'agent-eval/src/datasets'), authoredRepo).find(d=>d.manifest.id===dataset)!.cases) {
                 const trial: AgentTrial = { identity: { executionId: 'capability-engineering', trialId: task.id, caseId: task.id, caseVersion: task.version },
                     directory: '/no-instance', input: { prompt: 'Independent synthetic input', materials: [] }, requires: [...task.requires, 'unregistered-capability'], configuration: {} };
                 await expect(prepareHostTrial(trial, new AbortController().signal, { repo: REPO_ROOT, credential: 'synthetic' })).rejects.toThrow('Unsupported'); count++;

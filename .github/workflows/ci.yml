@@ -33,6 +33,29 @@ jobs:
           bun-version: '1.4.4'
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
+      - name: Install required native tool versions
+        run: |
+          $spec = bun --no-env-file -e 'import {getAgentDir} from "@earendil-works/pi-coding-agent"; import {join} from "node:path"; import {PACKAGED_NATIVE_TOOLS} from "./packages/shared/src/runtime-layout.ts"; console.log(JSON.stringify({bin:join(getAgentDir(),"bin"),tools:PACKAGED_NATIVE_TOOLS}));'
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot read native tool configuration' }
+          $spec = $spec | ConvertFrom-Json
+          New-Item -ItemType Directory -Force -Path $spec.bin | Out-Null
+          foreach ($name in @('rg', 'fd')) {
+            $version = $spec.tools.$name.version
+            $repository = if ($name -eq 'rg') { 'BurntSushi/ripgrep' } else { 'sharkdp/fd' }
+            $tag = if ($name -eq 'rg') { $version } else { "v$version" }
+            $asset = "$($spec.tools.$name.name)-$tag-x86_64-pc-windows-msvc"
+            $stage = Join-Path $env:RUNNER_TEMP $asset
+            New-Item -ItemType Directory -Force -Path $stage | Out-Null
+            $archive = Join-Path $stage 'tool.zip'
+            Invoke-WebRequest "https://github.com/$repository/releases/download/$tag/$asset.zip" -OutFile $archive -TimeoutSec 120
+            Expand-Archive -LiteralPath $archive -DestinationPath $stage
+            $source = Join-Path $stage "$asset/$name.exe"
+            $output = & $source --version
+            if ($LASTEXITCODE -ne 0 -or (($output -join "`n") -split '\s+')[1] -ne $version) {
+              throw "$name version does not match $version"
+            }
+            Copy-Item -LiteralPath $source -Destination (Join-Path $spec.bin "$name.exe")
+          }
       - name: Run existing engineering checks
         env:
           TEMP: ${{ runner.temp }}

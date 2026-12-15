@@ -18,9 +18,10 @@ export function removeOwnerFixture(root: string) {
 }
 
 export async function packageOwnerFixture() {
+  const { createPackagingSourceFixture } = await import('../packaging/source-fixture.ts');
   const root = mkdtempSync(join(tmpdir(), 'flowmate-service-owner-'));
   const runtimeRoot = join(root, 'resources/flowmate-runtime');
-  try { await buildRuntime(resolve(import.meta.dir, '../..'), runtimeRoot); return { root, runtimeRoot }; }
+  try { await buildRuntime(createPackagingSourceFixture(), runtimeRoot); return { root, runtimeRoot }; }
   catch (error) { removeOwnerFixture(root); throw error; }
 }
 

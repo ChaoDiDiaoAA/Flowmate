@@ -1,3 +1,4 @@
+import { createPackagingSourceFixture } from './source-fixture.ts';
 import { expect, it } from 'bun:test';
 import { existsSync, mkdirSync, readFileSync, writeFileSync, unlinkSync, copyFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -37,7 +38,7 @@ it('rejects an actual native executable of the wrong version before building a r
 });
 
 it('starts the real bundled Host with fixed assets and records its installed open outside the runtime root', async () => {
-  const repository = fileURLToPath(new URL('../../', import.meta.url));
+  const repository = createPackagingSourceFixture();
   const parent = mkdtempSync(join(tmpdir(), 'flowmate-安装 runtime-')), runtime = join(parent, 'flowmate-runtime');
   const secret = 'P17_SECRET_NOT_FOR_PACKAGING_973218', previous = process.env.FLOWMATE_EVAL_AGENT_API_KEY;
   let release;
