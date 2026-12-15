@@ -376,9 +376,12 @@ test('the connected desktop uses service credentials and leaves one original bac
 });
 
 for (const delivery of ['whole', 'fragmented'] as const) test(`an unconfirmed original foreground stop report keeps the desktop and original service connection open (${delivery})`, async () => {
-  test.setTimeout(120000); const fixture = await installed('enabled'), userData = fixture.installation.dataRoot;
+  test.setTimeout(120000);
+  console.log(`[service-stop/${delivery}] preparing fixture`);
+  const fixture = await installed('enabled'), userData = fixture.installation.dataRoot;
   let app: Awaited<ReturnType<typeof launch>> | null = null, failure: Error | undefined;
   try {
+    console.log(`[service-stop/${delivery}] launching desktop`);
     app = await launch(userData); const page = await app.firstWindow();
     expect(await page.evaluate(() => window.flowmate.backgroundService.getServiceState())).toMatchObject({ ok: true, data: { state: 'ready' } });
     await app.evaluate(async (_electron, delivery) => {
@@ -432,6 +435,7 @@ for (const delivery of ['whole', 'fragmented'] as const) test(`an unconfirmed or
         drop() { originalSocket?.destroy(); }, restoreRead,
         restore() { restoreRead(); Socket.prototype.write = write; } });
     }, delivery);
+    console.log(`[service-stop/${delivery}] requesting unconfirmed quit`);
     await app.evaluate(({ app }) => { setImmediate(() => app.quit()); });
     await expect.poll(() => page.evaluate(() => window.flowmate.backgroundService.getServiceState())).toMatchObject({ ok: true,
       data: { state: 'stopping', error: { code: 'service_foreground_stop_unconfirmed' } } });
@@ -439,20 +443,29 @@ for (const delivery of ['whole', 'fragmented'] as const) test(`an unconfirmed or
     expect(await hasLocalHost(app)).toBe(false);
     const originalConnectionId = await app.evaluate(() => Reflect.get(globalThis, 'serviceStopReportGate').connectionId);
     expect(originalConnectionId).toMatch(/^[0-9a-f-]{36}$/i);
+    console.log(`[service-stop/${delivery}] dropping original connection`);
     await app.evaluate(() => Reflect.get(globalThis, 'serviceStopReportGate').drop());
     await expect.poll(() => page.evaluate(() => window.flowmate.backgroundService.getServiceState())).toMatchObject({ ok: true, data: { state: 'offline' } });
     await app.evaluate(({ app }) => { setImmediate(() => app.quit()); });
     await app.evaluate(() => new Promise<void>(done => setImmediate(done)));
     expect(page.isClosed()).toBe(false);
     expect(app.process().exitCode).toBeNull();
+    console.log(`[service-stop/${delivery}] reconnecting to verify original stop`);
     await app.evaluate(() => Reflect.get(globalThis, 'serviceStopReportGate').restoreRead());
     expect(await page.evaluate(input => window.flowmate.backgroundService.connect(input), { installationId: fixture.installation.installationId }))
       .toMatchObject({ ok: true, data: { state: 'stopping' } });
     expect(await app.evaluate(() => Reflect.get(globalThis, 'serviceStopReportGate').queriedConnectionIds)).toEqual([originalConnectionId]);
     await app.evaluate(() => Reflect.get(globalThis, 'serviceStopReportGate').restore());
+    console.log(`[service-stop/${delivery}] closing desktop`);
     await closeDesktopFixture(app, userData); app = null; expect(fixture.child.exitCode).toBeNull();
+    console.log(`[service-stop/${delivery}] desktop closed; fixture cleanup follows`);
   } catch (cause) { failure = cause instanceof Error ? cause : new Error(String(cause)); }
-  finally { if (app) { await app.evaluate(() => Reflect.get(globalThis, 'serviceStopReportGate')?.restore()).catch(() => {}); await closeDesktopFixture(app, userData, failure); } }
+  finally { if (app) {
+    console.log(`[service-stop/${delivery}] restoring gate after failure`);
+    await app.evaluate(() => Reflect.get(globalThis, 'serviceStopReportGate')?.restore()).catch(() => {});
+    console.log(`[service-stop/${delivery}] closing desktop after failure`);
+    await closeDesktopFixture(app, userData, failure);
+  } }
   if (failure) throw failure;
 });
 
