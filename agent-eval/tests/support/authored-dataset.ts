@@ -13,6 +13,13 @@ export function createAuthoredDatasetFixture() {
         if (!path || path.startsWith('..') || isAbsolute(path)) throw Error('fixture_root_invalid');
         rmSync(repo, { recursive: true, force: true });
     });
+    writeAuthoredDatasetFixture(repo);
+    return repo;
+}
+
+/** Populate a caller-owned directory without registering a test-runner cleanup hook. */
+export function writeAuthoredDatasetFixture(repo: string): void {
+    mkdirSync(repo, { recursive: true });
     for (const path of ['agent-eval/src/datasets', 'agent-eval/src/testing', 'resources/extensions'])
         cpSync(join(REPO_ROOT, path), join(repo, path), { recursive: true });
     for (const [index, sample] of ['000001', '000002', '000003', '000005', '001205'].entries()) {
@@ -36,5 +43,4 @@ export function createAuthoredDatasetFixture() {
             files: Object.entries(files).map(([path, bytes]) => ({ path, bytes: bytes.length })),
         }));
     }
-    return repo;
 }
