@@ -576,8 +576,22 @@ test('Evaluation runs the real isolated Agent with zero Judge and keeps global c
     if (!closed) console.log('Synthetic evaluation control:', await (await app.firstWindow()).evaluate(() => window.flowmate.queryEvaluationControl()));
     if (!closed) console.log('Synthetic visible status:', await (await app.firstWindow()).getByRole('status').allTextContents());
     if (uploadExecution) {
-      const saved = readReport(reportPath(root, uploadExecution)).export;
-      console.log('Synthetic export progress:', { observationReads, postedScores: scores.length, batches: batches.length, status: saved.status, error: saved.error });
+      const savedReport = readReport(reportPath(root, uploadExecution)), saved = savedReport.export;
+      const expectedScores = savedReport.trials.flatMap(trial =>
+        trial.scores.filter(score => score.value !== null).map(score => ({
+          id: [trial.traceId, score.metricId, score.version].join(':'),
+          traceId: trial.traceId,
+          name: score.name,
+          value: score.value,
+          timestamp: savedReport.endedAt,
+          source: 'API',
+        })),
+      );
+      console.log('Synthetic export progress:', JSON.stringify({
+        partial, projectQueries, observationReads, postedScores: scores.length, batches: batches.length,
+        status: saved.status, error: saved.error, export: saved, expectedScores,
+        fixtureScoreRows: scores.map(score => ({ ...score, subject: { kind: 'trace', id: score.traceId } })),
+      }, null, 2));
     }
   }
   finally { release(); releaseSecond(); releaseUpload(); if (!closed) await closeDesktopFixture(app, userData, failure); await server.stop(); await platform.stop(); }

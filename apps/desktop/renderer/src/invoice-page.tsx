@@ -26,6 +26,7 @@ type Props = {
   processing: boolean;
   stopping: boolean;
   dependentReady: boolean;
+  exportDisabled: boolean;
   importing: boolean;
   importSummary: { successCount: number; issues: readonly { folderName: string; message: string }[] } | null;
   removing: boolean;
@@ -246,7 +247,7 @@ export function InvoicesPage(props: Props) {
           {!historical && <details className="invoice-product-menu"><summary>更多</summary>
             <div>
               {result?.status === 'accepted' && activeCandidate && <label className="field"><span>导出结果</span>
-                <select aria-label="导出格式" value="" onChange={event => {
+                <select aria-label="导出格式" value="" disabled={props.exportDisabled} onChange={event => {
                   const format = event.target.value;
                   if (format === 'json' || format === 'csv' || format === 'markdown') props.onExport(format);
                 }}><option value="" disabled>选择格式</option><option value="csv">CSV</option><option value="markdown">Markdown</option><option value="json">JSON</option></select>

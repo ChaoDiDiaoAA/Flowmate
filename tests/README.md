@@ -36,13 +36,13 @@ bun run test
 
 [native-tools.e2e.test.ts](desktop/native-tools.e2e.test.ts) 从普通 Assistant **Send** 实际执行 SDK read/grep/find/ls/edit/write/bash/powershell，核对文件、Provider 后续 toolResult、SQLite 记录、每个 Run 的目录和重载历史零重放；再停止实际 PowerShell 在途命令并检查无迟到文件。选择目录、刷新工具和保存配置不创建 Run、不请求模型。测试使用当前安装的 SDK 搜索依赖；为本测试的隔离进程把已安装 Git Bash 目录置于 PATH，产品仍由 Pi 自行发现 Shell，测试不替换 SDK execute。
 
-[invoice-form.e2e.test.ts](desktop/invoice-form.e2e.test.ts) 经真实公开桌面入口生成并选择候选，Fill经过SDK/Executor/SQLite/Main/Renderer实际控件及匹配回执，再核后续HTTP安全toolResult；人工Save/Accept/三格式导出沿真实用户命令核新版本/来源及文件。私有inspect仅验证当前副本，不作为模型消息或工具。配套 `invoice-form.unit.test.ts`/`invoice-form-bridge.unit.test.ts` 核固定字段、dirty/revision、原调用/目标和原回执；`core/application/invoice-form.integration.test.ts` 核已应用后保存故障、未知及迟到补证。010旧库升级/人工来源/事务与导出引用由storage集成验证，受控模型响应不证明真实发票质量。
+[invoice-form.e2e.test.ts](desktop/invoice-form.e2e.test.ts) 经真实公开桌面入口生成并选择候选，Fill经过SDK/Executor/SQLite/Main/Renderer实际控件及匹配回执，再核后续HTTP安全toolResult；人工Save/Accept/三格式导出沿真实用户命令核新版本/来源及文件。Fill 使用已保存的模型选择，普通助手的会话模型偏好不改变 Fill 模型。导出结果待确认时，导出格式控件禁用，用户仍可检查原回执。私有inspect仅验证当前副本，不作为模型消息或工具。配套 `invoice-form.unit.test.ts`/`invoice-form-bridge.unit.test.ts` 核固定字段、dirty/revision、原调用/目标和原回执；`core/application/invoice-form.integration.test.ts` 核已应用后保存故障、未知及迟到补证。010旧库升级/人工来源/事务与导出引用由storage集成验证，受控模型响应不证明真实发票质量。
 
 `desktop.e2e.test.ts` 还在 Main 的真实 Workspace IPC 上控制提交顺序，复现 New chat and send 与切换会话并发读取旧 revision 导致漏发；共享 Renderer 更新队列修复后，仍核对新 Session 身份、原输入、旧历史不混入和仅一次请求，不靠增加模型重试掩盖冲突。
 
 [dev.integration.test.ts](desktop/dev.integration.test.ts) 使用真实临时 Main/Host 链，在开发私有回执位置注入失败、错 requestId 和启动失败，核验 Launcher 拒绝重启且清理自有构建资源；回执替身只证明协议决策，不能证明 Runtime 停止。`host-client.integration.test.ts` 另外用实际协议子进程验证 stdout 积压后正常退出的 ACK 仍能读取，ACK 但进程仍活着不能视为已关闭，无 ACK 崩溃仍是停止未确认。
 
-`provider-boundary.integration.test.ts` 核验公共 Application 的准入及解析副本，直接调用不依赖桌面预检；真实 SQLite 的原 Run 配置不会随调用方对象改变。`transport-options.unit.test.ts` 通过 Pi 公开流方法的替身核验 Provider/Agent 的 fetch 选项，不证明真实厂商兼容；真实 Pi 与回环 HTTP 的接合由 Integration 单独验证。SDK 无公开 usage 存在性证据时保持部分／未知，不为了测试填满数值。
+`provider-boundary.integration.test.ts` 核验公共 Application 的准入及解析副本，直接调用不依赖桌面预检；真实 SQLite 的原 Run 配置不会随调用方对象改变。`transport-options.unit.test.ts` 通过 Pi 公开流方法的替身核验 Provider/Agent 的 SSE 传输选项与 fetch 支持，不证明真实厂商兼容；真实 Pi 与回环 HTTP 的接合由 Integration 单独验证。SDK 无公开 usage 存在性证据时保持部分／未知，不为了测试填满数值。
 
 单文件调试：`bun --no-env-file test --isolate ./tests/core/storage/storage.integration.test.ts`。日常入口限制继承的环境变量，子进程禁用 `.env`；受控端点只监听回环地址。只清理测试自身临时根，连接、服务器、计时器和子进程在 finally 或清理钩子中关闭。
 

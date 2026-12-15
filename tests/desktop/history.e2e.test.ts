@@ -73,6 +73,7 @@ async function fixture(withQueued = false) {
     }
     await expect.poll(() => page.evaluate(() => window.flowmate.queryRuntimeState())).toMatchObject({ ok: true, data: { active: null } });
     await page.reload(); await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await page.getByRole('group', { name: '右栏视图', exact: true }).getByRole('button', { name: '普通对话', exact: true }).click();
     await expect(page.locator('.sidebar-chat[aria-current=true] .sidebar-chat-title')).toHaveText('History original');
     return { app, page, seed, userData, provider, queuedInputId, consumedPrimary, requests: () => requests };
   } catch (error) { release(); await provider.stop(); await closeDesktopFixture(app, userData, error as Error); throw error; }
@@ -291,7 +292,9 @@ test('P9 T08 ignores late real pages details and branch replies without changing
   const f = await fixture(); let failure: Error | undefined;
   try {
     const b = await f.page.evaluate(() => window.flowmate.createSession({ title: 'Other history' })); if (!b.ok) throw new Error(b.error.code);
-    await f.page.reload(); await f.page.getByRole('button', { name: '会话详情', exact: true }).waitFor();
+    await f.page.reload(); await f.page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await f.page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await f.page.getByRole('group', { name: '右栏视图', exact: true }).getByRole('button', { name: '普通对话', exact: true }).click();
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).waitFor();
     const original = await f.page.evaluate(id => window.flowmate.querySessionHistory({ sessionId: id }), f.seed.sessionId); if (!original.ok) throw new Error(original.error.code);
     const user = original.data.items.find(item => item.preview === 'Saved original user')!, assistant = original.data.items.find(item => item.preview === 'Saved history answer.')!;
     await installHistoryGate(f.app, f.userData);
@@ -334,6 +337,8 @@ test('P9 T08 preserves a durable fork across late navigation and a real Workspac
   try {
     const other = await f.page.evaluate(() => window.flowmate.createSession({ title: 'Concurrent selection' })); if (!other.ok) throw new Error(other.error.code);
     await f.page.reload(); await f.page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click();
+    await f.page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await f.page.getByRole('group', { name: '右栏视图', exact: true }).getByRole('button', { name: '普通对话', exact: true }).click();
     await expect(f.page.locator('.sidebar-chat[aria-current=true] .sidebar-chat-title')).toHaveText('History original');
     const composer = f.page.getByRole('textbox', { name: '消息输入框' }); await composer.fill('Unmoved source draft');
     await installHistoryGate(f.app, f.userData);
@@ -390,7 +395,9 @@ test('P9 T08 restores the saved leaf after relaunch and keeps valid unknown inpu
     const launch = async () => {
       active = await electron.launch({ executablePath: join(repository, 'node_modules/electron/dist/electron.exe'), args: [join(repository, 'out/main/index.js')],
         env: { ...environment(), FLOWMATE_TEST_MODE: '1', FLOWMATE_TEST_USER_DATA_ROOT: f.userData }, timeout: 30_000 });
-      const page = await active.firstWindow(); await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor(); return page;
+      const page = await active.firstWindow(); await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+      await page.getByRole('group', { name: '右栏视图', exact: true }).getByRole('button', { name: '普通对话', exact: true }).click();
+      return page;
     };
     let page = await launch();
     expect(await page.evaluate(id => window.flowmate.querySessionHistory({ sessionId: id }), f.seed.sessionId)).toEqual(saved);
@@ -425,6 +432,7 @@ test('P9 T08 keeps Workspace readable and reports unprovable input evidence when
     active = await electron.launch({ executablePath: join(repository, 'node_modules/electron/dist/electron.exe'), args: [join(repository, 'out/main/index.js')],
       env: { ...environment(), FLOWMATE_TEST_MODE: '1', FLOWMATE_TEST_USER_DATA_ROOT: f.userData }, timeout: 30_000 });
     const page = await active.firstWindow(); await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await page.getByRole('group', { name: '右栏视图', exact: true }).getByRole('button', { name: '普通对话', exact: true }).click();
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toEqual(workspace);
     const inputs = await page.evaluate(id => window.flowmate.listSessionInputs({ sessionId: id }), f.seed.sessionId);
     console.log('T08 malformed tree input boundary', JSON.stringify(inputs)); expect(inputs.ok).toBe(false);
@@ -481,13 +489,17 @@ async function treeFixture() {
   expect(exit, stderr).toBe(0); const seed = JSON.parse(stdout.trim());
   const app = await electron.launch({ executablePath: join(repository, 'node_modules/electron/dist/electron.exe'), args: [join(repository, 'out/main/index.js')],
     env: { ...environment(), FLOWMATE_TEST_MODE: '1', FLOWMATE_TEST_USER_DATA_ROOT: userData }, timeout: 30_000 });
-  const page = await app.firstWindow();
-  await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
-  await page.evaluate(async id => { const workspace = await window.flowmate.readWorkspace(); if (!workspace.ok) throw new Error(workspace.error.code);
-    const result = await window.flowmate.updateWorkspace({ expectedRevision: workspace.data.revision, change: { kind: 'session', sessionId: id } }); if (!result.ok) throw new Error(result.error.code);
-  }, seed.sessionId);
-  await page.reload(); await page.getByRole('button', { name: '会话详情', exact: true }).waitFor();
-  return { app, page, userData, seed };
+  try {
+    const page = await app.firstWindow();
+    await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await page.evaluate(async id => { const workspace = await window.flowmate.readWorkspace(); if (!workspace.ok) throw new Error(workspace.error.code);
+      const result = await window.flowmate.updateWorkspace({ expectedRevision: workspace.data.revision, change: { kind: 'session', sessionId: id } }); if (!result.ok) throw new Error(result.error.code);
+    }, seed.sessionId);
+    await page.reload(); await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await page.getByRole('group', { name: '右栏视图', exact: true }).getByRole('button', { name: '普通对话', exact: true }).click();
+    await page.getByRole('button', { name: '会话详情', exact: true }).waitFor();
+    return { app, page, userData, seed };
+  } catch (error) { await closeDesktopFixture(app, userData, error as Error); throw error; }
 }
 
 test('P9 T08 browses saved branches and complete UTF8 text without exposing internal metadata', async () => {

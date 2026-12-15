@@ -903,8 +903,8 @@ export function App() {
 
   async function fillInvoiceForm() {
     const owner = workspaceRef.current?.sessionId;
-    const selectedModel = owner ? resolveSessionModel(owner).selected : null;
-    if (!selectedModel || busy || !workspaceReady(workspaceStateRef.current) || workspacePendingRef.current) return;
+    const fillModel = persistedModel;
+    if (!owner || !fillModel || !modelReady || busy || !workspaceReady(workspaceStateRef.current) || workspacePendingRef.current) return;
     setFormPreparing(true);
     try {
       const next = await prepareInvoiceForm('fill');
@@ -916,7 +916,7 @@ export function App() {
       }
       nativeSessionIds.current.set(session.data.sessionId, session.data.nativeSessionId);
       const input: DesktopInvoiceFormRunRequest = { target: { formInstanceId: next.formInstanceId, expectedRevision: next.revision },
-        clientSequence: ledger.data.nextClientSequence, modelId: selectedModel.id,
+        clientSequence: ledger.data.nextClientSequence, modelId: fillModel.id,
         workspace: { revision: current.revision, sessionId: current.sessionId, documentRef: current.documentRef, jobId: current.jobId, candidateRef: current.candidateRef } };
       pendingFill.current = input; setFormFeedback('正在准备填表结果。');
       const accepted = await window.flowmate.startInvoiceFormRun(input);
@@ -1033,6 +1033,7 @@ export function App() {
   }
 
   async function exportInvoiceResult(format: 'json' | 'csv' | 'markdown') {
+    if (formSubmittingRef.current || humanOperationUnknown) return;
     const candidate = candidateDetail?.candidate; if (!candidate || candidate.status !== 'accepted') return;
     const request = { operationRef: crypto.randomUUID(), candidateId: candidate.candidateId, format };
     lastHumanOperation.current = { kind: 'export', request }; setFormSubmission(true);
@@ -3315,7 +3316,7 @@ export function App() {
   const invoicePageProcessing = busy && activeAgentSessionId === workspace?.sessionId && activeAgentRunId !== null
     && run?.jobId === workspace?.jobId && run?.jobId !== null;
   const invoiceFormControls = invoiceForm || candidateDetail && workspace?.candidateRef?.id === candidateDetail.candidate.candidateId ? <>
-              {candidateDetail && workspace?.candidateRef?.id === candidateDetail.candidate.candidateId && candidateDetail.candidate.status !== 'accepted' && <div className="button-row"><button className="secondary-button" disabled={!dependentReady || !runtimeReady || !resolveSessionModel(workspace?.sessionId ?? null).selected || busy || formPreparing || formSubmitting || formOutcomeUnknown || humanOperationUnknown || invoiceForm?.dirty || !workspace?.sessionId || candidateDetail.candidate.status !== 'generated'}
+              {candidateDetail && workspace?.candidateRef?.id === candidateDetail.candidate.candidateId && candidateDetail.candidate.status !== 'accepted' && <div className="button-row"><button className="secondary-button" disabled={!dependentReady || !runtimeReady || !modelReady || busy || formPreparing || formSubmitting || formOutcomeUnknown || humanOperationUnknown || invoiceForm?.dirty || !workspace?.sessionId || candidateDetail.candidate.status !== 'generated'}
                 onClick={() => void fillInvoiceForm()}>填入表单</button>
                 {personalReview && personalReview.jobId === workspace?.jobId && personalReview.documentRef.id === workspace?.documentRef?.id
                   && personalReview.documentRef.version === workspace.documentRef.version && personalReview.candidateRef?.id === workspace.candidateRef?.id
@@ -3523,6 +3524,7 @@ export function App() {
             materialLoading={materialLoading} materialError={materialError} notice={notice} importing={invoiceImporting}
             importSummary={invoiceImportSummary}
             dependentReady={dependentReady} processing={invoicePageProcessing} stopping={cancelPending}
+            exportDisabled={formSubmitting || humanOperationUnknown}
             removing={hidingDocumentId !== null} revoking={revokingAccess} formControls={invoiceFormControls}
             requestedField={invoiceFieldTarget} onImport={() => void importInvoices()} onOpen={id => void selectWorkspaceDocument(id)}
             onBack={() => void selectWorkspaceDocument(null)} onRefresh={() => void loadProductOverview()}
@@ -3671,7 +3673,7 @@ export function App() {
               {!state?.ready && <p className="notice bad" role="alert">工作台连接尚未就绪。部分设置暂不可用。</p>}</>}>
             {page === 'settings' && settingsTab === 'General' && <>
               <SettingsSection title="外观">
-                <form onSubmit={event => { event.preventDefault(); void saveProfile(); }}>
+                <form className="settings-appearance" onSubmit={event => { event.preventDefault(); void saveProfile(); }}>
                   <SettingRow title="显示名称">
                     <input aria-label="显示名称" value={profileDraft.displayName} maxLength={80}
                       onChange={event => setProfileDraft({ ...profileDraft, displayName: event.target.value })} />

@@ -141,6 +141,8 @@ it('retains original Run resource facts under an opaque bundle ID and exposes a 
       files: [{ relativePath: 'source.txt', bytes: Buffer.byteLength(sourceText), mimeType: 'text/plain', sha256: 'e'.repeat(64) }] }), at);
   f.db.query('INSERT INTO research_tasks(id,session_id,title,source_policy_json,created_at,updated_at) VALUES(1,1,?,?,?,?)')
     .run('Legacy research', JSON.stringify({ web: false, domains: [], artifactIds: [1], documentIds: [] }), at, at);
+  f.db.query("INSERT INTO research_runs(run_id,research_id,session_id,phase,plan_id,revision,source_policy_json,created_at) VALUES(1,1,1,'planning',NULL,NULL,?,?)")
+    .run(JSON.stringify({ web: false, domains: [], artifactIds: [1], documentIds: [] }), at);
   f.db.query('INSERT INTO tool_calls(id,run_id,session_id,native_tool_call_id,tool_name,tool_version,effect,args_json,status,result_json,delivery_json,cleanup_json,requested_at,started_at,ended_at,stopped_at) VALUES(1,1,1,?,?,?,?,?,?,?,?,?,?,?,?,?)')
     .run('source-tool', 'read_research_local', 'v1', 'READ', '{}', 'succeeded', JSON.stringify({ ok: true, data: {} }), '{}', '{}', at, at, at, at);
   f.db.query('INSERT INTO research_sources(id,research_id,run_id,tool_call_id,artifact_id,body_json,created_at) VALUES(1,1,1,1,1,?,?)')

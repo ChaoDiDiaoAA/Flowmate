@@ -82,7 +82,7 @@ it('P6 Activity reads persistent processing through Electron without another mod
       return runs.ok && runs.data.items[0] ? { runId: runs.data.items[0].runId, sessionId } : null;
     });
     expect(identity).not.toBeNull(); if (!identity) return;
-    expect(await page.locator('.rail .nav-item').count()).toBe(13);
+    expect(await page.locator('.rail .nav-item').count()).toBe(14);
     await page.locator('.rail').getByRole('button', { name: '活动记录', exact: true }).click();
     await expect(page.getByTestId('activity-page')).toBeVisible();
     await expect(page.getByLabel('选择会话', { exact: true })).toHaveValue(String(identity.sessionId));
@@ -732,7 +732,7 @@ async function captureDesktopViews(page: Page) {
   if (!root) return;
   mkdirSync(root, { recursive: true });
   const nav = page.getByRole('navigation', { name: '工作区导航' });
-  expect(await page.locator('.rail .nav-item').count()).toBe(13);
+  expect(await page.locator('.rail .nav-item').count()).toBe(14);
   for (const name of ['发票', '工作区', '处理历史', '会话', '活动记录', '模型', '评测', '提示词', '技能', '扩展', '设置']) {
     expect(await page.locator('.rail').getByRole('button', { name, exact: true }).count()).toBe(1);
   }
@@ -1164,7 +1164,7 @@ it(`desktop manages same-Run inputs, recovers whitespace ${unknownMode} ${unknow
     })).toMatchObject({ ok: true });
     expect(await page.evaluate(request => window.flowmate.submitInput(request), originalPrompt)).toMatchObject(originalReceipt);
     expect(requests).toHaveLength(callsAfterStop);
-    expect(await page.locator('.rail .nav-item').count()).toBe(13);
+    expect(await page.locator('.rail .nav-item').count()).toBe(14);
     const closingApp = electronApp;
     electronApp = null;
     await closeDesktopFixture(closingApp, userData);
@@ -2168,7 +2168,7 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
     expect(await check.isDisabled()).toBe(true);
     expect(await page.getByTestId('runtime-feedback').count()).toBe(0);
     await page.getByRole('button', { name: '设置', exact: true }).click();
-    await page.getByRole('tab', { name: '诊断', exact: true }).click();
+    await page.getByRole('tab', { name: '运行与后台', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('上一次请求的停止或保存结果待确认'));
     expect(await page.getByTestId('runtime-feedback').textContent()).toContain('上一次请求的停止或保存结果待确认');
     const openAssistant = page.getByRole('button', { name: '打开助手', exact: true });
@@ -2292,7 +2292,7 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
     await expect(check).toBeDisabled();
     expect(await page.getByTestId('runtime-feedback').count()).toBe(0);
     await page.getByRole('button', { name: '设置', exact: true }).click();
-    await page.getByRole('tab', { name: '诊断', exact: true }).click();
+    await page.getByRole('tab', { name: '运行与后台', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('上一次请求的停止或保存结果待确认'));
 
     // An idle response from an old Host connection must not reopen admission.
@@ -2361,7 +2361,7 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
         state: { ...desktop, ready: false, host: 'error' } });
     }, connectedState.data);
     await page.getByRole('button', { name: '设置', exact: true }).click();
-    await page.getByRole('tab', { name: '诊断', exact: true }).click();
+    await page.getByRole('tab', { name: '运行与后台', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('工作台尚未连接'));
     await app.evaluate(() => (globalThis as unknown as { desktopStateUiGate: { release: (() => void) | null } }).desktopStateUiGate.release?.());
     await page.waitForTimeout(100);
@@ -2413,7 +2413,7 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
       BrowserWindow.getAllWindows()[0]!.webContents.send('flowmate:event', { type: 'host_state', state: gate.unavailable });
     }, removedState.data);
     await page.getByRole('button', { name: '设置', exact: true }).click();
-    await page.getByRole('tab', { name: '诊断', exact: true }).click();
+    await page.getByRole('tab', { name: '运行与后台', exact: true }).click();
     await expect(page.getByTestId('runtime-feedback')).toContainText('工作台尚未连接');
     await app.evaluate(() => (globalThis as unknown as { modelRemovalGate: { release: (() => void) | null } }).modelRemovalGate.release?.());
     await page.getByText('已移除模型配置。', { exact: true }).waitFor({ state: 'visible' });

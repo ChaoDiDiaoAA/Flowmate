@@ -93,7 +93,7 @@ for (const force of [false, true]) test(`failed Worker cleanup allows ${force ? 
     await closeWindow(app);
     if (!force) {
       await expect.poll(() => app.evaluate(() => Reflect.get(globalThis, 'closeFailureGate').prompts)).toMatchObject([
-        { buttons: ['Keep open', 'Exit now'], defaultId: 0, cancelId: 0 },
+        { buttons: ['保持打开', '立即退出'], defaultId: 0, cancelId: 0 },
       ]);
       expect(page.isClosed()).toBe(false);
       expect(child.exitCode).toBeNull();
