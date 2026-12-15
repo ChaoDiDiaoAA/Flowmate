@@ -37,6 +37,8 @@ jobs:
           bun-version: '1.4.4'
       - name: Install locked dependencies
         run: bun install --frozen-lockfile
+      - name: Install declared Electron runtime
+        run: node node_modules/electron/install.js
       - name: Install required native tool versions
         run: |
           $spec = bun --no-env-file -e 'import {getAgentDir} from "@earendil-works/pi-coding-agent"; import {join} from "node:path"; import {PACKAGED_NATIVE_TOOLS} from "./packages/shared/src/runtime-layout.ts"; console.log(JSON.stringify({bin:join(getAgentDir(),"bin"),tools:PACKAGED_NATIVE_TOOLS}));'

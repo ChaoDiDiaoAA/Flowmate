@@ -365,7 +365,10 @@ test('Evaluation runs the real isolated Agent with zero Judge and keeps global c
     }
     if (url.pathname.endsWith('/v3/scores')) return Response.json({ data: partial ? [] : scores.map(score => ({ ...score, subject: { kind: 'trace', id: score.traceId } })), meta: {} });
     if (url.pathname.endsWith('/scores') && request.method === 'POST') {
-      const score = await request.json() as typeof scores[number]; scores.push(score); return Response.json({ id: score.id });
+      console.log('Synthetic score POST received');
+      try {
+        const score = await request.json() as typeof scores[number]; scores.push(score); return Response.json({ id: score.id });
+      } catch (error) { console.log('Synthetic score POST parse error:', String(error)); throw error; }
     }
     if (!url.pathname.endsWith('/otel/v1/traces')) return new Response(null, { status: 404 });
     expect(request.headers.get('x-langfuse-ingestion-version')).toBe('4');
@@ -480,10 +483,19 @@ test('Evaluation runs the real isolated Agent with zero Judge and keeps global c
     await expect(result.getByRole('button', { name: '上传或重发报告', exact: true })).toBeDisabled();
     await expect.poll(() => batches.length).toBe(1); expect(requests).toBe(1);
     releaseUpload();
+    // Read in the Worker so this poll cannot hold the archive open during its atomic replacement.
     // The exporter writes partial receipts before individual submissions as well.
-    await expect.poll(() => readReport(reportPath(root, executionId)).export).toMatchObject({
+    await expect.poll(() => page.evaluate(async executionId => {
+      const response = await window.flowmate.queryEvaluationResult({ executionId, view: 'quality' });
+      return response.ok ? response.data.summary.export : response;
+    }, executionId)).toMatchObject({
       status: 'partial', error: expect.stringMatching(/^Remote visibility unconfirmed/),
     });
+    const firstExport = readReport(reportPath(root, executionId)).export;
+    console.log('Synthetic first export receipt:', JSON.stringify({
+      status: firstExport.status, error: firstExport.error, progress: firstExport.progress,
+      postedScores: scores.length, observationReads, batches: batches.length,
+    }));
     await result.getByRole('button', { name: '刷新结果', exact: true }).click();
     await expect(result.getByText('导出状态：部分完成', { exact: true })).toBeVisible();
     const firstBatches = batches.length, originalIds = new Set(batches.flat()), firstReads = observationReads; partial = false;
@@ -505,7 +517,11 @@ test('Evaluation runs the real isolated Agent with zero Judge and keeps global c
     expect(scores.every(score => score.source === 'API' && observations.some(row => row.traceId === score.traceId) && Number.isFinite(score.value))).toBe(true);
     const completedBatches = batches.length;
     await result.getByRole('button', { name: '上传或重发报告', exact: true }).click();
-    await expect.poll(() => projectQueries).toBe(3); expect(batches).toHaveLength(completedBatches); expect(requests).toBe(1);
+    await expect.poll(() => projectQueries).toBe(3);
+    // The previous complete receipt can remain visible while this upload is still running.
+    await expect(result.getByText('已刷新导出状态。', { exact: true })).toBeVisible();
+    await expect(result.getByText('导出状态：已完成', { exact: true })).toBeVisible();
+    expect(batches).toHaveLength(completedBatches); expect(requests).toBe(1);
     await page.screenshot({ path: testInfo.outputPath('evaluation-result.png') });
     if (!await page.getByLabel('数据集', { exact: true }).isVisible()) await page.getByRole('button', { name: '新建评测', exact: true }).click();
     await page.getByLabel('数据集', { exact: true }).selectOption('facility-test');
@@ -575,6 +591,10 @@ test('Evaluation runs the real isolated Agent with zero Judge and keeps global c
     failure = error as Error;
     if (!closed) console.log('Synthetic evaluation control:', await (await app.firstWindow()).evaluate(() => window.flowmate.queryEvaluationControl()));
     if (!closed) console.log('Synthetic visible status:', await (await app.firstWindow()).getByRole('status').allTextContents());
+  }
+  finally { release(); releaseSecond(); releaseUpload(); if (!closed) await closeDesktopFixture(app, userData, failure); await server.stop(); await platform.stop(); }
+  if (failure) {
+    // File diagnostics must wait for the existing shutdown to finish any export writes.
     if (uploadExecution) {
       const savedReport = readReport(reportPath(root, uploadExecution)), saved = savedReport.export;
       const expectedScores = savedReport.trials.flatMap(trial =>
@@ -593,9 +613,8 @@ test('Evaluation runs the real isolated Agent with zero Judge and keeps global c
         fixtureScoreRows: scores.map(score => ({ ...score, subject: { kind: 'trace', id: score.traceId } })),
       }, null, 2));
     }
+    throw failure;
   }
-  finally { release(); releaseSecond(); releaseUpload(); if (!closed) await closeDesktopFixture(app, userData, failure); await server.stop(); await platform.stop(); }
-  if (failure) throw failure;
   const db = new Database(join(userData, 'data/app.sqlite'), { readonly: true });
   try { expect(db.query('SELECT count(*) AS count FROM runs').get()).toMatchObject({ count: 0 }); } finally { db.close(); }
 });

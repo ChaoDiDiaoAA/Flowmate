@@ -2,7 +2,7 @@
 
 模块优先，后缀分层；不依赖业务 Benchmark，不读取正式用户数据、不调用付费模型或 Langfuse。
 
-打包测试通过 `packaging/source-fixture.ts` 复制当前源码和固定资源，使用合成评测材料，连接已有依赖。不复制本机 `data/` 或私有 `.env`。Windows CI 从既有版本常量读取 rg/fd 版本，安装到 SDK 工具目录后，再执行相应测试层。
+打包测试通过 `packaging/source-fixture.ts` 复制当前源码和固定资源，使用合成评测材料，连接已有依赖。不复制本机 `data/` 或私有 `.env`。Windows CI 先调用已安装 Electron 包的 `install.js` 准备其固定版本二进制，再按既有版本常量安装 rg/fd。每个 runner 独立准备依赖，不依靠前一层测试的首次加载。
 
 CI 在三个隔离的 Windows runner 上并行调用现有 `test:unit`、`test:integration` 和 `test:e2e`。每个作业先运行类型检查；E2E 入口包含桌面构建。所有作业通过才算 CI 通过。日志与产物按测试层和运行次数分别保存。本地 `test` 仍按原顺序执行全部检查。
 
@@ -24,9 +24,10 @@ CI 在三个隔离的 Windows runner 上并行调用现有 `test:unit`、`test:i
 
 会话侧栏测试通过 `clickSidebarItem` 先展开窄窗口的导航，再点击原目标。提示词测试分别覆盖宽、窄视口，并通过可见按钮切换编辑区。保留业务断言，不使用强制点击绕过界面可见性。
 
-Electron E2E 使用 Playwright 默认 `electron.launch({ args, env })`，让已安装 SDK 完成 Inspector/ready 同步，不指定二进制路径而跳过其 loader。正常退出安排在当前 evaluation 返回后，仍须确认真实子进程退出；没有退出确认不能删除未关闭的夹具或认作 Host 已停止。开发入口继续使用自身真实 Node/IPC，不复制 Playwright 私有 loader。
+Electron E2E 使用已安装 Playwright 的 `electron.launch` 完成 Inspector/ready 同步。依赖准备阶段先安装锁定版本的 Electron 二进制；现有显式路径指向该安装目录，不依赖测试顺序触发包的懒下载。正常退出安排在当前 evaluation 返回后，仍须确认真实子进程退出；没有退出确认不能删除未关闭的夹具或认作 Host 已停止。开发入口继续使用自身真实 Node/IPC，不复制 Playwright 私有 loader。
 
 ```powershell
+node node_modules/electron/install.js
 bun run typecheck
 bun run test:unit
 bun run test:integration
