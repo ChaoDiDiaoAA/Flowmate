@@ -1,4 +1,4 @@
-import { _electron as electron, type ElectronApplication } from 'playwright';
+import { _electron as electron, type ElectronApplication, type Page } from 'playwright';
 import { expect, test as it } from '@playwright/test';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -8,6 +8,13 @@ import { cleanupResources, closeDesktopFixture, installReadGate, createHttpProvi
 
 it.afterEach(cleanupResources);
 const repository = resolve(import.meta.dirname, '../..');
+async function openAssistantIfCollapsed(page: Page) {
+  const openAssistant = page.getByRole('button', { name: '打开助手', exact: true });
+  if (await openAssistant.isVisible()) await openAssistant.click();
+  const invoiceChat = page.locator('.invoice-work-sidebar-switch').getByRole('button', { name: '普通对话', exact: true });
+  if (await invoiceChat.isVisible() && await invoiceChat.getAttribute('aria-pressed') !== 'true') await invoiceChat.click();
+}
+
 function cleanEnvironment(): Record<string, string> {
   const env: Record<string, string> = {};
   for (const key of ['PATH', 'Path', 'SystemRoot', 'SYSTEMROOT', 'COMSPEC', 'PATHEXT', 'TEMP', 'TMP', 'WINDIR', 'USERPROFILE', 'HOME', 'LOCALAPPDATA', 'APPDATA'])
@@ -54,6 +61,7 @@ async function fixture(withSteer = false, live = false) {
   if (!live) await expect.poll(() => page.evaluate(() => window.flowmate.queryRuntimeState())).toMatchObject({ ok: true, data: { active: null } });
   await page.reload();
   await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+  await openAssistantIfCollapsed(page);
   return { app, page, userData, seed, provider, requests: () => requests, release };
   } catch (error) { const failure = error instanceof Error ? error : new Error(String(error));
     release(); await provider.stop(); await closeDesktopFixture(app, userData, failure); throw failure; }
@@ -100,7 +108,10 @@ it('rejects late original Host replies without clearing the new Run and retains 
     const second = await f.page.evaluate(sessionId => window.flowmate.submitInput({ sessionId, clientSequence: 2, mode: 'prompt', text: 'Second Run context', modelId: 'context-ui' }), f.seed.sessionId);
     if (!second.ok) throw new Error(second.error.code);
     await expect.poll(() => f.page.evaluate(() => window.flowmate.queryRuntimeState())).toMatchObject({ ok: true, data: { active: null } });
-    await f.page.reload(); await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
+    await f.page.reload();
+    await f.page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await f.page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await openAssistantIfCollapsed(f.page);
+    await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
     const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true });
     await expect(panel.getByTestId('context-snapshot-detail')).toContainText('Second Run context');
     const baseline = await f.page.evaluate(() => window.flowmate.readWorkspace());
@@ -237,6 +248,7 @@ it('P9 T08 forks through History while preserving real invoice Job candidates an
   try {
     const baseline = await f.page.evaluate(() => window.flowmate.readWorkspace()); if (!baseline.ok) throw new Error(baseline.error.code);
     const requests = f.requests();
+    await openAssistantIfCollapsed(f.page);
     await f.page.getByRole('textbox', { name: '消息输入框' }).fill('Keep the current invoice draft');
     await f.page.getByRole('button', { name: '会话详情', exact: true }).click();
     const panel = f.page.getByRole('dialog', { name: '会话详情', exact: true }); await panel.getByRole('button', { name: '浏览历史' }).click();
@@ -364,6 +376,7 @@ it('invalidates Context during real Host exit and reads the same saved facts aft
     relaunched = await electron.launch({ executablePath: join(repository, 'node_modules/electron/dist/electron.exe'), args: [join(repository, 'out/main/index.js')],
       env: { ...cleanEnvironment(), FLOWMATE_TEST_MODE: '1', FLOWMATE_TEST_USER_DATA_ROOT: f.userData }, timeout: 30_000 });
     const page = await relaunched.firstWindow(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
+    await openAssistantIfCollapsed(page);
     await page.getByRole('button', { name: '会话详情', exact: true }).click();
     await expect(page.getByTestId('context-snapshot-detail')).toContainText('Original user context');
     await expect(page.getByTestId('context-request')).toContainText('查看本次使用的资料');

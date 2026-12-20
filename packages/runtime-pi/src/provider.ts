@@ -214,6 +214,8 @@ export class PiProviderAdapter implements ProviderPort {
       observe({ type: 'model_request', at: new Date().toISOString(), monotonicMs: performance.now(), data: context });
       const stream = runtime.streamSimple(model, context, {
         signal: requestController.signal,
+        // Keep requests within the observed fetch and proxy boundary.
+        transport: 'sse',
         fetch: observedFetch(model.api, fetch),
         maxRetries: config.parameters.maxRetries,
         maxRetryDelayMs: config.parameters.maxRetryDelayMs,

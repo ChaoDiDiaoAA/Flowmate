@@ -5,7 +5,7 @@ import { expect, test } from 'bun:test';
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { reportFixture, fixtureDirectory,comparisonFacts } from '../support/fixtures.ts';
+import { reportFixture, fixtureDirectory,fixtureRepo,comparisonFacts } from '../support/fixtures.ts';
 import { exportEvents, exportReport, validateReceipt } from '../../src/langfuse/export.ts';
 import { readReport, saveReport, exitCode, comparison } from '../../src/reports/store.ts';
 import { addFeedback, feedbackStatus } from '../../src/review/local.ts';
@@ -84,7 +84,7 @@ test('export failure and repeated resend preserve business scores and reuse IDs'
 test('review records actual version and never upgrades business grade or inherits a stale Case review', () => {
     const dir = mkdtempSync(join(tmpdir(), 'eval-review-'));
     try {
-        const dataset = loadDataset(fixtureDirectory);
+        const dataset = loadDataset(fixtureDirectory, fixtureRepo);
         const task = dataset.cases[0]!;
         const feedback = addFeedback(dir, { dataset, caseId: task.id, reviewer: 'test-reviewer', verdict: 'good', note: 'synthetic test record' });
         expect(feedback.caseVersion).toBe(task.version);

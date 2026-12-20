@@ -1,4 +1,6 @@
 resources/** text eol=lf
+# Keep imported pstack files in their original byte form.
+.agents/** -text -eol
 resources/service/WinSW.NET461.exe -text -eol
 patches/** text eol=lf whitespace=-blank-at-eol
 agent-eval/src/testing/fixtures/*.md text eol=lf

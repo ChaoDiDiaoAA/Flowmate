@@ -34,6 +34,9 @@ test('research browsing keeps two research drafts and the ordinary conversation 
     const composer = page.getByRole('textbox', { name: '消息输入框', exact: true });
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
     await composer.fill('普通会话草稿');
+    await expect.poll(() => page.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({
+      ok: true, data: { sessionId: expect.any(Number) },
+    });
     const expected = await page.evaluate(() => window.flowmate.readWorkspace());
     const nav = page.getByRole('navigation', { name: '工作区导航', exact: true });
     await nav.getByRole('button', { name: '深度研究', exact: true }).click();

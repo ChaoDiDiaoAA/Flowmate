@@ -167,7 +167,7 @@ async function fixture(delegate: boolean, options: { allTools?: boolean; maxMode
   if (options.resources) {
     const refs = need(await app.listResources()).items.map(item => item.ref);
     selection = { prompt: refs.find(ref => ref.kind === 'prompt' && ref.id === 'invoice')!,
-      enabledSkills: refs.filter(ref => ref.kind === 'skill' && ref.id.startsWith('invoice')) };
+      enabledSkills: refs.filter(ref => ref.kind === 'skill' && ref.id.startsWith('invoice') && ref.version === 'v1') };
   }
   const doc = need(await app.importInvoiceMaterial(source)), session = need(await app.createSession()); docId = doc.documentRef.id;
   rootSessionId = session.sessionId;

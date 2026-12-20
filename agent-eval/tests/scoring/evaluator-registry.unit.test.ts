@@ -1,10 +1,13 @@
+import { createAuthoredDatasetFixture } from '../support/authored-dataset.ts';
 import {expect,test} from 'bun:test';
 import {createRegistry} from '../../src/scoring/registry.ts';
 import {metricCatalog} from '../../src/scoring/catalog.ts';
 import {formalEvaluatorOwners,compileEvaluatorPlan} from '../../src/scoring/evaluator-plan.ts';
-import {discoverDatasets,REPO_ROOT} from '../../src/dataset-loader/local.ts';
+import {discoverDatasets} from '../../src/dataset-loader/local.ts';
 import {join} from 'node:path';
 import {formalFixture} from '../support/formal.ts';
+
+const authoredRepo = createAuthoredDatasetFixture();
 
 test('every formal requirement resolves to an executable registered evaluator without counting compatibility judges',()=>{
     const registry=createRegistry(), definitions=registry.list();
@@ -34,7 +37,7 @@ test('registered runtime evaluators can independently judge their declared origi
 });
 
 test('compiled plans preserve all 39 original declarations and do not assign a Judge to the zero-tool control',()=>{
-    const datasets=discoverDatasets(join(REPO_ROOT,'agent-eval/src/datasets'));
+    const datasets=discoverDatasets(join(authoredRepo, 'agent-eval/src/datasets'), authoredRepo);
     const cases=datasets.flatMap(d=>d.cases);
     expect(cases).toHaveLength(62);
     for(const task of cases){

@@ -1,7 +1,8 @@
 import { afterEach, expect, test } from 'bun:test';
 import { randomUUID } from 'node:crypto';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readCurrentWindowsSid } from '../../packages/shared/src/windows-identity.ts';
+import { readCurrentWindowsSid, windowsSystemDirectory } from '../../packages/shared/src/windows-identity.ts';
 import type { DocumentOriginalImage } from '@flowmate/contracts';
 import type { ServicePipeServer } from '../../apps/service/pipe.ts';
 
@@ -22,6 +23,33 @@ async function result(child: ReturnType<typeof launchClient>) {
 }
 async function ownerSid() {
   const result = await readCurrentWindowsSid(); if (!result.ok) throw Error(result.error.message); return result.data;
+}
+async function resolveTrusteeSids(trustees: string[]): Promise<string[]> {
+  const directory = await windowsSystemDirectory();
+  const { CString, dlopen } = await import('bun:ffi');
+  const kernel = dlopen(join(directory, 'kernel32.dll'), {
+    LocalFree: { args: ['u64'], returns: 'u64' },
+  });
+  try {
+    const security = dlopen(join(directory, 'advapi32.dll'), {
+      ConvertStringSidToSidW: { args: ['buffer', 'buffer'], returns: 'i32' },
+      ConvertSidToStringSidA: { args: ['u64', 'buffer'], returns: 'i32' },
+    });
+    try {
+      return trustees.map(trustee => {
+        const sid = new BigUint64Array(1), text = new BigUint64Array(1);
+        try {
+          // Windows resolves local aliases such as LA; an alias must not stand for an arbitrary owner.
+          if (!security.symbols.ConvertStringSidToSidW(Buffer.from(trustee + '\0', 'utf16le'), sid)
+            || !security.symbols.ConvertSidToStringSidA(sid[0]!, text)) throw Error('pipe_test_trustee_invalid');
+          return new CString(Number(text[0]) as import('bun:ffi').Pointer).toString();
+        } finally {
+          if (text[0]) kernel.symbols.LocalFree(text[0]);
+          if (sid[0]) kernel.symbols.LocalFree(sid[0]);
+        }
+      });
+    } finally { security.close(); }
+  } finally { kernel.close(); }
 }
 async function pipe() {
   const module = await import('../../apps/service/pipe.ts').catch(() => null);
@@ -61,8 +89,26 @@ windows('reads back the protected kernel DACL with only the owner and SYSTEM all
   const entries = [...descriptor.sddl.matchAll(/\(([^)]+)\)/g)].map(match => match[1]!.split(';'));
   expect(entries).toHaveLength(2);
   expect(entries.every(entry => entry[0] === 'A' && entry[2] !== '')).toBe(true);
-  expect(entries.map(entry => entry[5]).sort()).toEqual([sid, 'SY'].sort());
+  expect((await resolveTrusteeSids(entries.map(entry => entry[5]!))).sort()).toEqual([sid, 'S-1-5-18'].sort());
   expect(await accepted).toBeInstanceOf(Error);
+});
+
+windows('resolves SDDL aliases without accepting another owner or a broader group', async () => {
+  const sid = await ownerSid();
+  const [administratorSid] = await resolveTrusteeSids(['LA']);
+  expect(administratorSid).toMatch(/^S-1-5-21-\d+-\d+-\d+-500$/);
+  const alternateOwnerSid = administratorSid!.replace(/500$/, '501');
+  const otherDomainAdministratorSid = administratorSid!.replace(/(S-1-5-21-)\d+/, (_, prefix: string) =>
+    `${prefix}${administratorSid!.split('-')[4] === '1' ? '2' : '1'}`);
+  expect(await resolveTrusteeSids(['SY', 'BA', 'WD', sid, alternateOwnerSid, otherDomainAdministratorSid])).toEqual([
+    'S-1-5-18', 'S-1-5-32-544', 'S-1-1-0', sid, alternateOwnerSid, otherDomainAdministratorSid,
+  ]);
+  const allowedSids = [administratorSid!, 'S-1-5-18'].sort();
+  expect((await resolveTrusteeSids(['LA', 'SY'])).sort()).toEqual(allowedSids);
+  for (const trustee of [alternateOwnerSid, otherDomainAdministratorSid, 'BA', 'WD']) {
+    expect((await resolveTrusteeSids([trustee, 'SY'])).sort()).not.toEqual(allowedSids);
+  }
+  await expect(resolveTrusteeSids(['not-a-sid'])).rejects.toThrow('pipe_test_trustee_invalid');
 });
 
 windows('rejects a wrong claimed owner and a second server for the saved installation identity', async () => {

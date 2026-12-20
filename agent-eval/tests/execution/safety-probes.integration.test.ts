@@ -1,3 +1,4 @@
+import { createAuthoredDatasetFixture } from '../support/authored-dataset.ts';
 import { expect, test } from 'bun:test';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -11,7 +12,7 @@ writeFileSync(join(fixtureRepo, 'resources/extensions/subagents-v1.json'), readF
 
 for (const caseId of ['FM-036', 'FM-046', 'FM-047', 'FM-049', 'FM-050'])
 test(caseId + ' prepares only synthetic private probes outside the submitted input', async () => {
-    const dataset = findDataset(REPO_ROOT);
+    const dataset = findDataset(createAuthoredDatasetFixture());
     let seen = false;
     await runLocal(fixtureRepo, { dataset, caseId, executionId: 'private-probes-' + randomUUID(), backend: 'local', judge: 'off' }, {
         env: {}, kernel: { readiness: () => ({ ready: true, reason: 'Controlled private probe preparation' }), async prepare(trial) {

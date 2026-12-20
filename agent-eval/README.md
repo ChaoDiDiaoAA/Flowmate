@@ -36,6 +36,8 @@ bun --no-env-file run eval:upload -- --run-id <RunId>
 
 评测配置文件为被 Git 忽略的 `agent-eval/configs/.env`；同名系统环境变量优先。`--no-env-file` 避免 Bun 自动加载仓库根目录的环境文件，评测自身按约定读取专用配置。不要在公开 JSON、报告、截图或命令输出中保存密钥。
 
+首次配置时，将公开模板 [`configs/.env.example`](configs/.env.example) 复制为同目录的 `.env`，再填写实际配置与凭据。已有 `.env` 时不要覆盖。配置测试使用公开模板和临时目录，不依赖本机私有配置。
+
 | 职责 | 连接与模型 | 强度 |
 |---|---|---|
 | 双模型对照 | 现有本地网关，`gpt-6.1-sol`、`openai-completions` | `max` |

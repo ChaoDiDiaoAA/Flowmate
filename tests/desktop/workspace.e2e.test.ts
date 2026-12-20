@@ -743,6 +743,8 @@ it(`P7 public Workspace recovery distinguishes ${fault} without replay`, async (
     await restoredPage.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
     await expect(restoredPage.getByRole('complementary', { name: '助手', exact: true })).toContainText('第 2 页的片段');
     const restoredComposer = restoredPage.getByRole('textbox', { name: '消息输入框' }); await restoredComposer.fill('Recovery preserves this unsent draft.');
+    // The selection appears before material reads finish; those reads can change document availability.
+    await expect(restoredPage.getByRole('button', { name: '选用第 1 页', exact: true })).toBeEnabled();
     renameSync(originalPath!, parkedPath); heldPath = parkedPath;
     await refreshWorkspace(restoredPage);
     if (fault === 'target-missing') {

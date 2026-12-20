@@ -20,6 +20,8 @@ it('routes the independent report reviewer through the evaluation Host Codex pro
   const proxy = 'http://127.0.0.1:7891';
   const tokenClaims = Buffer.from(JSON.stringify({ 'https://api.openai.com/auth': { chatgpt_account_id: 'synthetic-account' } })).toString('base64url');
   const requests: Array<{ url: string; proxy: unknown }> = [];
+  const webSocketDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'WebSocket');
+  let webSocketAttempts = 0;
   const fetchSpy = spyOn(globalThis, 'fetch').mockImplementation(Object.assign(async (url: RequestInfo | URL, init?: BunFetchRequestInit) => {
     requests.push({ url: String(url), proxy: init?.proxy });
     return new Response('Synthetic authentication rejection', { status: 401 });
@@ -40,6 +42,15 @@ it('routes the independent report reviewer through the evaluation Host Codex pro
   });
   let created: ProductCommandDispatcher | undefined;
   try {
+    Object.defineProperty(globalThis, 'WebSocket', {
+      configurable: true, writable: true,
+      value: class BlockedWebSocket {
+        constructor() {
+          webSocketAttempts += 1;
+          throw Error('Unexpected WebSocket request');
+        }
+      },
+    });
     created = need(await createProductCommandDispatcher({ userDataRoot: root, invoiceSourceRoot: root,
       evaluationTrialRoot: root, evaluationCodexProxy: proxy, send: async () => {},
       credentials: {
@@ -50,11 +61,17 @@ it('routes the independent report reviewer through the evaluation Host Codex pro
         async write() { throw Error('Unexpected credential write'); },
         async delete() { throw Error('Unexpected credential deletion'); },
       } }));
+    expect(webSocketAttempts).toBe(0);
     expect(requests).toEqual([{ url: evaluationCodexResponses, proxy }]);
   } finally {
-    fetchSpy.mockRestore();
-    intercept.mockRestore();
-    await created?.close();
+    try {
+      await created?.close();
+    } finally {
+      fetchSpy.mockRestore();
+      intercept.mockRestore();
+      if (webSocketDescriptor) Object.defineProperty(globalThis, 'WebSocket', webSocketDescriptor);
+      else Reflect.deleteProperty(globalThis, 'WebSocket');
+    }
   }
 }, 15_000);
 
