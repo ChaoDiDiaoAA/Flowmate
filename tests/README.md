@@ -4,7 +4,22 @@
 
 打包测试通过 `packaging/source-fixture.ts` 复制当前源码和固定资源，使用合成评测材料，连接已有依赖。不复制本机 `data/` 或私有 `.env`。Windows CI 先调用已安装 Electron 包的 `install.js` 准备其固定版本二进制，再按既有版本常量安装 rg/fd。每个 runner 独立准备依赖，不依靠前一层测试的首次加载。
 
-CI 在三个隔离的 Windows runner 上并行调用现有 `test:unit`、`test:integration` 和 `test:e2e`。每个作业先运行类型检查；E2E 入口包含桌面构建。所有作业通过才算 CI 通过。日志与产物按测试层和运行次数分别保存。本地 `test` 仍按原顺序执行全部检查。
+## CI 与专项验证
+
+[日常 CI](../.github/workflows/ci.yml) 在创建、重开或更新 PR、推送到 `main` 和手动运行时执行。草稿和正式 PR 一致。普通分支推送不另起一轮。每个实例独立准备环境，不等待类型检查或其他分片。目标 120 秒包含排队、安装、构建、测试和证据上传，不是超时设置。
+
+| 作业 | 本地复现单个实例 | 覆盖范围 |
+|---|---|---|
+| TypeScript / Bun | `bun --no-env-file run typecheck` | 一次全仓类型检查 |
+| TypeScript / Bun | `bun --no-env-file run scripts/test.ts unit --pr 1` | 1–2 两片，全部单元测试 |
+| TypeScript / Bun | `bun --no-env-file run scripts/test.ts integration --pr 1` | 1–7 七片，日常集成用例 |
+| Electron / Playwright | `bun --no-env-file run scripts/test.ts e2e --pr 1` | 1–2 两片。每片先构建，再用一个 worker 运行四条真实桌面路径 |
+
+参数 `--pr` 后是从 1 开始的分片编号。在同一工作区串行执行桌面命令，避免争用构建目录。Bun 分片按排序后的文件位置分配，每片允许两个隔离进程。环境变量白名单和 `--no-env-file` 仍生效。没有 `--pr` 时各层运行完整集合，`all` 不接受分片。
+
+新增单元和集成测试默认进入 CI。集成文件按 7 片分配，所有发现的集成文件都会执行。新增桌面场景仍需同步更新关键路径标题、验证地图，并确认两片各有四项实际通过。专项验证继续由开发者按[项目验证地图](../.agents/skills/verify-flowmate/features/README.md)执行。不能用跳过或仅发现用例代替验收。
+
+[共享 Windows 步骤](../.github/actions/windows-check/action.yml) 恢复 Bun 下载缓存，仍按锁文件安装。仅 `main` 推送的类型检查实例写公共缓存。依赖或补丁更新时递增缓存键末尾的版本。缓存失效不影响正确性。按作业、层、分片和尝试次数留存日志与桌面诊断 7 天。只有同一轮所有必需实例成功才算通过；核对失败和跳过，不能拼接不同提交的结果。
 
 | 目录 | 内容 |
 |---|---|

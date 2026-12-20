@@ -173,6 +173,9 @@ test('supplied Git refs execute their isolated runtime snapshots and an explicit
   expect(providerCalls).toBe(0);expect(git(['worktree','list','--porcelain'])).toBe(worktreesBefore);
 },60000);
 test('a fully measured known Agent failure can be explicitly selected as a baseline',async()=>{
+  // This run needs its own capturable source, even when the Git-ref test is filtered out.
+  mkdirSync(join(fixtureRepo, 'apps/host'), { recursive: true });
+  writeFileSync(join(fixtureRepo, 'apps/host/measured-baseline.ts'), 'export const measured = true;');
   const data=pureDataset();data.cases[0]!.expected.checks=[{metric:'fact-check',required:true,evidence:'task-facts',path:['saved'],equals:false}];
   const kernel:AgentKernel={readiness:()=>({ready:true,reason:'synthetic provider'}),async prepare(trial){
     const result=observed();result.identity=trial.identity;result.input=trial.input;
