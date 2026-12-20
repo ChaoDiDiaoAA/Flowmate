@@ -6,4 +6,20 @@
 | [研究](research.md) | `tests/desktop/research.e2e.test.ts` 的完整研究配方 | 2026-12-15 本机通过；保留截图和 PDF |
 | [发票复核](invoice-review.md) | `tests/desktop/invoice-form.e2e.test.ts` 的 accept-export 配方 | 2026-12-15 修复旧 UI 配方后通过；日志和断言保留，原生文件对话框使用替身 |
 
-每次验证依据实际执行更新状态。这里只覆盖首批路径，不宣称覆盖 Personal Agent、云端、长期记忆、所有 UI/UX 或发行恢复。
+## 日常检查与专项交接
+
+原有三份配方记录历史实测。以下是执行要求，不代表已通过。日常命令与分片见[工程测试](../../../../tests/README.md)，用例选择见[分流定义](../../../../scripts/ci-tests.ts)。每条 PR 必跑路径均需真实通过。
+
+- 桌面 1：正常关窗并确认退出、聊天重启恢复、离线服务不回退到本地、单实例保护。
+- 桌面 2：发票接受和导出、研究重启后明确继续、最后窗口关闭中断在途请求、回看活动不触发模型。
+
+改动下列行为时，开发者在合并前执行对应专项。用 `bun --no-env-file run test:integration` 运行完整集成集合。桌面用 `bun --no-env-file run test:e2e`，或先构建再按上方专题配方定向验证。使用独立临时目录与受控 Provider，保留命令、提交、结果、诊断、跳过原因和清理证据。
+
+| 改动 | 专项核对 | 主要入口 |
+|---|---|---|
+| 事件传输与停止 | 真实 90 秒续租、过期、连续超时与轮转，确认没有迟到执行 | [事件传输](../../../../tests/desktop/runtime-events-transport.integration.test.ts)、[Host 客户端](../../../../tests/desktop/host-client.integration.test.ts) |
+| 持续事项、审批与子任务 | 未授权不执行、断连后查回原回执、撤销、重启与不重复投递 | [审批协调](../../../../tests/core/application/personal-approval-coordination.integration.test.ts)、[子代理](../../../../tests/core/application/subagents.integration.test.ts) |
+| 发票、研究、上下文与评测 | 多轮压缩、故障恢复、报告来源及完整导出。检查重开没有重放 | [发票 Host](../../../../agent-eval/tests/adapters/host-invoice.integration.test.ts)、[报告](../../../../tests/core/research/reports.integration.test.ts)、[上下文](../../../../tests/desktop/context.e2e.test.ts) |
+| 服务与发行 | 进程退出、包内 Host 和安装目录、升级和恢复。独立安装账号下验证服务 | [服务](../../../../tests/service/owner.integration.test.ts)、[打包](../../../../tests/packaging/runtime.integration.test.ts)、`bun run test:service:windows` |
+
+Wave 出口与发行前由协调员串行运行 `bun --no-env-file run test` 并明确标记为本地证据。Windows 未覆盖的 Linux 套接字、真实桥接、模型及发行环境单独报告。条件跳过、未执行或缺证不能标成通过。

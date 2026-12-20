@@ -1,0 +1,91 @@
+name: Flowmate Windows check
+description: Install locked dependencies, run one isolated check and retain its diagnostics.
+inputs:
+  layer:
+    description: typecheck, unit, integration or e2e
+    required: true
+  shard:
+    description: One-based PR shard. Omit for the entire layer.
+    default: ''
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v6
+      with:
+        node-version: '24'
+        package-manager-cache: false
+    - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+      id: bun
+      with:
+        bun-version: '1.4.4'
+    - name: Restore Bun package downloads
+      id: packages
+      uses: actions/cache/restore@v4
+      with:
+        path: ${{ runner.temp }}/bun-install/install/cache
+        # Increment the generation after a dependency or patch change.
+        key: flowmate-packages-${{ runner.os }}-${{ runner.arch }}-${{ steps.bun.outputs.bun-version }}-v1
+    - name: Install locked dependencies
+      shell: pwsh
+      env:
+        BUN_INSTALL: ${{ runner.temp }}/bun-install
+      run: bun install --frozen-lockfile
+    - name: Install declared Electron runtime
+      if: inputs.layer != 'typecheck'
+      shell: pwsh
+      run: node node_modules/electron/install.js
+    - name: Install required native tool versions
+      if: inputs.layer != 'typecheck'
+      shell: pwsh
+      run: |
+        $spec = bun --no-env-file -e 'import {getAgentDir} from "@earendil-works/pi-coding-agent"; import {join} from "node:path"; import {PACKAGED_NATIVE_TOOLS} from "./packages/shared/src/runtime-layout.ts"; console.log(JSON.stringify({bin:join(getAgentDir(),"bin"),tools:PACKAGED_NATIVE_TOOLS}));'
+        if ($LASTEXITCODE -ne 0) { throw 'Cannot read native tool configuration' }
+        $spec = $spec | ConvertFrom-Json
+        New-Item -ItemType Directory -Force -Path $spec.bin | Out-Null
+        foreach ($name in @('rg', 'fd')) {
+          $version = $spec.tools.$name.version
+          $repository = if ($name -eq 'rg') { 'BurntSushi/ripgrep' } else { 'sharkdp/fd' }
+          $tag = if ($name -eq 'rg') { $version } else { "v$version" }
+          $asset = "$($spec.tools.$name.name)-$tag-x86_64-pc-windows-msvc"
+          $stage = Join-Path $env:RUNNER_TEMP $asset
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          $archive = Join-Path $stage 'tool.zip'
+          Invoke-WebRequest "https://github.com/$repository/releases/download/$tag/$asset.zip" -OutFile $archive -TimeoutSec 120
+          Expand-Archive -LiteralPath $archive -DestinationPath $stage
+          $source = Join-Path $stage "$asset/$name.exe"
+          $output = & $source --version
+          if ($LASTEXITCODE -ne 0 -or (($output -join "`n") -split '\s+')[1] -ne $version) {
+            throw "$name version does not match $version"
+          }
+          Copy-Item -LiteralPath $source -Destination (Join-Path $spec.bin "$name.exe")
+        }
+    - name: Run ${{ inputs.layer }}
+      shell: pwsh
+      env:
+        TEMP: ${{ runner.temp }}
+        TMP: ${{ runner.temp }}
+        LAYER: ${{ inputs.layer }}
+        SHARD: ${{ inputs.shard }}
+      run: |
+        New-Item -ItemType Directory -Force -Path test-results | Out-Null
+        $arguments = @('typecheck')
+        if ($env:LAYER -ne 'typecheck') { $arguments = @('scripts/test.ts', $env:LAYER) }
+        if ($env:SHARD) { $arguments += '--pr', $env:SHARD }
+        bun --no-env-file run @arguments 2>&1 | Tee-Object -FilePath test-results/ci.log
+        exit $LASTEXITCODE
+    - name: Save shared packages from main
+      if: github.event_name == 'push' && github.ref == 'refs/heads/main' && inputs.layer == 'typecheck' && steps.packages.outputs.cache-hit != 'true'
+      uses: actions/cache/save@v4
+      with:
+        path: ${{ runner.temp }}/bun-install/install/cache
+        key: ${{ steps.packages.outputs.cache-primary-key }}
+    - name: Preserve check diagnostics
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{ github.job }}-${{ inputs.layer }}-${{ inputs.shard || 'all' }}-attempt-${{ github.run_attempt }}
+        path: |
+          test-results/ci.log
+          ${{ runner.temp }}/flowmate-e2e-*/
+        if-no-files-found: warn
+        retention-days: 7

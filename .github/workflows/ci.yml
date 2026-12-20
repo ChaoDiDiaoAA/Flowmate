@@ -14,71 +14,46 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  windows:
+  typescript-bun:
+    name: TypeScript / Bun - ${{ matrix.layer }} ${{ matrix.shard }}
     runs-on: windows-latest
-    timeout-minutes: 90
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        layer: [unit, integration, e2e]
-    defaults:
-      run:
-        shell: pwsh
+        include:
+          - { layer: typecheck, shard: '' }
+          - { layer: unit, shard: '1' }
+          - { layer: unit, shard: '2' }
+          - { layer: integration, shard: '1' }
+          - { layer: integration, shard: '2' }
+          - { layer: integration, shard: '3' }
+          - { layer: integration, shard: '4' }
+          - { layer: integration, shard: '5' }
+          - { layer: integration, shard: '6' }
+          - { layer: integration, shard: '7' }
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v6
+      - uses: ./.github/actions/windows-check
         with:
-          node-version: '24'
-          package-manager-cache: false
-      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+          layer: ${{ matrix.layer }}
+          shard: ${{ matrix.shard }}
+
+  electron-playwright:
+    name: Electron / Playwright - smoke ${{ matrix.shard }}
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ['1', '2']
+    steps:
+      - uses: actions/checkout@v6
         with:
-          bun-version: '1.4.4'
-      - name: Install locked dependencies
-        run: bun install --frozen-lockfile
-      - name: Install declared Electron runtime
-        run: node node_modules/electron/install.js
-      - name: Install required native tool versions
-        run: |
-          $spec = bun --no-env-file -e 'import {getAgentDir} from "@earendil-works/pi-coding-agent"; import {join} from "node:path"; import {PACKAGED_NATIVE_TOOLS} from "./packages/shared/src/runtime-layout.ts"; console.log(JSON.stringify({bin:join(getAgentDir(),"bin"),tools:PACKAGED_NATIVE_TOOLS}));'
-          if ($LASTEXITCODE -ne 0) { throw 'Cannot read native tool configuration' }
-          $spec = $spec | ConvertFrom-Json
-          New-Item -ItemType Directory -Force -Path $spec.bin | Out-Null
-          foreach ($name in @('rg', 'fd')) {
-            $version = $spec.tools.$name.version
-            $repository = if ($name -eq 'rg') { 'BurntSushi/ripgrep' } else { 'sharkdp/fd' }
-            $tag = if ($name -eq 'rg') { $version } else { "v$version" }
-            $asset = "$($spec.tools.$name.name)-$tag-x86_64-pc-windows-msvc"
-            $stage = Join-Path $env:RUNNER_TEMP $asset
-            New-Item -ItemType Directory -Force -Path $stage | Out-Null
-            $archive = Join-Path $stage 'tool.zip'
-            Invoke-WebRequest "https://github.com/$repository/releases/download/$tag/$asset.zip" -OutFile $archive -TimeoutSec 120
-            Expand-Archive -LiteralPath $archive -DestinationPath $stage
-            $source = Join-Path $stage "$asset/$name.exe"
-            $output = & $source --version
-            if ($LASTEXITCODE -ne 0 -or (($output -join "`n") -split '\s+')[1] -ne $version) {
-              throw "$name version does not match $version"
-            }
-            Copy-Item -LiteralPath $source -Destination (Join-Path $spec.bin "$name.exe")
-          }
-      - name: Run ${{ matrix.layer }} engineering checks
-        env:
-          TEMP: ${{ runner.temp }}
-          TMP: ${{ runner.temp }}
-        run: |
-          New-Item -ItemType Directory -Force -Path test-results | Out-Null
-          bun --no-env-file run typecheck 2>&1 | Tee-Object -FilePath test-results/ci.log
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          bun --no-env-file run test:${{ matrix.layer }} 2>&1 | Tee-Object -FilePath test-results/ci.log -Append
-          exit $LASTEXITCODE
-      - name: Preserve test diagnostics
-        if: always()
-        uses: actions/upload-artifact@v4
+          persist-credentials: false
+      - uses: ./.github/actions/windows-check
         with:
-          name: windows-${{ matrix.layer }}-evidence-${{ github.run_attempt }}
-          path: |
-            test-results/
-            ${{ runner.temp }}/flowmate-e2e-*/
-          if-no-files-found: warn
-          retention-days: 7
+          layer: e2e
+          shard: ${{ matrix.shard }}
