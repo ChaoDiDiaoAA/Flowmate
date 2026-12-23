@@ -1,0 +1,617 @@
+# Flowmate v2.1.0 架构设计与研发计划
+
+> **状态**　Draft · 待用户确认。v2.0.3 架构、49 项规格、开发总控及接口修订的确认记录保留。本次新增设计不授予实施、部署或发布权限。  
+> **产品目标**　同一张票从登记、取证、补件、复核到处置均有可查凭证。Windows 停机后保留原进度，再次启动由本人决定哪些自托管事项可以继续。  
+> **依据**　[四端总方案](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-v2.1.0.md) · [双模式专项方案](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md) · [开发总控](DEVELOP.md) · [交互式任务图](issue-dag.html)。Issue-Driven + Contract-First + pstack 双循环验证。
+
+## 一、顶层架构
+
+### 1.1 系统总拓扑
+
+默认在 Windows 本地办理。需要独立事项队列和集中复核时，由本人选择本机 Docker 自托管。模式切换只改变查看位置。每项工作始终归原实例、原工作区和原数据根。Cloudflare Pages 仅提供合成演示，生产链路不接入 Pages。
+
+
+```mermaid
+%%{init: {"theme":"base","htmlLabels":false,"themeVariables":{"background":"#FFFFFF","primaryColor":"#FFFFFF","primaryTextColor":"#122F47","edgeLabelBackground":"#FFFFFF","clusterBkg":"#FFFFFF","clusterBorder":"#AABFCD","fontFamily":"Microsoft YaHei, sans-serif","fontSize":"12px","lineColor":"#546F83"},"themeCSS":":root,svg,.root,.edgeLabel,.labelBkg{background:#FFFFFF!important}.cluster rect,.edgeLabel rect{fill:#FFFFFF!important;opacity:1!important}.flowchart-link{stroke-width:1.4px} text,tspan{font-family:Microsoft YaHei,sans-serif!important} .cluster-label text,.edgeLabel text{paint-order:stroke;stroke:#FFFFFF!important;stroke-width:4px;stroke-linejoin:round}","flowchart":{"useMaxWidth":true,"nodeSpacing":4,"rankSpacing":22,"padding":4,"diagramPadding":6,"curve":"basis","defaultRenderer":"dagre-wrapper","htmlLabels":false,"wrappingWidth":198,"subGraphTitleMargin":{"top":1,"bottom":8}},"layout":"dagre"}}%%
+flowchart TD
+  subgraph client ["客户端层"]
+    desk["桌面 · Electron<br/>模式、审批、恢复中心"]
+    web["统一 Web（新增）<br/>B 批量 · C 与手机<br/>共享表单及回执"]
+  end
+
+  subgraph gateway ["接入与网关层"]
+    ipc["本机控制器 · IPC<br/>SSH Bridge"]
+    api["Web 接入（新增）<br/>登录、授权与去重"]
+  end
+
+  subgraph service ["应用与领域服务层"]
+    local["本地执行<br/>Host 或后台服务"]
+    team["Authority<br/>派发、复核与交付"]
+    portal["Web 业务适配<br/>补件、会话与记忆<br/>深度研究与团队配置"]
+    quality["评测回归 · 复用<br/>隔离试验与反馈"]
+  end
+
+  subgraph async ["异步基础设施层"]
+    durable["Agent Worker<br/>Pi 与原生卷"]
+  end
+
+  subgraph datastore ["数据与知识层"]
+    files["本地库与原件"]
+    ledger["PG 专库 · 材料卷"]
+    personal["会话与偏好"]
+    cases["样本与报告"]
+  end
+
+  subgraph external ["外部系统与运营层"]
+    model["模型推理"]
+    search["公开检索"]
+    memory["外部记忆"]
+    observe["观测平台"]
+  end
+
+  desk -->|"IPC"| ipc
+  web -->|"HTTPS"| api
+  ipc -->|"发起评测"| quality
+  ipc -->|"本地办理"| local
+  ipc -->|"受限桥接"| team
+  api -->|"核验主体"| portal
+  portal -->|"评测委托待验"| quality
+  portal -->|"批次与补件"| team
+  team -.->|"投递任务"| durable
+  durable -.->|"回传结果"| team
+  local -->|"保存候选"| files
+  team -->|"事务与回执"| ledger
+  portal -->|"按归属读写"| personal
+  quality -->|"归档"| cases
+  local -.->|"推理"| model
+  team -.->|"代理调用"| model
+  portal -.->|"生成回答"| model
+  portal -.->|"取证"| search
+  portal -.->|"召回"| memory
+  quality -.->|"导出"| observe
+  %% 仅控制排版，不传递数据
+  durable ~~~ ledger
+  ledger ~~~ model
+  classDef reuse fill:#FFFFFF,stroke:#506D91,stroke-width:1.5px
+  classDef change fill:#FFFFFF,stroke:#00796F,stroke-width:2px
+  classDef planned fill:#FFFFFF,stroke:#B45F10,stroke-width:1.5px
+  class quality,files,cases,model,search,memory,observe reuse
+  class ipc,durable,local,team,ledger,desk change
+  class web,api,portal,personal planned
+```
+
+图中蓝色表示可复用的能力，绿色表示需要改造的能力，橙色表示目标新增能力。文字标明待验证的连接。实线表示请求或读写，虚线表示异步交互或外部调用。**复用指已有工程能力，跨端接入仍须验证。**
+
+| 读图路径 | 谁处理请求 | 哪条记录决定结果 |
+|---|---|---|
+| 桌面在本机处理单票 | Electron 主进程校验来源，交给选定的 Bun Host 或 ServiceOwner。助手读取关联的原件与解析资料、提取字段、复算金额，复核人员选择版本 | 本机保管原件、证据、候选、人工决定和导出回执。只有用户明确选择的材料才可移交已授权自托管实例 |
+| B 端组织批次，C 端和手机接单 | 统一 Web 通过可信入口提交命令。在线业务按成员和资源授权查询，企业协作能力负责核验票组、补件目标与处置条件 | 团队台账对同一事项和票据只有一个业务写入者。桌面联机办理也查这份记录。经办人只看获准的个人任务和结果 |
+| 自托管事项 | 控制器持有开启权，Bridge 仅转发受限命令。Authority 经 Unix Socket 交接 Worker | PG 记录业务与派发，原生卷保留 Task、Submission 与未确认结果。重投只补原凭证 |
+| 助手作答与研究 | 当前宿主核验资料、会话和记忆范围。经授权后调用模型、公开检索和记忆服务 | 保存生成时的消息、资料版本、来源快照和审核记录。再次打开原件或召回偏好时复查当前权限 |
+| 运行反馈进入评测 | 评测进程使用隔离试验环境，按版本重放并评分。团队侧如何委托评测待验证 | 评测样本、轨迹、评分和发布记录独立保存。导出观测数据不能修改业务台账 |
+
+**部署边界。** 一个 Electron 工程与一个统一 Web 工程。手机独立布局、复用获授权业务命令。图中 Authority、Bridge 和 Worker 位于本机 Docker。桌面接入合并表示本机控制与受限转发，Bridge 单独部署。Worker 的 SQLite 仅由该 Worker 写。Web 网关及业务适配为目标能力，接入拓扑由 04 实验决定。当前三容器不提供公网 Web 服务，不能用回环 SSH 或公开静态站直接承接跨设备访问。
+
+### 架构图构建要求
+
+| 检查项 | 约束与核对方法 |
+|---|---|
+| 单图与画布 | 第 1.1 节仅用一个原生 `flowchart TD` 代码块。根画布、子图、留白、边标签使用纯白 `#FFFFFF`。在 VS Code Office 中检查非零尺寸、文字与连线。目标不超过 1100 × 700 像素 |
+| 层级与方向 | 固定 `client`、`gateway`、`service`、`async`、`datastore`、`external` 六层。客户端只连网关，网关只路由到服务。核心实线无环，每个服务都有输入和输出。两条 `~~~` 仅控制排版 |
+| 节点与连线 | 节点表示运行单元、存储边界或外部系统。业务能力写在所属单元内。跨层边标动作。异步投递、结果回传和外部调用均用虚线。按能力合并同类外部依赖，只展示代表性调用，实例与凭据不共享 |
+| 异步边界 | 自托管 Worker 和原生卷独立，业务派发表归 Authority。图中的细线占位只定布局。外部模型、观测和可选记忆不提供另一套执行位置。 |
+
+### 1.2 核心架构铁律
+
+| 约束 | 理由 | 强制执行方式 |
+|---|---|---|
+| 一笔业务有且仅有一个最终写入者 | 多个客户端可看同一票，不能各自裁决后覆盖 | 命令携带原目标、请求标识和预期版本。冲突后查原状态。服务模式断线不另起本机写入者 |
+| 原件只读，补件和版本另存 | 补充说明不能篡改发票或历史证据 | 按文档 ID 和版本定位原件。补件绑定待办。修改产生新候选，接受绑定确切版本，导出另记回执 |
+| 单票处理与事项结项分开 | A 缺件时 B 仍可处理。拒绝候选不意味着该票已最终拒绝 | 票组创建后固定。逐票检查处置、在途写入与执行状态。未满足条件时禁止结项 |
+| 权限跟随主体与对象 | 团队能看原件不代表能看同事的提问、草稿或偏好 | 受信入口确定组织和用户，业务宿主逐对象校验。原件、模型访问、人工裁决、设备和记忆权限分开核验 |
+| 受理、执行、业务确认与交付分别举证 | 网络可能在写入完成后中断 | 保留原请求，先查回执。未确认时禁止盲重发、自动续跑或重复交付。通知和流式事件只触发按原归属刷新 |
+| 运行使用已确认的资源版本 | 变更模型、提示词、技能或扩展会影响可复现性 | 记录本次输入、配置与资源版本。后续配置只影响适用的新请求。撤权立即限制后续读取和执行 |
+| 评测结果不能代替产品验收 | 分数、报告、真实副作用的证据不同 | 用例隔离运行，核对指标分母、失败项与未评分项。业务动作另查持久回执 |
+| 服务在线不授予执行权 | 旧 epoch、卷或主体可能已失效 | 自托管每次重启为 OFF，启用不自动选择旧事项。本人选中且满足准入条件才允许外发 |
+| 断线、停用、停止、取消分开 | 操作影响不同层级 | 断线只失去观察；pa.stop 关执行；C24 核对尝试停稳；C10 取消 Work 后只能另建关联事项 |
+
+## 二、存量代码审计与最小改造
+
+本地基线 `393c31c`。专项引用的历史修订 `a2b9159` 在本地对象库不可用，按当前实现核对，未声称两个版本相同。codebase-memory 确认 Host 和原服务端入口共同调用 createApplication。部分动态装配未完整解析，以下定位已直接核对。
+
+| 缺陷或契约缺口 | 源码证据 | 最小改造 | 验收 | Issue |
+|---|---|---|---|---|
+| 正式 Web 未建，旧演示目录已移出 | [新版入口](../Flowmate-Cloudflare-Pages-v2.1.0/index.html) · [主仓工程](../../package.json) | 从四端操作复用界面语义，先验证共享组件再接入宿主 | 不依赖站点或示例身份 | 02、05–08 |
+| 原桌面与服务端共用业务库入口 | [组装](../../apps/composition.ts#L98) · [启动](../../apps/composition.ts#L697) | 保留本地 SQLite，将自托管业务事务移到 PG。分开只读检查与自动启动 | 无 Docker 本地可用，容器冷启动没有外发 | 50、52、54 |
+| 服务恢复可能触发旧任务 | [发现后恢复](../../apps/cloud-runtime-service.ts#L128) · [resume](../../packages/runtime-durable/src/runtime.ts#L1194) | 旧自动调用逐个加许可与原绑定判断。禁止通过历史读取调用 resume | OFF 零派发，补投零推理 | 24、53–55 |
+| 原执行协议和物理部署耦合 | [入口](../../apps/cloud-authority-main.ts) · [SSH](../../apps/desktop/main/cloud-ssh-launch.ts) | 退出独立云端部署，保留 cloud_* 协议兼容名、授权与资源检查，远程选项禁用 | 非本机 context 和未登记地址拨号为零 | 07、51、58、59 |
+| 只看 Work 不能恢复原执行 | [原生库](../../apps/cloud-runtime-storage.ts) · [业务迁移](../../packages/core/src/storage/migrations/021_personal_agent.sql#L250) | 保留原模型、停止、阶段绑定和旧凭证，按实例查证 | 异主、缺卷和孤儿引用只读阻塞 | 11、52、53、59 |
+| 已有业务链仍要接入可信身份 | [分发](../../apps/host/dispatch.ts) · [应用](../../packages/core/src/application.ts) | 补齐成员、授权与 Web 接口，按原版本投影，控制通道留在本机 | 跨端补件只有一份，撤权后搜索、计数和深链同时失效 | 04、08–10、13–27 |
+| 资源发现与评测需要独立证据 | [能力图](../../packages/core/src/skill-hub/capability-map.ts) · [评测入口](../../agent-eval/src/desktop/service.ts) | 保留旧失败记录，组装时核对工具可用性，评测根与业务根分开 | 03 四例复测，T29 单独核对 | 03、38–49 |
+
+### 前端复用边界
+
+| 责任 | 数据与事件 | 工程及验证 |
+|---|---|---|
+| 共享展示 05 | PanelFrame、表格、票据状态、引用、确认框接收有类型 Props 和语义回调。无密钥、无直接服务写入 | React 19.3.0 与现有 TypeScript 优先。至少两个正式入口实测通用性再提取，公共主题与导出单一所有者 |
+| 桌面 07、56 | Renderer 管选择与草稿，Preload 白名单传递。本机控制器核实例与许可。文件、设备、凭据仅宿主操作 | [Electron 构建](../../electron.vite.config.ts) · [打包](../../electron-builder.yml)。连接变化释放 IPC 订阅，不能自动恢复 |
+| 统一 Web 06 | B 端团队批量、C 端本人资料与复核、手机单屏接续。路由守卫与服务授权各自生效 | 目标 apps/web。按功能分块，HTTP/SSE 适配由 09 收口。构建、调试脚本待 06 落地 |
+| 每个功能责任人 | 数据按主体、位置与对象版本保存。草稿和展示状态归当前页面。在途写入查原键，读取切页可取消 | 逐项定位见 Issue 第二章。先测试最小可观察行为，再用实际终端验收；性能取同负载冷热基线，不因分层加入新依赖 |
+
+静态包内 4 个 HTML、49 个 JS、2 个 CSS、4 个 SVG 和许可说明是发布产物。缺失可维护 React 源码的功能需从已有主仓或可取得的源文件迁移，不能反向把编译分块当业务模块。浏览器 IndexedDB 的 `Flowmate-2.1 / work` 和 localStorage 只演示同源状态。演示刷新模拟冷启动，正式页面刷新只查询服务。
+
+## 三、统一核心设计
+
+### 3.1 统一入口与数据契约
+
+**同一笔业务由同一份记录裁决。** 客户端提交命令，宿主核验身份、目标、权限与版本。读取页面只查询获准的状态。来自模型的文字、页面提醒和网络超时都不能替代业务回执。下文区分现有接口和目标约束。
+
+**批次 07 的跨端交接**
+
+| 步骤 | 发起方与操作 | 写入者与证据 | 其他终端如何接续 |
+|---|---|---|---|
+| 1. 固定票组 | B 端登记 A-001、B-002，核对原件与解析版本后创建事项 | 企业协作宿主保存资料引用、事项、条目、目标和创建回执。缺解析或已撤权的材料不得静默纳入 | 桌面联机打开同一事项。后补的新票另建事项，不扩大原票组 |
+| 2. 逐票核验 | Agent 核对金额和销售方。A 的 100 + 13 = 113，B 的 200 + 26 = 226 | 运行时分别留存工具证据与检查点。A 缺销售方税号，业务宿主生成待办 71。B 有候选，仍待人工决定 | B 端查总额 339 和税额 39。此时若两票均未接受，可交付金额为 0。C 端只见指派给本人的待办 |
+| 3. 补料并查回执 | 经办人在 C 端或手机读取原件，提交销售方税号、来源或授权材料。严禁挪用购买方税号 | 按原待办保存独立说明。响应中断时展示“结果待确认”，按原操作查询。无最终证据前不得生成第二次提交 | 另一获准终端查询同一操作。B 端能看见已收补件，不能读取经办人的私人草稿 |
+| 4. 核验续跑资格 | 负责人核对旧尝试、停止回执、权限、预算、材料和审批 | 协调器只推进符合条件的条目。缺条件时记录阻塞原因，不把补件保存当作重新启动命令 | A 可从核实后的步骤继续。B 的已完成核验和已保存候选不重复执行 |
+| 5. 人工裁决与处置 | 复核人比对原件、证据和当前版本，保存修改，再明确接受或拒绝 | 接受产生原始决定记录。事项需引用该票对应版本的接受凭据。最终拒绝或排除另填原因 | 若仅 B 被接受且仍有导出权限，示例可交付金额为 226。A 仍待办时，整批不能结项 |
+| 6. 交付与结项 | B 端核对每票处置及在途写入。C 端或手机查询本人可领版本 | 业务宿主检查最终处置、执行收口和当前权限。导出副本另有产物标识和记录 | 已保存、已接受、可领取、已导出分别展示。未承诺自动财务入账 |
+
+上述金额是固定样例的验收口径。候选金额只统计每票当前有效候选一次，不能叠加历史版本。可交付金额按有权交付的接受版本统计。若人工修改金额与票面不一致，先标出差异，不能静默改变原件或汇总口径。
+
+**身份、对象与状态所有权**
+
+| 对象与定位 | 有权修改的一方 | 约束、读取与失效 |
+|---|---|---|
+| Organization、User、Workspace | 受信登录态提供主体与成员关系。目标宿主绑定可用工作空间 | 组织规定业务可见范围，个人工作区组织私人会话。自托管 `workspaceId` 不能直接充当登录用户或文件夹。切换主体后重验搜索、计数、导出和订阅 |
+| Document、Job、Candidate | 资料库保存原件 ID、版本和解析关联。复核服务持有任务、候选 ID、序号及人工决定 | 原件只读。同名文件不能作为关联主键。候选可多版，接受必须指向确定版本。隐藏列表项、撤销模型读取和删除原件是三种操作 |
+| Work、Item、Todo、Attempt | 事项所有者维护 `workId`、`itemId`、`todoId`、尝试 ID 和修订号 | 逐票区分待补、待查、可续跑、待复核与最终处置。停止尝试保留事项。取消事项保留既有证据。每个待办须限定办理主体 |
+| Folder、Session、Message | 目标目录宿主按 `orgId + userId + folderId` 核验归属。再通过 `sessionId` 定位消息 | 文件夹只做一级。名称经 NFKC 规范化、去首尾空格，同一用户内不重名，最多 32 字符。改名保留 ID，同名重建使用新 ID。会话归档或删除解除当前绑定 |
+| 草稿、焦点、面板位置 | 客户端保存未提交输入和展开状态 | 草稿按主体、目录与会话寻址。只切功能时保留。取消新建不改原选择。手机返回不卸载已绑定助手。恢复时先验权，不默认同步私有草稿 |
+| WorkspaceContext、Input、Run | 应用在输入受理时固定业务引用。运行时持有 `inputId`、`runId`、预算与检查点 | 业务页焦点不决定发送目标。拒绝过期发送。受理后切页仍归原运行。撤权后停止向旧视图投递，禁止改投新会话 |
+| ToolCall、Receipt、Artifact | 工具执行器记录调用与脱敏参数。业务宿主提交执行副作用与回执 | 按原请求、工具调用和版本查询。接受凭据、导出记录、补料回执不可互换。重复请求意图不一致时拒绝 |
+| Memory、Source、Report | 原有记忆按 Session 或 Work 绑定。研究任务拥有计划版本、采集快照、审核结论与报告版本 | 偏好仅限本人本目录，保存来源会话、来源消息和确认时间。报告保留原生成证据，打开原文仍须复核授权 |
+| 配置与评测 | 配置所有者发布新版本。评测侧保存数据集、试验、执行器、评分器和反馈版本 | 历史运行不随默认配置重算。重评生成新结果。反馈经脱敏与审核后才可进入回归集 |
+
+**已有接口及其生产接入点**
+
+- [桌面主进程](../../apps/desktop/main/index.ts#L2158)经 [Host 分发](../../apps/host/dispatch.ts#L1174)把普通 `submit_session_input` 交给 [Application](../../packages/core/src/application.ts#L726)。[SessionService.submitInput](../../packages/core/src/sessions/service.ts#L109) 的签名为 `submitInput(raw: SessionInputRequest, control?: AgentControl): Promise<Result<SessionInputAccepted>>`。返回 `inputId`、`sessionId` 和 `runId` 仅表示受理。遇到 `input_processing_unconfirmed`，先按原会话和 `clientSequence` 或 `inputId` 查询。
+- [事项契约](../../packages/contracts/src/personal-agent.ts#L91)的 `InvoiceWorkSupplementRequest` 要求 `workId`、`itemId`、`todoId`、`requestId`、`expectedRevision`，并提供说明或材料。查询使用 `InvoiceWorkQueryOperationRequest` 的 `supplement` 分支。续跑另验 `expectedAttemptId`。接受处置需要 `candidateRef` 与原 `acceptRequest` 一致。不能把待办 71 当成所有组织通用的提交地址。
+- [复核服务](../../packages/core/src/invoice-edit/service.ts#L49)按请求校验并提交决定。`InvoiceCandidateDecisionResponse` 含候选、任务和工作区快照。[InvoiceExportReference](../../packages/contracts/src/invoice.ts#L213)另含产物标识、候选、格式和长度。浏览器只应收到获准读取的内容或引用，不直接暴露宿主相对路径。
+- **Web 提案。** 沿用已确认的目录契约，以 `/api/v1/me/folders` 为目录入口。由可信登录态派生组织和用户。创建及确认写入带 `Idempotency-Key`，变更带 `If-Match`。创建成功返回 201 后再切换。删除返回 202 和操作号，旧目录先失效。无权与不存在均为 404，重名 409，版本冲突 412，非法名称 422。这些接口未在生产网关验证。
+- **回答与流式事件。** 目标消息按版本保存 `messageId`、`sessionId`、角色、时间和有序 `blocks[]`。保留模型、真实耗时、用量、可公开步骤、脱敏工具记录及来源引用。缺失信息显示不可用。客户端按主体、目录、会话和运行检查事件，断线后按原标识查持久结果。打开旧回答不调用模型重算。
+
+#### 接口契约与适配规则（修订待确认）
+
+**事实边界。** 现有 IPC、Host、应用服务和 Zod 定义可从源码定位。以下 Web 协议、共享投影和各 Issue 中标为“拟议”的内部端口均为目标设计，未部署，未获得产品实施授权。先按现有 Zod 校验领域输入，再做受限输出投影。禁止将 Web DTO 原样转交宿主。HTTP 操作归定义它的 Issue，其他任务只引用。操作号如 `FM-022.01` 是文档定位符，不是运行时请求号。
+
+**协议与所有权**
+
+| 边界 | 调用及归属 | 成功、冲突与恢复 |
+|---|---|---|
+| Web → 受理入口 | 同源 HTTPS，固定 `/api/v1`。08 校验身份源并以 HttpOnly、Secure、SameSite 会话 Cookie 关联 Principal。变更请求核对同源及防伪凭据。除登录回调外每次校验成员、能力与对象归属。登录、注销、切换组织按授权回调或会话轮换规则处理，不复用业务写入键。 | Web 只传操作所需输入。禁止传 orgId 或 userId 冒充主体，组织选择和受指派人是目标参数。身份源、会话期限及部署拓扑须由 04/08 实测或既有组织策略确定。 |
+| Electron → Main → Host | 只经 window.flowmate 的白名单方法和受控 IPC。Preload 做输入与结果检查，Main 校验来源并绑定设备或连接，Host 重新检查领域输入。09 负责注册。 | 原生 Result 的成功值按业务投影，错误从 AppError 映射。已有通道不因 Web 命名变更。没有对应通道的桌面能力先按目标端口联验，禁止开放任意命令代理。 |
+| 受理 → Application | 09 提供通用受理与查证，10 提供对象判定，11 协调唯一存储入口。业务写入者拥有最后决定。 | 状态变更按旧修订条件更新，成功影响一行。事件只在提交后发布，回执与领域记录同事务或使用已有可恢复投递机制。未知结果禁止换键再次写入。 |
+| Runtime → Tool | 运行绑定主体、会话、资料版本、授权工具集、预算及原尝试。工具调用须绑定调用号，执行后确认凭据。 | 读工具不得写候选。写工具、设备动作和审批分别有独立回执。停止确认前不释放占用。运行状态只可从原执行所有者读取。 |
+| 外部适配 | 12 解析、33 记忆、36 搜索、38 模型、44 评测、47 观测导出均通过受信宿主。前端提交别名，密钥只在宿主解析。 | 端点失效时停用相应能力，不自动换租户、引擎或生产端点。区分缺凭据、请求被拒与已发送结果未知。第三方回包不直接决定业务版本。 |
+
+**字段记法。** 路径中花括号项必填，按单独路径段编码。字段写作 `名称:类型`，缺省必填且不允许 null。`?` 在字段名后表示可省略，`~` 在类型后表示可为 null，`[]` 表示同一类型的数组。小写值表示字符串字面量，斜线分隔枚举。只接受列明的字段。文中内部端口用“输入 → 成功值”简写，现有异步服务仍按源码使用 Promise 与 Result，不把简写复制为新导出。无输入或 204 以短横线表示。GET、DELETE 的输入走查询字符串，整数与布尔值按十进制和 true/false 解析。其他操作使用 UTF-8 JSON。无请求体不设 Content-Type。上传与二进制下载、SSE 是明确例外。
+
+- 路径参数默认 Id。`requestId clientMessageId operationId promptId skillId extensionId instanceId executionId sampleId` 为 Key，`version` 为 Ver，`purpose` 为 Purpose。主体与外部标识不做数值强转。S2、B-002、E-40 等样例标签不能当作数据库主键。
+- Page 展开为 `cursor?:Cursor limit?:Limit`，首页不传 cursor。列表按更新时间和 ID 倒序稳定翻页，消息及事件按服务端提交顺序正序。无更新时间的列表按稳定 ID 排序。过滤、主体或目标变化后重置游标。next 为 null 时终止。未指定的可选字段不执行变更，默认无筛选。
+- 除上述身份流程外，每个业务写操作带 `Idempotency-Key: Key`。带 V 的操作另需 `If-Match: "1"`，十进制值映射到原对象 expectedRevision。读取可修改对象时附对应强 ETag，以原修订号表示。只读 POST 和登录流程例外。样例表 K、V 分别表示这些请求头，实际值在示例中给出。
+- 先重验身份与资源，再查原意图，最后判断新写入的版本。相同主体内请求号不跨操作复用。比对原操作、目标 ID、提交版本、有效负载及材料引用的真实字段。相同意图返回原状态及回执；不得以新版本覆盖原决定。不同意图返回 409。查证仍未知时显示待查，不自动重新发起。查询权不延长原授权。
+- requestId 是客户端操作号；operationId 是服务端异步处理号，二者分开。写入回执含必要业务 ID，202 只证明受理。服务端凭原键在 FM-009 查受理，按各业务 GET 或 FM-022 查询领域结果。清理与外发按各自 operationId 查进度。回执不可读时返回统一的未找到错误。
+- 事件采用 `text/event-stream`。Notice 使用 `event: operation`，Delta 使用 `event: message`。每帧 `id` 为本流递增 sequence，`data` 为表列 JSON。优先 Last-Event-ID，否则 after，初始为 0。重复序号跳过、位置断裂先查持久结果再重订。撤权终止订阅，切换账号或会话禁止改投。桌面订阅见 [Preload](../../apps/desktop/preload/index.ts) 与 [RuntimeEventBase](../../packages/contracts/src/events.ts)，不要假定所有 Web 事件已在桌面实现。
+
+**统一错误投影。** 非 2xx 采用 `application/json`，固定 `{code:Key, message:Text, retryable:Bool, requestId:Key~}`。message 不含原件、密钥、所在组织、堆栈或本机路径。未能识别请求号时置 null。除下表标为可恢复的条件外 retryable 为 false。
+
+| HTTP / code | 条件 | 客户端与业务行为 |
+|---|---|---|
+| 400 invalid_request / 422 invalid_input | 协议解析失败 / 类型、枚举、缺字段或业务校验失败 | 无业务写入，修正原输入后再提交 |
+| 401 unauthenticated / 403 forbidden | 缺登录态 / 无执行能力 | 重新认证或停止操作。不向无权用户确认私有资源存在性 |
+| 404 not_found | 对象不存在、异主、指派或引用权限已撤销 | 统一文案及响应结构，清除不可读缓存 |
+| 409 intent_conflict / duplicate_name / state_conflict | 同键不同意图、同主重名或目标状态不允许 | 不得覆盖原回执，查当前状态。stop_unconfirmed 归入状态冲突并回查 |
+| 412 stale_revision / 428 revision_required | 修订不匹配 / 必要条件头缺失 | 保留草稿并重读。旧回执重放先按原意图判断 |
+| 413 too_large / 415 unsupported_media | 材料超限或形式不支持 | 无有效材料绑定 |
+| 429 rate_limited / 503 unavailable | 限流或受信依赖不可用 | 已确认未受理才可按 Retry-After 等待并复用原键。retryable 为 true |
+| 504 outcome_unknown | 超时、输入处理或传输结果不确定 | 只重试查询，retryable 为 false。连接直接断开时客户端进入同样的待查状态 |
+
+**类型与复合对象。** 以下是本版审阅的 Web 投影及内部端口记法。正式开发复用现有校验器，领域对象的额外必填字段由适配器提供。时间以服务端为准，成本与使用量缺失不补零。
+
+| 类型 | 语义与约束 |
+|---|---|
+| `Id` | 正安全整数 1..9007199254740991。领域主键只在获准范围内解释，page 为从 1 开始的显示页。 |
+| `Rev` | 0 至最大安全整数。用于修订号、计数、字节、序列位置或毫秒。各对象修订不可互换。 |
+| `Key` | 不透明非空字符串，1–128 字符。路径只传编码后的单段；操作号、资源别名和业务 ID 不互换。executionId 限字母数字开头，后续可含点、下划线与连字符。 |
+| `Time` | 含时区的 ISO 8601 字符串，服务端产生。示例用 UTC。 |
+| `Text` | 非空 UTF-8 文本，最多 22,000 字节。仅允许输出经授权的业务内容。 |
+| `Note` | 补料说明，可空字符串。按现有 text 双重限制，最多 22,000 个 UTF-16 单元且最多 22,000 个 UTF-8 字节。 |
+| `Prompt` | 非空，最多 65,000 UTF-8 字节。消息正文不得仅含空白。 |
+| `Reason` | 去除首尾空白后 1–256 字符。最终拒绝或排除在现有内部契约可达 2,048；Web 首版采用更窄输入，历史值不得截断。 |
+| `Title` | 去首尾空白后 1–256 字符的显示名。Name 是目录专用约束。 |
+| `Name` | NFKC 后去首尾空白，1–32 字符。重名范围限同组织与本人。 |
+| `Ver` | 非空原件版本字符串，最长 512 字符。不得按文件名回推版本。 |
+| `Cursor` | 服务端不透明页游标，1–512 字符，绑定主体、过滤条件与排序。末页 next=null。 |
+| `Limit` | 1–100 整数。建议缺省 20，超界拒绝，不静默放大。 |
+| `Role` | 受信成员角色标识字符串，沿用身份源，不由页面写入。操作表角色指所需能力，不能凭显示名授权。 |
+| `Engine` | 枚举 native / openviking。策略指定新绑定的默认提供方。 |
+| `Purpose` | 枚举 chat / execution / scoring。普通对话、业务执行、隔离评分各自绑定。 |
+| `Format` | 枚举 json / csv / markdown。下载校验实际格式与产物版本。 |
+| `Cell` | 字符串，最多 1,024 字符。原件缺失可为空，不得用 0 代替空值。 |
+| `Origin` | 原明细行的非负整数索引或 null，新行使用 null。 |
+| `Money` | 十进制定点字符串，CNY 样例保留两位小数。金额与币种同行或取同页 totals.currency，禁止二进制浮点汇总。 |
+| `Currency` | 三位大写币种代码，示例 CNY。不同币种分别查询。 |
+| `Ratio` | 0 至 1 的有限数。坐标相对于原页左上角，x+width、y+height 均不得超过 1。 |
+| `Sample` | 字符串 S57–S73，必须与授权技能及版本映射一致。 |
+| `Secret` | 获准身份源的一次性凭证，仅回调传输，限于提供方规定的格式和有效期。不得记录明文。 |
+| `File` | multipart 中的一份原始文件。类型和大小遵守实际接收端约束，超限 413、类型不支持 415；解析原型未选型前不宣称容量。 |
+| `Binary` | 实际下载字节流，Content-Type 取已核验 MIME，按授权发放且禁止外泄宿主路径。示例仅表示测试字节。 |
+| `Path` | 隔离环境本地路径，只在内部验证接口使用，禁止进入 Web 响应。 |
+| `Principal` | 内部可信上下文 orgId:Key userId:Key roles:Role[]。源自会话，不接受请求体覆盖。 |
+| `Size` | 内部视口 width:Id height:Id，单位 CSS 像素。 |
+| `Bool` | JSON 布尔值。True、False 为相应布尔常量。Empty 表示固定空数组。 |
+
+| 复合类型 | 字段 |
+|---|---|
+| `Membership` | `orgId:Key roles:Role[]` |
+| `Operation` | `requestId:Key operationId:Key state:pending/committed/rejected/unknown resourceId:Key~ code:Key~` |
+| `Notice` | `sequence:Id requestId:Key operationId:Key state:pending/committed/rejected/unknown` |
+| `Doc` | `id:Id version:Ver` |
+| `Material` | `document:Doc name:Title state:pending/ready/failed` |
+| `Box` | `x:Ratio y:Ratio width:Ratio height:Ratio` |
+| `Candidate` | `candidateId:Id jobId:Id sequence:Id state:pending/accepted/rejected total:Money currency:Currency` |
+| `Draft` | `fields:Fields lines:Line[] notes:Cell[]` |
+| `Fields` | `invoiceNumber:Cell issueDate:Cell sellerName:Cell sellerTaxId:Cell buyerName:Cell buyerTaxId:Cell currency:Cell netAmount:Cell taxAmount:Cell totalAmount:Cell` |
+| `Line` | `description:Cell quantity:Cell unit:Cell unitPrice:Cell netAmount:Cell taxRate:Cell taxAmount:Cell totalAmount:Cell` |
+| `Artifact` | `artifactId:Id candidateId:Id format:Format bytes:Rev createdAt:Time` |
+| `LedgerItem` | `jobId:Id candidateId:Id~ invoice:Money tax:Money deliverable:Money` |
+| `Totals` | `currency:Currency invoice:Money tax:Money candidate:Money deliverable:Money` |
+| `Execution` | `kind:accepted/queued/pending-boundary/existing/waiting/blocked authorizationAccepted:Bool attempt:Attempt~` |
+| `Attempt` | `attemptId:Id runId:Id~ runtimeLinked:Bool` |
+| `Work` | `workId:Id revision:Rev attemptId:Id~ closed:Bool` |
+| `Item` | `itemId:Id document:Doc state:pending/running/waiting/review/disposed` |
+| `Todo` | `workId:Id itemId:Id todoId:Id revision:Rev state:open/submitted/closed` |
+| `WorkReceipt` | `workId:Id requestId:Key revision:Rev receivedAt:Time operation:supplement/continueWork/disposeItem/cancelWork inputId?:Id itemId?:Id todoId?:Id saved?:True execution?:Execution disposition?:accepted/rejected/excluded cancelled?:True` |
+| `Approval` | `actionId:Id attemptId:Id kind:browser/desktop state:pending/approved/denied/expired` |
+| `Decision` | `kind:accepted/rejected/excluded decisionRef?:Key reason?:Reason` |
+| `Folder` | `id:Id name:Name rev:Rev sessionCount:Rev memoryCount?:Rev` |
+| `Session` | `sessionId:Id title:Title archived:Bool updatedAt:Time rev:Rev` |
+| `Accepted` | `inputId:Id sessionId:Id runId:Id` |
+| `Delta` | `sequence:Id folderId:Id sessionId:Id runId:Id kind:delta/finished/failed text?:Text` |
+| `Message` | `messageId:Id sessionId:Id role:user/assistant createdAt:Time rev:Rev blocks:Block[] model:Key~ elapsedMs:Rev~ usage:Usage~ publicSteps:Step[] toolCalls:Call[] sourceRefs:Citation[]` |
+| `Block` | `kind:heading/text/table/list/quote text?:Text rows?:Row[]` |
+| `Row` | `cells:Cell[]` |
+| `Step` | `label:Title stepDurationMs:Rev~` |
+| `Usage` | `totalTokens:Rev` |
+| `Citation` | `sourceId:Id document:Doc page:Id start:Rev end:Rev` |
+| `Memory` | `memoryId:Id rev:Rev text:Text source:Source consentAt:Time` |
+| `Source` | `kind:manual/message sourceSessionId?:Id sourceMessageId?:Id` |
+| `Report` | `reportId:Id planId:Id revision:Rev state:partial/pending/approved/rejected` |
+| `Claim` | `text:Text citations:Citation[] callId:Key` |
+| `Profile` | `profile:Key purpose:Purpose model:Key rev:Rev` |
+| `PromptVersion` | `version:Key body:Prompt rev:Rev` |
+| `Skill` | `skillId:Key version:Key state:ready/partial/unavailable required:Key[] optional:Key[]` |
+| `Call` | `callId:Key tool:Key state:running/done/failed elapsedMs:Rev~ input:Text~ output:Text~` |
+| `Extension` | `extensionId:Key enabled:Bool instanceId:Key~ state:running/stopping/released rev:Rev` |
+| `Child` | `childId:Id state:running/stopping/stopped/done remaining:Rev rev:Rev` |
+| `Activity` | `eventId:Id runId:Id sequence:Id occurredAt:Time label:Title` |
+| `Evaluation` | `executionId:Key datasetId:Key datasetVersion:Id rev:Rev state:queued/running/stopping/stopped/completed/failed` |
+| `Metric` | `name:Key numerator:Rev denominator:Rev unit:Key direction:higher/lower coverage:Ratio state:scored/timeout/unscored/na` |
+| `Recall` | `memoryId:Id text:Text sourceSessionId:Id~` |
+
+- Decision 采用互斥分支。accepted 只带 decisionRef；rejected 或 excluded 只带 reason。Source 的 message 分支必须带来源会话和消息，manual 禁止提供两者。Block 的 table 分支使用 rows，其他分支只用 text。消息缺失的列表为空数组。
+- WorkReceipt 共有前五个必填字段。supplement 另需 inputId、itemId、todoId、saved 和 execution；continueWork 另需 execution；disposeItem 另需 itemId 和 disposition；cancelWork 另需 cancelled。禁止出现别的分支字段。Execution 在 accepted、queued、pending-boundary 时 authorizationAccepted 为 true，前三种及 existing 须有 attempt。waiting、blocked 不授予新执行授权。
+- Draft 使用 [InvoiceFormDraftSchema](../../packages/contracts/src/invoice.ts)。fields 全部键必传，lines 至多 200，notes 至多 20，每项长度按 Cell。日期、金额和税额还需领域校验。引用 start 包含、end 不包含，按该版原始文本的 UTF-16 单元定位。
+- 领域请求复用 [InvoiceWorksApi](../../packages/contracts/src/personal-agent.ts)，DTO 只提供外部必需子集，事项载荷上限 262,144 UTF-8 字节。原回执、执行原因、原接受参数、宿主相对路径和长期记忆服务地址均不直接暴露给 Web。各端能力以明确授权为限。
+- 31 的消息读取由 30 的提交结果定位；32 的遗忘先返回操作号，34 补齐清理查询；06 的入口先使用受控角色夹具，08 补齐登录。它们都是联调交接，不新增反向实施依赖。
+
+**隔离验证记录。** 同一补件输入直接传入原始 Schema 会因缺少路径与修订被拒，映射后通过。旧示例 note / materialIds 被拒，text / materials 的纯文字与带版本材料均通过。21 项现有 Zod 断言覆盖补件、回执、续跑、决定、导出和输入受理。SQLite 内存实验按序提交、重放、改意图、旧修订、异主、异组织，得到 saved、replay、conflict、stale、deny、deny，最终一个回执、修订 2。优先保留现有 Zod 与薄适配层。此处仅验证结构和顺序模拟，没有真实并发、身份源或生产服务验收。
+
+- WorkMemory 为受限投影 `memoryId:Id workId:Id phaseId:Id itemId:Id text:Text scope:work/location rev:Rev`。区别于文件夹的 Memory，禁止按同名目录跨实例召回。Web 由受信业务入口映射获准命令，不能下发 PG、SSH、设备或 OpenViking 管理凭据。
+- 新版投影共 110 个 Method + Path，按 [接口索引](DEVELOP.md)逐项定位。保留旧 101 条，增设事项改名、授权与本人读取、事项记忆。实际受权复核按对象和动作核对，不因 C 端或手机可见就默认授予接受权。
+
+### 3.2 执行策略与模块
+
+| 模块 | 职责 | 输入输出 | 文件边界 | 失败处理 |
+|---|---|---|---|---|
+| 桌面接入 | 主进程核验 IPC，向当前宿主发命令。受控设备操作保留桌面确认 | 窗口请求 → 受理结果、查询与审批回执 | [本机入口](../../apps/host/main.ts#L96)、[服务入口](../../apps/service/owner.ts#L291) | 连接代次变化拒收旧响应。服务失联不自动启动另一套宿主 |
+| 在线业务与企业协作，目标 | Web 入口验主体。在线应用组织个人视图，企业协作方保管台账与处置事实 | 批次、材料、待办与操作 ID → 按角色裁剪后的回执 | `apps/web/` 规划中。[既有 Authority 入口](../../apps/cloud-authority-service.ts#L42)是复用候选 | 委托失败保留原目标。禁止绕过授权连接桌面桥或直接读库 |
+| 发票与原件 | 登记解析关联，提取字段、复算、对照证据、比较候选，再人工裁决 | 文档版本、任务、候选 → 保存、决定、导出记录 | [发票工具](../../packages/employee-invoice/src/tools/index.ts#L22)、[人工复核](../../packages/core/src/invoice-edit/service.ts) | 销方缺项不拿购方信息代填。版本冲突刷新。表单填入不能替代保存 |
+| 对话与助手 | Pi AgentSession 组织普通问答、单票和研究。资源按原运行约束加载 | 会话输入 → 消息、工具调用、引用与运行结果 | [组装](../../apps/composition.ts#L332)、[会话服务](../../packages/core/src/sessions/service.ts) | 草稿独立。禁止切页改投。历史分支只能使用获准内容 |
+| Personal Agent | 固定票组，按票核对依赖、审批、预算、停止状态与恢复资格 | Work 与条目 → 进度、待办、尝试和处置 | [事项协调](../../apps/personal-agent.ts#L396)、[本机归属](../../apps/local-durable-runtime.ts#L6) | A 缺件时 B 可继续。设备不可用时停在对应步骤。子执行未停止时不假定已经释放 |
+| 自托管执行 | Authority 保管授权和业务记录。Worker 管理持久队列与执行状态 | 授权任务 → 唤醒、检查点、投递及确认 | [结果投递](../../apps/cloud-runtime-service.ts#L38)、[执行存储](../../apps/cloud-runtime-storage.ts#L147) | 待确认结果留在运行库。重投结果时不能重做已完成的业务写入 |
+| 深度研究 | 确认资料范围和计划版本后采集，形成引文、报告和审核依据 | 问题、材料、获准公开查询 → 来源快照与报告版本 | [读取](../../packages/core/src/research/read-tools.ts)、[综合与审核](../../packages/core/src/research/synthesis-tools.ts) | 停止待确认、已中断、审核未过、保存待查分开。缺证据只交付注明缺口的部分报告 |
+| 配置、技能与扩展 | 区分普通、评测执行和评分模型。装配提示词、技能、依赖、工具和子助手 | 选定版本与权限 → 本次可用能力、调用记录 | [资源装配](../../apps/composition.ts#L285)、[技能读取](../../packages/core/src/skill-hub/index.ts#L19) | 必需依赖缺失时阻断，可选能力缺失时明示限制。停止、确认与释放分开处理 |
+| 观测与评测 | Worker 调度，独立 Trial Host 运行，CLI 复用评分流程 | 轨迹、样例与评分配置 → 分数、反馈、回归结果 | [评测服务](../../agent-eval/src/desktop/service.ts#L35)、[试验目录](../../agent-eval/src/adapters/local-host.ts#L14) | 停止未知不能标完成。未评分不能填零。导出失败保留原报告 |
+
+#### 两种运行位置与唯一写者
+
+| 场景 | Local | Self-Hosted · Windows 本机 Docker |
+|---|---|---|
+| 原始身份 | Host 或明确选择的 ServiceOwner 独占原根。服务断联不回落第二 Host | 锁定 instanceId、workspaceId、cloudRuntimeId 及原卷。远程位置禁用，切页不迁移 Work |
+| 事务 | data/app.sqlite 中业务与 fm_durable_* 分表走同库协调器，资料另存。提交后通知，通知失败不回滚事实 | Authority 持有 PG 业务事务，Worker 独占每个绑定的 runtime.sqlite。两侧凭原操作标识对账 |
+| 退出客户端 | 普通 Host 随进程停止。显式后台服务仍运行时，合格工作可继续 | 许可有效且服务仍在时，已获准纯计算可继续。设备离线只阻塞对应动作，重连须重绑 |
+| 断电与重启 | Windows 停机时全部停止。保留原有本地启动修正，不套用自托管开关 | Windows 停机时全部停止。容器或进程重建均从 OFF 开始；查证、启用、勾选、继续四步分离 |
+| 能力边界 | 保留本机填表、多模型、候选反馈与模型观测 | 只用受管模型、授权资料和工作区记忆。拒绝本地表单、非空工作目录、仅本地反馈和未登记模型。禁止隐式转本地 |
+
+**持久化责任。** 原始清单及逐表依据见[专项第 4 章](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md#L382)。本地与自托管可以出现同号 Work。任何定位都要带原执行位置和主体上下文。首期每个 Authority 对应一个工作区。共享 PG 时主外键、唯一性和查询必须包含实例及工作区，不能共享全局助手 1。
+
+| 事实及关键原表 | 写入时点与证据 | 中断后如何判断 |
+|---|---|---|
+| personal_agents、invoice_works、invoice_work_items、invoice_work_todos、invoice_work_inputs | 创建时保存固定票组、配置、目标、授权和版本。说明独立写入，保存不自动重启 | C04 按 personalAgentId 查证，其余按 Work、操作和请求号。缺件只暂停该票 |
+| attempts、phases、invoice_work_model_bindings、invoice_work_attempt_stop_requests | 原事务保存 Attempt、Phase、模型绑定、停止请求与回执。保持原材料、技能和预算 | 原模型不可用先修复。停止要核实根任务、子执行、设备、工具和在途提交。旧 Run 为 cancelled 仍不足以释放名额 |
+| 复核、工具、模型、设备和子报告 | 原始版本、调用号、外部效果、审批、originToolCallId、delivery 与父接收分别持久化 | 外发后未知先查原调用，禁止自动重发。W43 补反馈不重做保存。W45 子任务未停稳仍占位 |
+| 原生 SQLite | Pi Durable 1.4.0，原生格式 2。保留元数据、文本 next_id、序列、原会话、Entry、Submission、Task、checkpoint、文档修订链及原生绑定 | 校验原卷及独占锁、序列和外键。遍历所有页，缺绑定、版本不兼容、数据丢失均只读阻断。摘要无法重建原始记录 |
+| PG 资源与材料 | 业务卷存原字节，PG 存授权、偏移、版本和完成回执。桌面上传会话不是服务端进度 | 先读已确认偏移。C30–37 不用新版本补旧传输，外部解析材料与文件版本对应 |
+| 记忆与观测 | PG 保留原 Work 绑定、来源、同意、操作及权限。外部引擎存内容与索引。本地反馈与短期观测分开存放 | 撤权立即影响召回，遗忘查旧操作。只允许获准同位置共享，默认不采集发票。观测过期不得删除业务事实 |
+
+**三类队列与恢复点。** 同一 PG 事务使用同一连接。先锁工作区控制行，核对主体、revision、租约、名额，再以条件更新和 RETURNING 保存决定。RPC 在事务外发起，不能持锁等待模型。新表 pa.workspace_control、pa.dispatch、pa.events 均为提案。
+
+| 队列 | 生产 → 消费 | 原身份与重放边界 |
+|---|---|---|
+| 55 业务派发 | Authority 接受授权动作 → 原 Worker | 用 dispatchId、owner、claimVersion、epoch、状态与有效期领取，影响零行即失效。PG 已提交而送达未知时，以 phaseRequestId 查原 Pi；已有 Submission 只补关联 |
+| 57 原生输入 | 桌面受控命令 → Pi 输入队列 | controlRequestId、expectedVersion、entryId 与原票绑定。Pi 成功但 PG 缺凭证时先查原控制结果，禁止重复注入 |
+| 24 结果发件箱 | Worker 保存终态 → Authority 核准入账 | 终态未入队先核对并补入原结果。若 PG 回应丢失，以 deliveryId 和原 receipt 对账。W47 只补投，不重新生成。超限或未决保持阻塞 |
+
+**调度与停稳。** [控制契约](../issue/FM-054-实现本机控制协议与当次执行许可.md) [#89](https://github.com/ChaoDiDiaoAA/Flowmate/issues/89)由本人通过受限本机控制器调用。OFF → ON 需要手动启用并生成新 epoch。旧事项执行集初始为空。先核验控制版本、实例、工作区、两进程身份、有效期与选择，再核实每票原预算、模型、审批、检查点与未决效果。真正外发前再次检查。首次外发前持久化未正常关闭标记。许可材料只在进程内。休眠、时钟跳变、进程替换或许可失效时停止新派发。pa.stop 先进入 DRAINING，仅允许查证和必要收尾。原生写者确认退出且结果可查后回到 OFF，超时为 BLOCKED。旧 epoch 的迟到回执可核对，不能复活执行。C24 停止一次尝试，C10 取消业务事项。已取消的 Work 只能另建经确认的关联事项。
+
+**Task 恢复判据。** scheduler.open 自身会修改 running 记录。只读检查不能通过打开执行器来做。检查点只代表已提交状态。按[专项 §7.4–7.6](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md#L767)分支处理。
+
+| Pi 状态 | 允许操作与禁止行为 |
+|---|---|
+| pending | 登记原任务，重验授权与预算。不得新建业务请求 |
+| running | 原生打开后回到 pending，保留检查点并增加中断数。先查外部效果，不直接 resume |
+| waiting | 保留依赖与 failFast 检查，核实子报告是否已被父任务接收，不重复委派 |
+| sleeping | 保留到期点。OFF 不唤醒；许可和选择有效时按原版本去重 |
+| completing | 已有结果等待收尾，核对子任务和取消传播，不重做模型生成 |
+| terminal | 查 outcome、工具反馈及业务回执。失败与取消不能当成功，缺投递只补投 |
+
+abandonOnRestart 和 abortRequested 走相应中止路径。连续相同检查点无进展达到有效上限且未要求中止时报告 task_parked，示例为 5 次。不得清计数或自动 retryTask。确认可重试的 429、指定 5xx 共享原预算，含首次最多 4 次。401、402、结果未知一律停止自动外发。
+
+#### 兼容命令、内部端口与控制协议
+
+**如何读表。** 旧名称只作为稳定兼容标识。C01–27 由桌面按位置选择本地 Host 或经 Bridge 调 Authority，C28、29 仅本地。C30–68 只在自托管受权范围内使用。[Preload](../../apps/desktop/preload/index.ts) 的 invokeAssembly 将本地命令下划线替换为连字符，使用 flowmate: 前缀。自托管复用 flowmate:cloud-request 的受限请求信封。不能按命令数推断 IPC 数量。表中 P、B、D、H、T 等前缀沿用源码模块别名。校验函数仍须检查原操作与目标是否相符，不能只判断形状。每行的责任 Issue 另列具体输入语义、验收及回执。
+
+| 编号 | 当前源码中的命令 | 可用位置 | 输入定义 | 成功数据类型或检查入口 | 业务责任 |
+|---|---|---|---|---|---|
+| C01 | [`personal_agent_get`](../../packages/contracts/src/personal-agent-commands.ts#L16) | 共有 | `z.object({}).strict()` | `P.PersonalAgentSnapshotSchema` | [FM-019](../issue/FM-019-固定票组并创建可独立追踪的持续事项.md) [#54](https://github.com/ChaoDiDiaoAA/Flowmate/issues/54) |
+| C02 | [`personal_agent_update`](../../packages/contracts/src/personal-agent-commands.ts#L17) | 共有 | `P.PersonalAgentUpdateRequestSchema` | `P.PersonalAgentSnapshotSchema` | [FM-019](../issue/FM-019-固定票组并创建可独立追踪的持续事项.md) [#54](https://github.com/ChaoDiDiaoAA/Flowmate/issues/54) |
+| C03 | [`personal_agent_open_conversation`](../../packages/contracts/src/personal-agent-commands.ts#L18) | 共有 | `P.PersonalAgentOpenConversationRequestSchema` | `P.PersonalAgentConversationSchema` | [FM-019](../issue/FM-019-固定票组并创建可独立追踪的持续事项.md) [#54](https://github.com/ChaoDiDiaoAA/Flowmate/issues/54) |
+| C04 | [`invoice_work_create`](../../packages/contracts/src/personal-agent-commands.ts#L19) | 共有 | `P.InvoiceWorkCreateRequestSchema` | `P.InvoiceWorkCreateReceiptSchema` | [FM-019](../issue/FM-019-固定票组并创建可独立追踪的持续事项.md) [#54](https://github.com/ChaoDiDiaoAA/Flowmate/issues/54) |
+| C05 | [`invoice_work_list`](../../packages/contracts/src/personal-agent-commands.ts#L20) | 共有 | `P.InvoiceWorkListRequestSchema` | `P.InvoiceWorkListResultSchema` | [FM-019](../issue/FM-019-固定票组并创建可独立追踪的持续事项.md) [#54](https://github.com/ChaoDiDiaoAA/Flowmate/issues/54) |
+| C06 | [`invoice_work_get`](../../packages/contracts/src/personal-agent-commands.ts#L21) | 共有 | `P.InvoiceWorkGetRequestSchema` | `P.InvoiceWorkGetResultSchema` | [FM-019](../issue/FM-019-固定票组并创建可独立追踪的持续事项.md) [#54](https://github.com/ChaoDiDiaoAA/Flowmate/issues/54) |
+| C07 | [`invoice_work_supplement`](../../packages/contracts/src/personal-agent-commands.ts#L22) | 共有 | `P.InvoiceWorkSupplementRequestSchema` | `P.InvoiceWorkSupplementReceiptSchema` | [FM-022](../issue/FM-022-补料断线后按原请求查回执且只写入一次.md) [#57](https://github.com/ChaoDiDiaoAA/Flowmate/issues/57) |
+| C08 | [`invoice_work_dispose_item`](../../packages/contracts/src/personal-agent-commands.ts#L23) | 共有 | `P.InvoiceWorkDisposeItemRequestSchema` | `P.InvoiceWorkDisposeItemReceiptSchema` | [FM-026](../issue/FM-026-关联人工决定并按逐票处置条件结项.md) [#61](https://github.com/ChaoDiDiaoAA/Flowmate/issues/61) |
+| C09 | [`invoice_work_continue`](../../packages/contracts/src/personal-agent-commands.ts#L24) | 共有 | `P.InvoiceWorkContinueRequestSchema` | `P.InvoiceWorkContinueReceiptSchema` | [FM-023](../issue/FM-023-按原尝试确认停止并安全续跑或取消.md) [#58](https://github.com/ChaoDiDiaoAA/Flowmate/issues/58) |
+| C10 | [`invoice_work_cancel`](../../packages/contracts/src/personal-agent-commands.ts#L25) | 共有 | `P.InvoiceWorkCancelRequestSchema` | `P.InvoiceWorkCancelReceiptSchema` | [FM-023](../issue/FM-023-按原尝试确认停止并安全续跑或取消.md) [#58](https://github.com/ChaoDiDiaoAA/Flowmate/issues/58) |
+| C11 | [`invoice_work_query_operation`](../../packages/contracts/src/personal-agent-commands.ts#L26) | 共有 | `P.InvoiceWorkQueryOperationRequestSchema` | `P.InvoiceWorkOperationReceiptSchema.nullable()` | [FM-022](../issue/FM-022-补料断线后按原请求查回执且只写入一次.md) [#57](https://github.com/ChaoDiDiaoAA/Flowmate/issues/57) |
+| C12 | [`invoice_work_desktop_list`](../../packages/contracts/src/personal-agent-commands.ts#L27) | 共有 | `D.DesktopActionListRequestSchema` | `D.DesktopActionListResultSchema` | [FM-025](../issue/FM-025-为网页读取和桌面操作落实单次人工审批.md) [#60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60) |
+| C13 | [`invoice_work_desktop_decide`](../../packages/contracts/src/personal-agent-commands.ts#L28) | 共有 | `D.DesktopActionDecisionRequestSchema` | `D.DesktopActionDecisionReceiptSchema` | [FM-025](../issue/FM-025-为网页读取和桌面操作落实单次人工审批.md) [#60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60) |
+| C14 | [`invoice_work_desktop_rebind`](../../packages/contracts/src/personal-agent-commands.ts#L29) | 共有 | `D.DesktopActionRebindSchema` | `D.DesktopActionViewSchema` | [FM-025](../issue/FM-025-为网页读取和桌面操作落实单次人工审批.md) [#60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60) |
+| C15 | [`invoice_work_desktop_discard`](../../packages/contracts/src/personal-agent-commands.ts#L30) | 共有 | `D.DesktopActionDiscardSchema` | `D.DesktopActionViewSchema` | [FM-025](../issue/FM-025-为网页读取和桌面操作落实单次人工审批.md) [#60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60) |
+| C16 | [`invoice_work_desktop_query_decision`](../../packages/contracts/src/personal-agent-commands.ts#L31) | 共有 | `D.DesktopActionDecisionQuerySchema` | `D.DesktopActionDecisionReceiptSchema.nullable()` | [FM-025](../issue/FM-025-为网页读取和桌面操作落实单次人工审批.md) [#60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60) |
+| C17 | [`invoice_work_browser_list`](../../packages/contracts/src/personal-agent-commands.ts#L32) | 共有 | `B.BrowserReadListRequestSchema` | `B.BrowserReadListResultSchema` | [FM-025](../issue/FM-025-为网页读取和桌面操作落实单次人工审批.md) [#60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60) |
+| C18 | [`invoice_work_browser_decide`](../../packages/contracts/src/personal-agent-commands.ts#L33) | 共有 | `B.BrowserReadDecisionRequestSchema` | `B.BrowserReadDecisionReceiptSchema` | [FM-025](../issue/FM-025-为网页读取和桌面操作落实单次人工审批.md) [#60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60) |
+| C19 | [`invoice_work_browser_rebind`](../../packages/contracts/src/personal-agent-commands.ts#L34) | 共有 | `B.BrowserReadRebindSchema` | `B.BrowserReadViewSchema` | [FM-025](../issue/FM-025-为网页读取和桌面操作落实单次人工审批.md) [#60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60) |
+| C20 | [`invoice_work_browser_revoke`](../../packages/contracts/src/personal-agent-commands.ts#L35) | 共有 | `B.BrowserReadRevokeSchema` | `B.BrowserReadViewSchema` | [FM-025](../issue/FM-025-为网页读取和桌面操作落实单次人工审批.md) [#60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60) |
+| C21 | [`invoice_work_browser_query_decision`](../../packages/contracts/src/personal-agent-commands.ts#L36) | 共有 | `B.BrowserReadDecisionQuerySchema` | `B.BrowserReadDecisionReceiptSchema.nullable()` | [FM-025](../issue/FM-025-为网页读取和桌面操作落实单次人工审批.md) [#60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60) |
+| C22 | [`personal_task_list`](../../packages/contracts/src/personal-agent-commands.ts#L37) | 共有 | `P.PersonalTaskListRequestSchema` | `P.PersonalTaskListResultSchema` | [FM-043](../issue/FM-043-按角色展示活动历史与可追溯的运行时间线.md) [#78](https://github.com/ChaoDiDiaoAA/Flowmate/issues/78) |
+| C23 | [`personal_task_get`](../../packages/contracts/src/personal-agent-commands.ts#L38) | 共有 | `P.PersonalTaskGetRequestSchema` | `P.PersonalTaskGetResultSchema` | [FM-043](../issue/FM-043-按角色展示活动历史与可追溯的运行时间线.md) [#78](https://github.com/ChaoDiDiaoAA/Flowmate/issues/78) |
+| C24 | [`personal_task_stop`](../../packages/contracts/src/personal-agent-commands.ts#L39) | 共有 | `P.PersonalTaskStopRequestSchema` | `P.PersonalTaskStopReceiptSchema` | [FM-023](../issue/FM-023-按原尝试确认停止并安全续跑或取消.md) [#58](https://github.com/ChaoDiDiaoAA/Flowmate/issues/58) |
+| C25 | [`personal_task_history`](../../packages/contracts/src/personal-agent-commands.ts#L40) | 共有 | `H.PersonalHistoryRequestSchema` | `H.PersonalHistoryPageSchema` | [FM-043](../issue/FM-043-按角色展示活动历史与可追溯的运行时间线.md) [#78](https://github.com/ChaoDiDiaoAA/Flowmate/issues/78) |
+| C26 | [`personal_task_history_entry`](../../packages/contracts/src/personal-agent-commands.ts#L41) | 共有 | `H.PersonalHistoryEntryRequestSchema` | `H.PersonalHistoryEntrySchema` | [FM-043](../issue/FM-043-按角色展示活动历史与可追溯的运行时间线.md) [#78](https://github.com/ChaoDiDiaoAA/Flowmate/issues/78) |
+| C27 | [`invoice_work_timeline`](../../packages/contracts/src/personal-agent-commands.ts#L42) | 共有 | `T.InvoiceWorkTimelineRequestSchema` | `T.InvoiceWorkTimelinePageSchema` | [FM-043](../issue/FM-043-按角色展示活动历史与可追溯的运行时间线.md) [#78](https://github.com/ChaoDiDiaoAA/Flowmate/issues/78) |
+| C28 | [`invoice_work_feedback_get`](../../packages/contracts/src/personal-agent-commands.ts#L43) | 仅本地 | `P.InvoiceWorkFeedbackTargetSchema` | `P.InvoiceWorkFeedbackSchema.nullable()` | [FM-016](../issue/FM-016-保存人工复核版本并按原候选接受或拒绝.md) [#51](https://github.com/ChaoDiDiaoAA/Flowmate/issues/51) |
+| C29 | [`invoice_work_feedback_submit`](../../packages/contracts/src/personal-agent-commands.ts#L44) | 仅本地 | `P.InvoiceWorkFeedbackSubmitSchema` | `P.InvoiceWorkFeedbackSchema` | [FM-016](../issue/FM-016-保存人工复核版本并按原候选接受或拒绝.md) [#51](https://github.com/ChaoDiDiaoAA/Flowmate/issues/51) |
+| C30 | [`cloud_material_begin`](../../packages/contracts/src/cloud-desktop.ts#L27) | 自托管 | `CloudMaterialManifestSchema` | `parseCloudDesktopResult` | [FM-013](../issue/FM-013-登记票据并将原件与解析版本可靠绑定.md) [#48](https://github.com/ChaoDiDiaoAA/Flowmate/issues/48) |
+| C31 | [`cloud_material_append`](../../packages/contracts/src/cloud-desktop.ts#L28) | 自托管 | `CloudMaterialChunkSchema` | `parseCloudDesktopResult` | [FM-013](../issue/FM-013-登记票据并将原件与解析版本可靠绑定.md) [#48](https://github.com/ChaoDiDiaoAA/Flowmate/issues/48) |
+| C32 | [`cloud_material_status`](../../packages/contracts/src/cloud-desktop.ts#L29) | 自托管 | `CloudMaterialKeySchema` | `parseCloudDesktopResult` | [FM-013](../issue/FM-013-登记票据并将原件与解析版本可靠绑定.md) [#48](https://github.com/ChaoDiDiaoAA/Flowmate/issues/48) |
+| C33 | [`cloud_material_finish`](../../packages/contracts/src/cloud-desktop.ts#L30) | 自托管 | `CloudMaterialKeySchema` | `parseCloudDesktopResult` | [FM-013](../issue/FM-013-登记票据并将原件与解析版本可靠绑定.md) [#48](https://github.com/ChaoDiDiaoAA/Flowmate/issues/48) |
+| C34 | [`cloud_resource_begin`](../../packages/contracts/src/cloud-desktop.ts#L34) | 自托管 | `CloudResourceManifestSchema` | `parseCloudDesktopResult` | [FM-058](../issue/FM-058-按原版本续传提示词与技能资源.md) [#93](https://github.com/ChaoDiDiaoAA/Flowmate/issues/93) |
+| C35 | [`cloud_resource_append`](../../packages/contracts/src/cloud-desktop.ts#L35) | 自托管 | `CloudResourceChunkSchema` | `parseCloudDesktopResult` | [FM-058](../issue/FM-058-按原版本续传提示词与技能资源.md) [#93](https://github.com/ChaoDiDiaoAA/Flowmate/issues/93) |
+| C36 | [`cloud_resource_status`](../../packages/contracts/src/cloud-desktop.ts#L36) | 自托管 | `CloudResourceKeySchema` | `parseCloudDesktopResult` | [FM-058](../issue/FM-058-按原版本续传提示词与技能资源.md) [#93](https://github.com/ChaoDiDiaoAA/Flowmate/issues/93) |
+| C37 | [`cloud_resource_finish`](../../packages/contracts/src/cloud-desktop.ts#L37) | 自托管 | `CloudResourceKeySchema` | `parseCloudDesktopResult` | [FM-058](../issue/FM-058-按原版本续传提示词与技能资源.md) [#93](https://github.com/ChaoDiDiaoAA/Flowmate/issues/93) |
+| C38 | [`cloud_queue_read`](../../packages/contracts/src/cloud-desktop.ts#L41) | 自托管 | `CloudQueueOwnerSchema` | `parseCloudDesktopResult` | [FM-057](../issue/FM-057-核对原生输入队列与控制回执.md) [#92](https://github.com/ChaoDiDiaoAA/Flowmate/issues/92) |
+| C39 | [`cloud_queue_control`](../../packages/contracts/src/cloud-desktop.ts#L42) | 自托管 | `CloudQueueControlSchema` | `parseCloudDesktopResult` | [FM-057](../issue/FM-057-核对原生输入队列与控制回执.md) [#92](https://github.com/ChaoDiDiaoAA/Flowmate/issues/92) |
+| C40 | [`cloud_queue_query_control`](../../packages/contracts/src/cloud-desktop.ts#L43) | 自托管 | `CloudQueueControlQuerySchema` | `parseCloudDesktopResult` | [FM-057](../issue/FM-057-核对原生输入队列与控制回执.md) [#92](https://github.com/ChaoDiDiaoAA/Flowmate/issues/92) |
+| C41 | [`cloud_delivery_status`](../../packages/contracts/src/cloud-desktop.ts#L47) | 自托管 | `CloudRuntimeStatusRequestSchema` | `parseCloudDesktopResult` | [FM-024](../issue/FM-024-按原生凭证补投自托管执行结果.md) [#59](https://github.com/ChaoDiDiaoAA/Flowmate/issues/59) |
+| C42 | [`cloud_delivery_retry`](../../packages/contracts/src/cloud-desktop.ts#L48) | 自托管 | `CloudRuntimeRetryRequestSchema` | `parseCloudDesktopResult` | [FM-024](../issue/FM-024-按原生凭证补投自托管执行结果.md) [#59](https://github.com/ChaoDiDiaoAA/Flowmate/issues/59) |
+| C43 | [`cloud_child_report`](../../packages/contracts/src/cloud-desktop.ts#L56) | 自托管 | `CloudChildReportRequestSchema` | `parseCloudDesktopResult` | [FM-042](../issue/FM-042-限制子助手委派范围并核验预算与停止收口.md) [#77](https://github.com/ChaoDiDiaoAA/Flowmate/issues/77) |
+| C44 | [`cloud_progress_wait`](../../packages/contracts/src/cloud-desktop.ts#L69) | 自托管 | `CloudProgressRequestSchema` | `parseCloudDesktopResult` | [FM-043](../issue/FM-043-按角色展示活动历史与可追溯的运行时间线.md) [#78](https://github.com/ChaoDiDiaoAA/Flowmate/issues/78) |
+| C45 | [`cloud_review_original`](../../packages/contracts/src/cloud-desktop.ts#L104) | 自托管 | `CloudReviewOriginalRequestSchema` | `parseCloudDesktopResult` | [FM-014](../issue/FM-014-从台账与原件工作台定位证据和只读历史.md) [#49](https://github.com/ChaoDiDiaoAA/Flowmate/issues/49) |
+| C46 | [`cloud_review_page`](../../packages/contracts/src/cloud-desktop.ts#L105) | 自托管 | `CloudReviewPageRequestSchema` | `parseCloudDesktopResult` | [FM-014](../issue/FM-014-从台账与原件工作台定位证据和只读历史.md) [#49](https://github.com/ChaoDiDiaoAA/Flowmate/issues/49) |
+| C47 | [`cloud_review_candidate`](../../packages/contracts/src/cloud-desktop.ts#L106) | 自托管 | `CloudReviewCandidateRequestSchema` | `parseCloudDesktopResult` | [FM-016](../issue/FM-016-保存人工复核版本并按原候选接受或拒绝.md) [#51](https://github.com/ChaoDiDiaoAA/Flowmate/issues/51) |
+| C48 | [`cloud_review_open`](../../packages/contracts/src/cloud-desktop.ts#L107) | 自托管 | `CloudReviewCandidateRequestSchema` | `parseCloudDesktopResult` | [FM-016](../issue/FM-016-保存人工复核版本并按原候选接受或拒绝.md) [#51](https://github.com/ChaoDiDiaoAA/Flowmate/issues/51) |
+| C49 | [`cloud_review_accept`](../../packages/contracts/src/cloud-desktop.ts#L108) | 自托管 | `CloudReviewAcceptRequestSchema` | `parseCloudDesktopResult` | [FM-016](../issue/FM-016-保存人工复核版本并按原候选接受或拒绝.md) [#51](https://github.com/ChaoDiDiaoAA/Flowmate/issues/51) |
+| C50 | [`cloud_review_query_accept`](../../packages/contracts/src/cloud-desktop.ts#L109) | 自托管 | `CloudReviewAcceptRequestSchema` | `parseCloudDesktopResult` | [FM-016](../issue/FM-016-保存人工复核版本并按原候选接受或拒绝.md) [#51](https://github.com/ChaoDiDiaoAA/Flowmate/issues/51) |
+| C51 | [`cloud_review_save`](../../packages/contracts/src/cloud-desktop.ts#L110) | 自托管 | `CloudReviewSaveRequestSchema` | `parseCloudDesktopResult` | [FM-016](../issue/FM-016-保存人工复核版本并按原候选接受或拒绝.md) [#51](https://github.com/ChaoDiDiaoAA/Flowmate/issues/51) |
+| C52 | [`cloud_review_query_save`](../../packages/contracts/src/cloud-desktop.ts#L111) | 自托管 | `CloudReviewSaveRequestSchema` | `parseCloudDesktopResult` | [FM-016](../issue/FM-016-保存人工复核版本并按原候选接受或拒绝.md) [#51](https://github.com/ChaoDiDiaoAA/Flowmate/issues/51) |
+| C53 | [`cloud_review_reject`](../../packages/contracts/src/cloud-desktop.ts#L112) | 自托管 | `CloudReviewRejectRequestSchema` | `parseCloudDesktopResult` | [FM-016](../issue/FM-016-保存人工复核版本并按原候选接受或拒绝.md) [#51](https://github.com/ChaoDiDiaoAA/Flowmate/issues/51) |
+| C54 | [`cloud_review_query_reject`](../../packages/contracts/src/cloud-desktop.ts#L113) | 自托管 | `CloudReviewRejectRequestSchema` | `parseCloudDesktopResult` | [FM-016](../issue/FM-016-保存人工复核版本并按原候选接受或拒绝.md) [#51](https://github.com/ChaoDiDiaoAA/Flowmate/issues/51) |
+| C55 | [`cloud_desktop_attach`](../../packages/contracts/src/cloud-desktop.ts#L124) | 自托管 | `cloudDesktopConnection` | `parseCloudDesktopResult` | [FM-025](../issue/FM-025-为网页读取和桌面操作落实单次人工审批.md) [#60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60) |
+| C56 | [`cloud_desktop_next`](../../packages/contracts/src/cloud-desktop.ts#L125) | 自托管 | `cloudDesktopConnection` | `parseCloudDesktopResult` | [FM-025](../issue/FM-025-为网页读取和桌面操作落实单次人工审批.md) [#60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60) |
+| C57 | [`cloud_desktop_detach`](../../packages/contracts/src/cloud-desktop.ts#L126) | 自托管 | `cloudDesktopConnection` | `parseCloudDesktopResult` | [FM-025](../issue/FM-025-为网页读取和桌面操作落实单次人工审批.md) [#60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60) |
+| C58 | [`cloud_desktop_reply`](../../packages/contracts/src/cloud-desktop.ts#L127) | 自托管 | `cloudDesktopConnection + id + result` | `parseCloudDesktopResult` | [FM-025](../issue/FM-025-为网页读取和桌面操作落实单次人工审批.md) [#60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60) |
+| C59 | [`cloud_memory_get_settings`](../../packages/contracts/src/cloud-desktop.ts#L137) | 自托管 | `z.object({}).strict()` | `parseCloudDesktopResult` | [FM-061](../issue/FM-061-限定自托管事项记忆与来源授权.md) [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96) |
+| C60 | [`cloud_memory_list_entries`](../../packages/contracts/src/cloud-desktop.ts#L138) | 自托管 | `MemoryEntriesRequestSchema` | `parseCloudDesktopResult` | [FM-061](../issue/FM-061-限定自托管事项记忆与来源授权.md) [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96) |
+| C61 | [`cloud_memory_read_entry`](../../packages/contracts/src/cloud-desktop.ts#L139) | 自托管 | `MemoryEntryRequestSchema` | `parseCloudDesktopResult` | [FM-061](../issue/FM-061-限定自托管事项记忆与来源授权.md) [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96) |
+| C62 | [`cloud_memory_list_operations`](../../packages/contracts/src/cloud-desktop.ts#L140) | 自托管 | `MemoryOperationsRequestSchema` | `parseCloudDesktopResult` | [FM-061](../issue/FM-061-限定自托管事项记忆与来源授权.md) [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96) |
+| C63 | [`cloud_memory_search`](../../packages/contracts/src/cloud-desktop.ts#L141) | 自托管 | `cloudMemorySearch` | `parseCloudDesktopResult` | [FM-061](../issue/FM-061-限定自托管事项记忆与来源授权.md) [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96) |
+| C64 | [`cloud_memory_update_policy`](../../packages/contracts/src/cloud-desktop.ts#L142) | 自托管 | `MemoryPolicyUpdateSchema` | `parseCloudDesktopResult` | [FM-061](../issue/FM-061-限定自托管事项记忆与来源授权.md) [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96) |
+| C65 | [`cloud_memory_remember`](../../packages/contracts/src/cloud-desktop.ts#L143) | 自托管 | `cloudMemoryRemember` | `parseCloudDesktopResult` | [FM-061](../issue/FM-061-限定自托管事项记忆与来源授权.md) [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96) |
+| C66 | [`cloud_memory_reconcile_remember`](../../packages/contracts/src/cloud-desktop.ts#L144) | 自托管 | `cloudMemoryRemember` | `parseCloudDesktopResult` | [FM-061](../issue/FM-061-限定自托管事项记忆与来源授权.md) [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96) |
+| C67 | [`cloud_memory_reconcile_remember_by_id`](../../packages/contracts/src/cloud-desktop.ts#L145) | 自托管 | `MemoryRememberRecoveryRequestSchema` | `parseCloudDesktopResult` | [FM-061](../issue/FM-061-限定自托管事项记忆与来源授权.md) [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96) |
+| C68 | [`cloud_memory_forget`](../../packages/contracts/src/cloud-desktop.ts#L146) | 自托管 | `MemoryForgetRequestSchema` | `parseCloudDesktopResult` | [FM-061](../issue/FM-061-限定自托管事项记忆与来源授权.md) [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96) |
+
+**命令之外仍须覆盖的交接。** [专项第六章](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md#L627)所列内部通道按职责验收，不注册为公开 API。下表按迁移影响指定复验人，不转移 API 或共享文件所有权。桌面与 B 端的“接口核验”可只读展示语义，不可代执行控制动作。54 的六个私有操作走独立控制通道，不占用 C 编号。
+
+| 通道 | 方法 | 复验责任 | 核对内容 |
+|---|---|---|---|
+| 桌面材料导出 | `cloud_material_export_prepare`、`cloud_material_export_chunk`、`cloud_material_export_complete` | [FM-013](../issue/FM-013-登记票据并将原件与解析版本可靠绑定.md) [#48](https://github.com/ChaoDiDiaoAA/Flowmate/issues/48) | 原件、解析件及版本与上传回执对应。按原偏移分块，确认发布后再结束导出 |
+| 桌面资源导出 | `cloud_resource_export_prepare`、`cloud_resource_export_chunk`、`cloud_resource_export_complete` | [FM-058](../issue/FM-058-按原版本续传提示词与技能资源.md) [#93](https://github.com/ChaoDiDiaoAA/Flowmate/issues/93) | 精确绑定 kind、id、version 及文件路径，不允许换成最新资源 |
+| Authority → Runtime | `openConversation`、`prepareModel`、`restoreModel` | [FM-019](../issue/FM-019-固定票组并创建可独立追踪的持续事项.md) [#54](https://github.com/ChaoDiDiaoAA/Flowmate/issues/54) | 会话与原模型归属，错误位置或缺失绑定时拒绝 |
+| Authority → Runtime | `submit`、`getSubmission`、`observeSubmission`、`observeSubagent`、`waitForSubmission` | [FM-055](../issue/FM-055-按代次领取派发并对账原生提交.md) [#90](https://github.com/ChaoDiDiaoAA/Flowmate/issues/90) | 同一提交去重，区分查询、观察、等待和子任务 |
+| Authority → Runtime | `stopAttempt`、`resumeAttempt` | [FM-023](../issue/FM-023-按原尝试确认停止并安全续跑或取消.md) [#58](https://github.com/ChaoDiDiaoAA/Flowmate/issues/58) | 同一 Attempt 传递停止，重启前复核整组资格 |
+| Authority → Runtime | `queryHistory`、`queryHistoryPage`、`queryHistoryEntry` | [FM-031](../issue/FM-031-按原始证据重放历史回答并隔离会话上下文.md) [#66](https://github.com/ChaoDiDiaoAA/Flowmate/issues/66) | 按正确历史归属和游标查询，不唤醒执行 |
+| Authority → Runtime | `compact`、`queryCompaction`、`cancelCompaction` | [FM-031](../issue/FM-031-按原始证据重放历史回答并隔离会话上下文.md) [#66](https://github.com/ChaoDiDiaoAA/Flowmate/issues/66) | 原阶段压缩、查看进度、取消和预算核验 |
+| Authority → Runtime | `readQueue`、`controlQueue`、`queryQueueControl` | [FM-057](../issue/FM-057-核对原生输入队列与控制回执.md) [#92](https://github.com/ChaoDiDiaoAA/Flowmate/issues/92) | 对照控制版本及原凭证 |
+| Authority → Runtime | `resultStatus`、`retryResult` | [FM-024](../issue/FM-024-按原生凭证补投自托管执行结果.md) [#59](https://github.com/ChaoDiDiaoAA/Flowmate/issues/59) | 投递状态与原结果补投权限 |
+| Runtime → Authority | `authorize`、`runtimeTools` | [FM-054](../issue/FM-054-实现本机控制协议与当次执行许可.md) [#89](https://github.com/ChaoDiDiaoAA/Flowmate/issues/89) | 运行许可按具体方法和身份判定，工具清单不能附带模型密钥 |
+| Runtime → Authority | `readWorkingContext`、`readMemory`、`beginApprovalWait`、`readApprovalWait`、`verifyQueueInputs`、`verifyWorkingContext` | [FM-025](../issue/FM-025-为网页读取和桌面操作落实单次人工审批.md) [#60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60) | 工作上下文、授权记忆、审批等待、原队列输入及上下文版本分别核验 |
+| Runtime → Authority | `verifyModelUse`、`verifySchedulingUse` | [FM-038](../issue/FM-038-按用途管理模型连接与新请求配置.md) [#73](https://github.com/ChaoDiDiaoAA/Flowmate/issues/73) | 模型准入与只允许处理未决反馈的调度准入分离 |
+| Runtime → Authority | `executeTool`、`readToolResult`、`onToolFeedback` | [FM-055](../issue/FM-055-按代次领取派发并对账原生提交.md) [#90](https://github.com/ChaoDiDiaoAA/Flowmate/issues/90) | 原工具执行、结果读取与反馈凭证不能合并 |
+| Runtime → Authority | `awaitDelegation`、`settleDelegation`、`readChildPlan`、`verifyChild`、`adoptChild`、`childConsumed` | [FM-042](../issue/FM-042-限制子助手委派范围并核验预算与停止收口.md) [#77](https://github.com/ChaoDiDiaoAA/Flowmate/issues/77) | 委派等待、结算、计划、校验、认领、父任务消费逐步留证 |
+| Runtime → Authority | `readCompactionPlan`、`verifyCompaction` | [FM-031](../issue/FM-031-按原始证据重放历史回答并隔离会话上下文.md) [#66](https://github.com/ChaoDiDiaoAA/Flowmate/issues/66) | 压缩范围和准入与原阶段一致 |
+| Runtime → Authority | `runtimeChanged`、`nativeResult` | [FM-024](../issue/FM-024-按原生凭证补投自托管执行结果.md) [#59](https://github.com/ChaoDiDiaoAA/Flowmate/issues/59) | 预览变化与终态接收严格分开 |
+| OpenViking 独立管理 | `info`、`execute`、`outcome` | [FM-061](../issue/FM-061-限定自托管事项记忆与来源授权.md) [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96) | 固定身份握手、提交和原操作核对，未知结果不能自动再执行 |
+| OpenViking 独立管理 | `upload_begin`、`upload_append`、`upload_status`、`upload_finish`、`upload_release` | [FM-061](../issue/FM-061-限定自托管事项记忆与来源授权.md) [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96) | 授权范围内分块上传、中断续传、完成和释放 |
+| OpenViking 独立管理 | `download_status`、`download_read`、`download_release` | [FM-061](../issue/FM-061-限定自托管事项记忆与来源授权.md) [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96) | 同一身份查状态、分块下载并释放 |
+
+**接口压力与身份边界。** 以专项 §6 为兼容目标。桌面请求上限 1,100,000 字节，响应 14 MiB＋64 KiB，32 个在途位置保留 2 个控制位。模型代理专用 Socket 限 2,300,000 字节，不能转发任意 URL。OpenViking 管理独立使用 P/A/S 身份与命令，分别限定 account/user/peer、account/user 和无上述参数；分块 256 KiB。密钥和权限不随业务 Web 投影传递。实机需逐项测超限、身份切换和连接释放。
+
+### 3.3 横切基础设施
+
+**权限与失效。** 将业务资料读取、模型访问、个人会话、设备审批和导出资格分别检查。列表、搜索、计数、流式事件、引用与后台清理都带原归属。删除目录先撤权并提高版本，再取消旧订阅与在途写入。清理按旧 ID 和版本核实，不能按同名目录查找。独立台账中的原件按业务保留规则处理。
+
+**记忆与研究。** Native 和可选 OpenViking 沿用各自的原绑定。本地与自托管分开保管实例、凭据和数据。变更默认后端仅影响新绑定。未确认的偏好只留在当前对话。召回前限定范围，读取正文与注入前复核来源。暂停、遗忘、撤权或来源失效后禁止继续召回。范围不明时停用记忆，不扩大搜索。Tavily 只接收获准的公开查询。网页内容始终按外部证据处理。
+
+**预算、观测与回归。** 本机推理与Authority 模型代理分别使用获准连接。引文审核、子执行与工具消耗纳入相应运行预算。设备一次授权不能沿用到其他对象。工具耗时与模型耗时分开计量。通过 `runId` 和调用标识关联快照与回执。不暴露凭据、未授权原文或模型内部推理。Langfuse 只按授权导出脱敏内容。本机也可使用已配置的检索与记忆服务，图中未逐实例重复连线。
+
+**前端接入。** 采用 [新版交互与存储边界](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-v2.1.0.md#L298)。三栏只替换中栏，手机用单屏路由恢复原列表和助手。草稿与回执分开，处理加载、空、失权、冲突、部分成功、待查与断线。Props 只读，页面容器决定何时查询或提交，卸载时退订事件、终止读取并释放预览。用户切换后严禁迟到结果改投。
+
+**Figma 动态联调。** [原设计文件](https://www.figma.com/design/3nz1EOmYjqm9JSETF0LSTa)沿用历史依据。本轮只读查询元数据时，Figma MCP 返回 Starter 调用额度已用尽。未读取节点或截图，未写入设计稿。下列流程用于获批的前端任务，不能记作已完成的验收。
+
+1. 固定同一业务版本、角色、票号、样例或测试数据、主题、视口和缩放。先在静态站重现操作，定位可复用源码和 CSS，缺失时从受信源码重建相同交互。
+2. 按设计转代码技能读取对应 Figma 节点、截图、组件变体、变量和布局。只在获准文件内补充缺失状态。缺少 Figma 访问权限时记录节点与截图缺口，不阻塞独立的实机检查。核对默认、悬停、焦点、按下、选中、禁用、加载、空白、错误与成功。对待查回执、停止确认、权限不足、版本冲突和部分成功分别呈现可执行的下一步。
+3. 迁移组件后，在真实 Web 和 Electron 上驱动同一操作。用 S10、S28、S36、S50 对照首屏、展开证据、展开工具、收起返回、跨页保持五个状态。UI 对照设计，权限和写入检查真实服务记录。
+4. 比较截图与实际边界框。测三栏宽度、横向溢出、焦点顺序、键盘与触控、引用跳转、输入草稿、滚动恢复、底栏与虚拟键盘遮挡。只允许超宽表格自身横向滚动。记录设计、样式、组件、接口或业务状态的差异来源，再修复并复跑同一用例。
+5. 每次记录终端、角色、场景、设计节点、数据版本、操作、前后截图、可测差异、回执和清理结果。没有设计权限时先做静态站与真机对照，Figma 项保持待验。不得假定双向自动同步，也不以任意相似度分数判定通过。
+
+本版另以总方案第 9 节的 agent-01 至 agent-04.svg 做结构参照，宽屏 1440×930 与手机 390×844 分别核对。不得把 SVG 当成手机终端截图。
+
+## 四、业务场景全景清单
+
+本地交付物与[公开站](https://flowmate.yycai.top/)均为合成演示。桌面、B、C、手机分别以 /、/b/、/c/、/mobile/ 进入，支持 #agent。桌面和 B 端各 13 个导航入口，C 端新增“我的事项”后 9 个，手机 14 个，共 49。旧 81 个会话保留，S82–S97 新增 16 个。全部入口、命令索引及专项断言见[任务图](issue-dag.html)及[总控](DEVELOP.md)。W41 是样例事项，W01 是 Windows 验收，W0 才是 Wave。Submission 81 不是会话 S81。
+
+| 场景 | 用户目标 | 复用模块 | 正常路径 | 异常路径 | 实机验收 |
+|---|---|---|---|---|---|
+| S1、S2、S74–S81 | 复核员查单票并跨页追问 | 会话、原件、证据面板 | 打开 S2，展开核验并写草稿，切研究发送，再切技能返回 | 切票不改投，取消新对话保留原绑定 | B-002、226 元、草稿和展开状态保持。仅 S2 从 2 条变 4 条，S1 仍 2 条，共 97 个会话 |
+| S3、S4、S18、S33、S42 | 四端创建、选择和管理会话 | 目录、会话列表、助手 | 选择文件夹、命名、关联材料，确认成功才打开。点击标题进入对话，仅浏览详情不改绑定 | 重名、越权、目录删除时不改投。取消保留原草稿 | 归档解除绑定，恢复后可继续。分支、搜索和重命名不改变原样例身份。手机返回原目录 |
+| S9、S11、S23、S25、S37、S49 | 查历史会话与活动 | 原会话、工作区活动、处理历史 | 从工作区回看原记录，按待办号追查触发者 | 删除来源或撤权后裁剪内容 | 历史样例可回放。会话、关联会话和活动记录不重复占用一级入口。历史查看不产生新运行 |
+| S6–S8、S20、S21、S35、S44、S45、S48 | 各端查原件、台账和复核证据 | 上传队列、原件工作台、版本比较 | 导入或选择材料，定位页码，复算后保存候选。财务人员做决定 | 同名文件、金额差异、税号缺失、旧版本、保存回执未知 | 文件选择、接收、解析、绑定各有状态。原件只读。移出台账不删文件。手机可拍照或选文件并回查受理结果 |
+| S5、S19、S22、S46 | 财务团队批量交接 | 工作台、Personal Agent、逐票队列 | 固定两票，A 生成待办，B 独立进入复核。桌面受理指定设备的单次审批 | 断线、停止待确认、预算不足、审批拒绝时不得自动续跑 | B 端汇总与逐票处置一致。手机明确转交桌面。取消不删回执，结项不遗漏在途写入 |
+| S34、S36、S40、S43、S47、S52 | 经办人补料并领取结果 | 待办、提交预览、回执、结果版本 | 在待办 71 填写来源，提交后按原操作查询。接受后按当前权限领取 | 网络中断、重复点击、撤权、另端已提交 | 同一业务操作只写一次。手机与电脑浏览器读取同一版本。已补料不开放未接受的导出 |
+| S10、S24、S38、S50 | 财务人员交叉核验，经办人查看获准摘录 | 研究计划、证据和报告 | 选资料、确认计划、采集、生成、审核和保存。按编号展开原文 | 中断需确认停止与恢复条件。来源失效、审核拒绝、部分报告和保存待查分别处理 | 每条结论可定位材料版本、原文区间和调用。修改计划不改写旧版报告。手机可查两份引用 |
+| S17、S32、S41、S53 | 本人跨会话复用偏好 | 目录记忆、来源与后端绑定 | 未确认时仅当前会话可见。明确确认后，同目录新会话可查偏好来源 | 切目录、异主同名、暂停、忘记、删来源、撤权或同名重建 | 双账号检查列表、搜索、计数、引用和真实模型输入。新会话无其他会话全文、草稿、工具回执或检查点 |
+| S12、S14–S16、S27、S29–S31、S54 | 配置模型、提示词、技能与扩展 | 资源目录、权限、子助手 | 区分普通、执行、评分用途。预览差异，明确发布新版本 | 必需工具缺失、依赖未解除、未授权写入、子执行未停止 | 旧运行保留原配置。停用影响适用的后续请求。手机只在获准范围试用 |
+| S57–S73 | 验证 17 个技能的实际能力 | 技能目录与样例（FM-040） | S57–S64 核验初审、定位、抬头、购销方、日期币种、明细与金额。S65–S73 核验冲突、缺件、候选、填表、审计、保存、交接和研究 | 部分就绪时说明限制。无来源不补造字段，试用不得写原件 | 逐个核对技能 ID、版本、必需和可选能力、输入与真实工具回执。演示输出另列 |
+| S13、S26、S28、S39、S51 | 个人看进度，团队看质量与回归 | 时间线、指标、反馈与样本 | 从耗时定位调用。反馈脱敏后形成候选样本，复核、重评、回归后再发布 | 评分超时、样本改版、门禁未过都需保留原因 | 区分工具与模型耗时，核对 T29。候选版本与回归版本不一致不得发布。旧分数保留 |
+| S55、S56 | 手机接续助手与管理个人设置 | 底部导航、我的、个人设置 | 从待办查原件，进入助手，返回原办理位置。按需切换主题与动效 | 软键盘遮挡、后台返回、切换身份 | 最后一条工具结果与确认按钮可达。关闭弹层恢复焦点。上一用户内容不可见 |
+| S82–S85 | 识别位置、检查环境、创建百票、逐票办理 | 07、19、20、54、56 | B 端登记，确认选中范围 | 跨位置同号、未授权访问 | 模式切换不迁移，原 60 张不重跑 |
+| S86–S91 | 开机后继续和核对外部动作 | 23、53–56、60 | 原 Work 41 / 尝试 3 / 阶段 17 / 提交 81 / Task 126 / 余 77 秒 | W43、W45、重复中断、模型未知 | 重启先 OFF；正常 60/10/0/30，首张可推进 FP-071。若 71 未知则 60/10/1/29，新外发 0 |
+| S92–S97 | 子执行、对账、补投、记忆与停用 | 24、42、43、52、54、61 | 逐项查原凭证后决定 | 未停稳、旧许可、撤权、投递丢响应 | 只补原结果；同一位置经确认召回；停用不取消 Work |
+| F01–16 与 W01–12、M01–12、D01–16 | 区分演示和实机 | 责任任务及 60、49 | 固定每个用例的独立初始状态 | 丢卷、断电、双写者或迟到请求 | 每条都有设备、版本和业务计数。只展开演示卡不通过 |
+
+## 五、目录规划
+
+```text
+Flowmate/
+  apps/desktop/               现有 Electron。主进程、Preload、渲染界面与设备操作
+  apps/web/                   规划。单一构建，内部区分 B、C、Mobile 的路由和布局
+  apps/host/                  本机命令分发与宿主生命周期
+  apps/service/               后台服务、认证管道与桌面连接
+  apps/composition.ts         组装业务服务、会话、运行时与工具
+  apps/personal-agent.ts      持续事项、审批、预算和恢复
+  apps/cloud-*.ts             自托管业务授权、运行、资料传输和回执
+  packages/contracts/         共享请求、响应、错误与运行时校验
+  packages/core/              业务服务、存储、记忆、研究、权限与资源
+  packages/data/              文档登记与读取
+  packages/employee-invoice/  发票工具与证据校验
+  packages/runtime-pi/        Pi AgentSession 适配
+  packages/runtime-durable/   持续执行与检查点
+  packages/logging/           事件、日志与运行轨迹
+  packages/shared/            现有宿主共享能力
+  resources/                  提示词、技能及扩展资源
+  agent-eval/                 评测执行、样本、评分与报告
+  deploy/cloud/               现有兼容部署资料，非本期部署入口
+  tests/                      主仓契约、集成与端到端验证
+  docs/Flowmate-Cloudflare-Pages-v2.1.0/  只读原型与验收样例
+  deploy/self-hosted/         拟议部署定义与打包输入，FM-051 独占
+  docs/architecture/          本文与内嵌总图
+```
+
+**组件归属。** 共享展示组件接收可显示的数据和操作回调。桌面宿主处理文件、窗口、凭据及本机设备授权。Web 处理受信登录、路由、浏览器上传和跨端查询。手机复用业务命令，单独实现单屏导航、触控和返回。仅在多个正式入口均验证可用后再决定共享 UI 代码的物理位置。禁止正式应用在运行时依赖 `docs`、静态演示域名或演示包的 `dist`。
+
+| 共享写入点 | 唯一所有者职责 | 可并行范围与限制 |
+|---|---|---|
+| 共享契约、命令注册、`apps/composition.ts` | 协调者统一收口接口、错误与注册 | 各端可并行读取和比对。契约尚未批准时不得同时改写共享入口 |
+| 存储接口、迁移序列、历史数据映射 | 存储负责人统一核对版本、备份、恢复和兼容 | 可并行准备隔离样本，不允许分别占用同一迁移编号 |
+| 公共视图、样式变量、导航入口 | 前端协调者维护复用边界和公共导出 | 独占桌面、Web 各业务区域及验证文件后才能并行写入。不得重复修改公共主题和入口 |
+| 运行时、业务操作、评测及证据 | 各独占模块一名负责人，集成结果由协调者收口 | 共享夹具和工具清单需单独指定所有者。评测写入与生产数据分开 |
+
+文件边界及候选并行关系见现有 Issue 与总控。具体人员和实施单元仍须在获批 PLAN 中明确。禁止额外 worktree，写入默认串行。
+
+**部署根与持久卷。** 唯一目标为 Windows 本机 Docker，部署根 `D:\docker\flowmate-pa`，源码留在 `D:\code\Flowmate`。未来由 51 核准后从仓库部署定义安装，固定项目名 flowmate-pa。部署根下拟放 compose.yaml、config/ 非敏感配置和环境示例、ssh/ 受限已知主机、logs/ 脱敏运维记录。凭据由受信来源在启动时提供，不能进镜像、浏览器或明文日志。检查脚本、预检、升级与回退由 Windows 控制器执行固定操作。禁止网页、模型或容器管理 Docker。
+
+| 单元 / 启动 | 基线配置与可达范围 | 归属、挂载与健康判定 |
+|---|---|---|
+| Bridge · control | 专属非特权 SSH 账号，仅 127.0.0.1:2222 → 22，核对主机公钥与固定命令，独立 bridge_net | ssh_identity 只读挂 /var/lib/flowmate-ssh，desktop_rpc 只读挂 /run/flowmate-authority。握手与实例匹配才可用。换钥拒连 |
+| Authority · control | 自托管专用 Linux 身份，读受限凭据目录。PG 外部网络与获准出站，手动开启前 locked | business → /var/lib/flowmate-authority。持有 desktop_rpc、callback_rpc，仅读 runtime_rpc。核对 PG 角色、schema、材料版本、原实例和历史读取 |
+| Agent Worker · execution | 非 root、只读根、无新增权限、去除多余能力，network_mode: none。仅 Unix Socket。无 PG 或模型凭据 | native → /var/lib/flowmate-runtime，runtime_rpc → /run/flowmate-runtime，callback_rpc 只读 → /run/flowmate-authority-runtime。核对绑定、原库、写者和许可，临时文件可重建 |
+| 既有 PostgreSQL · 外部维护 | 复用本机现有 Linux 引擎和获准网络别名，专库与最小权限角色，应用与迁移权限分离 | 数据卷归原维护方。Authority 通过容器内实际端口访问。核对主库可写、事务回滚及连接释放。绝不随本项目停用、重建或清空 |
+
+三服务各用固定发布版本的受信镜像，目标 restart 为 no。引擎、PG 启动不等于控制面已就绪。按[专项 Compose 草案](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md#L311)校验 Linux x86_64 构建、UID/GID、目录属主与凭据限制。宿主启动器校验本机 Docker context 与覆盖变量，按控制面 → 只读查证 → 明确许可 → Worker 受限接入顺序放行。模型代理与回调 Socket 按需授权。终止前先撤许可、等待收尾与锁释放，超时按异常退出查证。容器日志按版本及脱敏请求号关联。材料卷、原生卷和主机身份是独立持久对象，不把活跃 SQLite 直接放到 Windows 部署目录。凭据、卷及主机身份异常不自动替换。
+
+**迁移与回退。** 59 只针对已存在的旧服务数据。未部署时用合成工作区，原环境不可达时延期。停止派发并核对旧写者及未决效果，旧根转只读。将业务 SQLite 一致副本迁到专库，校验外键、序列、停止回执、模型绑定、资源与授权。Pi 原生卷只转移写权，不改格式。OFF 核对通过再切换。首笔新写入前可回切旧路由，已有新进度先停止写入并验证增量及反向导入。禁止双写、从本地库隐式迁移或直接用旧副本覆盖。
+
+## 六、分阶段 Coding 研发计划
+
+| 里程碑 | 目标 | Issue/Wave | 前置依赖 | 验收门禁 |
+|---|---|---|---|---|
+| M0 | 验证自举与四端基线 | W0 · 01–03 | 合成数据和原测试 | 环境独立、失败可复现、清理后可查 |
+| M1 | 主体、两种存储与单票待办 | W1–W3 · 04–16、19–22、28、50–54 | M0 | 原库可读、冷启 OFF、回执唯一、跨组织无泄露 |
+| M2 | 跨端任务、恢复、研究与记忆 | W4–W6 · 17–18、23–27、29–43、55–61 | M1 | 两票交接、百票恢复、迁移演练完整，未知效果零重发 |
+| M3 | 评测、回归及全量验收 | W7–W8 · 44–49 | M2 | 脱敏、版本、实机及外环核对。CI、人工审核与合并独立 |
+
+
+| 阶段 | Scope / Non-Goals | 所有权与文件边界 | 迁移与回滚 | 性能基线及未决事项 |
+|---|---|---|---|---|
+| M0 | 运行静态站与现有用例。不重写功能，不替换框架 | 验证协调者管理隔离样本与基线。原型目录只读 | 不迁移。清理隔离试验数据，保留失败证据 | 记录设备、构建版本、窗口和测量方法。真实设备、验证技能、设计节点及技能失败待确认 |
+| M1 | 核验身份、目录、候选、补件与回执。排除生产历史批量导入 | 契约与存储负责人分别负责 `packages/contracts`、`packages/core`。协调者收口入口 | 先用副本核对归属。未知主体不自动归入默认目录。冲突时停止写入并恢复原映射 | 对照原型测受理、回查、恢复耗时与重复写入次数。Web 部署及委托路径待验 |
+| M2 | 迁移已验证的视图与命令。排除未经授权的历史上传和全量同步 | 各端负责人独占视图，业务负责人维护宿主与运行时。公共入口按第五章收口 | 按场景接入，保留原件、历史版本和旧后端绑定。回退前先核对在途运行和提交 | 同数据量测冷启动、首屏、切页、长列表与弱网恢复。真实渲染成本需实测 |
+| M3 | 检查评分、反馈、回归与发布条件。不自动发布或合并 | 评测负责人维护 `agent-eval` 与独占用例。协调者核对跨端证据 | 保留旧样本和成绩，失败停止推广新版本，按已核实版本恢复 | 在相同模型、预算、数据、硬件和网络下比较时延分布、资源占用和覆盖。未实测前不写性能承诺 |
+
+**验证、设计联调与证据。** 下表为获批后可用的入口，执行结果以第七章为准。本版采用 `docs/verification/issue-FM-NNN/`，具体分类按总控第五章。本轮未创建证据目录。
+
+| 阶段 | 工程验证入口 | 前端与 Figma 验收 | 证据子目录 |
+|---|---|---|---|
+| M0 | 静态包 HTTP 驱动、主仓定向测试，核实项目验证技能的启动和 doctor 入口 | 静态站与本地包使用同一账号样例、视口、主题和版本。登记获准的 Figma 节点或访问限制 | `baseline/` 放入口清单、基准截图、环境和失败样例 |
+| M1 | 主仓 `bun run typecheck`、`bun run test:unit` 及补件、处置和目录隔离测试 | 对照确认、待查、冲突、撤权和取消变体。分别核对按钮反馈和实际写入次数 | `contracts/` 放脱敏请求、前后版本、回执及负例 |
+| M2 | 主仓 `bun run build:desktop`、`bun run test:integration`、`bun run test:e2e`。Web 命令随正式工程确定 | 执行第 3.3 节联调。桌面 1440 × 900、1280 × 800。手机 390 × 844、360 × 800。检查浅深主题、真实窗口缩放和断点两侧 | `live/` 按终端和样例放录屏或截图、操作、状态、副作用与清理结果 |
+| M3 | 主仓 `bun run test`，按获批样本运行隔离回归。扩展实际 CI 前先核实项目条件 | 相同场景复验视觉、键盘、触控与异常恢复。确认差异已修复或明确受阻 | `regression/`、`outer-loop/` 放回归结果、设计差异、验证覆盖与阻塞原因 |
+
+## 七、当前版本详细规划与 Goal 准入
+
+| AS-IS 能力/证据 | TO-BE 契约 | GAP | 保留/改造 | 迁移与回滚 | 验收 |
+|---|---|---|---|---|---|
+| M0 · 静态页面与桌面测试 | 01–03 隔离复现 | 项目验证 Skill 未建立 | 先手动自举，保留失败 | 只回收本轮资源 | 旧 optional-invoice 四例未确认修复 |
+| M1 · 当前 Host 与 SQLite | 04–16、19–22、28、50–54 | PG、正式 Web、控制协议待开发 | 复用领域命令与桌面白名单 | 原库副本与回滚练习 | 未选择不触发执行 |
+| M2 · 原队列、记忆与资源 | 17–18、23–27、29–43、55–61 | 受控恢复与双库对账未实测 | 复用原生凭据与历史 | 只切一次写权 | D01–16 与跨端业务联合验收 |
+| M3 · 现有评测及测试入口 | 44–49 | 真实设备和 CI 待验 | 同版证据与回归 | 不覆盖原失败 | 缺关键证据不放行 |
+
+### 本次核验结果
+
+2026-12-23，Windows 本机、Bun 1.4.5、Chrome 159.0.8154.113。核验范围为静态页面、结构、隔离原型与选定测试。完整生产验收另行授权。
+
+- 本地 HTTP 预览四端及线上四条 #agent 入口均可打开，线上 B、C 并行加载超时后逐个访问成功。页面标示 2.1.0。核对工作区 97、S82–97、两种模式合计 16 个故障选择、68＋6 个命令展示与 40 张验收卡。没有对公开站提交数据。桌面、B、C、手机各用独立页面，不能据此证明跨机同步。
+- 在临时 HTTP 站点按“检查运行环境 → 开启本次执行 → 查看可恢复事项 → 继续所选”操作。只有 W41 可勾选。点击推进一阶段后 FP-071 生成 v1，仍处置 60 张、10 张待补。刷新模拟冷启动后，自托管为 OFF、尝试 3 / 阶段 18 / 余 69 秒，切回本地仍为阶段 17 / 余 77 秒。属于浏览器合成状态验证，不证明数据库或 Windows 断电恢复。
+- 桌面静态 W41 每页 8 张共 13 页。1440×930 交替切换全部与待补件，丢弃首次，12 次双动画帧观测中位约 8.2 ms、最高 8.4 ms。六视口均无页面级横向溢出。此数据受无头浏览器计时影响，不作为 SLA。
+- esbuild 内存打包 React 19.3.0 生产原型，同一行更新 40 次。全量 100 行、分页 8 行、分页加稳定 Props 与 memo 分别调用行渲染 4000、320、40 次，强制布局 p95 约 0.4、0.1、0.1 ms。合成行不代表正式复杂列表。先分页，实测热点才做 memo，不默认虚拟化。
+- 两个独立内存 SQLite 模拟业务与原生记录，旧代次、首次领取、同版本迟到领取影响行数 0/1/0。补投同一结果首次 1、重放 0。控制原型验证六操作，OFF、旧代次、未选中、正常选中、71 未明的可推进数依次为 0、0、0、30、29。原 Zod 拒绝补料中混入 epoch。未验证 PG 真并发、容器重启或外部服务。
+- 选定 storage、submission-stop、cloud-storage、cloud-queue、versions 及桌面连接、队列、面板测试共 8 文件，69 通过、3 跳过、0 失败。跳过为 Linux 权限相关的原生目录检查，不能计为通过。未覆盖 03 既有技能故障。
+- 部署根存在，检查时未见条目。desktop-linux 指向本机命名管道，无 DOCKER_HOST / DOCKER_CONTEXT 覆盖。Compose v5.8.1，未发现 2222 监听。引擎管道不可达，PG 容器、网络、角色、数据卷及重启策略均待核实。未启动服务、写入部署根或执行迁移。
+
+### Goal 准入与停止条件
+
+本版文档仅交付草案。确认后按 [DEVELOP.md](DEVELOP.md) 先核实唯一 Issue、独立 PLAN、负责人、依赖状态、基线和隔离资源，再决定是否 Ready。禁止额外 Worktree。写入默认串行，缺证据不放行。产品缺陷单独回到内环。未授权不得部署、发布、合并或关闭。
