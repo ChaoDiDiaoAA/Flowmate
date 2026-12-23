@@ -1,8 +1,9 @@
-# Flowmate v2.1.0 架构设计与研发计划
+# Flowmate v2.2.8 架构设计与研发计划
 
-> **状态**　Draft · 待用户确认。v2.0.3 架构、49 项规格、开发总控及接口修订的确认记录保留。本次新增设计不授予实施、部署或发布权限。  
-> **产品目标**　同一张票从登记、取证、补件、复核到处置均有可查凭证。Windows 停机后保留原进度，再次启动由本人决定哪些自托管事项可以继续。  
-> **依据**　[四端总方案](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-v2.1.0.md) · [双模式专项方案](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md) · [开发总控](DEVELOP.md) · [交互式任务图](issue-dag.html)。Issue-Driven + Contract-First + pstack 双循环验证。
+> **状态**　v2.2.8 文档已于 2026-12-23 确认。76 个 Issue 已同步到 GitHub。产品实施、企业外发和部署均未授权。<br>
+> **目标**　同一张票经人工复核与逐票处置后，由本人选择飞书或钉钉。平台办理后，原票、持续事项、申请和会话按同一版本展示结果。
+> **依据**　[四端总方案](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项方案](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md) · [开发总控](DEVELOP.md) · [交互式任务图](issue-dag.html)。Issue-Driven + Contract-First + pstack 双循环验证。
+> [OA 专项](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-OA-Feishu-DingTalk-v2.2.8.md) · [开发提示词](./GOAL_PROMPTS.md) · [全部计划](../plans/v2.2/)。本文列出的新接口均待实施。
 
 ## 一、顶层架构
 
@@ -15,29 +16,30 @@
 %%{init: {"theme":"base","htmlLabels":false,"themeVariables":{"background":"#FFFFFF","primaryColor":"#FFFFFF","primaryTextColor":"#122F47","edgeLabelBackground":"#FFFFFF","clusterBkg":"#FFFFFF","clusterBorder":"#AABFCD","fontFamily":"Microsoft YaHei, sans-serif","fontSize":"12px","lineColor":"#546F83"},"themeCSS":":root,svg,.root,.edgeLabel,.labelBkg{background:#FFFFFF!important}.cluster rect,.edgeLabel rect{fill:#FFFFFF!important;opacity:1!important}.flowchart-link{stroke-width:1.4px} text,tspan{font-family:Microsoft YaHei,sans-serif!important} .cluster-label text,.edgeLabel text{paint-order:stroke;stroke:#FFFFFF!important;stroke-width:4px;stroke-linejoin:round}","flowchart":{"useMaxWidth":true,"nodeSpacing":4,"rankSpacing":22,"padding":4,"diagramPadding":6,"curve":"basis","defaultRenderer":"dagre-wrapper","htmlLabels":false,"wrappingWidth":198,"subGraphTitleMargin":{"top":1,"bottom":8}},"layout":"dagre"}}%%
 flowchart TD
   subgraph client ["客户端层"]
-    desk["桌面 · Electron<br/>模式、审批、恢复中心"]
-    web["统一 Web（新增）<br/>B 批量 · C 与手机<br/>共享表单及回执"]
+    desk["Electron<br/>复核、送审、恢复"]
+    web["统一 Web<br/>B、C 与手机<br/>申请、补件与回执"]
   end
 
   subgraph gateway ["接入与网关层"]
-    ipc["本机控制器 · IPC<br/>SSH Bridge"]
-    api["Web 接入（新增）<br/>登录、授权与去重"]
+    ipc["控制器 · IPC<br/>SSH Bridge"]
+    api["Web 接入<br/>登录、授权与去重"]
   end
 
   subgraph service ["应用与领域服务层"]
     local["本地执行<br/>Host 或后台服务"]
-    team["Authority<br/>派发、复核与交付"]
-    portal["Web 业务适配<br/>补件、会话与记忆<br/>深度研究与团队配置"]
-    quality["评测回归 · 复用<br/>隔离试验与反馈"]
+    team["Authority<br/>处置、申请、回写"]
+    portal["Web 业务适配<br/>补件、会话与记忆<br/>研究与配置"]
+    quality["评测回归<br/>隔离试验与反馈"]
   end
 
   subgraph async ["异步基础设施层"]
+    connector["OA 连接器<br/>领取、事件与对账"]
     durable["Agent Worker<br/>Pi 与原生卷"]
   end
 
   subgraph datastore ["数据与知识层"]
     files["本地库与原件"]
-    ledger["PG 专库 · 材料卷"]
+    ledger["PG · 收发件箱"]
     personal["会话与偏好"]
     cases["样本与报告"]
   end
@@ -47,6 +49,7 @@ flowchart TD
     search["公开检索"]
     memory["外部记忆"]
     observe["观测平台"]
+    native["飞书或钉钉<br/>原生审批"]
   end
 
   desk -->|"IPC"| ipc
@@ -57,6 +60,9 @@ flowchart TD
   api -->|"核验主体"| portal
   portal -->|"评测委托待验"| quality
   portal -->|"批次与补件"| team
+  team -.->|"申请意图"| connector
+  connector -.->|"核验与收件"| ledger
+  connector -.->|"送审与查单"| native
   team -.->|"投递任务"| durable
   durable -.->|"回传结果"| team
   local -->|"保存候选"| files
@@ -64,8 +70,8 @@ flowchart TD
   portal -->|"按归属读写"| personal
   quality -->|"归档"| cases
   local -.->|"推理"| model
-  team -.->|"代理调用"| model
-  portal -.->|"生成回答"| model
+
+
   portal -.->|"取证"| search
   portal -.->|"召回"| memory
   quality -.->|"导出"| observe
@@ -77,7 +83,7 @@ flowchart TD
   classDef planned fill:#FFFFFF,stroke:#B45F10,stroke-width:1.5px
   class quality,files,cases,model,search,memory,observe reuse
   class ipc,durable,local,team,ledger,desk change
-  class web,api,portal,personal planned
+  class web,api,portal,personal,connector,native planned
 ```
 
 图中蓝色表示可复用的能力，绿色表示需要改造的能力，橙色表示目标新增能力。文字标明待验证的连接。实线表示请求或读写，虚线表示异步交互或外部调用。**复用指已有工程能力，跨端接入仍须验证。**
@@ -91,6 +97,8 @@ flowchart TD
 | 运行反馈进入评测 | 评测进程使用隔离试验环境，按版本重放并评分。团队侧如何委托评测待验证 | 评测样本、轨迹、评分和发布记录独立保存。导出观测数据不能修改业务台账 |
 
 **部署边界。** 一个 Electron 工程与一个统一 Web 工程。手机独立布局、复用获授权业务命令。图中 Authority、Bridge 和 Worker 位于本机 Docker。桌面接入合并表示本机控制与受限转发，Bridge 单独部署。Worker 的 SQLite 仅由该 Worker 写。Web 网关及业务适配为目标能力，接入拓扑由 04 实验决定。当前三容器不提供公网 Web 服务，不能用回环 SSH 或公开静态站直接承接跨设备访问。
+
+**OA 读图。** 连接器领取 PG 事务中的发送意图，按独立许可只向所选平台发起。收到通知后先保存，再查询原实例。连接器不裁决业务，Authority 在同一事务内校验并回写。普通会话只能引用受权快照。公开 Pages 不接入任何真实服务。
 
 ### 架构图构建要求
 
@@ -117,19 +125,21 @@ flowchart TD
 
 ## 二、存量代码审计与最小改造
 
-本地基线 `393c31c`。专项引用的历史修订 `a2b9159` 在本地对象库不可用，按当前实现核对，未声称两个版本相同。codebase-memory 确认 Host 和原服务端入口共同调用 createApplication。部分动态装配未完整解析，以下定位已直接核对。
+本轮基线为 main 的 `8a40de1`。#34、#35 已进入历史。索引定位后直接核对 [Preload](../../apps/desktop/preload/index.ts#L240)、[Host](../../apps/host/dispatch.ts#L556)、[Application](../../packages/core/src/application.ts#L303)、[事项服务](../../packages/core/src/personal-agent/invoice-work.ts#L223)和[处置仓储](../../packages/core/src/personal-agent/repository.ts#L1188)。仓储按 requestId 查原操作，核对 expectedRevision、未决条目和接受回执。复用该凭证，不复用桌面工具审批权限。尚未在 apps、packages 查到企业 OA 连接器或申请账本。
 
 | 缺陷或契约缺口 | 源码证据 | 最小改造 | 验收 | Issue |
 |---|---|---|---|---|
-| 正式 Web 未建，旧演示目录已移出 | [新版入口](../Flowmate-Cloudflare-Pages-v2.1.0/index.html) · [主仓工程](../../package.json) | 从四端操作复用界面语义，先验证共享组件再接入宿主 | 不依赖站点或示例身份 | 02、05–08 |
+| 正式 Web 未建，旧演示目录已移出 | [新版入口](../Flowmate-Cloudflare-Pages-v2.2.8/index.html) · [主仓工程](../../package.json) | 从四端操作复用界面语义，先验证共享组件再接入宿主 | 不依赖站点或示例身份 | 02、05–08 |
 | 原桌面与服务端共用业务库入口 | [组装](../../apps/composition.ts#L98) · [启动](../../apps/composition.ts#L697) | 保留本地 SQLite，将自托管业务事务移到 PG。分开只读检查与自动启动 | 无 Docker 本地可用，容器冷启动没有外发 | 50、52、54 |
 | 服务恢复可能触发旧任务 | [发现后恢复](../../apps/cloud-runtime-service.ts#L128) · [resume](../../packages/runtime-durable/src/runtime.ts#L1194) | 旧自动调用逐个加许可与原绑定判断。禁止通过历史读取调用 resume | OFF 零派发，补投零推理 | 24、53–55 |
 | 原执行协议和物理部署耦合 | [入口](../../apps/cloud-authority-main.ts) · [SSH](../../apps/desktop/main/cloud-ssh-launch.ts) | 退出独立云端部署，保留 cloud_* 协议兼容名、授权与资源检查，远程选项禁用 | 非本机 context 和未登记地址拨号为零 | 07、51、58、59 |
 | 只看 Work 不能恢复原执行 | [原生库](../../apps/cloud-runtime-storage.ts) · [业务迁移](../../packages/core/src/storage/migrations/021_personal_agent.sql#L250) | 保留原模型、停止、阶段绑定和旧凭证，按实例查证 | 异主、缺卷和孤儿引用只读阻塞 | 11、52、53、59 |
 | 已有业务链仍要接入可信身份 | [分发](../../apps/host/dispatch.ts) · [应用](../../packages/core/src/application.ts) | 补齐成员、授权与 Web 接口，按原版本投影，控制通道留在本机 | 跨端补件只有一份，撤权后搜索、计数和深链同时失效 | 04、08–10、13–27 |
-| 资源发现与评测需要独立证据 | [能力图](../../packages/core/src/skill-hub/capability-map.ts) · [评测入口](../../agent-eval/src/desktop/service.ts) | 保留旧失败记录，组装时核对工具可用性，评测根与业务根分开 | 03 四例复测，T29 单独核对 | 03、38–49 |
+| 资源发现与评测需要独立证据 | [能力图](../../packages/core/src/skill-hub/capability-map.ts) · [评测入口](../../agent-eval/src/desktop/service.ts) | 保留旧失败记录，组装时核对工具可用性，评测根与业务根分开 | 03 四例定向通过，T29 单独核对 | 03、38–49 |
 
 ### 前端复用边界
+
+[事项入口](../Flowmate-Cloudflare-Pages-v2.2.8/assets/invoice/widgets.js)、[票面复核](../Flowmate-Cloudflare-Pages-v2.2.8/assets/invoice/desk.js)和[关联回写](../Flowmate-Cloudflare-Pages-v2.2.8/assets/invoice/bridge.js)提供四端对照。端侧复用交互与样式，按[申请界面](../Flowmate-Cloudflare-Pages-v2.2.8/assets/oa/ui.js)、[绑定投影](../Flowmate-Cloudflare-Pages-v2.2.8/assets/oa/link.js)与[平台回放](../Flowmate-Cloudflare-Pages-v2.2.8/assets/oa/replay.js)核对状态。真实审批不提供本地模拟决定。用外部虚构样票另测 200 元未税加 18 元税额。合计 200 元时阻止确认，修正到 218 元再人工复核。复核退回只建补件，票号、销售方或金额变更后重做复核。
 
 | 责任 | 数据与事件 | 工程及验证 |
 |---|---|---|
@@ -181,7 +191,7 @@ flowchart TD
 - **Web 提案。** 沿用已确认的目录契约，以 `/api/v1/me/folders` 为目录入口。由可信登录态派生组织和用户。创建及确认写入带 `Idempotency-Key`，变更带 `If-Match`。创建成功返回 201 后再切换。删除返回 202 和操作号，旧目录先失效。无权与不存在均为 404，重名 409，版本冲突 412，非法名称 422。这些接口未在生产网关验证。
 - **回答与流式事件。** 目标消息按版本保存 `messageId`、`sessionId`、角色、时间和有序 `blocks[]`。保留模型、真实耗时、用量、可公开步骤、脱敏工具记录及来源引用。缺失信息显示不可用。客户端按主体、目录、会话和运行检查事件，断线后按原标识查持久结果。打开旧回答不调用模型重算。
 
-#### 接口契约与适配规则（修订待确认）
+#### 接口契约与适配规则（文档已确认）
 
 **事实边界。** 现有 IPC、Host、应用服务和 Zod 定义可从源码定位。以下 Web 协议、共享投影和各 Issue 中标为“拟议”的内部端口均为目标设计，未部署，未获得产品实施授权。先按现有 Zod 校验领域输入，再做受限输出投影。禁止将 Web DTO 原样转交宿主。HTTP 操作归定义它的 Issue，其他任务只引用。操作号如 `FM-022.01` 是文档定位符，不是运行时请求号。
 
@@ -309,7 +319,99 @@ flowchart TD
 **隔离验证记录。** 同一补件输入直接传入原始 Schema 会因缺少路径与修订被拒，映射后通过。旧示例 note / materialIds 被拒，text / materials 的纯文字与带版本材料均通过。21 项现有 Zod 断言覆盖补件、回执、续跑、决定、导出和输入受理。SQLite 内存实验按序提交、重放、改意图、旧修订、异主、异组织，得到 saved、replay、conflict、stale、deny、deny，最终一个回执、修订 2。优先保留现有 Zod 与薄适配层。此处仅验证结构和顺序模拟，没有真实并发、身份源或生产服务验收。
 
 - WorkMemory 为受限投影 `memoryId:Id workId:Id phaseId:Id itemId:Id text:Text scope:work/location rev:Rev`。区别于文件夹的 Memory，禁止按同名目录跨实例召回。Web 由受信业务入口映射获准命令，不能下发 PG、SSH、设备或 OpenViking 管理凭据。
-- 新版投影共 110 个 Method + Path，按 [接口索引](DEVELOP.md)逐项定位。保留旧 101 条，增设事项改名、授权与本人读取、事项记忆。实际受权复核按对象和动作核对，不因 C 端或手机可见就默认授予接受权。
+- 原 v1 投影共 110 个 Method + Path，按 [接口索引](DEVELOP.md)逐项定位。保留旧 101 条，增设事项改名、授权与本人读取、事项记忆。实际受权复核按对象和动作核对，不因 C 端或手机可见就默认授予接受权。
+
+<a id="oa-api"></a>
+
+#### 企业 OA 的受理与回写
+
+[总方案 §1.5](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) 给出 FM22-01 至 08 的交付顺序。[专项 §5 至 §8](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-OA-Feishu-DingTalk-v2.2.8.md)约束平台协议、失败处理和试点。原 110 个 v1 目标继续存在。下表另列 22 个 v2 内部操作，其中交接、按键回查及模板查询是拟议细化。端点只挂在受限网关，公共注册归 09。真实审批决定仍在平台完成。专项中的代理决策路由保持关闭，不提供聊天审批或直接改为通过的入口。
+
+- **登录与传输。** 受控客户端经内网 HTTPS 调用 Authority。服务端从登录会话取组织、租户和成员。每次核对工作区、资源归属与角色。路径参数均为非空业务 ID。traceId 贯穿请求，JSON 为默认格式，原件使用 multipart。平台凭据只供服务端使用。
+- **条件。** K 要求 Idempotency-Key。KV 还要求 If-Match 或等价的 expectedRevision。相同主体和操作键先比对原业务字段，同参返回原回执，异参 409。读操作无创建权限。401 要求恢复登录，403 拒绝失权，404 隐藏不可见资源，409 冲突，412 重读版本，422 修正业务输入，429 按返回指示退避，503 标为不可用。错误体仅返回 code、traceId、可见原因及允许动作。
+- **数据。** Id、Text、Ticket、Cursor 为字符串，Int 为整数，Rev 为正整数，Seq 为非负递增整数，Time 为带时区时间，Bool 为布尔值，问号表示可选。Provider 仅 feishu 或 dingtalk。金额按人民币分存储。Claim 含 claimId、revision、state、stateSeq 和授权可见来源。Event 含 seq、版本、来源、动作、时间和受限意见引用。Field 含平台控件标识、类型、必填性与可选值。Action 是当前允许的动作。
+- **状态。** 草稿 DRAFT 经本人确认后写 QUEUED，领取时转 SENDING，唯一实例确认后为 PENDING。结果不明进入 UNKNOWN，不能唯一匹配则 HOLD。只有详情核实后进入 APPROVED、REJECTED 或 CANCELED。后两者修订生成新版本。已通过又撤销转 HOLD 并通知财务。审批不触发付款、记账、旧任务续跑或记忆提取。
+
+| 契约与用途 | 方法及路径 | 角色与条件 | 请求 | 成功 | 异常与副作用 |
+| --- | --- | --- | --- | --- | --- |
+| FM-062.01 · 登记原件 | `POST /api/v2/workspaces/{workspaceId}/invoices` | 本人或财务 · K | `file:File 或 originalId:Id` | `201 invoiceId:Id documentVersion:Rev state:registered` | 413 超限，415 类型不符，不写半份原件 |
+| FM-062.02 · 人工复核 | `POST /api/v2/workspaces/{workspaceId}/invoices/{id}/reviews` | 复核员 · KV | `decision:ACCEPT/RETURN amountMinor:Int taxMinor:Int seller:Text number:Text reason?:Text` | `201 reviewId:Id dispositionRequestId?:Id workId?:Id` | 422 价税不符。RETURN 只派补件，ACCEPT 还须核对处置 |
+| FM-062.03 · 原票追溯 | `GET /api/v2/workspaces/{workspaceId}/invoices/{id}/trace` | 可见成员 · — | `documentVersion?:Rev` | `200 workId:Id itemId:Id claimId?:Id stateSeq:Seq allowed:Action[]` | 404 不可见，缺绑定标待查，禁止按金额联想 |
+| FM-062.04 · 最小交接 | `POST /api/v2/workspaces/{workspaceId}/oa/transfers` | 本人授权 · K | `transferId:Id documentVersion:Rev dispositionRequestId:Id workId:Id itemId:Id` | `201 receipt:Id expenseId:Id` | 409 同键不同快照，未确认不能申请 |
+| FM-062.05 · 查询交接 | `GET /api/v2/workspaces/{workspaceId}/oa/transfers/{transferId}` | 本人 · — | `无` | `200 state:pending/accepted receipt?:Id` | 404 未证实，不重复上传 |
+| FM-064.01 · 查询可用连接 | `GET /api/v2/workspaces/{workspaceId}/oa/capabilities` | 当前成员 · — | `provider?:Provider` | `200 templates:Id[] provider:Provider read:Bool send:Bool checkedAt:Time` | 403 失权，禁返密钥 |
+| FM-064.02 · 只读探测 | `POST /api/v2/workspaces/{workspaceId}/oa/connections/{id}/check` | 管理员 · K | `configRef:Id` | `200 identity:Bool schema:Bool events:Bool quota:Int` | 503 依赖不可达，仅记录探测时间 |
+| FM-064.03 · 设置许可 | `PATCH /api/v2/workspaces/{workspaceId}/oa/connections/{id}` | 管理员 · KV | `read:Bool send:Bool scope:Id[] revision:Rev` | `200 revision:Rev read:Bool send:Bool` | 412 陈旧修订，停写立即生效 |
+| FM-064.04 · 读取配置范围 | `GET /api/v2/workspaces/{workspaceId}/oa/connections/{id}/templates` | 管理员或本人 · — | `provider:Provider` | `200 templates:Id[] fields:Field[] binding:active/missing` | 403 非成员，绑定只返回本人可见状态 |
+| FM-067.01 · 核对原单 | `POST /api/v2/workspaces/{workspaceId}/oa/claims/{id}/reconcile` | 本人或财务 · KV | `revision:Rev` | `202 operationId:Id state:QUEUED` | 409 已有核验，复用原操作。只查询 |
+| FM-067.02 · 异常核验 | `POST /api/v2/workspaces/{workspaceId}/oa/exceptions/{id}/resolve` | 两名不同授权人 · KV | `evidenceId:Id revision:Rev` | `200 state:HOLD/PENDING` | 403 同人重复证明。无唯一详情维持 HOLD |
+| FM-068.01 · 申请草稿 | `POST /api/v2/workspaces/{workspaceId}/oa/drafts` | 本人 · K | `workId:Id itemId:Id dispositionRequestId:Id provider:Provider purpose:Text` | `201 claimId:Id sessionId:Id revision:Rev amountMinor:Int` | 409 费用占用，422 未处置 |
+| FM-068.02 · 核实预览 | `POST /api/v2/workspaces/{workspaceId}/oa/drafts/{id}/preview` | 本人 · KV | `expectedRevision:Rev` | `200 confirmation:Ticket expiresAt:Time amountMinor:Int` | 412 模板已变，重读快照 |
+| FM-068.03 · 提交意图 | `POST /api/v2/workspaces/{workspaceId}/oa/drafts/{id}/confirm` | 本人 · KV | `expectedRevision:Rev confirmation:Ticket` | `202 operationId:Id state:QUEUED` | 403 许可关闭，412 已过期，禁止排队 |
+| FM-069.01 · 查回原操作 | `GET /api/v2/workspaces/{workspaceId}/oa/operations/{id}` | 本人或复核员 · — | `无` | `200 state:State instanceId?:Id receipt?:Id` | 404 不可见，无创建副作用 |
+| FM-069.02 · 按键找回 | `GET /api/v2/workspaces/{workspaceId}/oa/operations/by-key` | 本人 · — | `key:Id` | `200 operationId:Id state:State` | 404 待核实，先匹配此固定路由 |
+| FM-071.01 · 查询台账 | `GET /api/v2/workspaces/{workspaceId}/oa/claims` | 可见成员 · — | `provider?:Provider state?:State cursor?:Cursor` | `200 items:Claim[] next?:Cursor` | 403 已撤权，不返回其他租户数量 |
+| FM-071.02 · 审批详情 | `GET /api/v2/workspaces/{workspaceId}/oa/claims/{id}` | 可见成员 · — | `revision?:Rev` | `200 claimId:Id revision:Rev state:State stateSeq:Seq history:Event[]` | 404 记录不可见，意见按角色裁剪 |
+| FM-071.03 · 修订补件 | `POST /api/v2/workspaces/{workspaceId}/oa/claims/{id}/revise` | 本人 · KV | `expectedRevision:Rev expectedSeq:Seq reason:Text` | `201 claimId:Id revision:Rev state:DRAFT` | 409 非已核实驳回或撤回。保留旧版 |
+| FM-071.04 · 回读绑定 | `GET /api/v2/workspaces/{workspaceId}/oa/sessions/{sid}/claim` | 会话与申请均可见 · — | `无` | `200 claimId:Id stateSeq:Seq revision:Rev state:State` | 404 不可见，禁止按名称重绑 |
+| FM-071.05 · 补查历史 | `GET /api/v2/workspaces/{workspaceId}/oa/claims/{id}/events` | 可见成员 · — | `afterSeq:Seq cursor?:Cursor` | `200 events:Event[] next?:Cursor` | 409 序号缺口，重取快照 |
+| FM-071.06 · 授权通知 | `GET /api/v2/workspaces/{workspaceId}/oa/stream` | 当前成员 · — | `afterSeq?:Seq` | `200 text/event-stream claimId:Id stateSeq:Seq` | 403 撤权断流，不广播审批正文 |
+
+**请求对照。** 以工作区 demo 和模拟票据为例。POST drafts 发送 `{"workId":"w7","itemId":"i2","dispositionRequestId":"d2","purpose":"资料","provider":"feishu"}`。201 返回 `{"claimId":"c7","sessionId":"s7","revision":1,"amountMinor":22600}`。确认时再验主体、模板、金额、来源和平台，202 只返回操作编号。换平台占用同笔权益返回 `409 {"code":"EXPENSE_OCCUPIED","traceId":"demo"}`，不能泄露其他工作区信息。以下逐操作示例为合成值，字段定义见上表。
+
+| 操作 | 输入示例 | 预期回执 | 拒绝或异常 |
+| --- | --- | --- | --- |
+| FM-062.01 | `file=demo.pdf originalId=demo-1` | `201 invoiceId=demo-1 documentVersion=1` | 413 超限，415 类型不符，不写半份原件 |
+| FM-062.02 | `decision=ACCEPT amountMinor=22600 taxMinor=2600 seller=demo number=demo reason=demo` | `201 reviewId=demo-1 dispositionRequestId?=demo-1` | 422 价税不符。RETURN 只派补件，ACCEPT 还须核对处置 |
+| FM-062.03 | `documentVersion=1` | `200 workId=demo-1 itemId=demo-1` | 404 不可见，缺绑定标待查，禁止按金额联想 |
+| FM-062.04 | `transferId=demo-1 documentVersion=1 dispositionRequestId=demo-1 workId=demo-1 itemId=demo-1` | `201 receipt=demo-1 expenseId=demo-1` | 409 同键不同快照，未确认不能申请 |
+| FM-062.05 | `路径按 demo-1 取值` | `200 state=pending receipt?=demo-1` | 404 未证实，不重复上传 |
+| FM-064.01 | `provider=feishu` | `200 templates=[] provider=feishu` | 403 失权，禁返密钥 |
+| FM-064.02 | `configRef=demo-1` | `200 identity=true schema=true` | 503 依赖不可达，仅记录探测时间 |
+| FM-064.03 | `read=false send=false scope=[u1] revision=1` | `200 revision=1 read=true` | 412 陈旧修订，停写立即生效 |
+| FM-064.04 | `provider=feishu` | `200 templates=[] fields=[]` | 403 非成员，绑定只返回本人可见状态 |
+| FM-067.01 | `revision=1` | `202 operationId=demo-1 state=QUEUED` | 409 已有核验，复用原操作。只查询 |
+| FM-067.02 | `evidenceId=demo-1 revision=1` | `200 state=HOLD` | 403 同人重复证明。无唯一详情维持 HOLD |
+| FM-068.01 | `workId=demo-1 itemId=demo-1 dispositionRequestId=demo-1 provider=feishu purpose=demo` | `201 claimId=demo-1 sessionId=demo-1` | 409 费用占用，422 未处置 |
+| FM-068.02 | `expectedRevision=1` | `200 confirmation=demo-only expiresAt=2026-12-23T08:00Z` | 412 模板已变，重读快照 |
+| FM-068.03 | `expectedRevision=1 confirmation=demo-only` | `202 operationId=demo-1 state=QUEUED` | 403 许可关闭，412 已过期，禁止排队 |
+| FM-069.01 | `路径按 demo-1 取值` | `200 state=PENDING instanceId?=demo-1` | 404 不可见，无创建副作用 |
+| FM-069.02 | `key=demo-1` | `200 operationId=demo-1 state=PENDING` | 404 待核实，先匹配此固定路由 |
+| FM-071.01 | `provider=feishu state=PENDING cursor=demo-1` | `200 items=[] next?=demo-1` | 403 已撤权，不返回其他租户数量 |
+| FM-071.02 | `revision=1` | `200 claimId=demo-1 revision=1` | 404 记录不可见，意见按角色裁剪 |
+| FM-071.03 | `expectedRevision=1 expectedSeq=3 reason=demo` | `201 claimId=demo-1 revision=1` | 409 非已核实驳回或撤回。保留旧版 |
+| FM-071.04 | `路径按 demo-1 取值` | `200 claimId=demo-1 stateSeq=3` | 404 不可见，禁止按名称重绑 |
+| FM-071.05 | `afterSeq=3 cursor=demo-1` | `200 events=[] next?=demo-1` | 409 序号缺口，重取快照 |
+| FM-071.06 | `afterSeq=3` | `200 text/event-stream=demo-1 claimId=demo-1` | 403 撤权断流，不广播审批正文 |
+
+#### 原生平台契约和故障隔离
+
+65 维护飞书适配器，66 维护钉钉适配器。它们只返回平台对象或错误。64 调用只读检查，67 查询原单，69 是唯一发送者，70 持久化事件。写权限按组织、应用、成员与模板分别核准。令牌按租户和应用隔离，不出服务端。配置由用户准备，未使用真实凭据探测。飞书只引用 FEISHU_ENABLED、FEISHU_APP_ID、FEISHU_APP_SECRET、FEISHU_APPROVAL_CODE。钉钉使用既有 Client ID 和 Client Secret，另核 processCode、UserID、部门与发起范围。应用 ID、模板 ID 和实例 ID 不能互代。
+
+| 编号与调用 | 路径或协议 | 必填输入与输出示例 | 失败处理 |
+| --- | --- | --- | --- |
+| FS01 应用令牌 | POST /open-apis/auth/v3/tenant_access_token/internal | app_id、app_secret 均为私有字符串引用。成功须有 tenant_access_token 与 expire | 无效凭据停止该连接 |
+| FS02 定义 | GET /open-apis/approval/v4/approvals/{approval_code} | 定义编码字符串，读取控件 ID、类型及必填状态 | 缺权限或模板变化禁止旧预览 |
+| FS03 发起 | POST /open-apis/approval/v4/instances | approval_code、授权 user_id 或 open_id、form 序列化数组和本次 uuid。code 为 0 且 data.instance_code 非空 | uuid 冲突、应答丢失或缺实例号仅查原单 |
+| FS04 详情 | GET /open-apis/approval/v4/instances/{instance_id} | 原实例编码，核对 data.status、任务、意见及流转。如 APPROVED | 节点通过不代表实例通过 |
+| FS05 查重 | GET /open-apis/approval/v4/instances | approval_code、start_time、end_time 与分页游标。逐个实例再读详情 | 0 条或多条均不放行 |
+| FS06 通知 | POST /open-apis/approval/v4/approvals/{approval_code}/subscribe | 经专门授权订阅定义。长连接接收 approval_instance，保存事件 ID 和实例编码 | 订阅不可用时按许可主动核验，禁止重复订阅试探 |
+| DT01 应用令牌 | POST /v1.0/oauth2/accessToken | appKey、appSecret 私有引用。取 accessToken 与 expireIn | 不记录请求体，拒绝失效身份 |
+| DT02 模板 | GET /v1.0/workflow/forms/schemas/processCodes | processCode 字符串，核实当前控件、部门和必填值 | 未匹配正式模板停止 |
+| DT03 发起 | POST /v1.0/workflow/processInstances | processCode、originatorUserId、deptId、formComponentValues 数组。必须得到 instanceId | HTTP 400、processInstanceStartFailed，保留申请，不自动重发 |
+| DT04 详情 | GET /v1.0/workflow/processInstances | processInstanceId 字符串，核对 result.status 和 result.result、节点、意见 | success 单独为真不能认定审批成功 |
+| DT05 查重 | POST /v1.0/workflow/processes/instanceIds/query | processCode、起止毫秒、发起人、游标与页大小。读取 result.list，按游标续查 | 列表为空仅表示当前窗口未见实例 |
+| DT06 通知 | 受控 Stream 出站长连接 | bpms_instance_change 或该组织正式支持的实例事件，解析组织、事件和实例标识 | 任务事件只触发原单查询，来源错误隔离 |
+
+平台基址分别为 open.feishu.cn、api.dingtalk.com。令牌外分别使用 Authorization 的 Bearer 认证、x-acs-dingtalk-access-token 头。飞书核对[原生创建](https://open.feishu.cn/document/server-docs/approval-v4/instance/create)、[详情](https://open.feishu.cn/document/server-docs/approval-v4/instance/get)、[事件](https://open.feishu.cn/document/server-docs/approval-v4/event/function-introduction)。钉钉核对[模板](https://open.dingtalk.com/document/development/obtain-the-form-schema)、[创建](https://open.dingtalk.com/document/development/create-an-approval-instance)和[详情](https://open.dingtalk.com/document/development/get-details-single-approval-instance)。钉钉既有试点权限记录为 Workflow.Form.Read、Workflow.Instance.Read、Workflow.Instance.Write。逐端复查实际应用权限、SDK 版本、当前字段、频控和订阅能力。官方动态页面未能独立确认的参数及限额以专项为候选，禁止凭经验填值。只读查询鉴权过期最多刷新一次，限流按服务端指示退避，分页保留完成水位，补查旧实例。关闭创建自动重试。事件比定时查询更早触发核验，但不能替代离线补查。
+
+#### 数据归属与恢复
+
+1. SQLite 保留原始会话、票据与 Pi 位置。交接只传本人确认的最小快照。未取得 transferId 对应的 PG 凭证前，不开放该来源。
+2. 63 维护 PG 增量迁移。oa_connection、oa_identity 分开管理许可和人员。oa_claim 按租户和受信费用权益唯一，oa_claim_item 引用原票与处置。oa_version 按申请和版本唯一。外部实例按组织、平台与应用隔离。oa_session_bindings 对会话和逻辑申请分别设唯一约束。专项单复数表名是同一职责，只建一套表。
+3. 一次确认写 oa_operation 和 oa_outbox。外发前检查开关、模板和人员。领取代次只能阻止本地旧写，不能撤销平台调用。有效事件先入 oa_inbox，再按原单查证。写回的版本和代次必须匹配。原票、事项、当前申请、追加的 oa_claim_events 和通知在业务库内保持一致。四端按 stateSeq 补读，受限意见不进入普通对话、工具或长期记忆。
+4. v2.2.8 方案中的内容指纹和摘要字段与用户规则冲突。按受信费用编号、版本及明确字段直接比较，不新增哈希。无法证明等价时阻断对应能力，不能降低原有平台认证或真实性要求。
+5. Windows 部署根为 `D:\docker\flowmate-pa`。复用现有编排与 PG，连接器目标是受限出站角色。不开公网数据库和入站回调。Agent、OA 只读、OA 外发分别授权，启动默认关闭。断电后先核身份、原卷与 PG，再由获权人员打开只读核验。失权、错人、错额、重复或未决立即停写。回退不删记录，不撤单，不自动恢复许可。
 
 ### 3.2 执行策略与模块
 
@@ -335,7 +437,7 @@ flowchart TD
 | 断电与重启 | Windows 停机时全部停止。保留原有本地启动修正，不套用自托管开关 | Windows 停机时全部停止。容器或进程重建均从 OFF 开始；查证、启用、勾选、继续四步分离 |
 | 能力边界 | 保留本机填表、多模型、候选反馈与模型观测 | 只用受管模型、授权资料和工作区记忆。拒绝本地表单、非空工作目录、仅本地反馈和未登记模型。禁止隐式转本地 |
 
-**持久化责任。** 原始清单及逐表依据见[专项第 4 章](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md#L382)。本地与自托管可以出现同号 Work。任何定位都要带原执行位置和主体上下文。首期每个 Authority 对应一个工作区。共享 PG 时主外键、唯一性和查询必须包含实例及工作区，不能共享全局助手 1。
+**持久化责任。** 原始清单及逐表依据见[专项第 4 章](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md#L382)。本地与自托管可以出现同号 Work。任何定位都要带原执行位置和主体上下文。首期每个 Authority 对应一个工作区。共享 PG 时主外键、唯一性和查询必须包含实例及工作区，不能共享全局助手 1。
 
 | 事实及关键原表 | 写入时点与证据 | 中断后如何判断 |
 |---|---|---|
@@ -356,7 +458,7 @@ flowchart TD
 
 **调度与停稳。** [控制契约](../issue/FM-054-实现本机控制协议与当次执行许可.md) [#89](https://github.com/ChaoDiDiaoAA/Flowmate/issues/89)由本人通过受限本机控制器调用。OFF → ON 需要手动启用并生成新 epoch。旧事项执行集初始为空。先核验控制版本、实例、工作区、两进程身份、有效期与选择，再核实每票原预算、模型、审批、检查点与未决效果。真正外发前再次检查。首次外发前持久化未正常关闭标记。许可材料只在进程内。休眠、时钟跳变、进程替换或许可失效时停止新派发。pa.stop 先进入 DRAINING，仅允许查证和必要收尾。原生写者确认退出且结果可查后回到 OFF，超时为 BLOCKED。旧 epoch 的迟到回执可核对，不能复活执行。C24 停止一次尝试，C10 取消业务事项。已取消的 Work 只能另建经确认的关联事项。
 
-**Task 恢复判据。** scheduler.open 自身会修改 running 记录。只读检查不能通过打开执行器来做。检查点只代表已提交状态。按[专项 §7.4–7.6](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md#L767)分支处理。
+**Task 恢复判据。** scheduler.open 自身会修改 running 记录。只读检查不能通过打开执行器来做。检查点只代表已提交状态。按[专项 §7.4–7.6](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md#L767)分支处理。
 
 | Pi 状态 | 允许操作与禁止行为 |
 |---|---|
@@ -444,7 +546,7 @@ abandonOnRestart 和 abortRequested 走相应中止路径。连续相同检查�
 | C67 | [`cloud_memory_reconcile_remember_by_id`](../../packages/contracts/src/cloud-desktop.ts#L145) | 自托管 | `MemoryRememberRecoveryRequestSchema` | `parseCloudDesktopResult` | [FM-061](../issue/FM-061-限定自托管事项记忆与来源授权.md) [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96) |
 | C68 | [`cloud_memory_forget`](../../packages/contracts/src/cloud-desktop.ts#L146) | 自托管 | `MemoryForgetRequestSchema` | `parseCloudDesktopResult` | [FM-061](../issue/FM-061-限定自托管事项记忆与来源授权.md) [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96) |
 
-**命令之外仍须覆盖的交接。** [专项第六章](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md#L627)所列内部通道按职责验收，不注册为公开 API。下表按迁移影响指定复验人，不转移 API 或共享文件所有权。桌面与 B 端的“接口核验”可只读展示语义，不可代执行控制动作。54 的六个私有操作走独立控制通道，不占用 C 编号。
+**命令之外仍须覆盖的交接。** [专项第六章](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md#L627)所列内部通道按职责验收，不注册为公开 API。下表按迁移影响指定复验人，不转移 API 或共享文件所有权。桌面与 B 端的“接口核验”可只读展示语义，不可代执行控制动作。54 的六个私有操作走独立控制通道，不占用 C 编号。
 
 | 通道 | 方法 | 复验责任 | 核对内容 |
 |---|---|---|---|
@@ -478,9 +580,9 @@ abandonOnRestart 和 abortRequested 走相应中止路径。连续相同检查�
 
 **预算、观测与回归。** 本机推理与Authority 模型代理分别使用获准连接。引文审核、子执行与工具消耗纳入相应运行预算。设备一次授权不能沿用到其他对象。工具耗时与模型耗时分开计量。通过 `runId` 和调用标识关联快照与回执。不暴露凭据、未授权原文或模型内部推理。Langfuse 只按授权导出脱敏内容。本机也可使用已配置的检索与记忆服务，图中未逐实例重复连线。
 
-**前端接入。** 采用 [新版交互与存储边界](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-v2.1.0.md#L298)。三栏只替换中栏，手机用单屏路由恢复原列表和助手。草稿与回执分开，处理加载、空、失权、冲突、部分成功、待查与断线。Props 只读，页面容器决定何时查询或提交，卸载时退订事件、终止读取并释放预览。用户切换后严禁迟到结果改投。
+**前端接入。** 采用 [新版交互与存储边界](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-v2.1.0.md#L298)。三栏只替换中栏，手机用单屏路由恢复原列表和助手。草稿与回执分开，处理加载、空、失权、冲突、部分成功、待查与断线。Props 只读，页面容器决定何时查询或提交，卸载时退订事件、终止读取并释放预览。用户切换后严禁迟到结果改投。
 
-**Figma 动态联调。** [原设计文件](https://www.figma.com/design/3nz1EOmYjqm9JSETF0LSTa)沿用历史依据。本轮只读查询元数据时，Figma MCP 返回 Starter 调用额度已用尽。未读取节点或截图，未写入设计稿。下列流程用于获批的前端任务，不能记作已完成的验收。
+**Figma 动态联调。** [原设计文件](https://www.figma.com/design/KR5KqPfflpd4mqWJzkzzou)沿用历史依据。本轮只读查询元数据时，Figma MCP 返回 Starter 调用额度已用尽。未读取节点或截图，未写入设计稿。下列流程用于获批的前端任务，不能记作已完成的验收。
 
 1. 固定同一业务版本、角色、票号、样例或测试数据、主题、视口和缩放。先在静态站重现操作，定位可复用源码和 CSS，缺失时从受信源码重建相同交互。
 2. 按设计转代码技能读取对应 Figma 节点、截图、组件变体、变量和布局。只在获准文件内补充缺失状态。缺少 Figma 访问权限时记录节点与截图缺口，不阻塞独立的实机检查。核对默认、悬停、焦点、按下、选中、禁用、加载、空白、错误与成功。对待查回执、停止确认、权限不足、版本冲突和部分成功分别呈现可执行的下一步。
@@ -492,11 +594,11 @@ abandonOnRestart 和 abortRequested 走相应中止路径。连续相同检查�
 
 ## 四、业务场景全景清单
 
-本地交付物与[公开站](https://flowmate.yycai.top/)均为合成演示。桌面、B、C、手机分别以 /、/b/、/c/、/mobile/ 进入，支持 #agent。桌面和 B 端各 13 个导航入口，C 端新增“我的事项”后 9 个，手机 14 个，共 49。旧 81 个会话保留，S82–S97 新增 16 个。全部入口、命令索引及专项断言见[任务图](issue-dag.html)及[总控](DEVELOP.md)。W41 是样例事项，W01 是 Windows 验收，W0 才是 Wave。Submission 81 不是会话 S81。
+本地交付物与[公开站](https://flowmate.yycai.top/)均为合成演示。桌面、B、C、手机分别以 /、/b/、/c/、/mobile/ 进入，支持 #agent。原 49 个入口加四端各一个 OA 入口。按端统计为桌面 14、B 端 14、C 端 10、手机 15，共 53。原 97 个样例加 6 个个人 OA 样例和 1 个团队样例，共 104 个预置场景。新上传的动态会话不计入固定分母。全部入口、命令索引及专项断言见[任务图](issue-dag.html)及[总控](DEVELOP.md)。W41 是样例事项，W01 是 Windows 验收，W0 才是 Wave。Submission 81 不是会话 S81。
 
 | 场景 | 用户目标 | 复用模块 | 正常路径 | 异常路径 | 实机验收 |
 |---|---|---|---|---|---|
-| S1、S2、S74–S81 | 复核员查单票并跨页追问 | 会话、原件、证据面板 | 打开 S2，展开核验并写草稿，切研究发送，再切技能返回 | 切票不改投，取消新对话保留原绑定 | B-002、226 元、草稿和展开状态保持。仅 S2 从 2 条变 4 条，S1 仍 2 条，共 97 个会话 |
+| S1、S2、S74–S81 | 复核员查单票并跨页追问 | 会话、原件、证据面板 | 打开 S2，展开核验并写草稿，切研究发送，再切技能返回 | 切票不改投，取消新对话保留原绑定 | B-002、226 元、草稿和展开状态保持。仅 S2 从 2 条变 4 条，S1 仍 2 条，原有 97 个非 OA 样例不变 |
 | S3、S4、S18、S33、S42 | 四端创建、选择和管理会话 | 目录、会话列表、助手 | 选择文件夹、命名、关联材料，确认成功才打开。点击标题进入对话，仅浏览详情不改绑定 | 重名、越权、目录删除时不改投。取消保留原草稿 | 归档解除绑定，恢复后可继续。分支、搜索和重命名不改变原样例身份。手机返回原目录 |
 | S9、S11、S23、S25、S37、S49 | 查历史会话与活动 | 原会话、工作区活动、处理历史 | 从工作区回看原记录，按待办号追查触发者 | 删除来源或撤权后裁剪内容 | 历史样例可回放。会话、关联会话和活动记录不重复占用一级入口。历史查看不产生新运行 |
 | S6–S8、S20、S21、S35、S44、S45、S48 | 各端查原件、台账和复核证据 | 上传队列、原件工作台、版本比较 | 导入或选择材料，定位页码，复算后保存候选。财务人员做决定 | 同名文件、金额差异、税号缺失、旧版本、保存回执未知 | 文件选择、接收、解析、绑定各有状态。原件只读。移出台账不删文件。手机可拍照或选文件并回查受理结果 |
@@ -512,8 +614,12 @@ abandonOnRestart 和 abortRequested 走相应中止路径。连续相同检查�
 | S86–S91 | 开机后继续和核对外部动作 | 23、53–56、60 | 原 Work 41 / 尝试 3 / 阶段 17 / 提交 81 / Task 126 / 余 77 秒 | W43、W45、重复中断、模型未知 | 重启先 OFF；正常 60/10/0/30，首张可推进 FP-071。若 71 未知则 60/10/1/29，新外发 0 |
 | S92–S97 | 子执行、对账、补投、记忆与停用 | 24、42、43、52、54、61 | 逐项查原凭证后决定 | 未停稳、旧许可、撤权、投递丢响应 | 只补原结果；同一位置经确认召回；停用不取消 Work |
 | F01–16 与 W01–12、M01–12、D01–16 | 区分演示和实机 | 责任任务及 60、49 | 固定每个用例的独立初始状态 | 丢卷、断电、双写者或迟到请求 | 每条都有设备、版本和业务计数。只展开演示卡不通过 |
+| S98 至 S103、S10235 | 逐单验证原始绑定 | 71、72、73、74 | S98 与 S102 同为 1286 元，核对 FM-231 和 FM-240 不串单。S99 查 DT-832，S100 验重复事件，S101 验离线回查，S103 验钉钉部门。S10235 对应团队申请 FM-235，仅授权管理视图可见。 | 无授权不能读团队意见 | 同额申请按实例和版本分别核对 |
+| OA 送审与核验 | FM22-01 至 08 | 62 至 76，49 总验 | 平台原单、历史版本、原票与会话一一对应 | 失权、跨平台重复、未知、撤销与断电 | 两端独立回查，未知状态只查不发 |
 
 ## 五、目录规划
+
+审批模块按 [62 至 76 的独占范围](DEVELOP.md#oa-work)分配。目标目录为 packages/core/src/oa、apps/web-api/src/oa、apps/oa-connector 和 packages/data/src/oa。生产 Web 与桌面只使用受限业务接口。
 
 ```text
 Flowmate/
@@ -536,7 +642,7 @@ Flowmate/
   agent-eval/                 评测执行、样本、评分与报告
   deploy/cloud/               现有兼容部署资料，非本期部署入口
   tests/                      主仓契约、集成与端到端验证
-  docs/Flowmate-Cloudflare-Pages-v2.1.0/  只读原型与验收样例
+  docs/Flowmate-Cloudflare-Pages-v2.2.8/  只读原型与验收样例
   deploy/self-hosted/         拟议部署定义与打包输入，FM-051 独占
   docs/architecture/          本文与内嵌总图
 ```
@@ -561,7 +667,7 @@ Flowmate/
 | Agent Worker · execution | 非 root、只读根、无新增权限、去除多余能力，network_mode: none。仅 Unix Socket。无 PG 或模型凭据 | native → /var/lib/flowmate-runtime，runtime_rpc → /run/flowmate-runtime，callback_rpc 只读 → /run/flowmate-authority-runtime。核对绑定、原库、写者和许可，临时文件可重建 |
 | 既有 PostgreSQL · 外部维护 | 复用本机现有 Linux 引擎和获准网络别名，专库与最小权限角色，应用与迁移权限分离 | 数据卷归原维护方。Authority 通过容器内实际端口访问。核对主库可写、事务回滚及连接释放。绝不随本项目停用、重建或清空 |
 
-三服务各用固定发布版本的受信镜像，目标 restart 为 no。引擎、PG 启动不等于控制面已就绪。按[专项 Compose 草案](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md#L311)校验 Linux x86_64 构建、UID/GID、目录属主与凭据限制。宿主启动器校验本机 Docker context 与覆盖变量，按控制面 → 只读查证 → 明确许可 → Worker 受限接入顺序放行。模型代理与回调 Socket 按需授权。终止前先撤许可、等待收尾与锁释放，超时按异常退出查证。容器日志按版本及脱敏请求号关联。材料卷、原生卷和主机身份是独立持久对象，不把活跃 SQLite 直接放到 Windows 部署目录。凭据、卷及主机身份异常不自动替换。
+三服务各用固定发布版本的受信镜像，目标 restart 为 no。引擎、PG 启动不等于控制面已就绪。按[专项 Compose 草案](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md#L311)校验 Linux x86_64 构建、UID/GID、目录属主与凭据限制。宿主启动器校验本机 Docker context 与覆盖变量，按控制面 → 只读查证 → 明确许可 → Worker 受限接入顺序放行。模型代理与回调 Socket 按需授权。终止前先撤许可、等待收尾与锁释放，超时按异常退出查证。容器日志按版本及脱敏请求号关联。材料卷、原生卷和主机身份是独立持久对象，不把活跃 SQLite 直接放到 Windows 部署目录。凭据、卷及主机身份异常不自动替换。
 
 **迁移与回退。** 59 只针对已存在的旧服务数据。未部署时用合成工作区，原环境不可达时延期。停止派发并核对旧写者及未决效果，旧根转只读。将业务 SQLite 一致副本迁到专库，校验外键、序列、停止回执、模型绑定、资源与授权。Pi 原生卷只转移写权，不改格式。OFF 核对通过再切换。首笔新写入前可回切旧路由，已有新进度先停止写入并验证增量及反向导入。禁止双写、从本地库隐式迁移或直接用旧副本覆盖。
 
@@ -571,8 +677,8 @@ Flowmate/
 |---|---|---|---|---|
 | M0 | 验证自举与四端基线 | W0 · 01–03 | 合成数据和原测试 | 环境独立、失败可复现、清理后可查 |
 | M1 | 主体、两种存储与单票待办 | W1–W3 · 04–16、19–22、28、50–54 | M0 | 原库可读、冷启 OFF、回执唯一、跨组织无泄露 |
-| M2 | 跨端任务、恢复、研究与记忆 | W4–W6 · 17–18、23–27、29–43、55–61 | M1 | 两票交接、百票恢复、迁移演练完整，未知效果零重发 |
-| M3 | 评测、回归及全量验收 | W7–W8 · 44–49 | M2 | 脱敏、版本、实机及外环核对。CI、人工审核与合并独立 |
+| M2 | 跨端任务、恢复、研究与记忆 | W4–W6 · 17–18、23–27、29–43、55–63 | M1 | 两票交接、百票恢复、迁移演练完整，未知效果零重发 |
+| M3 | 评测、回归及全量验收 | W7–W9 · 44–49、64–76 | M2 | 脱敏、版本、实机及外环核对。本地检查、OCR 与合并独立，企业签认单列 |
 
 
 | 阶段 | Scope / Non-Goals | 所有权与文件边界 | 迁移与回滚 | 性能基线及未决事项 |
@@ -580,7 +686,7 @@ Flowmate/
 | M0 | 运行静态站与现有用例。不重写功能，不替换框架 | 验证协调者管理隔离样本与基线。原型目录只读 | 不迁移。清理隔离试验数据，保留失败证据 | 记录设备、构建版本、窗口和测量方法。真实设备、验证技能、设计节点及技能失败待确认 |
 | M1 | 核验身份、目录、候选、补件与回执。排除生产历史批量导入 | 契约与存储负责人分别负责 `packages/contracts`、`packages/core`。协调者收口入口 | 先用副本核对归属。未知主体不自动归入默认目录。冲突时停止写入并恢复原映射 | 对照原型测受理、回查、恢复耗时与重复写入次数。Web 部署及委托路径待验 |
 | M2 | 迁移已验证的视图与命令。排除未经授权的历史上传和全量同步 | 各端负责人独占视图，业务负责人维护宿主与运行时。公共入口按第五章收口 | 按场景接入，保留原件、历史版本和旧后端绑定。回退前先核对在途运行和提交 | 同数据量测冷启动、首屏、切页、长列表与弱网恢复。真实渲染成本需实测 |
-| M3 | 检查评分、反馈、回归与发布条件。不自动发布或合并 | 评测负责人维护 `agent-eval` 与独占用例。协调者核对跨端证据 | 保留旧样本和成绩，失败停止推广新版本，按已核实版本恢复 | 在相同模型、预算、数据、硬件和网络下比较时延分布、资源占用和覆盖。未实测前不写性能承诺 |
+| M3 | 检查评分、反馈、回归与发布条件。正式发布另核授权 | 评测负责人维护 `agent-eval` 与独占用例。协调者核对跨端证据 | 保留旧样本和成绩，失败停止推广新版本，按已核实版本恢复 | 在相同模型、预算、数据、硬件和网络下比较时延分布、资源占用和覆盖。未实测前不写性能承诺 |
 
 **验证、设计联调与证据。** 下表为获批后可用的入口，执行结果以第七章为准。本版采用 `docs/verification/issue-FM-NNN/`，具体分类按总控第五章。本轮未创建证据目录。
 
@@ -595,12 +701,27 @@ Flowmate/
 
 | AS-IS 能力/证据 | TO-BE 契约 | GAP | 保留/改造 | 迁移与回滚 | 验收 |
 |---|---|---|---|---|---|
-| M0 · 静态页面与桌面测试 | 01–03 隔离复现 | 项目验证 Skill 未建立 | 先手动自举，保留失败 | 只回收本轮资源 | 旧 optional-invoice 四例未确认修复 |
+| M0 · 静态页面与桌面测试 | 01–03 隔离复现 | 已有桌面验证配方，四端待扩展 | 先手动自举，保留失败 | 只回收本轮资源 | 旧 optional-invoice 四例未确认修复 |
 | M1 · 当前 Host 与 SQLite | 04–16、19–22、28、50–54 | PG、正式 Web、控制协议待开发 | 复用领域命令与桌面白名单 | 原库副本与回滚练习 | 未选择不触发执行 |
-| M2 · 原队列、记忆与资源 | 17–18、23–27、29–43、55–61 | 受控恢复与双库对账未实测 | 复用原生凭据与历史 | 只切一次写权 | D01–16 与跨端业务联合验收 |
-| M3 · 现有评测及测试入口 | 44–49 | 真实设备和 CI 待验 | 同版证据与回归 | 不覆盖原失败 | 缺关键证据不放行 |
+| M2 · 原队列、记忆与资源 | 17–18、23–27、29–43、55–63 | 受控恢复与双库对账未实测 | 复用原生凭据与历史 | 只切一次写权 | D01–16 与跨端业务联合验收 |
+| M3 · 现有评测及测试入口 | 44–49、64–76 | 企业试点、真实设备和本地等价检查待验 | 同版证据与回归 | 不覆盖原失败 | 缺关键证据不放行 |
 
 ### 本次核验结果
+
+已核对 61 个原 Issue 和两份历史 PR。15 项 OA 增量已发布，76 项均为 Open。飞书 1280 元有平台侧通过记录。钉钉 3680 元五次创建失败，六次查重未见实例。请求号不能代替实例号，根因仍未确定。均未证明本项目已端到端接入。
+
+| 实验与输入 | 观测 | 设计判断与限制 |
+| --- | --- | --- |
+| PGlite 内存 PG 19，100 个费用键各两次竞争 | 先查再写会产生 200 次允许判断，唯一键冲突处理只接受 100 行。故意重复插入后前一写入回滚，残留 0 行 | 用业务唯一约束加事务。单会话交错不代表多连接压力实测 |
+| 旧代次、SENDING 超时、再次领取、同通知三次 | 影响行数依次为 0、1、0、1 | 未知结果只查原单，收件按平台事件编号去重 |
+| Chrome 加载四端静态包，打开 OA，桌面播放飞书记录 | 宽屏 1420、手机 390，外层宽度与视口相等。回放前后 3 项 localStorage 内容一致 | 复用演示交互，不能据此认定生产回写。Figma 两个节点受 MCP 配额限制，截图对照待验 |
+| 同一 Chrome 页面合成列表各刷新 16 次，去首轮 | 1000 条与 40 条窗口的 DOM 更新及布局中位数分别为 8.8 ms 和 0.3 ms | 优先试用分页。非正式端性能指标，需按 72、73 重测 |
+
+本机 Docker 引擎不可达，未验证容器进程边界、真实 PG 并发、平台事件时延与企业配额。上述部署方式为拟议职责，独立进程与现有宿主的取舍在 63 用相同负载和故障注入比较，不在此定案。
+
+**四端实测。** 通过 Playwright 和 Chrome 在同一隔离浏览器上下文依次访问本地静态包的四个 #oa 入口。全新隔离工作区中，用内置合成票核对 FP-1001、W48、113 元、FM-236、FS-836 与 S10236。预置编号只用于演示。生产按显式绑定查原票和原事项，禁止用会话号推算申请号。 桌面确认模拟通过后，B、C 和手机均出现 FM-236、S10236 和相同意见。团队单 FM-235 在 B 端可见，C 和手机未显示。这是浏览器共享存储的演示证据，不代表跨设备或服务端 ACL 已通过。
+
+#### 旧版核验记录（仅供回归定位）
 
 2026-12-23，Windows 本机、Bun 1.4.5、Chrome 159.0.8154.113。核验范围为静态页面、结构、隔离原型与选定测试。完整生产验收另行授权。
 
@@ -614,4 +735,89 @@ Flowmate/
 
 ### Goal 准入与停止条件
 
-本版文档仅交付草案。确认后按 [DEVELOP.md](DEVELOP.md) 先核实唯一 Issue、独立 PLAN、负责人、依赖状态、基线和隔离资源，再决定是否 Ready。禁止额外 Worktree。写入默认串行，缺证据不放行。产品缺陷单独回到内环。未授权不得部署、发布、合并或关闭。
+76 个节点、161 条直接依赖、218 个实施单元、959 项 AC、1432 个 TC。15 项 OA 增量已发布。G12 至 G16 控制来源、核验、送审、四端与试点，G8 在 W9 总验。历史批准不覆盖变更内容。即使研发 Goal 获批，企业连接、真实送审、财务签认及生产发布仍需单独权限。
+
+本次只同步文档与 Issue。实施前按 [DEVELOP.md](DEVELOP.md) 先核实唯一 Issue、独立 PLAN、负责人、依赖状态、基线和隔离资源，再决定是否 Ready。禁止额外 Worktree。写入默认串行，缺证据不放行。产品缺陷单独回到内环。未授权不得部署、发布、合并或关闭。
+
+#### v2.2.8 任务与 GitHub 对照
+
+2026-12-23 同步。FM 编号标识本地任务，GitHub 编号来自远端回执。Open 只表示已建单。执行前复核[开发总控](DEVELOP.md)的前置和授权。
+
+| Wave | 任务规格 | GitHub | 实施与测试 |
+| --- | --- | --- | --- |
+| W0 | [FM-001 隔离入口](../issue/FM-001-建立四端隔离验证入口并核实启动与清理.md) | [#36](https://github.com/ChaoDiDiaoAA/Flowmate/issues/36) | [计划](../plans/v2.2/FM-001-PLAN.md) |
+| W0 | [FM-002 四端基线](../issue/FM-002-固化四端业务样本和前端对照基线.md) | [#37](https://github.com/ChaoDiDiaoAA/Flowmate/issues/37) | [计划](../plans/v2.2/FM-002-PLAN.md) |
+| W0 | [FM-003 技能回归](../issue/FM-003-修复发票技能可选工具声明与发现结果不一致.md) | [#38](https://github.com/ChaoDiDiaoAA/Flowmate/issues/38) | [计划](../plans/v2.2/FM-003-PLAN.md) |
+| W1 | [FM-004 Web选型](../issue/FM-004-用同一批次验证Web接入与企业业务宿主边界.md) | [#39](https://github.com/ChaoDiDiaoAA/Flowmate/issues/39) | [计划](../plans/v2.2/FM-004-PLAN.md) |
+| W1 | [FM-005 共享界面](../issue/FM-005-迁移共享界面并验证原型组件在主仓运行.md) | [#40](https://github.com/ChaoDiDiaoAA/Flowmate/issues/40) | [计划](../plans/v2.2/FM-005-PLAN.md) |
+| W1 | [FM-006 Web导航](../issue/FM-006-建立统一Web工程并按终端切换业务入口.md) | [#41](https://github.com/ChaoDiDiaoAA/Flowmate/issues/41) | [计划](../plans/v2.2/FM-006-PLAN.md) |
+| W1 | [FM-007 桌面导航](../issue/FM-007-接入Electron工作台与受控桌面导航.md) | [#42](https://github.com/ChaoDiDiaoAA/Flowmate/issues/42) | [计划](../plans/v2.2/FM-007-PLAN.md) |
+| W1 | [FM-008 登录成员](../issue/FM-008-建立可信登录与组织成员上下文.md) | [#43](https://github.com/ChaoDiDiaoAA/Flowmate/issues/43) | [计划](../plans/v2.2/FM-008-PLAN.md) |
+| W1 | [FM-009 统一受理](../issue/FM-009-统一桌面与Web的命令受理和回执查询.md) | [#44](https://github.com/ChaoDiDiaoAA/Flowmate/issues/44) | [计划](../plans/v2.2/FM-009-PLAN.md) |
+| W1 | [FM-010 对象授权](../issue/FM-010-按对象和动作核验财务与经办人权限.md) | [#45](https://github.com/ChaoDiDiaoAA/Flowmate/issues/45) | [计划](../plans/v2.2/FM-010-PLAN.md) |
+| W1 | [FM-011 归属迁移](../issue/FM-011-验证历史数据归属与版本迁移的可恢复性.md) | [#46](https://github.com/ChaoDiDiaoAA/Flowmate/issues/46) | [计划](../plans/v2.2/FM-011-PLAN.md) |
+| W1 | [FM-012 材料实验](../issue/FM-012-验证原件接收与解析服务的正式衔接.md) | [#47](https://github.com/ChaoDiDiaoAA/Flowmate/issues/47) | [计划](../plans/v2.2/FM-012-PLAN.md) |
+| W3 | [FM-013 原件绑定](../issue/FM-013-登记票据并将原件与解析版本可靠绑定.md) | [#48](https://github.com/ChaoDiDiaoAA/Flowmate/issues/48) | [计划](../plans/v2.2/FM-013-PLAN.md) |
+| W3 | [FM-014 证据定位](../issue/FM-014-从台账与原件工作台定位证据和只读历史.md) | [#49](https://github.com/ChaoDiDiaoAA/Flowmate/issues/49) | [计划](../plans/v2.2/FM-014-PLAN.md) |
+| W3 | [FM-015 单票候选](../issue/FM-015-从单票取证与金额复算生成可追溯候选.md) | [#50](https://github.com/ChaoDiDiaoAA/Flowmate/issues/50) | [计划](../plans/v2.2/FM-015-PLAN.md) |
+| W3 | [FM-016 人工复核](../issue/FM-016-保存人工复核版本并按原候选接受或拒绝.md) | [#51](https://github.com/ChaoDiDiaoAA/Flowmate/issues/51) | [计划](../plans/v2.2/FM-016-PLAN.md) |
+| W4 | [FM-017 结果领取](../issue/FM-017-按已接受版本交付并让经办人领取结果.md) | [#52](https://github.com/ChaoDiDiaoAA/Flowmate/issues/52) | [计划](../plans/v2.2/FM-017-PLAN.md) |
+| W4 | [FM-018 台账汇总](../issue/FM-018-让工作台与发票台账按同一业务口径汇总.md) | [#53](https://github.com/ChaoDiDiaoAA/Flowmate/issues/53) | [计划](../plans/v2.2/FM-018-PLAN.md) |
+| W3 | [FM-019 固定票组](../issue/FM-019-固定票组并创建可独立追踪的持续事项.md) | [#54](https://github.com/ChaoDiDiaoAA/Flowmate/issues/54) | [计划](../plans/v2.2/FM-019-PLAN.md) |
+| W3 | [FM-020 逐票调度](../issue/FM-020-逐票调度并让缺件票不阻塞其他票据.md) | [#55](https://github.com/ChaoDiDiaoAA/Flowmate/issues/55) | [计划](../plans/v2.2/FM-020-PLAN.md) |
+| W3 | [FM-021 指派待办](../issue/FM-021-按指派关系向电脑和手机分发个人待办.md) | [#56](https://github.com/ChaoDiDiaoAA/Flowmate/issues/56) | [计划](../plans/v2.2/FM-021-PLAN.md) |
+| W3 | [FM-022 补料回执](../issue/FM-022-补料断线后按原请求查回执且只写入一次.md) | [#57](https://github.com/ChaoDiDiaoAA/Flowmate/issues/57) | [计划](../plans/v2.2/FM-022-PLAN.md) |
+| W4 | [FM-023 停止续跑](../issue/FM-023-按原尝试确认停止并安全续跑或取消.md) | [#58](https://github.com/ChaoDiDiaoAA/Flowmate/issues/58) | [计划](../plans/v2.2/FM-023-PLAN.md) |
+| W4 | [FM-024 原结果补投](../issue/FM-024-按原生凭证补投自托管执行结果.md) | [#59](https://github.com/ChaoDiDiaoAA/Flowmate/issues/59) | [计划](../plans/v2.2/FM-024-PLAN.md) |
+| W4 | [FM-025 设备审批](../issue/FM-025-为网页读取和桌面操作落实单次人工审批.md) | [#60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60) | [计划](../plans/v2.2/FM-025-PLAN.md) |
+| W4 | [FM-026 逐票处置](../issue/FM-026-关联人工决定并按逐票处置条件结项.md) | [#61](https://github.com/ChaoDiDiaoAA/Flowmate/issues/61) | [计划](../plans/v2.2/FM-026-PLAN.md) |
+| W4 | [FM-027 批次联验](../issue/FM-027-联验批次07从两票交接到经办人领取结果.md) | [#62](https://github.com/ChaoDiDiaoAA/Flowmate/issues/62) | [计划](../plans/v2.2/FM-027-PLAN.md) |
+| W3 | [FM-028 私有目录](../issue/FM-028-为本人建立可持久查询的一级私有目录.md) | [#63](https://github.com/ChaoDiDiaoAA/Flowmate/issues/63) | [计划](../plans/v2.2/FM-028-PLAN.md) |
+| W5 | [FM-029 会话目录](../issue/FM-029-在工作区创建和管理会话并保留历史入口.md) | [#64](https://github.com/ChaoDiDiaoAA/Flowmate/issues/64) | [计划](../plans/v2.2/FM-029-PLAN.md) |
+| W5 | [FM-030 跨页保持](../issue/FM-030-跨功能切换时将消息草稿和迟到回复留在原会话.md) | [#65](https://github.com/ChaoDiDiaoAA/Flowmate/issues/65) | [计划](../plans/v2.2/FM-030-PLAN.md) |
+| W5 | [FM-031 历史回放](../issue/FM-031-按原始证据重放历史回答并隔离会话上下文.md) | [#66](https://github.com/ChaoDiDiaoAA/Flowmate/issues/66) | [计划](../plans/v2.2/FM-031-PLAN.md) |
+| W5 | [FM-032 偏好确认](../issue/FM-032-让已确认偏好只在本人同一目录跨会话生效.md) | [#67](https://github.com/ChaoDiDiaoAA/Flowmate/issues/67) | [计划](../plans/v2.2/FM-032-PLAN.md) |
+| W5 | [FM-033 引擎隔离](../issue/FM-033-保持Native与OpenViking的原绑定并验证撤权.md) | [#68](https://github.com/ChaoDiDiaoAA/Flowmate/issues/68) | [计划](../plans/v2.2/FM-033-PLAN.md) |
+| W5 | [FM-034 删除清理](../issue/FM-034-删除私人目录时立即失效并防止同名重建串读.md) | [#69](https://github.com/ChaoDiDiaoAA/Flowmate/issues/69) | [计划](../plans/v2.2/FM-034-PLAN.md) |
+| W5 | [FM-035 研究计划](../issue/FM-035-创建研究任务并确认有版本的资料范围与计划.md) | [#70](https://github.com/ChaoDiDiaoAA/Flowmate/issues/70) | [计划](../plans/v2.2/FM-035-PLAN.md) |
+| W5 | [FM-036 采集恢复](../issue/FM-036-使研究采集可停止恢复并保留原文证据.md) | [#71](https://github.com/ChaoDiDiaoAA/Flowmate/issues/71) | [计划](../plans/v2.2/FM-036-PLAN.md) |
+| W5 | [FM-037 报告引文](../issue/FM-037-交付可逐项复核的研究报告与部分结果.md) | [#72](https://github.com/ChaoDiDiaoAA/Flowmate/issues/72) | [计划](../plans/v2.2/FM-037-PLAN.md) |
+| W4 | [FM-038 模型配置](../issue/FM-038-按用途管理模型连接与新请求配置.md) | [#73](https://github.com/ChaoDiDiaoAA/Flowmate/issues/73) | [计划](../plans/v2.2/FM-038-PLAN.md) |
+| W4 | [FM-039 提示版本](../issue/FM-039-发布提示词新版本并保留原运行资源快照.md) | [#74](https://github.com/ChaoDiDiaoAA/Flowmate/issues/74) | [计划](../plans/v2.2/FM-039-PLAN.md) |
+| W4 | [FM-040 技能试用](../issue/FM-040-把十七个技能样例接入真实能力检查与受控试用.md) | [#75](https://github.com/ChaoDiDiaoAA/Flowmate/issues/75) | [计划](../plans/v2.2/FM-040-PLAN.md) |
+| W4 | [FM-041 扩展实例](../issue/FM-041-按扩展依赖和实例状态控制启用停用与释放.md) | [#76](https://github.com/ChaoDiDiaoAA/Flowmate/issues/76) | [计划](../plans/v2.2/FM-041-PLAN.md) |
+| W5 | [FM-042 子助手](../issue/FM-042-限制子助手委派范围并核验预算与停止收口.md) | [#77](https://github.com/ChaoDiDiaoAA/Flowmate/issues/77) | [计划](../plans/v2.2/FM-042-PLAN.md) |
+| W5 | [FM-043 运行时间线](../issue/FM-043-按角色展示活动历史与可追溯的运行时间线.md) | [#78](https://github.com/ChaoDiDiaoAA/Flowmate/issues/78) | [计划](../plans/v2.2/FM-043-PLAN.md) |
+| W7 | [FM-044 评测委托](../issue/FM-044-实测团队评测委托与试验目录隔离.md) | [#79](https://github.com/ChaoDiDiaoAA/Flowmate/issues/79) | [计划](../plans/v2.2/FM-044-PLAN.md) |
+| W7 | [FM-045 评分分母](../issue/FM-045-让桌面和团队端按真实分母核验评测结果.md) | [#80](https://github.com/ChaoDiDiaoAA/Flowmate/issues/80) | [计划](../plans/v2.2/FM-045-PLAN.md) |
+| W7 | [FM-046 回归发布](../issue/FM-046-把运行反馈转为受审样本并按版本发布回归基准.md) | [#81](https://github.com/ChaoDiDiaoAA/Flowmate/issues/81) | [计划](../plans/v2.2/FM-046-PLAN.md) |
+| W7 | [FM-047 证据导出](../issue/FM-047-按授权导出脱敏评测证据并恢复失败的传输.md) | [#82](https://github.com/ChaoDiDiaoAA/Flowmate/issues/82) | [计划](../plans/v2.2/FM-047-PLAN.md) |
+| W7 | [FM-048 工程检查](../issue/FM-048-在持续集成中分开验证工程回归与受限实机任务.md) | [#83](https://github.com/ChaoDiDiaoAA/Flowmate/issues/83) | [计划](../plans/v2.2/FM-048-PLAN.md) |
+| W9 | [FM-049 全量验收](../issue/FM-049-按四端实机证据复核全量场景和外环缺口.md) | [#84](https://github.com/ChaoDiDiaoAA/Flowmate/issues/84) | [计划](../plans/v2.2/FM-049-PLAN.md) |
+| W2 | [FM-050 本地启动](../issue/FM-050-核验本地唯一写者与启动修正.md) | [#85](https://github.com/ChaoDiDiaoAA/Flowmate/issues/85) | [计划](../plans/v2.2/FM-050-PLAN.md) |
+| W2 | [FM-051 容器接线](../issue/FM-051-建立本机Docker三服务与受限桥接.md) | [#86](https://github.com/ChaoDiDiaoAA/Flowmate/issues/86) | [计划](../plans/v2.2/FM-051-PLAN.md) |
+| W2 | [FM-052 业务专库](../issue/FM-052-接入既有PostgreSQL并迁移业务事务.md) | [#87](https://github.com/ChaoDiDiaoAA/Flowmate/issues/87) | [计划](../plans/v2.2/FM-052-PLAN.md) |
+| W2 | [FM-053 原生卷](../issue/FM-053-核验原生卷绑定与Pi任务恢复.md) | [#88](https://github.com/ChaoDiDiaoAA/Flowmate/issues/88) | [计划](../plans/v2.2/FM-053-PLAN.md) |
+| W2 | [FM-054 执行许可](../issue/FM-054-实现本机控制协议与当次执行许可.md) | [#89](https://github.com/ChaoDiDiaoAA/Flowmate/issues/89) | [计划](../plans/v2.2/FM-054-PLAN.md) |
+| W4 | [FM-055 派发对账](../issue/FM-055-按代次领取派发并对账原生提交.md) | [#90](https://github.com/ChaoDiDiaoAA/Flowmate/issues/90) | [计划](../plans/v2.2/FM-055-PLAN.md) |
+| W4 | [FM-056 恢复中心](../issue/FM-056-在桌面恢复中心只继续获准事项.md) | [#91](https://github.com/ChaoDiDiaoAA/Flowmate/issues/91) | [计划](../plans/v2.2/FM-056-PLAN.md) |
+| W4 | [FM-057 输入队列](../issue/FM-057-核对原生输入队列与控制回执.md) | [#92](https://github.com/ChaoDiDiaoAA/Flowmate/issues/92) | [计划](../plans/v2.2/FM-057-PLAN.md) |
+| W4 | [FM-058 资源交接](../issue/FM-058-按原版本续传提示词与技能资源.md) | [#93](https://github.com/ChaoDiDiaoAA/Flowmate/issues/93) | [计划](../plans/v2.2/FM-058-PLAN.md) |
+| W6 | [FM-059 存量迁移](../issue/FM-059-核验旧服务端数据迁移与回切.md) | [#94](https://github.com/ChaoDiDiaoAA/Flowmate/issues/94) | [计划](../plans/v2.2/FM-059-PLAN.md) |
+| W6 | [FM-060 百票冷启动](../issue/FM-060-联验百票冷启动与未知外部效果.md) | [#95](https://github.com/ChaoDiDiaoAA/Flowmate/issues/95) | [计划](../plans/v2.2/FM-060-PLAN.md) |
+| W5 | [FM-061 事项记忆](../issue/FM-061-限定自托管事项记忆与来源授权.md) | [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96) | [计划](../plans/v2.2/FM-061-PLAN.md) |
+| W4 | [FM-062 来源资格](../issue/FM-062-按原票和处置凭证核定可报销费用.md) | [#97](https://github.com/ChaoDiDiaoAA/Flowmate/issues/97) | [计划](../plans/v2.2/FM-062-PLAN.md) |
+| W5 | [FM-063 事务与许可](../issue/FM-063-迁移审批账本并隔离执行与读写许可.md) | [#98](https://github.com/ChaoDiDiaoAA/Flowmate/issues/98) | [计划](../plans/v2.2/FM-063-PLAN.md) |
+| W7 | [FM-064 连接与身份](../issue/FM-064-按企业成员校验平台连接和模板可用范围.md) | [#99](https://github.com/ChaoDiDiaoAA/Flowmate/issues/99) | [计划](../plans/v2.2/FM-064-PLAN.md) |
+| W8 | [FM-065 飞书适配](../issue/FM-065-核验飞书原生审批模板和实例读写契约.md) | [#100](https://github.com/ChaoDiDiaoAA/Flowmate/issues/100) | [计划](../plans/v2.2/FM-065-PLAN.md) |
+| W8 | [FM-066 钉钉适配](../issue/FM-066-复核钉钉创建失败并接入实例查重.md) | [#101](https://github.com/ChaoDiDiaoAA/Flowmate/issues/101) | [计划](../plans/v2.2/FM-066-PLAN.md) |
+| W8 | [FM-067 原单对账](../issue/FM-067-按原平台核实未决申请与离线审批.md) | [#102](https://github.com/ChaoDiDiaoAA/Flowmate/issues/102) | [计划](../plans/v2.2/FM-067-PLAN.md) |
+| W8 | [FM-068 申请确认](../issue/FM-068-按费用占用规则创建草稿并确认唯一发送意图.md) | [#103](https://github.com/ChaoDiDiaoAA/Flowmate/issues/103) | [计划](../plans/v2.2/FM-068-PLAN.md) |
+| W8 | [FM-069 单次发送](../issue/FM-069-按当次许可发送并隔离结果未知的外部请求.md) | [#104](https://github.com/ChaoDiDiaoAA/Flowmate/issues/104) | [计划](../plans/v2.2/FM-069-PLAN.md) |
+| W8 | [FM-070 事件核验](../issue/FM-070-持久化平台事件并按实例详情确认状态.md) | [#105](https://github.com/ChaoDiDiaoAA/Flowmate/issues/105) | [计划](../plans/v2.2/FM-070-PLAN.md) |
+| W8 | [FM-071 结果回写](../issue/FM-071-将原生审批决定写回原票事项与同一会话.md) | [#106](https://github.com/ChaoDiDiaoAA/Flowmate/issues/106) | [计划](../plans/v2.2/FM-071-PLAN.md) |
+| W8 | [FM-072 财务审批台](../issue/FM-072-在桌面与 B 端核对审批来源和异常队列.md) | [#107](https://github.com/ChaoDiDiaoAA/Flowmate/issues/107) | [计划](../plans/v2.2/FM-072-PLAN.md) |
+| W8 | [FM-073 个人申请](../issue/FM-073-让 C 端和手机从原待办补件并查看回执.md) | [#108](https://github.com/ChaoDiDiaoAA/Flowmate/issues/108) | [计划](../plans/v2.2/FM-073-PLAN.md) |
+| W8 | [FM-074 双平台故障](../issue/FM-074-分别验证双平台故障矩阵和会话回归.md) | [#109](https://github.com/ChaoDiDiaoAA/Flowmate/issues/109) | [计划](../plans/v2.2/FM-074-PLAN.md) |
+| W8 | [FM-075 授权试点](../issue/FM-075-按平台核实低额试点许可与原生办理证据.md) | [#110](https://github.com/ChaoDiDiaoAA/Flowmate/issues/110) | [计划](../plans/v2.2/FM-075-PLAN.md) |
+| W8 | [FM-076 停写恢复](../issue/FM-076-核对在途申请并演练停写撤权与恢复.md) | [#111](https://github.com/ChaoDiDiaoAA/Flowmate/issues/111) | [计划](../plans/v2.2/FM-076-PLAN.md) |

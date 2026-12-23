@@ -10,12 +10,12 @@
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-033 · v2.1.0 · 规格已确认 · PLAN 待批准 · M2 / W5 / W · 推荐第 31 轮** · [GitHub #68](https://github.com/ChaoDiDiaoAA/Flowmate/issues/68)（Open）。演示切换引擎只改显示。真实接入需证明本机与自托管账号隔离，旧 Session 和 Work 不随默认值切换。
+**FM-033 · v2.2.8 · 文档已确认 · 未启动实施 · M2 / W5 / W · 推荐第 31 轮** · [GitHub #68](https://github.com/ChaoDiDiaoAA/Flowmate/issues/68)（Open）。演示切换引擎只改显示。真实接入需证明本机与自托管账号隔离，旧 Session 和 Work 不随默认值切换。
 
 1. **可证明隔离的外部记忆路径**：
    - 在撤权与断线窗口内无越权注入、无全局回退。
 2. **核对原始依据**：
-   - [架构边界](../architecture/ARCHITECTURE_AND_PLAN.md#L314) · [总方案](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-v2.1.0.md) · [专项方案](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)。核对主仓 [`packages/core/src/openviking/runtime.ts`](../../packages/core/src/openviking/runtime.ts)、[`apps/cloud-openviking-authority.ts`](../../apps/cloud-openviking-authority.ts)。
+   - [架构边界](../architecture/ARCHITECTURE_AND_PLAN.md#L416) · [总方案](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [专项方案](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)。核对主仓 [`packages/core/src/openviking/runtime.ts`](../../packages/core/src/openviking/runtime.ts)、[`apps/cloud-openviking-authority.ts`](../../apps/cloud-openviking-authority.ts)。
    - 本地 / 自托管按授权区分。参照[四端演示](https://flowmate.yycai.top/)的实际交互。编译分块不作为组件源码，禁止正式应用运行时依赖演示域名。
 
 ### 🚫 明确不做（Non-Goals）
@@ -30,7 +30,7 @@
 3. **状态与数据一致性**：原绑定保持到显式授权迁移。新配置不改变旧 Session 和 Work 的目标实例。
 4. **接口提供与消费**：FM-033 负责 HTTP 适配，使用方为 桌面、B 端。交接给 [FM-034](./FM-034-删除私人目录时立即失效并防止同名重建串读.md) [#69](https://github.com/ChaoDiDiaoAA/Flowmate/issues/69)、[FM-061](./FM-061-限定自托管事项记忆与来源授权.md) [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96)。
    - 输入依据为 [FM-032](./FM-032-让已确认偏好只在本人同一目录跨会话生效.md) [#67](https://github.com/ChaoDiDiaoAA/Flowmate/issues/67)。契约引用和验证交接不额外添加实施前置。
-   - [公共类型、错误与重放规则](../architecture/ARCHITECTURE_AND_PLAN.md#L184) · [`packages/core/src/openviking/runtime.ts`](../../packages/core/src/openviking/runtime.ts#L47)。拟议签名不代表已实现。
+   - [公共类型、错误与重放规则](../architecture/ARCHITECTURE_AND_PLAN.md#L194) · [`packages/core/src/openviking/runtime.ts`](../../packages/core/src/openviking/runtime.ts#L47)。拟议签名不代表已实现。
 5. **HTTP 适配契约**（拟议端口，非已实现声明）
    - `updatePolicy(folderId:Id, rev:Rev, providerForNewSessions:Engine) → {rev:Rev}`
    - Native 和 OpenViking 由可信端映射实际账号与目录命名空间。策略版本只影响有效控制和新绑定，既有运行与会话保留原引擎。
@@ -41,7 +41,7 @@
 
 6. **Web API 目标定义**（待确认，未部署）
 
-K 为 `Idempotency-Key`，V 为 `If-Match`。除身份流程外须带有效会话。路径、投影及错误按[公共契约](../architecture/ARCHITECTURE_AND_PLAN.md#L184)校验。
+K 为 `Idempotency-Key`，V 为 `If-Match`。除身份流程外须带有效会话。路径、投影及错误按[公共契约](../architecture/ARCHITECTURE_AND_PLAN.md#L194)校验。
 
 | 操作 / 提供方编号 | Method 与完整路径 | 能力 / 头 | 输入 | HTTP 与成功输出 | 行为约束 |
 |---|---|---|---|---|---|
@@ -82,8 +82,26 @@ K 为 `Idempotency-Key`，V 为 `If-Match`。除身份流程外须带有效会�
    - **Inner Loop · launch → doctor**：通过获准的 `verify-flowmate` 入口启动隔离实例，核对角色、版本、端点与数据根。
    - **drive**：在获准的两个测试实例设置同名目录与不同偏好。切默认引擎并新建会话，检查旧绑定不变。检索后立即撤权，检查真实模型输入无旧偏好。列出各组命中、拒绝、时延与凭据脱敏结果。
    - **反例**：使外部实例失联并换一个同名目录重试。不得退回全局检索，不得自动把旧历史导入其他后端。
-   - **界面对照**：在[静态站](https://flowmate.yycai.top/)复现可对照的界面操作，再在上述终端用同角色、数据和主题实测。按[原设计](https://www.figma.com/design/3nz1EOmYjqm9JSETF0LSTa)核对节点、交互变体与前后截图，记录差异并复测。宽屏检查 1440×900、1280×800 下的焦点、键盘和溢出。无设计访问权时单列 Figma 待验。 核对 记忆引擎设置，保存操作前后截图、测试视口与状态差异。
+   - **界面对照**：在[静态站](https://flowmate.yycai.top/)复现可对照的界面操作，再在上述终端用同角色、数据和主题实测。按[原设计](https://www.figma.com/design/KR5KqPfflpd4mqWJzkzzou)核对节点、交互变体与前后截图，记录差异并复测。宽屏检查 1440×900、1280×800 下的焦点、键盘和溢出。无设计访问权时单列 Figma 待验。 核对 记忆引擎设置，保存操作前后截图、测试视口与状态差异。
    - **evidence → cleanup**：保存脱敏请求、运行版本、退出码、前后状态与回执。清理本轮隔离资源后复核证据。不得停止共享服务或删除持久卷。
    - **环境标注**：本项产品自检、模拟和实机分别待验。缺条件标受阻，独立记录本地、CI、合并和关闭。
-   - **停止条件**：先核对 M1 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据路径待总控确认。
+   - **停止条件**：先核对 M1 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据按总控与 PLAN 分项保存。
    - **Outer Loop**：Wave 或大功能收口时按 Source Wave → Live Pass → Triage 复核可证明隔离的外部记忆路径。文档漂移和验证工具缺口分别处理，产品缺陷另起 Issue。
+
+### 版本核对与验收编号
+
+**v2.2.8 修订。** 外部记忆检索不得跨租户读取审批意见与员工映射。 核对[总方案](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md)与[OA 专项](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-OA-Feishu-DingTalk-v2.2.8.md)。本版规格已确认，实施与验收另行记录。 详见[实施与测试计划](../plans/v2.2/FM-033-PLAN.md)。
+
+| 验收编号 | 判据 | 单元与用例 |
+| --- | --- | --- |
+| FM-033-AC-01 | 可证明隔离的外部记忆路径。在撤权与断线窗口内无越权注入、无全局回退。 | U01、U02、U03 · TC-01、TC-19 |
+| FM-033-AC-02 | 检索后撤权仍不能注入，不给其他命名空间结果 | U01 · TC-02、TC-17 |
+| FM-033-AC-03 | 断线返回不可用，不全局回退或私自上传旧历史 | U02 · TC-03、TC-18 |
+| FM-033-AC-04 | 旧会话仍查原实例，暂停后个人输入无旧偏好 | U03 · TC-04 |
+| FM-033-AC-05 | 使外部实例失联并换一个同名目录重试。不得退回全局检索，不得自动把旧历史导入其他后端。 | U03 · TC-05 |
+| FM-033-AC-06 | 在撤权与断线窗口内无越权注入、无全局回退。 原绑定保持到显式授权迁移。新配置不改变旧 Session 和 Work 的目标实例。 | U03 · TC-06 |
+| FM-033-AC-07 | 在原业务约束内测量按引擎统计命中率、召回 p95、撤权后误注入数，对比同场景基线。 | U01、U02、U03 · TC-07 |
+| FM-033-AC-08 | 断开外部服务后不得全局回退。新会话采用新设置，旧会话保持原绑定且不得注入已撤权来源。 | U01、U02、U03 · TC-08、TC-15、TC-16 |
+| FM-033-AC-09 | 更改默认仅作用于新绑定，故障不降级到全局空间 | U03 · TC-09、TC-10 |
+| FM-033-AC-10 | 获取策略。仅公开策略，不返回服务凭据 | U02、U03 · TC-11、TC-12 |
+| FM-033-AC-11 | 变更策略。至少一项，暂停立即阻断。旧会话引擎不变 | U02、U03 · TC-13、TC-14 |

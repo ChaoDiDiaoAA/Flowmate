@@ -73,10 +73,9 @@ Thumbs.db
 /.codegraph/
 /.zread/
 
-# Internal material is retained locally only; public documentation lives in docs/public/.
+# Keep internal material local. Track development plans under docs/plans/.
 /docs/v0/
 /docs/eval/
-/docs/plans/
 /docs/prompt/
 /docs/spec/
 

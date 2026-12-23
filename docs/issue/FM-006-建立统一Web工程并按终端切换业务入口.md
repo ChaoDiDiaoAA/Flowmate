@@ -3,21 +3,21 @@
 ## 依赖与并行编排
 - **前置依赖**：[FM-005](./FM-005-迁移共享界面并验证原型组件在主仓运行.md) [#40](https://github.com/ChaoDiDiaoAA/Flowmate/issues/40)（共享界面，待验）。
 - **可并行兄弟 Issue**：⚡ 可与 **[FM-007](./FM-007-接入Electron工作台与受控桌面导航.md) [#42](https://github.com/ChaoDiDiaoAA/Flowmate/issues/42)**（对方 `apps/desktop/renderer/src/app.tsx`） 分别验证。本项 `apps/web/package.json` 等写入清单不相交。先分离账号、进程、端口、卷和测试数据。不能隔离时串行。
-- **后续解锁**：向 [FM-008](./FM-008-建立可信登录与组织成员上下文.md) [#43](https://github.com/ChaoDiDiaoAA/Flowmate/issues/43)、[FM-048](./FM-048-在持续集成中分开验证工程回归与受限实机任务.md) [#83](https://github.com/ChaoDiDiaoAA/Flowmate/issues/83) 提供一次 Web 构建和三种路由体验，仍需满足其余门禁。
+- **后续解锁**：向 [FM-008](./FM-008-建立可信登录与组织成员上下文.md) [#43](https://github.com/ChaoDiDiaoAA/Flowmate/issues/43)、[FM-048](./FM-048-在持续集成中分开验证工程回归与受限实机任务.md) [#83](https://github.com/ChaoDiDiaoAA/Flowmate/issues/83) 提供一次 Web 构建和三种路由体验，仍需满足其余门禁。 本版另向 [FM-072](./FM-072-在桌面与 B 端核对审批来源和异常队列.md) [#107](https://github.com/ChaoDiDiaoAA/Flowmate/issues/107) 交接。
 - **独占修改边界**：前端协调者（U）独占 `apps/web/package.json`、`apps/web/index.html`、`apps/web/vite.config.ts`、`apps/web/src/main.tsx`、`apps/web/src/navigation/`、`apps/web/src/layout/`、`apps/web/src/account/`、`tests/web/web-navigation.integration.test.ts`。未建路径为提案。写入默认串行，共享入口由[总控](../architecture/DEVELOP.md)指定的负责人接线。
 
 ---
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-006 · v2.1.0 · 规格已确认 · PLAN 待批准 · M1 / W1 / U · 推荐第 5 轮** · [GitHub #41](https://github.com/ChaoDiDiaoAA/Flowmate/issues/41)（Open）。静态包分别提供入口，正式 Web 需要一次构建覆盖团队端、经办人电脑端和手机端。
+**FM-006 · v2.2.8 · 文档已确认 · 未启动实施 · M1 / W1 / U · 推荐第 5 轮** · [GitHub #41](https://github.com/ChaoDiDiaoAA/Flowmate/issues/41)（Open）。静态包分别提供入口，正式 Web 需要一次构建覆盖团队端、经办人电脑端和手机端。
 
 1. **一次 Web 构建和三种路由体验**：
    - 刷新同一深链接后仍回到获准区域，未接入时没有模拟成功。
    - 主责入口为 手机·我的。
    - 主验样例为 S56。
 2. **核对原始依据**：
-   - [架构边界](../architecture/ARCHITECTURE_AND_PLAN.md#L314) · [总方案](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-v2.1.0.md) · [专项方案](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)。核对主仓 [`package.json`](../../package.json)。
+   - [架构边界](../architecture/ARCHITECTURE_AND_PLAN.md#L416) · [总方案](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [专项方案](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)。核对主仓 [`package.json`](../../package.json)。
    - 共用能力或验证。参照[四端演示](https://flowmate.yycai.top/)的实际交互。编译分块不作为组件源码，禁止正式应用运行时依赖演示域名。
 
 ### 🚫 明确不做（Non-Goals）
@@ -32,7 +32,7 @@
 3. **状态与数据一致性**：同一路径根据角色显示允许操作，不把屏宽当作权限。为后续功能预留已批准的路由契约。
 4. **接口提供与消费**：FM-006 负责 界面与桥接，使用方为 B 端、C 端、手机。交接给 [FM-008](./FM-008-建立可信登录与组织成员上下文.md) [#43](https://github.com/ChaoDiDiaoAA/Flowmate/issues/43)、[FM-048](./FM-048-在持续集成中分开验证工程回归与受限实机任务.md) [#83](https://github.com/ChaoDiDiaoAA/Flowmate/issues/83)。
    - 输入依据为 [FM-005](./FM-005-迁移共享界面并验证原型组件在主仓运行.md) [#40](https://github.com/ChaoDiDiaoAA/Flowmate/issues/40)。契约引用和验证交接不额外添加实施前置。
-   - [公共类型、错误与重放规则](../architecture/ARCHITECTURE_AND_PLAN.md#L184) · [`package.json`](../../package.json#L7)。拟议签名不代表已实现。
+   - [公共类型、错误与重放规则](../architecture/ARCHITECTURE_AND_PLAN.md#L194) · [`package.json`](../../package.json#L7)。拟议签名不代表已实现。
 5. **界面与桥接契约**（拟议端口，非已实现声明）
    - `resolveEntry(surface:b/c/mobile, roles:Role[], route:Key) → {view:Key~, canEnter:Bool, returnTo:Key}`
    - 先用 05 视图和获准角色夹具。正式角色由 08 的 GET /me 提供。切换身份丢弃旧栈，未挂载页面明确不可用。
@@ -62,8 +62,25 @@
    - **Inner Loop · launch → doctor**：通过获准的 `verify-flowmate` 入口启动隔离实例，核对角色、版本、端点与数据根。标清原型、夹具与正式服务的边界。
    - **drive**：在同一构建产物下打开 B、C、手机三个入口，刷新深链接，切主题、返回和缩放。用受控角色夹具核对 B 与 C 菜单差异，验证没有独立 web-b、web-c 产物或 Electron 依赖。真实授权另验。在手机「我的」修改深色模式和精简回答，刷新后核对显示、历史文本与记忆条数。
    - **反例**：在经办人模式粘贴团队管理地址，再改为宽屏。页面不得解锁财务操作，也不能返回示例成功数据。
-   - **界面对照**：在[静态站](https://flowmate.yycai.top/)复现可对照的界面操作，再在上述终端用同角色、数据和主题实测。按[原设计](https://www.figma.com/design/3nz1EOmYjqm9JSETF0LSTa)核对节点、交互变体与前后截图，记录差异并复测。宽屏检查 1440×900、1280×800 下的焦点、键盘和溢出。手机检查 390×844、360×800 下的触控、返回与软键盘遮挡。无设计访问权时单列 Figma 待验。 核对 Web 入口与手机导航，保存操作前后截图、测试视口与状态差异。
+   - **界面对照**：在[静态站](https://flowmate.yycai.top/)复现可对照的界面操作，再在上述终端用同角色、数据和主题实测。按[原设计](https://www.figma.com/design/KR5KqPfflpd4mqWJzkzzou)核对节点、交互变体与前后截图，记录差异并复测。宽屏检查 1440×900、1280×800 下的焦点、键盘和溢出。手机检查 390×844、360×800 下的触控、返回与软键盘遮挡。无设计访问权时单列 Figma 待验。 核对 Web 入口与手机导航，保存操作前后截图、测试视口与状态差异。
    - **evidence → cleanup**：保存脱敏请求、运行版本、退出码、前后状态与回执。清理本轮隔离资源后复核证据。不得停止共享服务或删除持久卷。
    - **环境标注**：本项产品自检、模拟和实机分别待验。缺条件标受阻，独立记录本地、CI、合并和关闭。
-   - **停止条件**：先核对 M0 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据路径待总控确认。
+   - **停止条件**：先核对 M0 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据按总控与 PLAN 分项保存。
    - **Outer Loop**：Wave 或大功能收口时按 Source Wave → Live Pass → Triage 复核一次 Web 构建和三种路由体验。文档漂移和验证工具缺口分别处理，产品缺陷另起 Issue。
+
+### 版本核对与验收编号
+
+**v2.2.8 修订。** 登记 B、C、手机的 OA 入口。公开包和内网构建隔离，生产不加载模拟决定。 核对[总方案](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md)与[OA 专项](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-OA-Feishu-DingTalk-v2.2.8.md)。本版规格已确认，实施与验收另行记录。 详见[实施与测试计划](../plans/v2.2/FM-006-PLAN.md)。
+
+| 验收编号 | 判据 | 单元与用例 |
+| --- | --- | --- |
+| FM-006-AC-01 | 一次 Web 构建和三种路由体验。刷新同一深链接后仍回到获准区域，未接入时没有模拟成功。 | U01、U02、U03 · TC-01、TC-14 |
+| FM-006-AC-02 | 一个产物可按三个路径分别打开，无宿主桥依赖 | U01 · TC-02、TC-12 |
+| FM-006-AC-03 | 无权深链不返回业务正文或成功示例 | U02 · TC-03、TC-13 |
+| FM-006-AC-04 | 手机设置跨刷新保留，历史正文与记忆数量不变 | U03 · TC-04 |
+| FM-006-AC-05 | 在经办人模式粘贴团队管理地址，再改为宽屏。页面不得解锁财务操作，也不能返回示例成功数据。 | U03 · TC-05 |
+| FM-006-AC-06 | 刷新同一深链接后仍回到获准区域，未接入时没有模拟成功。 同一路径根据角色显示允许操作，不把屏宽当作权限。为后续功能预留已批准的路由契约。 | U03 · TC-06 |
+| FM-006-AC-07 | 在原业务约束内测量初次 JS 传输字节、深链首屏及重复加载次数，对比同场景基线。 | U01、U02、U03 · TC-07 |
+| FM-006-AC-08 | 同一构建连续以两种角色访问团队配置深链，未授权场景无组件数据和服务调用。 | U01、U03 · TC-08 |
+| FM-006-AC-09 | 同一 URL 切换角色后无权页面不可返回，手机我的仍可调主题 | U01、U03 · TC-09、TC-10 |
+| FM-006-AC-10 | S56 · 外观设置不改历史答案和记忆授权 | U03 · TC-11 |

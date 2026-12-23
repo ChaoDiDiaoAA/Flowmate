@@ -10,12 +10,12 @@
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-009 · v2.1.0 · 规格已确认 · PLAN 待批准 · M1 / W1 / A · 推荐第 7 轮** · [GitHub #44](https://github.com/ChaoDiDiaoAA/Flowmate/issues/44)（Open）。现有 IPC 与原输入查询有持久标识，浏览器尚无可核验的同义受理和查回执路径。
+**FM-009 · v2.2.8 · 文档已确认 · 未启动实施 · M1 / W1 / A · 推荐第 7 轮** · [GitHub #44](https://github.com/ChaoDiDiaoAA/Flowmate/issues/44)（Open）。现有 IPC 与原输入查询有持久标识，浏览器尚无可核验的同义受理和查回执路径。
 
 1. **同义受理与查回执通道**：
    - 同一意图只有一笔回执，旧连接不触发新提交。
 2. **核对原始依据**：
-   - [架构边界](../architecture/ARCHITECTURE_AND_PLAN.md#L314) · [总方案](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-v2.1.0.md) · [专项方案](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)。核对主仓 [`apps/host/dispatch.ts`](../../apps/host/dispatch.ts)、[`packages/core/src/application.ts`](../../packages/core/src/application.ts)、[`packages/contracts/src/session-inputs.ts`](../../packages/contracts/src/session-inputs.ts)。
+   - [架构边界](../architecture/ARCHITECTURE_AND_PLAN.md#L416) · [总方案](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [专项方案](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)。核对主仓 [`apps/host/dispatch.ts`](../../apps/host/dispatch.ts)、[`packages/core/src/application.ts`](../../packages/core/src/application.ts)、[`packages/contracts/src/session-inputs.ts`](../../packages/contracts/src/session-inputs.ts)。
    - 本地 / 自托管按授权区分。原型与正式服务的结果分开记录。
 
 ### 🚫 明确不做（Non-Goals）
@@ -30,7 +30,7 @@
 3. **状态与数据一致性**：主键随原业务对象和作用域保存，版本冲突与重复意图分别处理。公共接入只负责注册与分发。
 4. **接口提供与消费**：FM-009 负责 HTTP 适配，使用方为 各端受理适配器。交接给 [FM-010](./FM-010-按对象和动作核验财务与经办人权限.md) [#45](https://github.com/ChaoDiDiaoAA/Flowmate/issues/45)、[FM-011](./FM-011-验证历史数据归属与版本迁移的可恢复性.md) [#46](https://github.com/ChaoDiDiaoAA/Flowmate/issues/46)、[FM-013](./FM-013-登记票据并将原件与解析版本可靠绑定.md) [#48](https://github.com/ChaoDiDiaoAA/Flowmate/issues/48)、[FM-016](./FM-016-保存人工复核版本并按原候选接受或拒绝.md) [#51](https://github.com/ChaoDiDiaoAA/Flowmate/issues/51)、[FM-019](./FM-019-固定票组并创建可独立追踪的持续事项.md) [#54](https://github.com/ChaoDiDiaoAA/Flowmate/issues/54)、[FM-022](./FM-022-补料断线后按原请求查回执且只写入一次.md) [#57](https://github.com/ChaoDiDiaoAA/Flowmate/issues/57)、[FM-024](./FM-024-按原生凭证补投自托管执行结果.md) [#59](https://github.com/ChaoDiDiaoAA/Flowmate/issues/59)、[FM-030](./FM-030-跨功能切换时将消息草稿和迟到回复留在原会话.md) [#65](https://github.com/ChaoDiDiaoAA/Flowmate/issues/65)、[FM-054](./FM-054-实现本机控制协议与当次执行许可.md) [#89](https://github.com/ChaoDiDiaoAA/Flowmate/issues/89)。
    - 输入依据为 [FM-007](./FM-007-接入Electron工作台与受控桌面导航.md) [#42](https://github.com/ChaoDiDiaoAA/Flowmate/issues/42)、[FM-008](./FM-008-建立可信登录与组织成员上下文.md) [#43](https://github.com/ChaoDiDiaoAA/Flowmate/issues/43)。契约引用和验证交接不额外添加实施前置。
-   - [公共类型、错误与重放规则](../architecture/ARCHITECTURE_AND_PLAN.md#L184) · [`apps/host/dispatch.ts`](../../apps/host/dispatch.ts#L105)。拟议签名不代表已实现。
+   - [公共类型、错误与重放规则](../architecture/ARCHITECTURE_AND_PLAN.md#L194) · [`apps/host/dispatch.ts`](../../apps/host/dispatch.ts#L105)。拟议签名不代表已实现。
 5. **HTTP 适配契约**（拟议端口，非已实现声明）
    - `lookupOperation(principal:Principal, requestId:Key) → Operation`
    - 按原主体、请求号和操作类型回查。01 的进程号及桌面连接号都不是身份。公共受理记录与领域决定同事务提交或有明确可恢复投递记录。
@@ -41,7 +41,7 @@
 
 6. **Web API 目标定义**（待确认，未部署）
 
-K 为 `Idempotency-Key`，V 为 `If-Match`。除身份流程外须带有效会话。路径、投影及错误按[公共契约](../architecture/ARCHITECTURE_AND_PLAN.md#L184)校验。
+K 为 `Idempotency-Key`，V 为 `If-Match`。除身份流程外须带有效会话。路径、投影及错误按[公共契约](../architecture/ARCHITECTURE_AND_PLAN.md#L194)校验。
 
 | 操作 / 提供方编号 | Method 与完整路径 | 能力 / 头 | 输入 | HTTP 与成功输出 | 行为约束 |
 |---|---|---|---|---|---|
@@ -74,5 +74,23 @@ K 为 `Idempotency-Key`，V 为 `If-Match`。除身份流程外须带有效会�
    - **反例**：对已受理请求改一个金额并复用原操作号。应返回意图冲突，原金额、回执和已写入条数不变。
    - **evidence → cleanup**：保存脱敏请求、运行版本、退出码、前后状态与回执。清理本轮隔离资源后复核证据。不得停止共享服务或删除持久卷。
    - **环境标注**：本项产品自检、模拟和实机分别待验。缺条件标受阻，独立记录本地、CI、合并和关闭。
-   - **停止条件**：先核对 M0 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据路径待总控确认。
+   - **停止条件**：先核对 M0 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据按总控与 PLAN 分项保存。
    - **Outer Loop**：Wave 或大功能收口时按 Source Wave → Live Pass → Triage 复核同义受理与查回执通道。文档漂移和验证工具缺口分别处理，产品缺陷另起 Issue。
+
+### 版本核对与验收编号
+
+**v2.2.8 修订。** 保留原操作路由。统一注册新增 v2 工作区 API 及事件流，不把平台凭据传给 Renderer。 核对[总方案](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md)与[OA 专项](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-OA-Feishu-DingTalk-v2.2.8.md)。本版规格已确认，实施与验收另行记录。 详见[实施与测试计划](../plans/v2.2/FM-009-PLAN.md)。
+
+| 验收编号 | 判据 | 单元与用例 |
+| --- | --- | --- |
+| FM-009-AC-01 | 同义受理与查回执通道。同一意图只有一笔回执，旧连接不触发新提交。 | U01、U02、U03、U04 · TC-01、TC-19 |
+| FM-009-AC-02 | 同键改输入返回冲突，旧修订重放能查原结果 | U01 · TC-02、TC-16 |
+| FM-009-AC-03 | 未知命令不进入 Application，合法命令映射到原业务对象 | U02 · TC-03、TC-17 |
+| FM-009-AC-04 | 重复帧与过期连接不能触发第二次业务提交 | U03 · TC-04、TC-18 |
+| FM-009-AC-05 | 跨端查回同一受理结果，错误投影无内部凭据 | U04 · TC-05 |
+| FM-009-AC-06 | 对已受理请求改一个金额并复用原操作号。应返回意图冲突，原金额、回执和已写入条数不变。 | U04 · TC-06 |
+| FM-009-AC-07 | 同一意图只有一笔回执，旧连接不触发新提交。 主键随原业务对象和作用域保存，版本冲突与重复意图分别处理。公共接入只负责注册与分发。 | U04 · TC-07 |
+| FM-009-AC-08 | 在原业务约束内测量受理和回查 p95、每个业务键的提交次数，对比同场景基线。 | U01、U02、U03、U04 · TC-08 |
+| FM-009-AC-09 | 重放原键检查仅一次写入，改输入得冲突。断线重订从最后确认位置查漏，不重发写请求。 | U01、U04 · TC-09、TC-14、TC-15 |
+| FM-009-AC-10 | 通用写入查证。按组织、主体和原请求号读状态。已知结果仅返回类型及获准的对象定位。事项具体结果按 22 查询 | U01、U04 · TC-10、TC-11 |
+| FM-009-AC-11 | 订阅操作变化。SSE 每帧 data 为该结构，id 为序号。丢帧、断流或过期都按请求号回查 | U01、U04 · TC-12、TC-13 |

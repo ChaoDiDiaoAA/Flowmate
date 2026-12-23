@@ -10,12 +10,12 @@
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-004 · v2.1.0 · 规格已确认 · PLAN 待批准 · M1 / W1 / A · 推荐第 3 轮** · [GitHub #39](https://github.com/ChaoDiDiaoAA/Flowmate/issues/39)（Open）。现有 SSH 桥承接受控桌面请求，不能据此推断浏览器可以直接访问 Authority。身份来源和部署方式待验。
+**FM-004 · v2.2.8 · 文档已确认 · 未启动实施 · M1 / W1 / A · 推荐第 3 轮** · [GitHub #39](https://github.com/ChaoDiDiaoAA/Flowmate/issues/39)（Open）。现有 SSH 桥承接受控桌面请求，不能据此推断浏览器可以直接访问 Authority。身份来源和部署方式待验。
 
 1. **可信身份传递的原型结论**：
    - 两组实验都保留原数据与拒绝数，未达标就不推荐。
 2. **核对原始依据**：
-   - [架构边界](../architecture/ARCHITECTURE_AND_PLAN.md#L314) · [总方案](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-v2.1.0.md) · [专项方案](../Flowmate-Cloudflare-Pages-v2.1.0/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)。核对主仓 [`apps/cloud-authority-service.ts`](../../apps/cloud-authority-service.ts)、[`apps/cloud-desktop-gateway.ts`](../../apps/cloud-desktop-gateway.ts)。
+   - [架构边界](../architecture/ARCHITECTURE_AND_PLAN.md#L416) · [总方案](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [专项方案](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)。核对主仓 [`apps/cloud-authority-service.ts`](../../apps/cloud-authority-service.ts)、[`apps/cloud-desktop-gateway.ts`](../../apps/cloud-desktop-gateway.ts)。
    - 本地 / 自托管按授权区分。原型与正式服务的结果分开记录。
 
 ### 🚫 明确不做（Non-Goals）
@@ -30,7 +30,7 @@
 3. **状态与数据一致性**：同一请求在两个边界只允许提交一次，以原回执裁决。
 4. **接口提供与消费**：FM-004 负责 验证与原型，使用方为 身份入口评估方。交接给 [FM-008](./FM-008-建立可信登录与组织成员上下文.md) [#43](https://github.com/ChaoDiDiaoAA/Flowmate/issues/43)。
    - 输入依据为 [FM-001](./FM-001-建立四端隔离验证入口并核实启动与清理.md) [#36](https://github.com/ChaoDiDiaoAA/Flowmate/issues/36)。契约引用和验证交接不额外添加实施前置。
-   - [公共类型、错误与重放规则](../architecture/ARCHITECTURE_AND_PLAN.md#L184) · [`apps/cloud-desktop-gateway.ts`](../../apps/cloud-desktop-gateway.ts#L12)。拟议签名不代表已实现。
+   - [公共类型、错误与重放规则](../architecture/ARCHITECTURE_AND_PLAN.md#L194) · [`apps/cloud-desktop-gateway.ts`](../../apps/cloud-desktop-gateway.ts#L12)。拟议签名不代表已实现。
 5. **验证与原型契约**（拟议端口，非已实现声明）
    - `compareIngress(mode: embedded/delegated, principal: Principal, request: Key, todoId:Id) → {denied:Rev, duplicates:Rev, elapsedMs:Rev}`
    - 试验双方复用 22 的补件形状作为隔离夹具，不依赖 22 已实现。分别量测身份撤销后提交、写后失联和入口重启，禁止把 SSH 设备认证当网页身份。
@@ -51,5 +51,20 @@
    - **反例**：在接入层与业务受理之间撤销成员资格。两种原型都应拒绝写入。发生一次越权、错投或重复写入即淘汰该方案。
    - **evidence → cleanup**：保存脱敏请求、运行版本、退出码、前后状态与回执。清理本轮隔离资源后复核证据。不得停止共享服务或删除持久卷。
    - **环境标注**：本项产品自检、模拟和实机分别待验。缺条件标受阻，独立记录本地、CI、合并和关闭。
-   - **停止条件**：先核对 M0 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据路径待总控确认。
+   - **停止条件**：先核对 M0 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据按总控与 PLAN 分项保存。
    - **Outer Loop**：Wave 或大功能收口时按 Source Wave → Live Pass → Triage 复核可信身份传递的原型结论。文档漂移和验证工具缺口分别处理，产品缺陷另起 Issue。
+
+### 版本核对与验收编号
+
+**v2.2.8 保留。** 保留Web选型的原始职责与验收边界。此项不消费新 OA 接口，既有行为按原用例回归。 核对[总方案](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md)与[OA 专项](../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-OA-Feishu-DingTalk-v2.2.8.md)。本版规格已确认，实施与验收另行记录。 详见[实施与测试计划](../plans/v2.2/FM-004-PLAN.md)。
+
+| 验收编号 | 判据 | 单元与用例 |
+| --- | --- | --- |
+| FM-004-AC-01 | 可信身份传递的原型结论。两组实验都保留原数据与拒绝数，未达标就不推荐。 | U01、U02、U03 · TC-01、TC-11 |
+| FM-004-AC-02 | 同主体可读原回执，跨组织读取被拒 | U01 · TC-02、TC-09 |
+| FM-004-AC-03 | 委托失联不放宽授权且不会补写 | U02 · TC-03、TC-10 |
+| FM-004-AC-04 | 对照信息不全时保留待验，不提前选型 | U03 · TC-04 |
+| FM-004-AC-05 | 在接入层与业务受理之间撤销成员资格。两种原型都应拒绝写入。发生一次越权、错投或重复写入即淘汰该方案。 | U03 · TC-05 |
+| FM-004-AC-06 | 两组实验都保留原数据与拒绝数，未达标就不推荐。 同一请求在两个边界只允许提交一次，以原回执裁决。 | U03 · TC-06 |
+| FM-004-AC-07 | 在原业务约束内测量两组受理 p50/p95、重启到可查询时间及进程峰值，对比同场景基线。 | U01、U02、U03 · TC-07 |
+| FM-004-AC-08 | 同一测试票由两个组织访问，越权返回、重复写和投递到错误所有者的次数均为零。 | U01、U03 · TC-08 |
