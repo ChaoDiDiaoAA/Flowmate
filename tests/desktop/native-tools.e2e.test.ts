@@ -107,6 +107,12 @@ it('ordinary desktop Send executes SDK tools, freezes each Run directory, restor
     }, server.port);
     expect(saved.ok).toBe(true); expect(requests).toHaveLength(0);
     await page.getByRole('button', { name: '创建第一条对话', exact: true }).click();
+    const creation = page.getByRole('dialog', { name: '新建会话' });
+    await creation.getByLabel('会话标题').fill('原生工具验证');
+    expect(await page.evaluate(() => window.flowmate.listSessions())).toMatchObject({ ok: true, data: { items: [] } });
+    await creation.getByRole('button', { name: '确认创建' }).click();
+    await expect(page.locator('.sidebar-chat.selected')).toContainText('原生工具验证');
+    expect(requests).toHaveLength(0);
     checkpoint = 'native tool sequence';
     await page.getByRole('textbox', { name: '消息输入框' }).fill('NATIVE_ALL');
     await page.getByRole('button', { name: '发送', exact: true }).click();

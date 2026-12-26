@@ -130,7 +130,7 @@ export function SessionDirectory(props: Props) {
       {!props.ready && <p role="status">暂时无法连接工作台。</p>}
       {loadError && <p role="alert">无法读取会话。 <button type="button" className="text-button" onClick={() => void load(loadError.append)}>重试</button></p>}
       {props.ready && !loading && !loadError && !matching.length && <div className="session-directory-empty">
-        {filter || query ? <><p>已加载的会话中没有匹配项。</p>
+        {props.sessions.length > 0 || props.hasMore || filter === 'archived' || query.trim() ? <><p>已加载的会话中没有匹配项。</p>
           <button type="button" className="text-button" onClick={() => { setFilter(''); setQuery(''); }}>清除筛选</button></>
           : <><p>还没有会话。</p><button type="button" className="primary-button" onClick={()=>creation.current?.showModal()} disabled={props.busy}>创建第一条对话</button></>}
       </div>}
