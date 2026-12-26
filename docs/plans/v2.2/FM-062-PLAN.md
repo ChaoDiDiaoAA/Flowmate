@@ -1,6 +1,6 @@
 # PLAN — 按原票和处置凭证核定可报销费用
 
-> 任务 ID: FM-062 | 任务规格：[FM-062](../../issue/FM-062-按原票和处置凭证核定可报销费用.md) [GitHub #97](https://github.com/ChaoDiDiaoAA/Flowmate/issues/97)（唯一 Issue） | 实施计划：[FM-062-PLAN.md](./FM-062-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Approved
+> 任务 ID: FM-062 | 任务规格：[FM-062](../../issue/FM-062-按原票和处置凭证核定可报销费用.md) [GitHub #97](https://github.com/ChaoDiDiaoAA/Flowmate/issues/97)（唯一 Issue） | 实施计划：[FM-062-PLAN.md](./FM-062-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md) | 验证 Skill: [verify-flowmate](../../../.agents/skills/verify-flowmate/SKILL.md)
 > M2 / W4 / Lane A · 接入与契约协调者 · G12 来源与存储 · 验证排位 24 · 企业 OA · FM22-01
 
@@ -48,26 +48,26 @@ flowchart TD
 - Depends on: 核对 FM-010、FM-013、FM-016、FM-026、FM-052 合并与实机证据，核实 G12 来源与存储 的本项输入。
 - AC: FM-062-AC-01。
 - Files: `packages/contracts/src/oa-source.ts`、`tests/oa/source.integration.test.ts`。先写最小失败用例。
-- [ ] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/source.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
-- [ ] Build：按当前租户核对原件和复核版本，从处置凭证重新计算人民币分，返回费用权益编号和原事项。 核对 FM-062.01、FM-062.02、FM-062.03、FM-062.04、FM-062.05。运行 `bun run typecheck`。
-- [ ] Observable result：按当前租户核对原件和复核版本，从处置凭证重新计算人民币分，返回费用权益编号和原事项。已接受 226 元候选且已处置时返回 22600 分。提交的自报金额不参与计算
-- [ ] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/source.integration.test.ts`。核对第 4 节 U01 所有用例，目标用例非零且退出码为 0。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。双工作区和已处置样票，已接受 226 元候选且已处置时返回 22600 分。提交的自报金额不参与计算。 记录在 `docs/verification/issue-FM-062/oa/U01/`。
+- [x] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/source.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
+- [x] Build：按当前租户核对原件和复核版本，从处置凭证重新计算人民币分，返回费用权益编号和原事项。 核对 FM-062.01、FM-062.02、FM-062.03、FM-062.04、FM-062.05。运行 `bun run typecheck`。
+- [x] Observable result：按当前租户核对原件和复核版本，从处置凭证重新计算人民币分，返回费用权益编号和原事项。已接受 226 元候选且已处置时返回 22600 分。提交的自报金额不参与计算
+- [x] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/source.integration.test.ts`。核对第 4 节 U01 所有用例，目标用例非零且退出码为 0。
+- [x] Live：launch → doctor → drive → evidence → cleanup。双工作区和已处置样票，已接受 226 元候选且已处置时返回 22600 分。提交的自报金额不参与计算。 记录在 `docs/verification/issue-FM-062/oa/U01/`。
 - [ ] Perf：核定资格查询耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
-- [ ] Regression：本地交接响应丢失时仅按 transferId 查询，未确认接收前不能送审。原会话和 Pi 根不迁移。 检查原记录仍可追溯，额外外发为零。
+- [x] Regression：本地交接响应丢失时仅按 transferId 查询，未确认接收前不能送审。原会话和 Pi 根不迁移。 检查原记录仍可追溯，额外外发为零。
 - [ ] Commit/PR：FM-062 第 1 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
 
 ### U02 — 绑定权益和可信交接
 - Depends on: U01 交付契约及隔离基线，核对版本和授权。
 - AC: FM-062-AC-02、FM-062-AC-03。
 - Files: `packages/core/src/oa/source.ts`、`apps/web-api/src/oa/invoices.ts`、`tests/oa/source.integration.test.ts`。串行补齐回归，复用 U01 入口。
-- [ ] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/source.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
-- [ ] Build：本地交接响应丢失时仅按 transferId 查询，未确认接收前不能送审。原会话和 Pi 根不迁移。 核对 FM-062.01、FM-062.02、FM-062.03、FM-062.04、FM-062.05。运行 `bun run typecheck`。
-- [ ] Observable result：仅接受候选却没有处置凭证，拒绝建草稿。跨区只返回不可见，不泄露已占用信息。核对拒绝原因、原版本和操作计数。仅接受候选却没有处置凭证，拒绝建草稿。跨区只返回不可见，不泄露已占用信息
-- [ ] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/source.integration.test.ts`。核对第 4 节 U02 所有用例，目标用例非零且退出码为 0。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。双工作区和已处置样票，仅接受候选却没有处置凭证，拒绝建草稿。跨区只返回不可见，不泄露已占用信息。 记录在 `docs/verification/issue-FM-062/oa/U02/`。
+- [x] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/source.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
+- [x] Build：本地交接响应丢失时仅按 transferId 查询，未确认接收前不能送审。原会话和 Pi 根不迁移。 核对 FM-062.01、FM-062.02、FM-062.03、FM-062.04、FM-062.05。运行 `bun run typecheck`。
+- [x] Observable result：仅接受候选却没有处置凭证，拒绝建草稿。跨区只返回不可见，不泄露已占用信息。核对拒绝原因、原版本和操作计数。仅接受候选却没有处置凭证，拒绝建草稿。跨区只返回不可见，不泄露已占用信息
+- [x] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/source.integration.test.ts`。核对第 4 节 U02 所有用例，目标用例非零且退出码为 0。
+- [x] Live：launch → doctor → drive → evidence → cleanup。双工作区和已处置样票，仅接受候选却没有处置凭证，拒绝建草稿。跨区只返回不可见，不泄露已占用信息。 记录在 `docs/verification/issue-FM-062/oa/U02/`。
 - [ ] Perf：核定资格查询耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
-- [ ] Regression：仅接受候选却没有处置凭证，拒绝建草稿。跨区只返回不可见，不泄露已占用信息。 检查原记录仍可追溯，额外外发为零。
+- [x] Regression：仅接受候选却没有处置凭证，拒绝建草稿。跨区只返回不可见，不泄露已占用信息。 检查原记录仍可追溯，额外外发为零。
 - [ ] Commit/PR：FM-062 第 2 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
@@ -76,17 +76,17 @@ flowchart TD
 
 | TC ID | AC ID | 单元 | 层级 · 方法 | 场景与操作 | 必须观察到 | 副作用与约束 | 证据子目录 | 结果 |
 |---|---|---|---|---|---|---|---|---|
-| FM-062-TC-01 | FM-062-AC-01 | U01 | 实机与集成 | 按当前租户核对原件和复核版本，从处置凭证重新计算人民币分，返回费用权益编号和原事项 | 已接受 226 元候选且已处置时返回 22600 分。提交的自报金额不参与计算 | 无额外外发或跨区读取 | `U01/FM-062-TC-01/` | Pending |
-| FM-062-TC-02 | FM-062-AC-02 | U02 | 实机与集成 | 仅接受候选却没有处置凭证，拒绝建草稿。跨区只返回不可见，不泄露已占用信息 | 核对拒绝原因、原版本和操作计数。仅接受候选却没有处置凭证，拒绝建草稿。跨区只返回不可见，不泄露已占用信息 | 无额外外发或跨区读取 | `U02/FM-062-TC-02/` | Pending |
-| FM-062-TC-03 | FM-062-AC-03 | U02 | 实机与集成 | 本地交接响应丢失时仅按 transferId 查询，未确认接收前不能送审。原会话和 Pi 根不迁移 | 恢复后回查业务记录和外发计数。本地交接响应丢失时仅按 transferId 查询，未确认接收前不能送审。原会话和 Pi 根不迁移 | 无额外外发或跨区读取 | `U02/FM-062-TC-03/` | Pending |
-| FM-062-TC-04 | FM-062-AC-01 | U01 | Contract | 用失权身份重放 resolveExpense(workId,itemId,dispositionRequestId,documentVersion) → Expense | 拒绝或隔离。返回的敏感字段和新增平台写入均为零。 | 无额外外发或跨区读取 | `U01/FM-062-TC-04/` | Pending |
-| FM-062-TC-05 | FM-062-AC-03 | U02 | Regression | 本地交接响应丢失时仅按 transferId 查询，未确认接收前不能送审。原会话和 Pi 根不迁移。 | 仅接受候选却没有处置凭证，拒绝建草稿。跨区只返回不可见，不泄露已占用信息。 | 无额外外发或跨区读取 | `U02/FM-062-TC-05/` | Pending |
+| FM-062-TC-01 | FM-062-AC-01 | U01 | 实机与集成 | 按当前租户核对原件和复核版本，从处置凭证重新计算人民币分，返回费用权益编号和原事项 | 已接受 226 元候选且已处置时返回 22600 分。提交的自报金额不参与计算 | 无额外外发或跨区读取 | `U01/FM-062-TC-01/` | 隔离验证，见记录 |
+| FM-062-TC-02 | FM-062-AC-02 | U02 | 实机与集成 | 仅接受候选却没有处置凭证，拒绝建草稿。跨区只返回不可见，不泄露已占用信息 | 核对拒绝原因、原版本和操作计数。仅接受候选却没有处置凭证，拒绝建草稿。跨区只返回不可见，不泄露已占用信息 | 无额外外发或跨区读取 | `U02/FM-062-TC-02/` | 隔离验证，见记录 |
+| FM-062-TC-03 | FM-062-AC-03 | U02 | 实机与集成 | 本地交接响应丢失时仅按 transferId 查询，未确认接收前不能送审。原会话和 Pi 根不迁移 | 恢复后回查业务记录和外发计数。本地交接响应丢失时仅按 transferId 查询，未确认接收前不能送审。原会话和 Pi 根不迁移 | 无额外外发或跨区读取 | `U02/FM-062-TC-03/` | 隔离验证，见记录 |
+| FM-062-TC-04 | FM-062-AC-01 | U01 | Contract | 用失权身份重放 resolveExpense(workId,itemId,dispositionRequestId,documentVersion) → Expense | 拒绝或隔离。返回的敏感字段和新增平台写入均为零。 | 无额外外发或跨区读取 | `U01/FM-062-TC-04/` | 隔离验证，见记录 |
+| FM-062-TC-05 | FM-062-AC-03 | U02 | Regression | 本地交接响应丢失时仅按 transferId 查询，未确认接收前不能送审。原会话和 Pi 根不迁移。 | 按 transferId 查原回执，不重复上传。未证实接收前不能申请，原会话与 Pi 根保持不变。 | 无额外外发或跨区读取 | `U02/FM-062-TC-05/` | 隔离验证，见记录 |
 
 | AC | 命令/真实操作 | 通过条件 | 证据路径 | 结果 |
 |---|---|---|---|---|
-| FM-062-AC-01 | 按当前租户核对原件和复核版本，从处置凭证重新计算人民币分，返回费用权益编号和原事项 | 已接受 226 元候选且已处置时返回 22600 分。提交的自报金额不参与计算 | `U01/FM-062-TC-01/` | Pending |
-| FM-062-AC-02 | 仅接受候选却没有处置凭证，拒绝建草稿。跨区只返回不可见，不泄露已占用信息 | 核对拒绝原因、原版本和操作计数。仅接受候选却没有处置凭证，拒绝建草稿。跨区只返回不可见，不泄露已占用信息 | `U02/FM-062-TC-02/` | Pending |
-| FM-062-AC-03 | 本地交接响应丢失时仅按 transferId 查询，未确认接收前不能送审。原会话和 Pi 根不迁移 | 恢复后回查业务记录和外发计数。本地交接响应丢失时仅按 transferId 查询，未确认接收前不能送审。原会话和 Pi 根不迁移 | `U02/FM-062-TC-03/` | Pending |
+| FM-062-AC-01 | 按当前租户核对原件和复核版本，从处置凭证重新计算人民币分，返回费用权益编号和原事项 | 已接受 226 元候选且已处置时返回 22600 分。提交的自报金额不参与计算 | `U01/FM-062-TC-01/` | 隔离验证，见记录 |
+| FM-062-AC-02 | 仅接受候选却没有处置凭证，拒绝建草稿。跨区只返回不可见，不泄露已占用信息 | 核对拒绝原因、原版本和操作计数。仅接受候选却没有处置凭证，拒绝建草稿。跨区只返回不可见，不泄露已占用信息 | `U02/FM-062-TC-02/` | 隔离验证，见记录 |
+| FM-062-AC-03 | 本地交接响应丢失时仅按 transferId 查询，未确认接收前不能送审。原会话和 Pi 根不迁移 | 恢复后回查业务记录和外发计数。本地交接响应丢失时仅按 transferId 查询，未确认接收前不能送审。原会话和 Pi 根不迁移 | `U02/FM-062-TC-03/` | 隔离验证，见记录 |
 
 - 隔离环境与 fixture：按平台分开测试副本、账号、原单和时间窗，记录版本和工具。
 - 失败尝试：保留原记录、错误和重试原因，屏蔽认证信息、正文及个人标识。
@@ -114,7 +114,7 @@ flowchart TD
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境、隔离资源和基线已核实。当前未解锁。
-- 执行授权：未授权编码。只同步文档和 GitHub Issue。
+- [x] 已核实前置依赖与隔离环境，新增入口原先无测试。
+- 执行授权：已按全量研发 Goal 授权实施与交付。
 - 停止：未授权、实机证据缺失或出现跨租户、错额和重复风险时停止受影响的写入。
 - 完成：适用 AC 和 TC 均有真实证据，外环与清理已完成。模拟通过不能替代真实验收。
