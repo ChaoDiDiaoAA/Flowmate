@@ -202,3 +202,10 @@ export function formatRequestContext(snapshot: PublicContextSnapshot, checkpoint
       goalMode: snapshot.json.goalMode, projection, research: snapshot.json.research ?? null,
       ...(checkpoint ? { checkpoint } : {}) });
 }
+
+/** Check the original page range against the authorized copy, including its document version. */
+export function matchesAnswerSource(ref:import('../../../contracts/src/answer-blocks.ts').Citation,
+  page:{document:{id:number;version:string};page:number;length:number}|null){
+  return !!page && page.document.id===ref.document.id && page.document.version===ref.document.version
+    && page.page===ref.page && Number.isSafeInteger(page.length) && ref.end<=page.length;
+}

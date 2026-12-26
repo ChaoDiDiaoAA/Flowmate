@@ -1,3 +1,4 @@
+import {copilotRunMetadata} from './copilot-message.tsx';
 import { useEffect, useRef, useState } from 'react';
 import type { ForkSessionRequest, ForkSessionResult, NativeHistoryPage, SessionHistoryEntryDetail, SessionHistoryEntryRequest, Result } from '@flowmate/contracts';
 import { acceptHistoryRead, beginHistoryRead, createHistoryRead, failHistoryRead, finishHistoryRead, freezeForkRequest, historyError, invalidateHistoryRead,
@@ -34,6 +35,20 @@ function useHistoryRead<T>(identity: HistoryIdentity) {
   function invalidate() { state.current = invalidateHistoryRead(state.current, ++sequence.current); render(n => n + 1); }
   return { state: state.current, read, invalidate };
 }
+function OriginalRun({sessionId,runId}:{sessionId:number;runId:number}){
+  const [facts,setFacts]=useState<ReturnType<typeof copilotRunMetadata>|null>(null);
+  useEffect(()=>{
+    let current=true;
+    void window.flowmate.queryRun(runId).then(result=>{
+      if(!current)return;
+      const run=result.ok&&result.data.runId===runId&&result.data.sessionId===sessionId?result.data:null;
+      setFacts(copilotRunMetadata(run));
+    },()=>{if(current)setFacts(copilotRunMetadata(null));});
+    return ()=>{current=false;};
+  },[runId,sessionId]);
+  return facts?<p>原运行 {runId} · {facts.model} · {facts.tokens}</p>:null;
+}
+
 export function SessionHistory(props: Props) {
   const [opened, setOpened] = useState(Boolean(props.readOnly || props.compact)), [entryId, setEntryId] = useState<string | null>(null), [generation, setGeneration] = useState(0);
   const [title, setTitle] = useState('会话分支'), [confirming, setConfirming] = useState(!props.readOnly && props.initialForkRequest !== null),
@@ -129,6 +144,10 @@ export function SessionHistory(props: Props) {
       {details.state.error && <p className="notice bad" role="alert">暂无法读取所选记录。</p>}
       {details.state.pending && <p role="status">正在读取记录…</p>}
       {selected && <section aria-label="历史记录"><h4>{props.compact ? '所选消息' : '所选记录'}</h4>
+        {opened && props.hostReady && selected.originRunId && selected.originSessionId === props.sessionId &&
+          !details.state.error && details.state.data?.detail.fields.type === 'message' &&
+          details.state.data.detail.fields.role === 'assistant' && <OriginalRun key={leaseKey+':'+selected.originRunId}
+            sessionId={props.sessionId} runId={selected.originRunId}/>}
         {details.state.data && <>
           {details.state.data.detail.fields.type !== 'message' || ['user', 'assistant'].includes(details.state.data.detail.fields.role)
             ? <pre data-testid="history-text">{details.state.data.chunks.filter(chunk => chunk.kind === 'text' || chunk.kind === 'summary').map(chunk => chunk.text).join('')}</pre>
