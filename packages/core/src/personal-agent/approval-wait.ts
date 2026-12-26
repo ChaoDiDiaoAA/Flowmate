@@ -30,6 +30,42 @@ export function approvalWithinBudget(db: SynchronousDatabaseExecutor, workId: nu
   } catch { return false; }
 }
 
+type ApprovalPosition = { updated: string; actionId: number; kind: 'desktop' | 'browser' };
+type ApprovalRow = ApprovalPosition & { attemptId: number; state: 'pending' | 'approved' | 'denied' | 'expired' };
+
+/** Project decisions only. Targets, input text and device handles stay on the attached desktop. */
+export function readApprovalStatuses(db:SynchronousDatabaseExecutor, workId:number, limit:number,
+  before:ApprovalPosition | undefined, at:string) {
+  const budget = approvalWithinBudget(db,workId,at);
+  return db.query<ApprovalRow,[number,number,number,number,string|null,string|null,number,string,number]>(`
+    WITH proposals AS (
+      SELECT id,work_id,item_id,item_revision,proposal_tool_call_id,status,updated_at,'desktop' AS kind
+      FROM invoice_work_desktop_actions WHERE work_id=?
+      UNION ALL
+      SELECT id,work_id,item_id,item_revision,proposal_tool_call_id,status,updated_at,'browser'
+      FROM invoice_work_browser_reads WHERE work_id=?
+    )
+    SELECT q.id actionId, p.attempt_id attemptId, q.kind, q.updated_at updated,
+      CASE
+        WHEN q.status='rejected' THEN 'denied'
+        WHEN q.status IN ('invalidated','revoked') THEN 'expired'
+        WHEN q.status IN ('waiting','approved') AND (?=0 OR w.status<>'open' OR i.disposition<>'unresolved'
+          OR w.current_attempt_id IS NOT a.id OR a.stop_requested_at IS NOT NULL OR a.stopped_at IS NOT NULL) THEN 'expired'
+        WHEN q.status='waiting' AND q.item_revision<>i.revision THEN 'expired'
+        WHEN q.status='waiting' THEN 'pending'
+        WHEN q.status IN ('approved','claimed','completed','dispatched','unknown') THEN 'approved'
+        ELSE 'expired' END state
+    FROM proposals q JOIN invoice_work_tool_calls b ON b.tool_call_id=q.proposal_tool_call_id
+      JOIN invoice_work_phases p ON p.id=b.phase_id AND p.work_id=q.work_id AND p.item_id=q.item_id
+      JOIN invoice_work_attempts a ON a.id=p.attempt_id AND a.work_id=p.work_id
+      JOIN invoice_work_items i ON i.id=q.item_id AND i.work_id=q.work_id
+      JOIN invoice_works w ON w.id=q.work_id
+    WHERE w.id=? AND (? IS NULL OR (q.updated_at,q.id,q.kind)<(?,?,?))
+    ORDER BY q.updated_at DESC,q.id DESC,q.kind DESC LIMIT ?`)
+    .all(workId,workId,Number(budget),workId,before?.updated??null,before?.updated??null,
+      before?.actionId??0,before?.kind??'',limit+1);
+}
+
 export function inspectApprovalWaitInStore(store: SqlDatabaseStore, input: DurableApprovalWaitIdentity): DurableApprovalWaitState {
     const row = store.db.query<{ scheduler_state: string; basis_json: string; native_conversation_id: number | null;
       native_submission_id: number | null; item_revision: number; run_id: number; scope_json: string; proposal_call_id: number;
