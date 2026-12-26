@@ -18,7 +18,8 @@ export interface SynchronousDatabaseExecutor {
   query<Row extends object = Record<string, unknown>, Bindings extends SQLQueryBindings | SQLQueryBindings[] = SQLQueryBindings[]>(sql: string): ScopedStatement<Row, Bindings>;
   transaction<T>(write: () => T): { (): T; deferred(): T; immediate(): T; exclusive(): T };
   readonly inTransaction: boolean;
-  afterCommit?(notify: () => void): void;
+  /** Notify after commit. A failed observer cannot change the receipt or block the next writer. */
+  afterCommit?(notify: () => unknown): void;
 }
 export interface DatabaseExecutor {
   readonly synchronous: SynchronousDatabaseExecutor;
@@ -56,7 +57,7 @@ export function createDatabaseCoordinator(database: Database): DatabaseCoordinat
           if (!scope.active) throw error('storage_executor_expired');
           if (context.getStore() !== scope) throw error('storage_executor_scope_mismatch');
         };
-        const committed: (() => void)[] = [];
+        const committed: (() => unknown)[] = [];
         let began = false, succeeded = false;
         const synchronous: SynchronousDatabaseExecutor = {
           exec(sql) { check(); database.exec(sql); },
@@ -109,7 +110,8 @@ export function createDatabaseCoordinator(database: Database): DatabaseCoordinat
         } finally {
           scope.active = false;
           if (succeeded) for (const notify of committed) {
-            try { notify(); } catch { try { console.warn('storage_commit_observer_failed'); } catch { /* COMMIT already succeeded */ } }
+            try { void Promise.resolve(notify()).catch(reportObserverFailure); }
+            catch { reportObserverFailure(); }
           }
         }
       });
@@ -126,4 +128,8 @@ export function createDatabaseCoordinator(database: Database): DatabaseCoordinat
       return closing;
     },
   };
+}
+
+function reportObserverFailure() {
+  try { console.warn('storage_commit_observer_failed'); } catch { /* COMMIT already succeeded. */ }
 }

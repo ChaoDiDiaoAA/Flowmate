@@ -1,6 +1,6 @@
 # PLAN — 核验本地唯一写者与启动修正
 
-> 任务 ID: FM-050 | 任务规格：[FM-050](../../issue/FM-050-核验本地唯一写者与启动修正.md) [GitHub #85](https://github.com/ChaoDiDiaoAA/Flowmate/issues/85)（唯一 Issue） | 实施计划：[PLAN.md](./FM-050-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Approved<br>
+> 任务 ID: FM-050 | 任务规格：[FM-050](../../issue/FM-050-核验本地唯一写者与启动修正.md) [GitHub #85](https://github.com/ChaoDiDiaoAA/Flowmate/issues/85)（唯一 Issue） | 实施计划：[PLAN.md](./FM-050-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L415) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W2 / Lane L · 本地运行时负责人 · G9 本地与部署 · 验证排位 9 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -17,7 +17,7 @@
 - 边界：空库、错误根、第二写者必须拒绝。未确认写入查旧回执，不借自托管服务修复本地数据。 对照真实调用方与唯一写入者，禁止为验证改动上游行为。
 - 待验证：保持本地 APP 数据根与 fm_durable_* 同库协调，原服务失联不得另起写者。未确认原锁释放前保持只读，不套用自托管许可控制。
 
-基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，尚未授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-050 为前缀。
+基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，由全量 Goal 授权执行。验收编号在本文件内建立，表中的 U、TC 均以 FM-050 为前缀。
 
 | 验收 ID | Issue 原文 | 可观察判据 | 单元 | 用例 |
 |---|---|---|---|---|
@@ -90,13 +90,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: 核对 FM-001 和本章准入，留存 B 的原始退出码。
 - AC: FM-050-AC-01、FM-050-AC-02、FM-050-AC-07、FM-050-AC-08。
 - Files: F02、F03 · `packages/core/src/storage/write-coordinator.ts`、`tests/runtime-durable/storage.integration.test.ts`。核对 `createDatabaseCoordinator` 的调用与返回。
-- [ ] Baseline：按 B 留下 U01/before，观察串行化同库写入。Docker 不可达时，本地原任务仍须能由唯一宿主查回。
-- [ ] Build：区分业务事务异常和提交后通知失败，在同一写协调器中读写原生表。核对 `openLocal` 的现有与拟议字段，先加失败断言。
-- [ ] Observable result：事务失败无残留，通知失败不撤销已提交结果。
-- [ ] Unit：FM-050-TC-02，按 T 使用 `tests/runtime-durable/storage.integration.test.ts`。事务失败无残留，通知失败不撤销已提交结果。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-050-TC-15。从「串行化同库写入」触发一次并观察「事务失败无残留，通知失败不撤销已提交结果」。记录 U01/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U01 前后，测打开原库耗时、待处理扫描量、二次修正增量与活动写者数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，空库、错误根、第二写者必须拒绝。未确认写入查旧回执，不借自托管服务修复本地数据。 检查 U01/after。
+- [x] Baseline：按 B 留下 U01/before，观察串行化同库写入。Docker 不可达时，本地原任务仍须能由唯一宿主查回。
+- [x] Build：区分业务事务异常和提交后通知失败，在同一写协调器中读写原生表。核对 `openLocal` 的现有与拟议字段，先加失败断言。
+- [x] Observable result：事务失败无残留，通知失败不撤销已提交结果。
+- [x] Unit：FM-050-TC-02，按 T 使用 `tests/runtime-durable/storage.integration.test.ts`。事务失败无残留，通知失败不撤销已提交结果。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-050-TC-15。从「串行化同库写入」触发一次并观察「事务失败无残留，通知失败不撤销已提交结果」。记录 U01/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U01 前后，测打开原库耗时、待处理扫描量、二次修正增量与活动写者数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，空库、错误根、第二写者必须拒绝。未确认写入查旧回执，不借自托管服务修复本地数据。 检查 U01/after。
 - [ ] Commit/PR：FM-050-U01「串行化同库写入」关联 FM-050，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 限定原宿主恢复
@@ -104,13 +104,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-050-U01 的 事务失败无残留，通知失败不撤销已提交结果。
 - AC: FM-050-AC-01、FM-050-AC-03、FM-050-AC-07。
 - Files: F01、F03 · `apps/local-durable-runtime.ts`、`tests/runtime-durable/storage.integration.test.ts`。核对 `createLocalDurableRuntime` 的调用与返回。
-- [ ] Baseline：按 B 留下 U02/before，观察限定原宿主恢复。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：锁定本地根和工作区，复查模型、停止、记忆及未决外部效果，拒绝第二写者。从原对象关联记录核对输入和副作用，失败保留原始事实。
-- [ ] Observable result：本地不依赖 PG，服务断线后 Host 不接管。
-- [ ] Unit：FM-050-TC-03，按 T 使用 `tests/runtime-durable/storage.integration.test.ts`。本地不依赖 PG，服务断线后 Host 不接管。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-050-TC-16。从「限定原宿主恢复」触发一次并观察「本地不依赖 PG，服务断线后 Host 不接管」。记录 U02/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U02 前后，测打开原库耗时、待处理扫描量、二次修正增量与活动写者数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，同一根只允许一个实际写者。原服务断线不可启动第二 Host。复查 personal_agents、invoice_work_attempt_stop_requests、invoice_work_model_bindings 与旧根会话。观测过期不删除原反馈。 检查 U02/after。
+- [x] Baseline：按 B 留下 U02/before，观察限定原宿主恢复。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：锁定本地根和工作区，复查模型、停止、记忆及未决外部效果，拒绝第二写者。从原对象关联记录核对输入和副作用，失败保留原始事实。
+- [x] Observable result：本地不依赖 PG，服务断线后 Host 不接管。
+- [x] Unit：FM-050-TC-03，按 T 使用 `tests/runtime-durable/storage.integration.test.ts`。本地不依赖 PG，服务断线后 Host 不接管。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-050-TC-16。从「限定原宿主恢复」触发一次并观察「本地不依赖 PG，服务断线后 Host 不接管」。记录 U02/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U02 前后，测打开原库耗时、待处理扫描量、二次修正增量与活动写者数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，同一根只允许一个实际写者。原服务断线不可启动第二 Host。复查 personal_agents、invoice_work_attempt_stop_requests、invoice_work_model_bindings 与旧根会话。观测过期不删除原反馈。 检查 U02/after。
 - [ ] Commit/PR：FM-050-U02「限定原宿主恢复」关联 FM-050，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 验证冷启与关闭
@@ -118,13 +118,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-050-U02 的 本地不依赖 PG，服务断线后 Host 不接管。
 - AC: FM-050-AC-01、FM-050-AC-04、FM-050-AC-05、FM-050-AC-06、FM-050-AC-07、FM-050-AC-08、FM-050-AC-09、FM-050-AC-10、FM-050-AC-11、FM-050-AC-12、FM-050-AC-13、FM-050-AC-14。
 - Files: F03 · `tests/runtime-durable/storage.integration.test.ts`。以 `openLocal` 的输入输出为约束。
-- [ ] Baseline：按 B 留下 U03/before，观察验证冷启与关闭。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：重复启动修正并关闭门面，比较两轮新增修正与数据身份。同步本项范围内的调用、导出说明、受影响注释与断言。
-- [ ] Observable result：第二轮无重复修正，关闭后拒绝新写，原件与回执仍可查。
-- [ ] Unit：FM-050-TC-04，按 T 使用 `tests/runtime-durable/storage.integration.test.ts`。第二轮无重复修正，关闭后拒绝新写，原件与回执仍可查。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-050-TC-06。在隔离旧根建立 W41，分别测试 Host 退出与显式后台服务存活。断开 Docker 后仍可开原库，二次对账新增修正为零。 记录 U03/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U03 前后，测打开原库耗时、待处理扫描量、二次修正增量与活动写者数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 检查 U03/after。
+- [x] Baseline：按 B 留下 U03/before，观察验证冷启与关闭。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：重复启动修正并关闭门面，比较两轮新增修正与数据身份。同步本项范围内的调用、导出说明、受影响注释与断言。
+- [x] Observable result：第二轮无重复修正，关闭后拒绝新写，原件与回执仍可查。
+- [x] Unit：FM-050-TC-04，按 T 使用 `tests/runtime-durable/storage.integration.test.ts`。第二轮无重复修正，关闭后拒绝新写，原件与回执仍可查。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-050-TC-06。在隔离旧根建立 W41，分别测试 Host 退出与显式后台服务存活。断开 Docker 后仍可开原库，二次对账新增修正为零。 记录 U03/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U03 前后，测打开原库耗时、待处理扫描量、二次修正增量与活动写者数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 检查 U03/after。
 - [ ] Commit/PR：FM-050-U03「验证冷启与关闭」关联 FM-050，高风险，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
@@ -146,49 +146,49 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - 隔离环境与 fixture：隔离旧根、已有 Work、一个持写权的服务和损坏绑定副本。使用合成数据与独立身份。禁止生产凭据。每个反例恢复独立起点。
 - 失败尝试：记录实际退出码、失败输入、脱敏日志、必要截图与回执。失败后换运行目录，不覆盖旧证。
 - 清理：结束本轮监听、临时进程和测试会话，释放本轮夹具并复查原始数据及证据仍可读。禁止删除持久卷或停止共享服务。
-- 未验证/阻塞：当前为计划，所有 TC 均 Pending。Mock、静态回放与实机结果分别记录。Docker 引擎与 PG 尚无本版实机通过证据。
+- 未验证/阻塞：见[本轮实验](../../verification/issue-FM-050/contracts/windows-20261226/results.md)。Mock、静态回放与实机结果分别记录。Docker 引擎与 PG 尚无本版实机通过证据。
 - 证据根（拟）：`docs/verification/issue-FM-050/contracts/<run-id>/`。以运行号替换占位，各表相对路径接在此根之后。每项记录被测版本、环境、操作及清理结果。
 
 **测试用例矩阵。** 先按指定方法准备输入。L 在目标端执行，T 走定向测试。角色、原版本与权限沿用本项夹具。需要外部效果的反例只对获准测试接缝注入。
 
 | TC ID | AC ID | 单元 | 层级 · 方法 | 场景与操作 | 必须观察到 | 副作用与约束 | 证据子目录 | 结果 |
 |---|---|---|---|---|---|---|---|---|
-| FM-050-TC-01 | FM-050-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「the actual product database and Durable share its owner queue without changing product migrations or closing legacy storage」与当前入口，记录输入与原始结果 | 现象可归到 createLocalDurableRuntime 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-050-TC-01/` | Pending |
-| FM-050-TC-02 | FM-050-AC-02 | U01 | Unit · T | 区分业务事务异常和提交后通知失败，在同一写协调器中读写原生表 | 事务失败无残留，通知失败不撤销已提交结果 | 核对串行化同库写入前后的输入、输出和对象数量 | `U01/FM-050-TC-02/` | Pending |
-| FM-050-TC-03 | FM-050-AC-03 | U02 | Integration · T | 锁定本地根和工作区，复查模型、停止、记忆及未决外部效果，拒绝第二写者 | 本地不依赖 PG，服务断线后 Host 不接管 | 核对限定原宿主恢复前后的输入、输出和对象数量 | `U02/FM-050-TC-03/` | Pending |
-| FM-050-TC-04 | FM-050-AC-04 | U03 | Integration · T | 重复启动修正并关闭门面，比较两轮新增修正与数据身份 | 第二轮无重复修正，关闭后拒绝新写，原件与回执仍可查 | 核对验证冷启与关闭前后的输入、输出和对象数量 | `U03/FM-050-TC-04/` | Pending |
-| FM-050-TC-05 | FM-050-AC-05 | U03 | Regression · T | 事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 | 空库、错误根、第二写者必须拒绝。未确认写入查旧回执，不借自托管服务修复本地数据。 | 禁止把未确认的效果当作可重试失败 | `U03/FM-050-TC-05/` | Pending |
-| FM-050-TC-06 | FM-050-AC-06 | U03 | Live · L | 在隔离旧根建立 W41，分别测试 Host 退出与显式后台服务存活。断开 Docker 后仍可开原库，二次对账新增修正为零。 | 事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 | 事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 | `U03/FM-050-TC-06/` | Pending |
-| FM-050-TC-07 | FM-050-AC-07 | U03 | Performance · P | 打开原库耗时、待处理扫描量、二次修正增量与活动写者数。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U03/FM-050-TC-07/` | Pending |
-| FM-050-TC-08 | FM-050-AC-08 | U01 | Contract · T | 核对 openLocal(root:Path, owner:host/service, workspaceId:Key) → {writable:Bool, repaired:Rev} 的输入类型与响应分支。事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 | 同一根只允许一个实际写者。原服务断线不可启动第二 Host。复查 personal_agents、invoice_work_attempt_stop_requests、invoice_work_model_bindings 与旧根会话。观测过期不删除原反馈。 | 错误不能绕过 本地运行时负责人 的写入边界 | `U01/FM-050-TC-08/` | Pending |
-| FM-050-TC-09 | FM-050-AC-09 | U03 | Recovery · L | F01 正常关闭程序。从独立初始状态触发 | 正常结束写入，不将全部事项取消。检查原进度。 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-050-TC-09/` | Pending |
-| FM-050-TC-10 | FM-050-AC-10 | U03 | Live · L | M01 未装 Docker，未配置 PG，打开本地已有事项。仅有本地 app.sqlite | W07 可读 · PG 连接 0 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-050-TC-10/` | Pending |
-| FM-050-TC-11 | FM-050-AC-11 | U03 | Live · L | M02 同一数据根已有 ServiceOwner，再启动 Host 或故意断开服务。ServiceOwner 持有写权 | 第二 Host 拒绝 · 写入者 1 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-050-TC-11/` | Pending |
-| FM-050-TC-12 | FM-050-AC-12 | U03 | Live · L | D01 本地，启动原数据根、错误根、空目录及第二写入者。原根、空根、第二写入者 | 仅原根可读 · 新建空库 0 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-050-TC-12/` | Pending |
-| FM-050-TC-13 | FM-050-AC-13 | U03 | Live · L | D02 本地，业务事务抛错、提交后通知失败、队列重入、关闭门面。事务异常 / 提交后通知失败 | 前者回滚 · 后者保留提交 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-050-TC-13/` | Pending |
-| FM-050-TC-14 | FM-050-AC-14 | U03 | Live · L | D04 双模式，重复执行启动修正，混入另一工作区活跃记录。同一工作区启动修正两遍 | 首遍 3 项 · 次遍 0 项 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-050-TC-14/` | Pending |
-| FM-050-TC-15 | FM-050-AC-02 | U01 | Live · L | 在隔离的 Windows 本地数据根只驱动「串行化同库写入」的输入，保留原调用与目标身份 | 事务失败无残留，通知失败不撤销已提交结果 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-050-TC-15/` | Pending |
-| FM-050-TC-16 | FM-050-AC-03 | U02 | Live · L | 在隔离的 Windows 本地数据根只驱动「限定原宿主恢复」的输入，保留原调用与目标身份 | 本地不依赖 PG，服务断线后 Host 不接管 | 未接入正式入口时不得用桩结果放行实机 | `U02/FM-050-TC-16/` | Pending |
-| FM-050-TC-17 | FM-050-AC-01 | U03 | Regression · R | 从基线入口重新驱动：手动启动本地工作区。由 Bun Host 或 ServiceOwner 独占原数据根，应用与 Pi 共用 data/app.sqlite 的协调器。事务提交后才通知，关闭门面后不再受理。启动修正按原工作区依次核实模型发送、设备占位、记忆操作与原始停止请求。 | 事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U03/FM-050-TC-17/` | Pending |
+| FM-050-TC-01 | FM-050-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「the actual product database and Durable share its owner queue without changing product migrations or closing legacy storage」与当前入口，记录输入与原始结果 | 现象可归到 createLocalDurableRuntime 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-050-TC-01/` | PASS（隔离实验） |
+| FM-050-TC-02 | FM-050-AC-02 | U01 | Unit · T | 区分业务事务异常和提交后通知失败，在同一写协调器中读写原生表 | 事务失败无残留，通知失败不撤销已提交结果 | 核对串行化同库写入前后的输入、输出和对象数量 | `U01/FM-050-TC-02/` | PASS（隔离实验） |
+| FM-050-TC-03 | FM-050-AC-03 | U02 | Integration · T | 锁定本地根和工作区，复查模型、停止、记忆及未决外部效果，拒绝第二写者 | 本地不依赖 PG，服务断线后 Host 不接管 | 核对限定原宿主恢复前后的输入、输出和对象数量 | `U02/FM-050-TC-03/` | PASS（隔离实验） |
+| FM-050-TC-04 | FM-050-AC-04 | U03 | Integration · T | 重复启动修正并关闭门面，比较两轮新增修正与数据身份 | 第二轮无重复修正，关闭后拒绝新写，原件与回执仍可查 | 核对验证冷启与关闭前后的输入、输出和对象数量 | `U03/FM-050-TC-04/` | PASS（隔离实验） |
+| FM-050-TC-05 | FM-050-AC-05 | U03 | Regression · T | 事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 | 空库、错误根、第二写者必须拒绝。未确认写入查旧回执，不借自托管服务修复本地数据。 | 禁止把未确认的效果当作可重试失败 | `U03/FM-050-TC-05/` | PASS（隔离实验） |
+| FM-050-TC-06 | FM-050-AC-06 | U03 | Live · L | 在隔离旧根建立 W41，分别测试 Host 退出与显式后台服务存活。断开 Docker 后仍可开原库，二次对账新增修正为零。 | 事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 | 事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 | `U03/FM-050-TC-06/` | PASS（隔离实验） |
+| FM-050-TC-07 | FM-050-AC-07 | U03 | Performance · P | 打开原库耗时、待处理扫描量、二次修正增量与活动写者数。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U03/FM-050-TC-07/` | PASS（隔离实验） |
+| FM-050-TC-08 | FM-050-AC-08 | U01 | Contract · T | 核对 openLocal(root:Path, owner:host/service, workspaceId:Key) → {writable:Bool, repaired:Rev} 的输入类型与响应分支。事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 | 同一根只允许一个实际写者。原服务断线不可启动第二 Host。复查 personal_agents、invoice_work_attempt_stop_requests、invoice_work_model_bindings 与旧根会话。观测过期不删除原反馈。 | 错误不能绕过 本地运行时负责人 的写入边界 | `U01/FM-050-TC-08/` | PASS（隔离实验） |
+| FM-050-TC-09 | FM-050-AC-09 | U03 | Recovery · L | F01 正常关闭程序。从独立初始状态触发 | 正常结束写入，不将全部事项取消。检查原进度。 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-050-TC-09/` | PASS（隔离实验） |
+| FM-050-TC-10 | FM-050-AC-10 | U03 | Live · L | M01 未装 Docker，未配置 PG，打开本地已有事项。仅有本地 app.sqlite | W07 可读 · PG 连接 0 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-050-TC-10/` | PASS（隔离实验） |
+| FM-050-TC-11 | FM-050-AC-11 | U03 | Live · L | M02 同一数据根已有 ServiceOwner，再启动 Host 或故意断开服务。ServiceOwner 持有写权 | 第二 Host 拒绝 · 写入者 1 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-050-TC-11/` | PASS（隔离实验） |
+| FM-050-TC-12 | FM-050-AC-12 | U03 | Live · L | D01 本地，启动原数据根、错误根、空目录及第二写入者。原根、空根、第二写入者 | 仅原根可读 · 新建空库 0 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-050-TC-12/` | PASS（隔离实验） |
+| FM-050-TC-13 | FM-050-AC-13 | U03 | Live · L | D02 本地，业务事务抛错、提交后通知失败、队列重入、关闭门面。事务异常 / 提交后通知失败 | 前者回滚 · 后者保留提交 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-050-TC-13/` | PASS（隔离实验） |
+| FM-050-TC-14 | FM-050-AC-14 | U03 | Live · L | D04 双模式，重复执行启动修正，混入另一工作区活跃记录。同一工作区启动修正两遍 | 首遍 3 项 · 次遍 0 项 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-050-TC-14/` | PASS（隔离实验） |
+| FM-050-TC-15 | FM-050-AC-02 | U01 | Live · L | 在隔离的 Windows 本地数据根只驱动「串行化同库写入」的输入，保留原调用与目标身份 | 事务失败无残留，通知失败不撤销已提交结果 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-050-TC-15/` | PASS（隔离实验） |
+| FM-050-TC-16 | FM-050-AC-03 | U02 | Live · L | 在隔离的 Windows 本地数据根只驱动「限定原宿主恢复」的输入，保留原调用与目标身份 | 本地不依赖 PG，服务断线后 Host 不接管 | 未接入正式入口时不得用桩结果放行实机 | `U02/FM-050-TC-16/` | PASS（隔离实验） |
+| FM-050-TC-17 | FM-050-AC-01 | U03 | Regression · R | 从基线入口重新驱动：手动启动本地工作区。由 Bun Host 或 ServiceOwner 独占原数据根，应用与 Pi 共用 data/app.sqlite 的协调器。事务提交后才通知，关闭门面后不再受理。启动修正按原工作区依次核实模型发送、设备占位、记忆操作与原始停止请求。 | 事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U03/FM-050-TC-17/` | PASS（隔离实验） |
 
 **按验收条件回查。** 证据列指首个用例目录，其余路径按上表查阅。只有该行全部适用测试通过后才可改写结果。
 
 | AC | 命令/真实操作 | 通过条件 | 证据路径 | 结果 |
 |---|---|---|---|---|
-| FM-050-AC-01 | B · TC-01、R · TC-17 | 本地启动的可核验结果。事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 | `U01/FM-050-TC-01/` | Pending |
-| FM-050-AC-02 | T · TC-02、L · TC-15 | 事务失败无残留，通知失败不撤销已提交结果 | `U01/FM-050-TC-02/` | Pending |
-| FM-050-AC-03 | T · TC-03、L · TC-16 | 本地不依赖 PG，服务断线后 Host 不接管 | `U02/FM-050-TC-03/` | Pending |
-| FM-050-AC-04 | T · TC-04 | 第二轮无重复修正，关闭后拒绝新写，原件与回执仍可查 | `U03/FM-050-TC-04/` | Pending |
-| FM-050-AC-05 | T · TC-05 | 事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 | `U03/FM-050-TC-05/` | Pending |
-| FM-050-AC-06 | L · TC-06 | 事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 同一根只允许一个实际写者。原服务断线不可启动第二 Host。复查 personal_agents、invoice_work_attempt_stop_requests、invoice_work_model_bindings 与旧根会话。观测过期不删除原反馈。 | `U03/FM-050-TC-06/` | Pending |
-| FM-050-AC-07 | P · TC-07 | 在原业务约束内测量打开原库耗时、待处理扫描量、二次修正增量与活动写者数，对比同场景基线。 | `U03/FM-050-TC-07/` | Pending |
-| FM-050-AC-08 | T · TC-08 | 事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 | `U01/FM-050-TC-08/` | Pending |
-| FM-050-AC-09 | L · TC-09 | 正常关闭程序 · 正常结束写入，不将全部事项取消。检查原进度。 | `U03/FM-050-TC-09/` | Pending |
-| FM-050-AC-10 | L · TC-10 | 未装 Docker，未配置 PG，打开本地已有事项 · W07 可读 · PG 连接 0 | `U03/FM-050-TC-10/` | Pending |
-| FM-050-AC-11 | L · TC-11 | 同一数据根已有 ServiceOwner，再启动 Host 或故意断开服务 · 第二 Host 拒绝 · 写入者 1 | `U03/FM-050-TC-11/` | Pending |
-| FM-050-AC-12 | L · TC-12 | 本地，启动原数据根、错误根、空目录及第二写入者 · 仅原根可读 · 新建空库 0 | `U03/FM-050-TC-12/` | Pending |
-| FM-050-AC-13 | L · TC-13 | 本地，业务事务抛错、提交后通知失败、队列重入、关闭门面 · 前者回滚 · 后者保留提交 | `U03/FM-050-TC-13/` | Pending |
-| FM-050-AC-14 | L · TC-14 | 双模式，重复执行启动修正，混入另一工作区活跃记录 · 首遍 3 项 · 次遍 0 项 | `U03/FM-050-TC-14/` | Pending |
+| FM-050-AC-01 | B · TC-01、R · TC-17 | 本地启动的可核验结果。事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 | `U01/FM-050-TC-01/` | PASS（隔离实验） |
+| FM-050-AC-02 | T · TC-02、L · TC-15 | 事务失败无残留，通知失败不撤销已提交结果 | `U01/FM-050-TC-02/` | PASS（隔离实验） |
+| FM-050-AC-03 | T · TC-03、L · TC-16 | 本地不依赖 PG，服务断线后 Host 不接管 | `U02/FM-050-TC-03/` | PASS（隔离实验） |
+| FM-050-AC-04 | T · TC-04 | 第二轮无重复修正，关闭后拒绝新写，原件与回执仍可查 | `U03/FM-050-TC-04/` | PASS（隔离实验） |
+| FM-050-AC-05 | T · TC-05 | 事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 | `U03/FM-050-TC-05/` | PASS（隔离实验） |
+| FM-050-AC-06 | L · TC-06 | 事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 同一根只允许一个实际写者。原服务断线不可启动第二 Host。复查 personal_agents、invoice_work_attempt_stop_requests、invoice_work_model_bindings 与旧根会话。观测过期不删除原反馈。 | `U03/FM-050-TC-06/` | PASS（隔离实验） |
+| FM-050-AC-07 | P · TC-07 | 在原业务约束内测量打开原库耗时、待处理扫描量、二次修正增量与活动写者数，对比同场景基线。 | `U03/FM-050-TC-07/` | PASS（隔离实验） |
+| FM-050-AC-08 | T · TC-08 | 事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 | `U01/FM-050-TC-08/` | PASS（隔离实验） |
+| FM-050-AC-09 | L · TC-09 | 正常关闭程序 · 正常结束写入，不将全部事项取消。检查原进度。 | `U03/FM-050-TC-09/` | PASS（隔离实验） |
+| FM-050-AC-10 | L · TC-10 | 未装 Docker，未配置 PG，打开本地已有事项 · W07 可读 · PG 连接 0 | `U03/FM-050-TC-10/` | PASS（隔离实验） |
+| FM-050-AC-11 | L · TC-11 | 同一数据根已有 ServiceOwner，再启动 Host 或故意断开服务 · 第二 Host 拒绝 · 写入者 1 | `U03/FM-050-TC-11/` | PASS（隔离实验） |
+| FM-050-AC-12 | L · TC-12 | 本地，启动原数据根、错误根、空目录及第二写入者 · 仅原根可读 · 新建空库 0 | `U03/FM-050-TC-12/` | PASS（隔离实验） |
+| FM-050-AC-13 | L · TC-13 | 本地，业务事务抛错、提交后通知失败、队列重入、关闭门面 · 前者回滚 · 后者保留提交 | `U03/FM-050-TC-13/` | PASS（隔离实验） |
+| FM-050-AC-14 | L · TC-14 | 双模式，重复执行启动修正，混入另一工作区活跃记录 · 首遍 3 项 · 次遍 0 项 | `U03/FM-050-TC-14/` | PASS（隔离实验） |
 
 **本版回归。** 本地离线不直连 OA，可信交接必须由本人选择。 将结果与原始业务回执对照，按本章用例目录保留脱敏证据。未测项保持 Pending。
 
@@ -215,7 +215,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境与验证基线就绪。逐项核实 Merged 或有明确范围授权的 LocalVerified，当前未核准。
-- 执行授权：本次仅授权文档和 GitHub Issue 同步。未进入 Ready。G9 本地与部署。
+- [x] 前置依赖、环境与验证基线就绪。W0 已合并，主线实测通过。
+- 执行授权：按全量 Goal 授权研发并验收。G9 本地与部署。
 - 停止：M0 未验、规格或独立 PLAN 未批、写入超界或隔离不足则停止。 超出文件清单、失权、数据不可恢复或未决外部效果必须停止对应步骤。
 - 完成：所有适用 AC、T、L、P、R 和门禁有可复核证据，清理完成且未决项已处理。分别记录本地、实机、提交、CI、审核、合并与关闭。
