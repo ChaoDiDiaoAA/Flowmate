@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PanelFrame } from '@flowmate/ui';
 import { locationEntry, menus, resolveEntry, type EntryKey } from '../navigation/entries';
 import { EntryIcon } from '../navigation/entry-icon';
@@ -12,7 +12,7 @@ export function Brand() {
   </svg>Flowmate</div>;
 }
 
-export function Workspace({ scope, roles }: { scope: string; roles: string[] }) {
+export function Workspace({ scope, roles, account }: { scope: string; roles: string[]; account?: ReactNode }) {
   const [path, setPath] = useState(location.pathname + location.hash);
   const [narrow, setNarrow] = useState(() => innerWidth < 724);
   const preferences = usePreferences(scope);
@@ -59,6 +59,7 @@ export function Workspace({ scope, roles }: { scope: string; roles: string[] }) 
   const content = <>
     <header className="work-header">
       {mobile ? <Brand /> : <span>{surface === 'b' ? '财务工作台' : '个人工作台'}</span>}
+      {account}
       <button onClick={() => shortcuts.current?.showModal()}>{mobile ? '全部功能' : '快捷指令'}</button>
     </header>
     <dialog className="fm-confirm commands" ref={shortcuts} aria-label="全部功能">

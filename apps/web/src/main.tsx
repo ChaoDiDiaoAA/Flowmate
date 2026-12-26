@@ -3,8 +3,9 @@ import { createRoot } from 'react-dom/client';
 import '@flowmate/ui/theme.css';
 import './layout/workspace.css';
 import { Workspace, Brand } from './layout/workspace.tsx';
+import { MemberSwitcher } from './auth/member-switcher';
 
-interface Identity { orgId: string; userId: string; roles: string[]; expiresAt: string }
+interface Identity { orgId: string; userId: string; roles: string[]; expiresAt: string; csrf?: string }
 type Session = Identity | 'checking' | 'offline' | 'signed-out';
 
 function valid(value: Partial<Identity> | null): value is Identity {
@@ -37,17 +38,20 @@ function App() {
           setSession(response.status === 401 ? 'signed-out' : 'offline');
           return;
         }
-        setSession(identity);
+        setSession({ ...identity, csrf: response.headers.get('X-Flowmate-CSRF') ?? undefined });
         expiry = window.setTimeout(refresh, Math.min(2147483647, Date.parse(identity.expiresAt) - Date.now()));
       } catch { if (!controller.signal.aborted) setSession('offline'); }
     }
     const restore = (event: PageTransitionEvent) => { if (event.persisted) void refresh(); };
+    const channel = new BroadcastChannel('flowmate-session');
+    channel.onmessage = () => void refresh();
     void refresh();
     window.addEventListener('pagehide', clear);
     window.addEventListener('pageshow', restore);
     window.addEventListener('flowmate:session-change', refresh);
     return () => {
       clear();
+      channel.close();
       window.removeEventListener('pagehide', clear);
       window.removeEventListener('pageshow', restore);
       window.removeEventListener('flowmate:session-change', refresh);
@@ -56,7 +60,8 @@ function App() {
 
   if (typeof session !== 'string') {
     const scope = JSON.stringify([session.orgId, session.userId]);
-    return <Workspace key={scope} scope={scope} roles={session.roles} />;
+    return <Workspace key={scope} scope={scope} roles={session.roles}
+      account={session.csrf && <MemberSwitcher active={session.orgId} csrf={session.csrf} />} />;
   }
   return <main className="session"><Brand />
     <h1 aria-live="polite">{{ checking: '正在检查登录状态…', 'signed-out': '请先登录', offline: '暂时无法连接工作区' }[session]}</h1>
