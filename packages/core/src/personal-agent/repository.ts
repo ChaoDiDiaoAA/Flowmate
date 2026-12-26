@@ -16,7 +16,7 @@ import type { AppError, DocumentRef, InvoiceWorkCancelReceipt, InvoiceWorkCancel
   InvoiceWorkAuthorizedContextInput, DurableAttemptStopResult, DurableSubmissionObservation, JobSnapshot, RuntimeRequestOverrides, Result,
   InvoicePeerReviewView, DurableSubmissionQuery, InvoiceWorkWorkingContext } from '@flowmate/contracts';
 import type { SynchronousDatabaseExecutor } from '../storage/write-coordinator.ts';
-import { createSessionRepository, createDocumentRepository, createCandidateRepository, createJobRepository } from '../storage/repositories.ts';
+import { createSessionRepository, createDocumentRepository, createCandidateRepository, createJobRepository, createToolCallRepository } from '../storage/repositories.ts';
 import { readTransaction } from '../storage/reads.ts';
 import { createPersonalAgentRepository } from './agent-repository.ts';
 import { readInvoiceCandidateChildReports } from './candidate-evidence.ts';
@@ -113,6 +113,32 @@ const observationSchema = z.object({ workId: id, sessionId: id, itemId: id.optio
 const sourceSnapshotSchema = z.object({ workId: id, items: z.array(z.object({ itemId: id, documentRef: DocumentRefSchema,
   candidateRef: z.object({ id, sequence: id }).strict().nullable(), jobId: id.nullable() }).strict()).min(1) }).strict();
 const runtimeOwnerSchema = CloudRuntimeBindingSchema.pick({ workspaceId: true, cloudRuntimeId: true });
+
+/** Count unresolved writes across every owned attempt, including tools whose commit is uncertain. */
+export function pendingInvoiceWrites(db: SynchronousDatabaseExecutor, workId: number) {
+  const phases = db.query<{ count: number }, [number]>(
+    'SELECT count(*) AS count FROM invoice_work_phases WHERE work_id=? AND closed_at IS NULL').get(workId)!.count;
+  const calls = db.query<{ id:number; run_id:number; session_id:number; tool_name:string; settled:number }, [number]>(`
+    WITH RECURSIVE owned(id) AS (
+      SELECT run_id FROM invoice_work_attempts WHERE work_id=? AND run_id IS NOT NULL
+      UNION SELECT r.id FROM runs r JOIN owned o ON o.id=r.parent_run_id)
+    SELECT t.id,t.run_id,r.session_id,t.tool_name,
+      t.status NOT IN ('requested','running') AND t.stopped_at IS NOT NULL
+      AND coalesce(json_extract(t.cleanup_json,'$.stopped'),0)=1
+      AND NOT EXISTS (SELECT 1 FROM json_each(t.cleanup_json,'$.nativeProcesses') p
+        WHERE coalesce(json_extract(p.value,'$.stopped'),0)!=1) AS settled
+    FROM tool_calls t JOIN owned o ON t.run_id=o.id JOIN runs r ON r.id=o.id
+    WHERE t.effect='LOCAL_WRITE' AND (NOT settled OR json_extract(t.runtime_observation_json,'$.commit')='unknown')`).all(workId);
+  let pending = phases;
+  for (const call of calls) {
+    if (call.settled && call.tool_name === 'save_invoice_candidate') {
+      const saved = createToolCallRepository(db).queryCandidateCommit({toolCallId:call.id,runId:call.run_id,sessionId:call.session_id});
+      if (saved.ok && saved.data !== null) continue;
+    }
+    pending++;
+  }
+  return pending;
+}
 
 export function createInvoiceWorkRepository(db: SynchronousDatabaseExecutor): InvoiceWorkRepository {
   const sessions = createSessionRepository(db), documents = createDocumentRepository(db), candidates = createCandidateRepository(db),
@@ -471,7 +497,7 @@ export function createInvoiceWorkRepository(db: SynchronousDatabaseExecutor): In
       db.query('UPDATE invoice_work_attempts SET stopped_at=? WHERE id=?').run(at, current.id);
     }
     if (db.query('SELECT id FROM invoice_work_attempts WHERE work_id=? AND stopped_at IS NULL LIMIT 1').get(row.id)
-      || db.query('SELECT id FROM invoice_work_phases WHERE work_id=? AND closed_at IS NULL LIMIT 1').get(row.id)
+      || pendingInvoiceWrites(db, row.id) !== 0
       || current && ownedChildren(current).length) return;
     db.query("UPDATE invoice_works SET status='completed',ended_at=?,updated_at=? WHERE id=? AND status='open'").run(at, at, row.id);
   }

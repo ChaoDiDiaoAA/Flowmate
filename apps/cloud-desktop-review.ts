@@ -122,6 +122,7 @@ export class CloudDesktopReview {
       const value = accepted.data;
       if (!value || !('candidate' in value) || !('job' in value) || value.candidate.status !== 'accepted'
         || value.job.jobId !== input.request.jobId || value.job.acceptedCandidateId !== input.request.candidateId
+        || value.candidate.candidateId !== input.request.candidateId || value.candidate.jobId !== input.request.jobId
         || value.job.documentRef.id !== input.documentRef.id || value.job.documentRef.version !== input.documentRef.version)
         return fail(appError('source_invalid', 'storage', 'The original acceptance does not belong to this Work invoice.'));
       return ok(CloudReviewAcceptReceiptSchema.parse({ workId: input.workId, itemId: input.itemId, documentRef: input.documentRef,
