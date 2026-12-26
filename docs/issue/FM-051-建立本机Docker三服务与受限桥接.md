@@ -1,7 +1,7 @@
 # [Wave-2][Parallel-Z] 建立本机 Docker 三服务与受限桥接
 
 ## 依赖与并行编排
-- **前置依赖**：[FM-001](./FM-001-建立四端隔离验证入口并核实启动与清理.md) [#36](https://github.com/ChaoDiDiaoAA/Flowmate/issues/36)（隔离入口，待验）。
+- **前置依赖**：[FM-001](./FM-001-建立四端隔离验证入口并核实启动与清理.md) [#36](https://github.com/ChaoDiDiaoAA/Flowmate/issues/36)（隔离入口已由 #112 交付）。
 - **可并行兄弟 Issue**：⚡ 可与 **[FM-050](./FM-050-核验本地唯一写者与启动修正.md) [#85](https://github.com/ChaoDiDiaoAA/Flowmate/issues/85)**（对方 `apps/local-durable-runtime.ts`） 分别验证。本项 `deploy/self-hosted/` 等写入清单不相交。先分离账号、进程、端口、卷和测试数据。不能隔离时串行。
 - **后续解锁**：向 [FM-052](./FM-052-接入既有PostgreSQL并迁移业务事务.md) [#87](https://github.com/ChaoDiDiaoAA/Flowmate/issues/87)、[FM-053](./FM-053-核验原生卷绑定与Pi任务恢复.md) [#88](https://github.com/ChaoDiDiaoAA/Flowmate/issues/88) 提供容器接线的可核验结果，仍需满足其余门禁。
 - **独占修改边界**：本机部署负责人（Z）独占 `deploy/self-hosted/`、`apps/desktop/main/cloud-ssh-launch.ts`、`apps/desktop/main/cloud-ssh-session.ts`、`tests/desktop/cloud-ssh-launch.integration.test.ts`。未建路径为提案。写入默认串行，共享入口由[总控](../architecture/DEVELOP.md)指定的负责人接线。
@@ -10,7 +10,7 @@
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-051 · v2.2.8 · 文档已确认 · 未启动实施 · M1 / W2 / Z · 推荐第 9 轮** · [GitHub #86](https://github.com/ChaoDiDiaoAA/Flowmate/issues/86)（Open）。部署目录与数据库、原生卷的生命周期不同。旧远程入口不能直接当本机部署使用。
+**FM-051 · v2.2.8 · 已认领 · 本地验收通过 · M1 / W2 / Z · 推荐第 9 轮** · [GitHub #86](https://github.com/ChaoDiDiaoAA/Flowmate/issues/86)（Open）。部署目录与数据库、原生卷的生命周期不同。旧远程入口不能直接当本机部署使用。
 
 1. **容器接线的可核验结果**：
    - 替换成未登记地址或旧公钥，拨号及数据传输均为零。从 Worker 不得直连 PG。
@@ -58,7 +58,7 @@
    - **drive**：在获批测试机核对三服务的 UID、只读挂载和网络矩阵。单独启动控制面不得派发。停用本项目后共享 PG 与旁路应用仍可用。
    - **反例**：替换成未登记地址或旧公钥，拨号及数据传输均为零。从 Worker 不得直连 PG。
    - **evidence → cleanup**：保存脱敏请求、运行版本、退出码、前后状态与回执。清理本轮隔离资源后复核证据。不得停止共享服务或删除持久卷。
-   - **环境标注**：本项产品自检、模拟和实机分别待验。缺条件标受阻，独立记录本地、CI、合并和关闭。
+   - **环境标注**：[实验记录](../verification/issue-FM-051/contracts/windows-20261226/results.md)区分隔离实测与正式服务。缺条件标受阻，独立记录本地、CI、合并和关闭。
    - **停止条件**：M0 未验、规格或独立 PLAN 未批、写入超界或隔离不足则停止。
    - **Outer Loop**：按 Source Wave → Live Pass → Triage 复核容器接线及相关命令。产品缺陷单独建 Issue。
 

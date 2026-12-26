@@ -1,0 +1,65 @@
+name: flowmate-pa
+x-service: &service
+  restart: "no"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  tmpfs: ["/tmp:rw,nosuid,nodev,size=64m"]
+  init: true
+
+services:
+  authority:
+    <<: *service
+    image: flowmate-pa-core:2.2.8
+    user: "2101:2101"
+    group_add: ["2103"]
+    profiles: [control]
+    networks: [pg_access, outbound]
+    environment:
+      PA_START_MODE: locked
+      PGHOST: local-postgresql17
+      PGPORT: "5432"
+      PGDATABASE: flowmate_pa
+    command: ["bun", "/srv/locked-control.js"]
+    volumes:
+      - business:/var/lib/flowmate-authority
+      - desktop_rpc:/run/flowmate-authority
+      - callback_rpc:/run/flowmate-authority-runtime
+      - runtime_rpc:/run/flowmate-runtime:ro
+  bridge:
+    <<: *service
+    image: flowmate-pa-bridge:2.2.8
+    user: "2102:2102"
+    group_add: ["2101"]
+    profiles: [control]
+    networks: [bridge_net]
+    ports: ["127.0.0.1:2222:22"]
+    command: ["/usr/sbin/sshd", "-De", "-f", "/srv/sshd_config"]
+    volumes:
+      - desktop_rpc:/run/flowmate-authority:ro
+      - ssh_identity:/var/lib/flowmate-ssh:ro
+  agent-worker:
+    <<: *service
+    image: flowmate-pa-core:2.2.8
+    user: "2103:2103"
+    group_add: ["2101"]
+    profiles: [execution]
+    network_mode: none
+    stop_grace_period: 120s
+    command: ["bun", "/srv/locked-worker.js"]
+    volumes:
+      - native:/var/lib/flowmate-runtime
+      - runtime_rpc:/run/flowmate-runtime
+      - callback_rpc:/run/flowmate-authority-runtime:ro
+
+networks:
+  pg_access: {external: true, name: local-postgresql17_default}
+  outbound: {}
+  bridge_net: {}
+volumes:
+  business: {external: true, name: flowmate_pa_business}
+  native: {external: true, name: flowmate_pa_native}
+  ssh_identity: {external: true, name: flowmate_pa_hostkeys}
+  desktop_rpc: {external: true, name: flowmate_pa_desktop_rpc}
+  runtime_rpc: {external: true, name: flowmate_pa_runtime_rpc}
+  callback_rpc: {external: true, name: flowmate_pa_callback_rpc}
