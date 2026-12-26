@@ -1,7 +1,7 @@
 # [Wave-1][Parallel-A] 用同一批次验证 Web 接入与企业业务宿主边界
 
 ## 依赖与并行编排
-- **前置依赖**：[FM-001](./FM-001-建立四端隔离验证入口并核实启动与清理.md) [#36](https://github.com/ChaoDiDiaoAA/Flowmate/issues/36)（隔离入口，待验）。
+- **前置依赖**：[FM-001](./FM-001-建立四端隔离验证入口并核实启动与清理.md) [#36](https://github.com/ChaoDiDiaoAA/Flowmate/issues/36)（隔离入口已由 #112 交付）。
 - **可并行兄弟 Issue**：⚡ 可与 **[FM-012](./FM-012-验证原件接收与解析服务的正式衔接.md) [#47](https://github.com/ChaoDiDiaoAA/Flowmate/issues/47)**（对方 `tests/experiments/material-intake.integration.test.ts`） 分别验证。本项 `tests/experiments/web-authority.integration.test.ts` 等写入清单不相交。先分离账号、进程、端口、卷和测试数据。不能隔离时串行。
 - **后续解锁**：向 [FM-008](./FM-008-建立可信登录与组织成员上下文.md) [#43](https://github.com/ChaoDiDiaoAA/Flowmate/issues/43) 提供可信身份传递的原型结论，仍需满足其余门禁。
 - **独占修改边界**：原型验证负责人（A）独占 `tests/experiments/web-authority.integration.test.ts`、`tests/experiments/web-authority/`。未建路径为提案。写入默认串行，共享入口由[总控](../architecture/DEVELOP.md)指定的负责人接线。
@@ -10,7 +10,7 @@
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-004 · v2.2.8 · 文档已确认 · 未启动实施 · M1 / W1 / A · 推荐第 3 轮** · [GitHub #39](https://github.com/ChaoDiDiaoAA/Flowmate/issues/39)（Open）。现有 SSH 桥承接受控桌面请求，不能据此推断浏览器可以直接访问 Authority。身份来源和部署方式待验。
+**FM-004 · v2.2.8 · 已认领 · 本地验收通过 · M1 / W1 / A · 推荐第 3 轮** · [GitHub #39](https://github.com/ChaoDiDiaoAA/Flowmate/issues/39)（Open）。现有 SSH 桥承接受控桌面请求，不能据此推断浏览器可以直接访问 Authority。身份来源和部署方式待验。
 
 1. **可信身份传递的原型结论**：
    - 两组实验都保留原数据与拒绝数，未达标就不推荐。
@@ -50,7 +50,7 @@
    - **drive**：用两个测试组织和两个浏览器提交待办 71，在写入后切断连接并重启入口。逐组列出错误写入数、恢复时间、请求延迟分布、内存及运维步骤。交付可复跑推荐和适用条件，明确在线入口与 Authority 各自职责。
    - **反例**：在接入层与业务受理之间撤销成员资格。两种原型都应拒绝写入。发生一次越权、错投或重复写入即淘汰该方案。
    - **evidence → cleanup**：保存脱敏请求、运行版本、退出码、前后状态与回执。清理本轮隔离资源后复核证据。不得停止共享服务或删除持久卷。
-   - **环境标注**：本项产品自检、模拟和实机分别待验。缺条件标受阻，独立记录本地、CI、合并和关闭。
+   - **环境标注**：[实验记录](../verification/issue-FM-004/contracts/windows-20261226/results.md)区分隔离实测与正式服务。缺条件标受阻，独立记录本地、CI、合并和关闭。
    - **停止条件**：先核对 M0 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据按总控与 PLAN 分项保存。
    - **Outer Loop**：Wave 或大功能收口时按 Source Wave → Live Pass → Triage 复核可信身份传递的原型结论。文档漂移和验证工具缺口分别处理，产品缺陷另起 Issue。
 
