@@ -344,7 +344,7 @@ export function InvoicesPage(props: Props) {
             {result.issues.length > 0 && <aside className="invoice-product-hint">有 {result.issues.length} 项待核对，请对照原件。</aside>}
             <dl className="invoice-product-values">{Object.entries(result.fields).map(([name, field]) =>
               <div key={name} id={`invoice-field-${name}`} tabIndex={-1}><dt>{invoiceFieldLabels[name]}</dt>
-                <dd>{field.normalized ?? field.raw ?? '—'} <InvoiceEvidenceControl sources={field.sources}
+                <dd>{name === 'sellerTaxId' && field.state === 'missing' ? '原件未载明' : field.normalized ?? field.raw ?? '—'} <InvoiceEvidenceControl sources={field.sources}
                   label={invoiceFieldLabels[name] ?? '字段'} onSource={props.onSource} /></dd>
               </div>)}</dl>
             {result.lines.length > 0 && <details><summary>查看发票明细</summary>{result.lines.map((line, index) =>
