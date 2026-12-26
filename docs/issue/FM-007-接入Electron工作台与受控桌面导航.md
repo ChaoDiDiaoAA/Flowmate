@@ -1,7 +1,7 @@
 # [Wave-1][Parallel-D] 接入 Electron 工作台与受控桌面导航
 
 ## 依赖与并行编排
-- **前置依赖**：[FM-005](./FM-005-迁移共享界面并验证原型组件在主仓运行.md) [#40](https://github.com/ChaoDiDiaoAA/Flowmate/issues/40)（共享界面，待验）。
+- **前置依赖**：[FM-005](./FM-005-迁移共享界面并验证原型组件在主仓运行.md) [#40](https://github.com/ChaoDiDiaoAA/Flowmate/issues/40)（共享界面已由 #119 交付）。
 - **可并行兄弟 Issue**：⚡ 可与 **[FM-006](./FM-006-建立统一Web工程并按终端切换业务入口.md) [#41](https://github.com/ChaoDiDiaoAA/Flowmate/issues/41)**（对方 `apps/web/package.json`） 分别验证。本项 `apps/desktop/renderer/src/app.tsx` 等写入清单不相交。先分离账号、进程、端口、卷和测试数据。不能隔离时串行。
 - **后续解锁**：向 [FM-009](./FM-009-统一桌面与Web的命令受理和回执查询.md) [#44](https://github.com/ChaoDiDiaoAA/Flowmate/issues/44)、[FM-048](./FM-048-在持续集成中分开验证工程回归与受限实机任务.md) [#83](https://github.com/ChaoDiDiaoAA/Flowmate/issues/83)、[FM-056](./FM-056-在桌面恢复中心只继续获准事项.md) [#91](https://github.com/ChaoDiDiaoAA/Flowmate/issues/91) 提供可启动的 Electron 入口，仍需满足其余门禁。 本版另向 [FM-072](./FM-072-在桌面与 B 端核对审批来源和异常队列.md) [#107](https://github.com/ChaoDiDiaoAA/Flowmate/issues/107) 交接。
 - **独占修改边界**：前端协调者（D）独占 `apps/desktop/renderer/src/app.tsx`、`apps/desktop/renderer/src/main.tsx`、`apps/desktop/renderer/src/styles.css`、`apps/desktop/renderer/src/panel-layout.tsx`、`apps/desktop/renderer/src/settings-workbench.tsx`、`electron.vite.config.ts`、`apps/desktop/renderer/src/desktop-navigation/`、`tests/desktop/desktop-navigation.integration.test.ts`。未建路径为提案。写入默认串行，共享入口由[总控](../architecture/DEVELOP.md)指定的负责人接线。
@@ -10,7 +10,7 @@
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-007 · v2.2.8 · 文档已确认 · 未启动实施 · M1 / W1 / D · 推荐第 5 轮** · [GitHub #42](https://github.com/ChaoDiDiaoAA/Flowmate/issues/42)（Open）。已有桌面运行入口需要承接静态站的导航、三栏与助手，并保留本机与自托管连接状态。
+**FM-007 · v2.2.8 · 已认领 · 本地验收通过 · M1 / W1 / D · 推荐第 5 轮** · [GitHub #42](https://github.com/ChaoDiDiaoAA/Flowmate/issues/42)（Open）。已有桌面运行入口需要承接静态站的导航、三栏与助手，并保留本机与自托管连接状态。
 
 1. **可启动的 Electron 入口**：
    - 断开后台服务前后写入者数量不增加，旧回包不进入新窗口。
@@ -74,7 +74,7 @@
    - **反例**：退出测试服务后触发写入并切换连接。旧窗口的回复不能改变当前票据，更不能自动另开写入者。
    - **界面对照**：在[静态站](https://flowmate.yycai.top/)复现可对照的界面操作，再在上述终端用同角色、数据和主题实测。按[原设计](https://www.figma.com/design/KR5KqPfflpd4mqWJzkzzou)核对节点、交互变体与前后截图，记录差异并复测。宽屏检查 1440×900、1280×800 下的焦点、键盘和溢出。无设计访问权时单列 Figma 待验。 核对 桌面模式与导航，保存操作前后截图、测试视口与状态差异。
    - **evidence → cleanup**：保存脱敏请求、运行版本、退出码、前后状态与回执。清理本轮隔离资源后复核证据。不得停止共享服务或删除持久卷。
-   - **环境标注**：本项产品自检、模拟和实机分别待验。缺条件标受阻，独立记录本地、CI、合并和关闭。
+   - **环境标注**：[实验记录](../verification/issue-FM-007/contracts/windows-20261226/results.md)区分隔离实测与正式服务。缺条件标受阻，独立记录本地、CI、合并和关闭。
    - **停止条件**：先核对 M0 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据按总控与 PLAN 分项保存。
    - **Outer Loop**：Wave 或大功能收口时按 Source Wave → Live Pass → Triage 复核可启动的 Electron 入口。文档漂移和验证工具缺口分别处理，产品缺陷另起 Issue。
 

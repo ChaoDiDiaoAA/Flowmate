@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent } from 'react';
+import { fitPanels } from '@flowmate/ui';
 
 export const DEFAULT_PANEL_WIDTHS = { sidebar: 240, assistant: 380 };
 const MINIMUM = { sidebar: 200, assistant: 300 };
@@ -18,8 +19,8 @@ export function parsePanelWidths(text: string | null): Widths | null {
 }
 
 export function fitPanelWidths(preferred: Widths, width: number, navigationExpanded = false): Widths {
-  let sidebar = preferred.sidebar;
-  if (width < 1200) sidebar = navigationExpanded ? DEFAULT_PANEL_WIDTHS.sidebar : 64;
+  if (!navigationExpanded || width >= 1200) return fitPanels(width, preferred);
+  let sidebar = DEFAULT_PANEL_WIDTHS.sidebar;
   const assistant = Math.max(MINIMUM.assistant, Math.min(preferred.assistant, width - sidebar - CENTER_MINIMUM));
   sidebar = Math.min(sidebar, width - assistant - CENTER_MINIMUM);
   return { sidebar, assistant };
