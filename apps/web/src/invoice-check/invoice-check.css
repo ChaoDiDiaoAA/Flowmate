@@ -1,0 +1,8 @@
+.invoice-check { padding: 20px; border: 1px solid #8596b449; border-radius: 14px; color: inherit; overflow-wrap: anywhere; }
+.invoice-check textarea { display: block; width: 100%; min-height: 98px; padding: 12px; color: inherit; background: transparent; margin-block: 8px 16px; box-sizing: border-box; border: 1px solid #8394ad85; border-radius: 8px; font: inherit; }
+.invoice-check div { display: flex; gap: 10px; flex-wrap: wrap; }
+.invoice-check button { border: 1px solid #2460cc; border-radius: 8px; min-height: 44px; font: inherit; padding: 8px 14px; background: #155bd5; color: white; }
+.invoice-check button:first-child { color: inherit; background: transparent; }
+.invoice-check button:disabled { opacity: .5; }
+.invoice-check p { margin-block: 10px; white-space: pre-wrap; }
+.invoice-check article { border-top: 1px solid #8394ad65; }
