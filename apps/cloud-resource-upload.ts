@@ -1,3 +1,5 @@
+import type {SQL,TransactionSQL} from 'bun';
+import {authorityBinding,createAuthorityStore} from '../packages/core/src/storage/self-hosted/authority-store.ts';
 import { existsSync, linkSync, lstatSync, mkdirSync, realpathSync, unlinkSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
@@ -102,46 +104,6 @@ export class CloudResourceUpload {
       return { workspaceId, uploadId, status: row.state, receipt, files };
     }));
   }
-  private publish(manifest: CloudResourceManifest, payload: Array<{ path: string; content: Buffer }>): void {
-    const rawManifest = checkedManifest(manifest), group = manifest.ref.kind === 'prompt' ? 'prompts' : 'skills';
-    const builtin = resolve(this.options.resourceRoot), builtinRelative = `${group}/${manifest.ref.id}`;
-    if (existsSync(join(builtin, builtinRelative, 'resource.json'))) {
-      const previous = bytes(safePath(builtin, `${builtinRelative}/resource.json`), RESOURCE_LIMITS.manifestBytes);
-      const known = ResourceManifestSchema.parse(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(previous)));
-      if (known.version === manifest.ref.version) {
-        if (!previous.equals(rawManifest) || payload.some(file => !bytes(safePath(join(builtin, builtinRelative), file.path), RESOURCE_LIMITS.fileBytes).equals(file.content)))
-          reject('state_conflict', 'The registered resource version has different original bytes.');
-        return;
-      }
-    }
-    const root = resolve(this.options.importedResourceRoot);
-    mkdirSync(root, { recursive: true, mode: 0o700 }); sameDirectory(root);
-    let directory = root;
-    for (const segment of [group, manifest.ref.id, manifest.ref.version]) { directory = join(directory, segment); ensureDirectory(directory); }
-    if (existsSync(join(directory, 'resource.json'))) {
-      if (!bytes(safePath(directory, 'resource.json'), RESOURCE_LIMITS.manifestBytes).equals(rawManifest)
-        || payload.some(file => !bytes(safePath(directory, file.path), RESOURCE_LIMITS.fileBytes).equals(file.content)))
-        reject('state_conflict', 'The imported resource version has different original bytes.');
-      return;
-    }
-    const put = (path: string, content: Buffer, index: number) => {
-      const segments = path.split('/'); let parent = directory;
-      for (const segment of segments.slice(0, -1)) { parent = join(parent, segment); ensureDirectory(parent); }
-      const file = join(parent, segments.at(-1)!), temporary = join(parent, `.flowmate-${manifest.uploadId}-${index}.tmp`);
-      const temporaryPath = relative(directory, temporary), maximum = Math.max(RESOURCE_LIMITS.fileBytes, RESOURCE_LIMITS.manifestBytes);
-      if (!existsSync(file)) {
-        if (existsSync(temporary) && !bytes(safePath(directory, temporaryPath), maximum).equals(content)) unlinkSync(temporary);
-        if (!existsSync(temporary)) writeSynced(temporary, content);
-        try { linkSync(temporary, file); }
-        catch (error) { if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error; }
-      }
-      if (!bytes(safePath(directory, path), maximum).equals(content))
-        reject('state_conflict', 'The imported resource version has different original bytes.');
-      if (existsSync(temporary)) { safePath(directory, temporaryPath); unlinkSync(temporary); }
-    };
-    for (const [index, file] of payload.entries()) put(file.path, file.content, index);
-    put('resource.json', rawManifest, payload.length);
-  }
   async finish(raw: unknown): Promise<Result<CloudResourceReceipt>> {
     const parsed = CloudResourceKeySchema.safeParse(raw); if (!parsed.success) return fail(appError('input_invalid', 'input', 'The resource upload identity is invalid.'));
     const previous = this.tail; let release!: () => void; this.tail = new Promise(resolveTail => { release = resolveTail; });
@@ -162,7 +124,7 @@ export class CloudResourceUpload {
         return { manifest, receipt: null, payload };
       });
       if (snapshot.receipt) return snapshot.receipt;
-      this.publish(snapshot.manifest, snapshot.payload!);
+      publishResource(this.options,snapshot.manifest, snapshot.payload!);
       return this.options.database.transaction(scope => {
         const row = this.row(scope, workspaceId, uploadId);
         if (!row || !isDeepStrictEqual(this.manifest(row), snapshot.manifest)) reject('state_conflict', 'The original resource upload changed.');
@@ -181,4 +143,178 @@ export class CloudResourceUpload {
       });
     })).finally(release);
   }
+}
+
+function publishResource(options:{resourceRoot:string;importedResourceRoot:string},manifest: CloudResourceManifest, payload: Array<{ path: string; content: Buffer }>): void {
+  const rawManifest = checkedManifest(manifest), group = manifest.ref.kind === 'prompt' ? 'prompts' : 'skills';
+  const builtin = resolve(options.resourceRoot), builtinRelative = `${group}/${manifest.ref.id}`;
+  if (existsSync(join(builtin, builtinRelative, 'resource.json'))) {
+    const previous = bytes(safePath(builtin, `${builtinRelative}/resource.json`), RESOURCE_LIMITS.manifestBytes);
+    const known = ResourceManifestSchema.parse(JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(previous)));
+    if (known.version === manifest.ref.version) {
+      if (!previous.equals(rawManifest) || payload.some(file => !bytes(safePath(join(builtin, builtinRelative), file.path), RESOURCE_LIMITS.fileBytes).equals(file.content)))
+        reject('state_conflict', 'The registered resource version has different original bytes.');
+      return;
+    }
+  }
+  const root = resolve(options.importedResourceRoot);
+  mkdirSync(root, { recursive: true, mode: 0o700 }); sameDirectory(root);
+  let directory = root;
+  for (const segment of [group, manifest.ref.id, manifest.ref.version]) { directory = join(directory, segment); ensureDirectory(directory); }
+  if (existsSync(join(directory, 'resource.json'))) {
+    if (!bytes(safePath(directory, 'resource.json'), RESOURCE_LIMITS.manifestBytes).equals(rawManifest)
+      || payload.some(file => !bytes(safePath(directory, file.path), RESOURCE_LIMITS.fileBytes).equals(file.content)))
+      reject('state_conflict', 'The imported resource version has different original bytes.');
+    return;
+  }
+  const put = (path: string, content: Buffer, index: number) => {
+    const segments = path.split('/'); let parent = directory;
+    for (const segment of segments.slice(0, -1)) { parent = join(parent, segment); ensureDirectory(parent); }
+    const file = join(parent, segments.at(-1)!), temporary = join(parent, `.flowmate-${manifest.uploadId}-${index}.tmp`);
+    const temporaryPath = relative(directory, temporary), maximum = Math.max(RESOURCE_LIMITS.fileBytes, RESOURCE_LIMITS.manifestBytes);
+    if (!existsSync(file)) {
+      if (existsSync(temporary) && !bytes(safePath(directory, temporaryPath), maximum).equals(content)) unlinkSync(temporary);
+      if (!existsSync(temporary)) writeSynced(temporary, content);
+      try { linkSync(temporary, file); }
+      catch (error) { if (!(error instanceof Error && 'code' in error && error.code === 'EEXIST')) throw error; }
+    }
+    if (!bytes(safePath(directory, path), maximum).equals(content))
+      reject('state_conflict', 'The imported resource version has different original bytes.');
+    if (existsSync(temporary)) { safePath(directory, temporaryPath); unlinkSync(temporary); }
+  };
+  for (const [index, file] of payload.entries()) put(file.path, file.content, index);
+  put('resource.json', rawManifest, payload.length);
+}
+
+/** Provision the bounded transfer records in the selected self-hosted authority database. */
+export async function migrateResourceUploads(sql:SQL,database:string){
+  if(!/^flowmate_pa(?:_test_[a-f0-9]{12})?$/.test(database))throw Error('invalid_database');
+  await sql.begin(async tx=>{
+    const [who]=await tx`SELECT current_database() db,current_user AS login`;
+    if(who.db!==database||who.login!==database+'_migrator')throw Error('migration_role_required');
+    await tx.unsafe('SET LOCAL ROLE '+database+'_owner');
+    await tx`CREATE TABLE pa.resource_uploads(
+      instance_id uuid NOT NULL,workspace_id uuid NOT NULL,upload_id uuid NOT NULL,
+      org_id text NOT NULL,user_id text NOT NULL,manifest jsonb NOT NULL,receipt jsonb,
+      PRIMARY KEY(instance_id,workspace_id,upload_id))`;
+    await tx`CREATE UNIQUE INDEX published_resource ON pa.resource_uploads(instance_id,workspace_id,
+      (manifest->'ref'->>'kind'),(manifest->'ref'->>'id'),(manifest->'ref'->>'version')) WHERE receipt IS NOT NULL`;
+    await tx`CREATE TABLE pa.resource_chunks(
+      instance_id uuid NOT NULL,workspace_id uuid NOT NULL,upload_id uuid NOT NULL,path text NOT NULL,
+      byte_offset integer NOT NULL CHECK(byte_offset>=0),content bytea NOT NULL CHECK(octet_length(content) BETWEEN 1 AND 262144),
+      PRIMARY KEY(instance_id,workspace_id,upload_id,path,byte_offset),
+      FOREIGN KEY(instance_id,workspace_id,upload_id) REFERENCES pa.resource_uploads)`;
+    for(const name of ['resource_uploads','resource_chunks']){
+      await tx.unsafe('ALTER TABLE pa.'+name+' ENABLE ROW LEVEL SECURITY');
+      await tx.unsafe(`CREATE POLICY transfer_scope ON pa.${name} TO ${database}_app
+        USING(instance_id=current_setting('pa.instance',true)::uuid AND workspace_id=current_setting('pa.workspace',true)::uuid)`);
+      await tx.unsafe('GRANT SELECT,INSERT ON pa.'+name+' TO '+database+'_app');
+    }
+    await tx.unsafe('GRANT UPDATE(receipt) ON pa.resource_uploads TO '+database+'_app');
+  });
+}
+
+type Transfer={manifest:CloudResourceManifest;receipt:CloudResourceReceipt|null};
+type Chunk={path:string;byte_offset:number;content:Uint8Array};
+
+/** A workspace owns both the directory and its database records. A receipt alone does not enable the package. */
+export async function hostedResourceUploads(options:{
+  sql:SQL;binding:z.input<typeof authorityBinding>;resourceRoot:string;importedResourceRoot:string;
+  authorize(tx:TransactionSQL,manifest:CloudResourceManifest):Promise<boolean>;
+}):Promise<Pick<CloudResourceUpload,'begin'|'append'|'status'|'finish'>>{
+  const {sql,binding,authorize}=options;
+  const {instanceId,workspaceId,scope}=authorityBinding.parse(binding);
+  await createAuthorityStore(sql,binding);
+  async function access<T>(raw:unknown,apply:(tx:TransactionSQL,original:Transfer)=>Promise<T>,start?:CloudResourceManifest):Promise<Result<T>>{
+    const key=CloudResourceKeySchema.safeParse(raw);
+    if(!key.success || key.data.workspaceId!==workspaceId)return fail(appError('input_invalid','input','Invalid resource owner.'));
+    const {uploadId}=key.data;
+    try{
+      return ok(await sql.begin(async tx=>{
+        await tx`SELECT set_config('pa.instance',${instanceId},true),set_config('pa.workspace',${workspaceId},true)`;
+        if(start){
+          checkedManifest(start);
+          await tx`INSERT INTO pa.resource_uploads VALUES(${instanceId},${workspaceId},${uploadId},
+            ${scope.orgId},${scope.userId},${JSON.stringify(start)}::text::jsonb,null) ON CONFLICT DO NOTHING`;
+        }
+        const [row]=await tx`SELECT manifest,receipt FROM pa.resource_uploads WHERE upload_id=${uploadId}
+          AND user_id=${scope.userId} AND org_id=${scope.orgId} FOR UPDATE`;
+        if(!row)reject('source_invalid','The transfer does not exist.');
+        const manifest=CloudResourceManifestSchema.parse(row.manifest);
+        if(start&&!isDeepStrictEqual(start,manifest))reject('state_conflict','The original manifest differs.');
+        if(!await authorize(tx,manifest))reject('resource_required_unavailable','Check the resource grant and its dependencies.');
+        const receipt=row.receipt===null?null:CloudResourceReceiptSchema.parse(row.receipt);
+        if(receipt && (receipt.workspaceId!==workspaceId||receipt.uploadId!==uploadId||!isDeepStrictEqual(receipt.ref,manifest.ref)))
+          reject('state_conflict','The original receipt differs.');
+        return apply(tx,{manifest,receipt});
+      }));
+    }catch(error){return fail(error instanceof ResourceFault?error.detail:
+      appError('cloud_resource_unavailable','storage','Check the original transfer status.',true));}
+  }
+  return {
+    async begin(raw){
+      const parsed=CloudResourceManifestSchema.safeParse(raw);
+      if(!parsed.success)return fail(appError('input_invalid','input','Invalid resource manifest.'));
+      return access({workspaceId:parsed.data.workspaceId,uploadId:parsed.data.uploadId},async(_tx,row)=>({
+        status:row.receipt?'completed' as const:'receiving' as const,receipt:row.receipt}),parsed.data);
+    },
+    async append(raw){
+      const parsed=CloudResourceChunkSchema.safeParse(raw);
+      if(!parsed.success)return fail(appError('input_invalid','input','Invalid resource chunk.'));
+      const {workspaceId,uploadId,path,offset,base64}=parsed.data;
+      const content=Buffer.from(base64,'base64');
+      return access({workspaceId,uploadId},async(tx,row)=>{
+        const file=row.manifest.manifest.files.find(f=>f.path===path);
+        if(!file||offset>=file.bytes||offset%CLOUD_RESOURCE_CHUNK_BYTES!==0||content.toString('base64')!==base64||
+          content.length!==Math.min(CLOUD_RESOURCE_CHUNK_BYTES,file.bytes-offset))reject('source_invalid','Invalid chunk boundary.');
+        const [old]=await tx`SELECT content FROM pa.resource_chunks WHERE upload_id=${uploadId} AND path=${path} AND byte_offset=${offset}`;
+        if(old){
+          if(!content.equals(old.content))reject('state_conflict','The received bytes differ.');
+          return;
+        }
+        const [prior]=await tx`SELECT coalesce(sum(octet_length(content)),0)::int n FROM pa.resource_chunks
+          WHERE upload_id=${uploadId} AND path=${path}`;
+        if(row.receipt || prior.n!==offset)reject('state_conflict','The confirmed offset differs.');
+        await tx`INSERT INTO pa.resource_chunks VALUES(${instanceId},${workspaceId},${uploadId},${path},${offset},${content})`;
+      });
+    },
+    async status(raw){
+      return access(raw,async(tx,{manifest,receipt})=>{
+        const {uploadId}=manifest;
+        const rows=await tx<{path:string;size:number}[]>`SELECT path,sum(octet_length(content))::int AS size FROM pa.resource_chunks
+          WHERE upload_id=${uploadId} GROUP BY path`;
+        const files=manifest.manifest.files.map(f=>({path:f.path,offset:Number(rows.find(r=>r.path===f.path)?.size??0)}));
+        return {workspaceId,uploadId,status:receipt?'completed' as const:'receiving' as const,receipt,files};
+      });
+    },
+    async finish(raw){
+      return access(raw,async(tx,{manifest,receipt})=>{
+        const {uploadId,ref}=manifest;
+        const chunks=await tx<Chunk[]>`SELECT path,byte_offset,content FROM pa.resource_chunks
+          WHERE upload_id=${uploadId} ORDER BY path,byte_offset`;
+        const payload=manifest.manifest.files.map(file=>{
+          let offset=0;
+          const parts=chunks.filter(c=>c.path===file.path).map(c=>{
+            if(c.byte_offset!==offset)reject('state_conflict','The transfer has a gap.');
+            offset+=c.content.length;return c.content;
+          });
+          if(offset!==file.bytes)reject('state_conflict','The transfer is incomplete.');
+          return {path:file.path,content:Buffer.concat(parts,offset)};
+        });
+        if(receipt){
+          const folder=join(ref.kind==='skill'?'skills':'prompts',ref.id);
+          const imported=join(options.importedResourceRoot,folder,ref.version);
+          const original=existsSync(imported)?imported:join(options.resourceRoot,folder);
+          if(!bytes(safePath(original,'resource.json'),RESOURCE_LIMITS.manifestBytes).equals(checkedManifest(manifest))
+            || payload.some(file=>!bytes(safePath(original,file.path),RESOURCE_LIMITS.fileBytes).equals(file.content)))
+            reject('state_conflict','The published resource differs from its receipt.');
+          return receipt;
+        }
+        publishResource(options,manifest,payload);
+        const saved={workspaceId,uploadId,ref};
+        await tx`UPDATE pa.resource_uploads SET receipt=${JSON.stringify(saved)}::text::jsonb WHERE upload_id=${uploadId} AND receipt IS NULL`;
+        return saved;
+      });
+    },
+  };
 }
