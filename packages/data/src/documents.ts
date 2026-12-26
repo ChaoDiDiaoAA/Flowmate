@@ -22,7 +22,7 @@ import type {
   ContextMaterialPort,
   ContextParsedMaterial,
 } from '@flowmate/contracts';
-import { mapVoxel51ParsedDocument, parseVoxel51Sample } from './parsed-document.ts';
+import { mapVoxel51ParsedDocument, parseVoxel51Sample, verifiedPages, type RegisteredOriginal, type ParsedOriginal } from './parsed-document.ts';
 import { isSupportedOriginal, readVoxel51Files } from './source/voxel51.ts';
 
 const MAX_WORKSPACE_ORIGINAL_BYTES = 10 * 1024 * 1024;
@@ -130,6 +130,15 @@ export type DocumentServiceOptions = {
 export type MaterialInspectionOptions = { repository: DocumentRepository; files: Pick<FileStore, 'read'> };
 
 export class DocumentService {
+  /** Only the trusted parser receives the original. A browser cannot supply extracted pages. */
+  static async parseRegistered(source: RegisteredOriginal, parse: (source: RegisteredOriginal) => Promise<ParsedOriginal>) {
+    const parsed = await parse({ ...source, bytes: Uint8Array.from(source.bytes) });
+    if (parsed.pageCount > MAX_INVOICE_PAGES) throw Error('too_many_pages');
+    const pages = verifiedPages(source, parsed);
+    if (Buffer.byteLength(JSON.stringify(pages)) > MAX_WORKSPACE_ORIGINAL_BYTES) throw Error('parsed_input_too_large');
+    return pages;
+  }
+
   private tail: Promise<void> = Promise.resolve();
 
   public constructor(private readonly options: DocumentServiceOptions) {}
