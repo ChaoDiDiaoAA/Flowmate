@@ -334,6 +334,8 @@ export function createToolExecutor(input: ExecutorStorage & {
     if (!fixed.ok) return fixed;
     const trusted = recorder.verifyUse(context);
     if (!trusted.ok) return trusted;
+    if (budget.shared && (definition.name === 'Agent' || definition.effect === 'LOCAL_WRITE'))
+      return fail(appError('subagent_tool_denied', 'tool', 'Child runs cannot delegate or write.'));
     if (!context.scope.allowedTools.includes(definition.name)) return fail(appError('tool_access_denied', 'runtime', '此 Run 未获准使用请求的工具。'));
     const sessionAccess = store ? store.sessions.isModelUseBlocked(context.sessionId) : input.isSessionModelUseBlocked?.(context.sessionId);
     if (sessionAccess && (!sessionAccess.ok || sessionAccess.data)) {

@@ -108,6 +108,8 @@ export function Subagents(props: Props) {
     {detail && <div data-testid="subagent-detail"><h3>{detail.description}</h3><dl className="activity-facts">
       <div><dt>状态</dt><dd>{status[detail.status]}</dd></div>
       {detail.cancelRequestedAt && <div><dt>停止</dt><dd>{detail.stopConfirmed ? '已确认停止' : '停止结果待确认'}</dd></div>}
+      <div><dt>预算占位</dt><dd>{detail.stopConfirmed ? '已释放' : '仍占用'}</dd></div>
+      <div><dt>子报告</dt><dd>{detail.output?.text ? '已生成' : '未生成'}</dd></div>
       <div><dt>结果是否送达</dt><dd>{detail.delivery.state === 'request_observed' ? '已交给助手' : '送达待确认'}</dd></div>
     </dl>
       {detail.error && <p className="notice bad" role="status">这项分工未成功。</p>}

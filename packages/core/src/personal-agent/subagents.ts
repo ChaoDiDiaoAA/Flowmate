@@ -1,8 +1,9 @@
+import {readOnlyChildScope} from '../subagents.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { z } from 'zod';
 import { appError, fail, ok, DelegateArgsSchema, DurableRunConfigSnapshotSchema, DurableSubagentConfigSnapshotSchema,
   DurableSubagentRunScopeSchema, DurableSubagentRunOutputSchema, InvoiceWorkWorkingContextSchema, NativeToolOutputSchema,
-  PersonalAgentConfigurationSchema, ResourceBundleManifestSchema, resourceRefKey, SUBAGENT_ROLE, SUBAGENT_SYSTEM_PROMPT, SUBAGENT_TOOL_NAMES, ToolExecutionFailure,
+  PersonalAgentConfigurationSchema, ResourceBundleManifestSchema, resourceRefKey, SUBAGENT_ROLE, SUBAGENT_SYSTEM_PROMPT, ToolExecutionFailure,
   type AppError, type DelegateArgs, type DurableAttemptIdentity, type DurableSubagentCallbacks, type DurableSubagentIdentity,
   type DurableSubagentObservation, type DurableSubagentPlan, type DurableWorkingContextQuery, type InvoiceWorkWorkingContext,
   type NativeToolOutput, type ProductToolContext, type Result, type ToolCallContext, type ToolDefinition } from '@flowmate/contracts';
@@ -193,9 +194,7 @@ export function createDurableInvoiceSubagentService(options: {
         parentRequestId: saved.context.phase.requestId, role: SUBAGENT_ROLE };
       const config = DurableSubagentConfigSnapshotSchema.parse({ ...parentConfig, version: 4, subagent: provenance });
       const scope = DurableSubagentRunScopeSchema.parse({ ...provenance, version: 5, workId: phase.workId, attemptId: phase.attemptId,
-        allowedTools: resolved.scope.allowedTools.filter(name => (SUBAGENT_TOOL_NAMES as readonly string[]).includes(name)),
-        allowedDocumentIds: resolved.scope.allowedDocumentIds, allowedArtifactIds: resolved.scope.allowedArtifactIds,
-        allowedResourcePaths: resolved.scope.allowedResourcePaths });
+        ...readOnlyChildScope(product.scope,resolved.scope) });
       const child = need(store.runs.createDurableSubagent({ parentRunId: product.runId, originToolCallId: origin.toolCallId,
         nativeToolTaskId, args: parsed, scope, config, at: options.now() }));
       return { workId: phase.workId, sessionId: product.sessionId, attemptId: phase.attemptId, requestId: provenance.parentRequestId,
