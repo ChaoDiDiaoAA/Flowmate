@@ -422,6 +422,17 @@ h1 { margin-bottom: 0; color: var(--foreground); line-height: 1.25; font-family:
 .sidebar-empty { margin: 4px 10px; color: var(--foreground-subtle); font-size: 13px; line-height: 1.45; }
 .sidebar-status { display: flex; align-items: center; gap: 9px; padding: 0 12px 2px; color: var(--foreground-subtle); font-size: 13px; }
 .sidebar-status .status-dot { margin-top: 0; }
+.desktop-locations { color: var(--foreground); background: var(--surface); width: min(480px, 92vw); padding: 24px; border: 1px solid var(--border); border-radius: 16px; }
+.desktop-locations::backdrop { background: rgb(10 20 32 / 38%); }
+.desktop-locations header, .desktop-locations > div { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.desktop-locations header { justify-content: space-between; }
+.desktop-locations h2 { margin: 0; font-size: 20px; }
+.desktop-locations h3 { margin: 18px 0 8px; font-size: 14px; }
+.desktop-locations p { margin: 6px 0 12px; color: var(--foreground-muted); line-height: 1.6; }
+.desktop-locations button { border: 1px solid var(--border); color: inherit; background: var(--surface-muted); padding: 8px 12px; border-radius: 8px; }
+.desktop-locations button:hover:enabled { color: var(--primary); background: var(--surface-hover); }
+.desktop-locations button[aria-pressed=true] { color: var(--primary); border-color: currentColor; }
+.desktop-locations button:disabled { color: var(--foreground-muted); cursor: not-allowed; opacity: 1; }
 .page-heading p, .panel p, .config-note, .notice, .field, .route-name strong, .chat-user-message p, .chat-assistant-message p { font-size: 14px; line-height: 1.6; }
 .field i, .route-name small, .credential-pill, .config-note, .invoice-subtitle, .chat-model-row small,
 .chat-session-state, .chat-config-hint, .chat-pending, .chat-composer-foot > span, .chat-active-run,

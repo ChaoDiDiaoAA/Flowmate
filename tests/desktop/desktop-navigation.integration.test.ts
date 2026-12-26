@@ -1,0 +1,84 @@
+import { expect, test } from 'bun:test';
+import { chromium } from 'playwright';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { LocationPicker, openDesktop } from '../../apps/desktop/renderer/src/desktop-navigation/location-picker.tsx';
+
+test('a new host or revision cannot revive an old selection or silently fall back', () => {
+  const current = { mode: 'service', connected: true, revision: 3 } as const;
+  expect(openDesktop('workspace-detail', 'service', 3, current)).toEqual({ connected: true, active: 'workspace-detail' });
+  expect(openDesktop('workspace-detail', 'service', 2, current).active).toBeNull();
+  expect(openDesktop('workspace-detail', 'local', 3, current).active).toBeNull();
+  expect(openDesktop('workspace-detail', 'service', 3, { ...current, connected: false }).active).toBeNull();
+  expect(openDesktop('Performance', 'service', 3, { ...current, connected: false }).active).toBe('Performance');
+});
+
+test('a disconnected service exposes recovery without enabling a different writer', () => {
+  const html = renderToStaticMarkup(createElement(LocationPicker, {
+    mode: 'service', connected: false, revision: 3, onOpen: () => { throw Error('unexpected command'); },
+  }));
+  expect(html).toContain('后台服务未连接');
+  expect(html).toContain('运行与后台');
+  for (const label of ['财务工作台', '个人工作台', 'OA 审批', 'Docker 自托管']) {
+    expect(html).toMatch(new RegExp('<button[^>]*disabled[^>]*>' + label));
+  }
+});
+
+test('read-only location changes isolate equal IDs and never schedule work on disconnect or reconnect', async () => {
+  const build = await Bun.build({
+    entrypoints: ['fixture:locations'], target: 'browser',
+    plugins: [{ name: 'location-fixture', setup(builder) {
+      builder.onResolve({ filter: /^fixture:locations$/ }, () => ({ path: 'locations', namespace: 'fixture' }));
+      builder.onLoad({ filter: /.*/, namespace: 'fixture' }, () => ({
+        loader: 'tsx', resolveDir: process.cwd(), contents: `import { createRoot } from 'react-dom/client';
+import { LocationPicker } from './apps/desktop/renderer/src/desktop-navigation/location-picker.tsx';
+const root = createRoot(document.getElementById('root'));
+window.changes = [];
+window.showLocations = (state, workspace = '月末复核', revision = 1) => {
+  const common = { state:'ready', workspace, workId:41, sessionId:87, stage:17, remainingSeconds:77 };
+  root.render(<LocationPicker mode="local" connected revision={revision}
+    locations={{ local:common, docker:state === 'ready' ? { ...common, stage:18 } : { state } }}
+    onOpen={view=>window.changes.push(view)} />);
+};
+window.showLocations('ready');`,
+      }));
+    } }],
+  });
+  const browser = await chromium.launch({ channel: 'chrome' });
+  try {
+    const page = await browser.newPage();
+    page.setDefaultTimeout(3000);
+    await page.setContent('<main id="root"></main>');
+    await page.addScriptTag({ content: await build.outputs[0].text() });
+    const summary = page.getByTestId('location-summary');
+    const show = (state: string, workspace = '月末复核', revision = 1) =>
+      page.evaluate(args => (window as unknown as {
+        showLocations: (state: string, workspace: string, revision: number) => void;
+      }).showLocations(args.state, args.workspace, args.revision), { state, workspace, revision });
+    await page.getByRole('button', { name: '快捷指令' }).click();
+    const docker = page.getByRole('button', { name: 'Docker 自托管' });
+    const local = page.getByRole('button', { name: '本地模式' });
+    for (const workspace of ['差旅报销', '月末复核', '差旅报销', '月末复核']) {
+      await show('ready', workspace);
+      await summary.filter({ hasText: workspace }).waitFor();
+      expect(await summary.innerText()).toContain('W41 · S87 · 第 17 阶段 · 剩余 77 秒');
+    }
+    for (let i = 0; i < 10; i++) {
+      await docker.click();
+      expect(await summary.innerText()).toContain('W41 · S87 · 第 18 阶段');
+      if (i < 2) {
+        for (const [state, text] of [['offline', '连接已断开'], ['forbidden', '无权查看'],
+          ['loading', '正在读取'], ['empty', '没有可查看'], ['ready', '第 18 阶段']]) {
+          await show(state);
+          await summary.filter({ hasText: text }).waitFor();
+          expect(await docker.getAttribute('aria-pressed')).toBe('true');
+        }
+      }
+      await local.click();
+      expect(await summary.innerText()).toContain('第 17 阶段 · 剩余 77 秒');
+    }
+    await show('ready', '月末复核', 2);
+    await summary.waitFor({ state: 'hidden' });
+    expect(await page.evaluate(() => (window as unknown as { changes: string[] }).changes)).toEqual([]);
+  } finally { await browser.close(); }
+}, 30000);

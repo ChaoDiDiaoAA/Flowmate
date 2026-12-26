@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject, type ReactNode } from 'react';
 import { usePanelLayout } from './panel-layout.tsx';
+import { LocationPicker, openDesktop, type DesktopTarget } from './desktop-navigation/location-picker.tsx';
 import { CopilotReply } from './copilot-message.tsx';
 import { ResearchPage } from './research.tsx';
 import { PersonalAgentPage, PersonalWorkspaceBar, PersonalWorkspaceModes, type InvoiceWorkbenchEntry } from './personal-agent.tsx';
@@ -470,6 +471,8 @@ export function App() {
   const revisionLoaded = useRef<number | null>(null);
   const runtimeQuerySequence = useRef(0);
   const hostStateSequence = useRef(0);
+  const serviceOperation = useRef(0);
+  const [changingConnection, setChangingConnection] = useState(false);
   const settingsRevision = useRef(-1);
   const hostReadyRef = useRef(false);
   const invoiceFormRef = useRef<InvoiceFormState | null>(null);
@@ -1081,13 +1084,54 @@ export function App() {
     setChatInput(value);
   }
 
-  async function navigate(next: Page, fromMemory = false) {
+  const position = {
+    mode: state?.backgroundService && state.backgroundService.state !== 'disabled' ? 'service' as const : 'local' as const,
+    connected: state?.ready === true,
+    revision: workspaceHostEpoch.current,
+  };
+  async function openShortcut(view: DesktopTarget, mode: 'local' | 'service', revision: number) {
+    const { active } = openDesktop(view, mode, revision, position);
+    if (!active) return;
+    if (active === 'Performance' || active === 'General' || active === 'Diagnostics') {
+      if (await navigate('settings', false, revision)) setSettingsTab(active);
+    } else await navigate(active, false, revision);
+  }
+
+  async function changeConnection(action: 'refresh' | 'toggle') {
+    const service = state?.backgroundService;
+    if (changingConnection || !service) return;
+    const sequence = ++serviceOperation.current;
+    const generation = hostStateSequence.current;
+    const current = () => sequence === serviceOperation.current && generation === hostStateSequence.current;
+    setChangingConnection(true);
+    try {
+      const api = window.flowmate.backgroundService;
+      if (action === 'toggle' && !service.installationId) return;
+      const result = action === 'refresh' ? await api.getServiceState() :
+        service.state === 'ready' || service.state === 'stopping'
+          ? await api.disconnect({ installationId: service.installationId! })
+          : await api.connect({ installationId: service.installationId! });
+      if (!current()) return;
+      if (!result.ok) setNotice({ tone: 'bad', message: errorMessage(result) });
+      const refreshed = await window.flowmate.getState();
+      if (!current()) return;
+      if (refreshed.ok) receiveDesktopState(refreshed.data);
+      else setNotice({ tone: 'bad', message: errorMessage(refreshed) });
+    } catch {
+      if (current()) setNotice({ tone: 'bad', message: '连接状态未知，请刷新服务状态。' });
+    } finally {
+      if (sequence === serviceOperation.current) setChangingConnection(false);
+    }
+  }
+
+  async function navigate(next: Page, fromMemory = false, expectedHost?: number) {
     const invoicePage = (value: Page) => value === 'workspace' || value === 'workspace-detail';
     const prepared = pendingPersonalFill.current !== null && pendingPersonalFill.current.formInstanceId === invoiceFormRef.current?.formInstanceId;
     const sharesInvoiceForm = invoicePage(page) && invoicePage(next) || prepared && (invoicePage(page) && next === 'personal' || page === 'personal' && invoicePage(next));
     if (next !== page && !sharesInvoiceForm && !await confirmFormLeave()) return false;
     if ((page === 'personal' || workbenchOpen) && next !== page && settingsLeaveGuard.current && !await settingsLeaveGuard.current()) return false;
     if (page === 'extensions' && next !== page && extensionLeaveGuard.current && !await extensionLeaveGuard.current()) return false;
+    if (expectedHost !== undefined && expectedHost !== workspaceHostEpoch.current) return false;
     if (workbenchOpen && next !== page) {
       closeWorkspaceEvidence();
       setWorkbenchEntry(null); setWorkbenchSide(null); workbenchReturnPosition.current = null;
@@ -3426,6 +3470,7 @@ export function App() {
           {sessions.length === 0 && <p className="sidebar-empty">最近会话会显示在这里。</p>}
         </section>
         <div className="rail-bottom">
+          <LocationPicker {...position} onOpen={openShortcut} />
           <button className={`nav-item ${page === 'settings' ? 'active' : ''}`} type="button" aria-label="设置" title="设置"
             aria-current={page === 'settings' ? 'page' : undefined} onClick={() => navigate('settings')}>
             <span className="nav-glyph"><NavigationIcon name="settings" /></span><span>设置</span>
@@ -3762,16 +3807,11 @@ export function App() {
                   && <button className="secondary-button" type="button" disabled={activationBusy !== null || state.backgroundService.state === 'stopping'} onClick={() => void serviceActivationAction('enable')}>
                     {state.backgroundService.activationOperationId ? '继续原启用操作' : '启用后台服务'}</button>}
                 {(state.backgroundService.activationOperationId || activationRequest.current) && <button className="secondary-button" type="button" disabled={activationBusy !== null} onClick={() => void serviceActivationAction('query')}>检查启用状态</button>}
-                <button className="secondary-button" type="button" disabled={activationBusy !== null} onClick={() => void window.flowmate.backgroundService.getServiceState().then(async result => {
-                if (!result.ok) { setNotice({ tone: 'bad', message: errorMessage(result) }); return; }
-                const refreshed = await window.flowmate.getState(); if (refreshed.ok) receiveDesktopState(refreshed.data);
-              })}>刷新服务状态</button>
-                {state.backgroundService.installationId && state.backgroundService.state !== 'disabled' && state.backgroundService.state !== 'blocked' && <button className="secondary-button" type="button" disabled={activationBusy !== null || state.backgroundService.state === 'starting'}
-                  onClick={() => { const service = state.backgroundService!; if (!service.installationId) return;
-                    void (service.state === 'ready' || service.state === 'stopping' ? window.flowmate.backgroundService.disconnect({ installationId: service.installationId })
-                      : window.flowmate.backgroundService.connect({ installationId: service.installationId })).then(async result => {
-                        if (!result.ok) setNotice({ tone: 'bad', message: errorMessage(result) }); const refreshed = await window.flowmate.getState(); if (refreshed.ok) receiveDesktopState(refreshed.data);
-                      }); }}>{state.backgroundService.state === 'stopping' ? '检查前台是否已停止' : state.backgroundService.state === 'ready' ? '断开桌面连接' : '连接服务'}</button>}</div>
+                <button className="secondary-button" type="button" disabled={changingConnection || activationBusy !== null}
+                  onClick={() => void changeConnection('refresh')}>刷新服务状态</button>
+                {state.backgroundService.installationId && state.backgroundService.state !== 'disabled' && state.backgroundService.state !== 'blocked' && <button className="secondary-button" type="button"
+                  disabled={changingConnection || activationBusy !== null || state.backgroundService.state === 'starting'}
+                  onClick={() => void changeConnection('toggle')}>{state.backgroundService.state === 'stopping' ? '检查前台是否已停止' : state.backgroundService.state === 'ready' ? '断开桌面连接' : '连接服务'}</button>}</div>
               {activationBusy && <p role="status">{activationBusy === 'prepare' ? '正在准备后台服务配置…' : activationBusy === 'query' ? '正在检查原启用操作…' : '正在继续交接后台任务…'}</p>}
               {activationView && <div data-testid="service-activation-facts"><p>{activationView.enabled ? '后台服务已启用' : '后台服务尚未启用'}</p>
                 {activationView.error && <p role="alert">{errorMessage({ error: activationView.error })}</p>}</div>}
