@@ -22,6 +22,12 @@ export async function readResearchEvidence(options: ResearchEvidenceOptions, raw
   const source = await options.database.read(store => {
     const loaded = store.research.getSource(input.data); if (!loaded.ok) return loaded;
     const value = loaded.data;
+    if (value.kind === 'document' && value.documentId !== null) {
+      const document = store.documents.get(value.documentId);
+      if (!document.ok || document.data.isHidden || document.data.status !== 'available'
+        || document.data.parsedArtifactId !== value.artifactId)
+        return fail(appError('research_source_denied', 'tool', 'The original document is no longer available.'));
+    }
     const authorized = researchSourceAllowed(value, policy)
       && (value.kind !== 'web' || planId === undefined || store.research.webSourceInPlan(value, planId));
     if (!authorized) return fail(appError('research_source_denied', 'tool', 'This evidence is outside the selected source policy.'));

@@ -293,3 +293,11 @@ export async function reviewResearchReport({ report: rawReport, reviewedAt, ques
   }
   return receipt.data;
 }
+
+/** Check the saved quotation against the authorized original page, using UTF-16 offsets. */
+export function verifiedCitation(ref:import('../../../contracts/src/answer-blocks.ts').Citation & {quote:string},
+  original:{document:{id:number;version:string};page:number;text:string}|null){
+  return !!original && original.document.id===ref.document.id && original.document.version===ref.document.version &&
+    original.page===ref.page && ref.end<=original.text.length && ref.end>ref.start &&
+    original.text.slice(ref.start,ref.end)===ref.quote;
+}

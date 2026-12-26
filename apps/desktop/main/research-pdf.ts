@@ -56,7 +56,7 @@ ${receiptHtml}`
 <title>${escape(title)}</title><style>
 body{font-family:system-ui,"Microsoft YaHei",sans-serif;font-size:11pt;line-height:1.55;color:#171717;overflow-wrap:anywhere}
 h1{font-size:22pt} h2{font-size:15pt;margin-top:1.3em} h3,h2{break-after:avoid}
-p,li{widows:2;orphans:2} a{color:#145388} blockquote{margin:.5em 0 1em;padding-left:.8em;border-left:2px solid #757575;white-space:pre-wrap}
+p,li{widows:2;orphans:2} a{color:#145388} blockquote{overflow-wrap:anywhere;widows:2;orphans:2;margin:.5em 0 1em;padding-left:.8em;border-left:2px solid #757575;white-space:pre-wrap}
 .meta{color:#444;font-size:9pt} .refs{break-before:page}
 </style></head><body><h1>${escape(title)}</h1>
 <p class="meta">Report ${report.reportId} · Plan ${report.planId} rev. ${report.revision} · ${report.completeness} · ${escape(report.createdAt)}</p>
