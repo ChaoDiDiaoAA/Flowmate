@@ -10,7 +10,7 @@
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-053 · v2.2.8 · 文档已确认 · 未启动实施 · M1 / W2 / N · 推荐第 10 轮** · [GitHub #88](https://github.com/ChaoDiDiaoAA/Flowmate/issues/88)（Open）。打开原生执行器可能修改任务。错误的卷或版本不能作为新工作区继续。
+**FM-053 · v2.2.8 · 已认领 · 本地验收通过 · M1 / W2 / N · 推荐第 10 轮** · [GitHub #88](https://github.com/ChaoDiDiaoAA/Flowmate/issues/88)（Open）。打开原生执行器可能修改任务。错误的卷或版本不能作为新工作区继续。
 
 1. **原生卷的可核验结果**：
    - 同一检查点重复中断至第 5 次且无中止指令应停驻。有 abortRequested 的记录不得当作可重试任务。
@@ -64,7 +64,7 @@
    - **drive**：准备 101 条提交、101 个会话和 257 个任务，第二页放一条错误绑定。只读扫描须拦截。用原卷核对 pending、running、waiting、sleeping、completing、terminal 的恢复结果。
    - **反例**：同一检查点重复中断至第 5 次且无中止指令应停驻。有 abortRequested 的记录不得当作可重试任务。
    - **evidence → cleanup**：保存脱敏请求、运行版本、退出码、前后状态与回执。清理本轮隔离资源后复核证据。不得停止共享服务或删除持久卷。
-   - **环境标注**：本项产品自检、模拟和实机分别待验。缺条件标受阻，独立记录本地、CI、合并和关闭。
+   - **环境标注**：[实验记录](../verification/issue-FM-053/contracts/windows-20261226/results.md)区分隔离实测与正式服务。缺条件标受阻，独立记录本地、CI、合并和关闭。
    - **停止条件**：M0 未验、规格或独立 PLAN 未批、写入超界或隔离不足则停止。
    - **Outer Loop**：按 Source Wave → Live Pass → Triage 复核原生卷及相关命令。产品缺陷单独建 Issue。
 

@@ -25,6 +25,8 @@ import { DurableCompactionIdentitySchema, DurableCompactionRequestSchema, type D
 
 export type DurableRuntimeOptions = {
   storage: Storage;
+  /** Check the current execution grant before SDK recovery can write a single checkpoint. */
+  executionPermitted?(): boolean;
   registry?: Registry;
   readApiKey(identity: DurableAttemptIdentity, config: ProviderConfig): string | undefined | Promise<string | undefined>;
   verifyModelUse(identity: DurableAttemptIdentity): Result<void> | Promise<Result<void>>;
@@ -114,6 +116,8 @@ async function hasLiveOwnedTasks(tx: Tx, root: ConversationId): Promise<boolean>
 }
 
 export async function createDurableRuntime(options: DurableRuntimeOptions): Promise<Result<DurableRuntimePort & { queue: CloudQueuePort }>> {
+  const permitted = () => options.executionPermitted ? options.executionPermitted() === true : process.env.PA_START_MODE !== 'locked';
+  if (!permitted()) return fail(appError('execution_locked', 'runtime', 'Execution is off.'));
   const cloud = options.cloudModel && CloudRuntimeBindingSchema.safeParse(options.cloudModel.binding);
   if (options.cloudModel && (!cloud || !cloud.success))
     return fail(appError('input_invalid', 'input', 'A cloud runtime needs a valid owner.'));
@@ -1191,6 +1195,7 @@ export async function createDurableRuntime(options: DurableRuntimeOptions): Prom
           allowed = await options.verifySchedulingUse(input, pending);
       }
       if (!allowed.ok) throw new ProductFailure(allowed.error);
+      if (!permitted()) throw new ProductFailure(appError('execution_locked', 'runtime', 'Execution is off.'));
       harness.resume();
     }),
     queryHistory: raw => guard(async () => {
