@@ -9,6 +9,9 @@ import { safeCloudAncestors } from './cloud-paths.ts';
 import { cloudOpenVikingSockets } from './cloud-openviking-sockets.ts';
 import type { CloudOpenVikingManagementRoleBinding } from './cloud-openviking-authority.ts';
 import { OpenVikingManagementConnectionSchema } from '../packages/contracts/src/openviking-management.ts';
+import { SQL } from 'bun';
+import { authorityBinding, createAuthorityStore } from '../packages/core/src/storage/self-hosted/authority-store.ts';
+import { listenCloudUnixRpc } from './cloud-unix-rpc.ts';
 
 const absolutePath = z.string().min(1).max(4096).refine(value => isAbsolute(value) && resolve(value) === value && !value.includes('\0'));
 const memoryIdentity = z.string().min(1).max(128).regex(/^[A-Za-z0-9_-][A-Za-z0-9._-]*$/);
@@ -30,7 +33,7 @@ const configuration = z.object({ version: z.literal(1), productRoot: absolutePat
   return value.model.maxTokens <= value.model.contextWindow && new Set(sockets).size === sockets.length;
 });
 
-type CredentialName = 'deepseek-api-key' | 'openviking-user-key' | `openviking-management-${'p' | 'a' | 's'}-key`;
+type CredentialName = 'pg-password' | 'deepseek-api-key' | 'openviking-user-key' | `openviking-management-${'p' | 'a' | 's'}-key`;
 const managementKeys = { P: 'openviking-management-p-key', A: 'openviking-management-a-key', S: 'openviking-management-s-key' } as const;
 function credentialFile(name: CredentialName): string | undefined {
   const directory = process.env.CREDENTIALS_DIRECTORY;
@@ -45,6 +48,39 @@ function credentialFile(name: CredentialName): string | undefined {
 }
 function credential(): string | undefined { return credentialFile('deepseek-api-key'); }
 
+// This socket stays on the Authority volume. The caller cannot choose a database, actor or execution target.
+async function runBusinessAuthority(raw: unknown): Promise<boolean> {
+  const config = authorityBinding.extend({ version: z.literal(2) }).safeParse(raw);
+  const password = credentialFile('pg-password'), database = process.env.PGDATABASE;
+  if (!config.success || !password || process.env.PA_START_MODE !== 'locked' || !database
+    || !/^flowmate_pa(?:_test_[a-f0-9]{12})?$/.test(database)) return false;
+  const { scope, workspaceId, instanceId } = config.data;
+  const sql = new SQL({ adapter: 'postgres', hostname: 'local-postgresql17', port: 5432,
+    database, username: database + '_app', password, max: 3, connectionTimeout: 3 });
+  const query = z.object({ type: z.literal('queryOperation'), workId: z.number().int().positive(),
+    requestId: z.string().min(1).max(128) }).strict();
+  try {
+    const store = await createAuthorityStore(sql, { instanceId, workspaceId, scope });
+    const server = await listenCloudUnixRpc({ socketPath: '/var/lib/flowmate-authority/business.sock', allowStaleSocket: true,
+      async handle(value) {
+        const read = query.safeParse(value);
+        if (read.success) return ok(await store.queryOperation(scope, workspaceId, read.data.workId, read.data.requestId));
+        const write = z.object({ type: z.literal('commitCommand'), input: z.unknown() }).strict().parse(value);
+        return ok(await store.commitCommand(scope, workspaceId, write.input));
+      } });
+    if (!server.ok) return false;
+    let stop!: () => void;
+    const stopped = new Promise<void>(resolve => { stop = resolve; });
+    process.once('SIGTERM', stop);
+    process.once('SIGINT', stop);
+    process.stdout.write('[Flowmate] business_authority_ready\n');
+    await stopped;
+    process.off('SIGTERM', stop);
+    process.off('SIGINT', stop);
+    return (await server.data.close()).ok;
+  } finally { await sql.close(); }
+}
+
 /** Only Authority reads the systemd credential; configuration contains no model secret. */
 export async function runCloudAuthorityMain(configPath: string): Promise<boolean> {
   if (process.platform !== 'linux' || !absolutePath.safeParse(configPath).success || typeof process.getuid !== 'function') return false;
@@ -55,6 +91,7 @@ export async function runCloudAuthorityMain(configPath: string): Promise<boolean
       || info.uid !== 0 && info.uid !== process.getuid() || realpathSync(configPath) !== configPath || !safeCloudAncestors(configPath, process.getuid())) return false;
     raw = JSON.parse(readFileSync(configPath, 'utf8'));
   } catch { return false; }
+  if (process.env.PA_START_MODE !== undefined) return runBusinessAuthority(raw);
   const parsed = configuration.safeParse(raw); if (!parsed.success || !credential()) return false;
   const config = parsed.data;
   try {

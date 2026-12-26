@@ -10,7 +10,7 @@
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-052 · v2.2.8 · 文档已确认 · 未启动实施 · M1 / W2 / S · 推荐第 10 轮** · [GitHub #87](https://github.com/ChaoDiDiaoAA/Flowmate/issues/87)（Open）。当前服务端组装仍依赖 SQLite。仅替换连接地址无法保存 PG 事务语义。
+**FM-052 · v2.2.8 · 已认领 · 本地验收通过 · M1 / W2 / S · 推荐第 10 轮** · [GitHub #87](https://github.com/ChaoDiDiaoAA/Flowmate/issues/87)（Open）。当前服务端组装仍依赖 SQLite。仅替换连接地址无法保存 PG 事务语义。
 
 1. **业务专库的可核验结果**：
    - 在 COMMIT 回包前断开，重连查原凭证。相同请求不能新增一笔补件或重复决定。
@@ -55,7 +55,7 @@
    - **drive**：用两个隔离工作区提交同号 Work，检查各自可见性。并发更新同一修订只允许一方生效。回滚试验后无脏事件，连接池归还。
    - **反例**：在 COMMIT 回包前断开，重连查原凭证。相同请求不能新增一笔补件或重复决定。
    - **evidence → cleanup**：保存脱敏请求、运行版本、退出码、前后状态与回执。清理本轮隔离资源后复核证据。不得停止共享服务或删除持久卷。
-   - **环境标注**：本项产品自检、模拟和实机分别待验。缺条件标受阻，独立记录本地、CI、合并和关闭。
+   - **环境标注**：[实验记录](../verification/issue-FM-052/contracts/windows-20261226/results.md)区分隔离实测与正式服务。缺条件标受阻，独立记录本地、CI、合并和关闭。
    - **停止条件**：M0 未验、规格或独立 PLAN 未批、写入超界或隔离不足则停止。
    - **Outer Loop**：按 Source Wave → Live Pass → Triage 复核业务专库及相关命令。产品缺陷单独建 Issue。
 
