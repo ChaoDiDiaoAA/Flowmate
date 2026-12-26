@@ -42,7 +42,7 @@ type Props = {
   workingDirectory: string;
   onChooseDirectory(): void;
   onClearDirectory(): void;
-  onCreate(): void;
+  onCreate(title?:string): void;
   onContinue(sessionId: number): void;
   onOpenResearch(researchId: number): void;
   onRename(sessionId: number, title: string): Promise<boolean>;
@@ -53,9 +53,10 @@ type Props = {
 };
 
 export function SessionDirectory(props: Props) {
+  const creation=useRef<HTMLDialogElement>(null);
   const [preview, setPreview] = useState<SessionSnapshot | null>(props.linkedSession ?? null);
   const [query, setQuery] = useState('');
-  const [filter, setFilter] = useState('');
+  const [filter, setFilter] = useState('active');
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<{ append: boolean } | null>(null);
   const [removed, setRemoved] = useState<'hidden' | 'permanent' | null>(null);
@@ -100,6 +101,20 @@ export function SessionDirectory(props: Props) {
     <section aria-label="会话列表" hidden={preview !== null}>
       <header className="session-directory-heading">
         <h1 ref={listHeading} tabIndex={-1}>会话</h1>
+        <button className="secondary-button" type="button" disabled={props.busy||!props.ready}
+          onClick={()=>creation.current?.showModal()}>新建会话</button>
+        <dialog ref={creation} aria-label="新建会话">
+          <form onSubmit={event=>{
+            event.preventDefault();
+            const title=String(new FormData(event.currentTarget).get('title')??'').trim();
+            if(!title)return;
+            creation.current?.close();event.currentTarget.reset();props.onCreate(title);
+          }}>
+            <label>会话标题<input autoFocus required name="title" maxLength={120}/></label>
+            <button type="button" onClick={()=>creation.current?.close()}>取消</button>
+            <button type="submit">确认创建</button>
+          </form>
+        </dialog>
         <button type="button" className="secondary-button" onClick={() => void load()} disabled={loading || !props.ready}>刷新</button>
       </header>
       <div className="session-directory-controls">
@@ -117,17 +132,20 @@ export function SessionDirectory(props: Props) {
       {props.ready && !loading && !loadError && !matching.length && <div className="session-directory-empty">
         {filter || query ? <><p>已加载的会话中没有匹配项。</p>
           <button type="button" className="text-button" onClick={() => { setFilter(''); setQuery(''); }}>清除筛选</button></>
-          : <><p>还没有会话。</p><button type="button" className="primary-button" onClick={props.onCreate} disabled={props.busy}>创建第一条对话</button></>}
+          : <><p>还没有会话。</p><button type="button" className="primary-button" onClick={()=>creation.current?.showModal()} disabled={props.busy}>创建第一条对话</button></>}
       </div>}
       <ul className="session-directory-rows">{matching.map(session => {
         const status = statusOf(session, props.activeSessionId);
         return <li className={`chat-directory-row ${session.sessionId === props.selectedSessionId ? 'selected' : ''}`}
           data-session-id={session.sessionId} key={session.sessionId}>
-          <button type="button" className="chat-directory-open" disabled={!props.ready} onClick={event => {
+          {session.status==='active' && !session.deletePending && !session.modelUseBlocked && session.historyState==='recoverable' &&
+            <a href={'#session-'+session.sessionId} className="text-button" aria-disabled={!props.ready||props.busy}
+              onClick={event=>{event.preventDefault();if(props.ready&&!props.busy)props.onContinue(session.sessionId);}}>{titleOf(session)}</a>}
+          <button type="button" className="chat-directory-open" aria-label={'查看详情 '+titleOf(session)} disabled={!props.ready} onClick={event => {
             returnTarget.current = { button: event.currentTarget, scroll: event.currentTarget.closest('main')?.scrollTop ?? 0 };
             setRemoved(null); setPreview(session);
           }}>
-            <strong>{titleOf(session)}</strong><small>{time.format(new Date(session.updatedAt))}</small>
+            <strong>{session.status==='archived'||session.deletePending||session.modelUseBlocked||session.historyState!=='recoverable'?titleOf(session):'详情'}</strong><small>{time.format(new Date(session.updatedAt))}</small>
             {status && <span className="session-record-status">{status}</span>}
           </button>
         </li>;
