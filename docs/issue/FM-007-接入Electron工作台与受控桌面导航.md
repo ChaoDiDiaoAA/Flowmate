@@ -10,7 +10,7 @@
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-007 · v2.2.8 · 已认领 · 本地验收通过 · M1 / W1 / D · 推荐第 5 轮** · [GitHub #42](https://github.com/ChaoDiDiaoAA/Flowmate/issues/42)（Open）。已有桌面运行入口需要承接静态站的导航、三栏与助手，并保留本机与自托管连接状态。
+**FM-007 · v2.2.8 · 主线复验通过 · 已交付 · M1 / W1 / D · 推荐第 5 轮** · [GitHub #42](https://github.com/ChaoDiDiaoAA/Flowmate/issues/42)（Closed） · [PR #121](https://github.com/ChaoDiDiaoAA/Flowmate/pull/121) · 58b93d0。已有桌面运行入口需要承接静态站的导航、三栏与助手，并保留本机与自托管连接状态。
 
 1. **可启动的 Electron 入口**：
    - 断开后台服务前后写入者数量不增加，旧回包不进入新窗口。

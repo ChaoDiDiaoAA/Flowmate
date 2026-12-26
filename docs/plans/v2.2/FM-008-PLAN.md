@@ -1,6 +1,6 @@
 # PLAN — 建立可信登录与组织成员上下文
 
-> 任务 ID: FM-008 | 任务规格：[FM-008](../../issue/FM-008-建立可信登录与组织成员上下文.md) [GitHub #43](https://github.com/ChaoDiDiaoAA/Flowmate/issues/43)（唯一 Issue） | 实施计划：[PLAN.md](./FM-008-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
+> 任务 ID: FM-008 | 任务规格：[FM-008](../../issue/FM-008-建立可信登录与组织成员上下文.md) [GitHub #43](https://github.com/ChaoDiDiaoAA/Flowmate/issues/43)（唯一 Issue） | 实施计划：[PLAN.md](./FM-008-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #122](https://github.com/ChaoDiDiaoAA/Flowmate/pull/122) · 76f31b9<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L411) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W1 / Lane A · 契约协调者 · G2 契约 · 验证排位 6 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -119,7 +119,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-008-TC-21。从「解析可信主体」触发一次并观察「相同显示名在不同组织得到不同作用域」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测登录回调和组织切换延迟、撤权后泄露字段数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，过期、注销、移除成员和伪造请求体身份均拒绝。清除旧主体下的菜单、缓存和订阅，不把身份密钥交给渲染层。 检查 U01/after。
-- [ ] Commit/PR：FM-008-U01「解析可信主体」关联 FM-008，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-008-U01「解析可信主体」关联 FM-008，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 交换与撤销凭据
 
@@ -133,7 +133,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-008-TC-22。从「交换与撤销凭据」触发一次并观察「重用授权、失效登录与已移除成员均无法访问」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测登录回调和组织切换延迟、撤权后泄露字段数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，每次切换成员关系都使原身份上下文失效。会话凭据不得持久化在页面选项中。 检查 U02/after。
-- [ ] Commit/PR：FM-008-U02「交换与撤销凭据」关联 FM-008，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-008-U02「交换与撤销凭据」关联 FM-008，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 切换客户端身份
 
@@ -147,7 +147,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-008-TC-06。使用财务人员和经办人独立登录，在第二组织建立同名用户。交换请求体用户、注销后回退历史页、移除成员再刷新。核对拒绝响应、脱敏审计与零跨组织数据，恢复原成员后须重新授权。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测登录回调和组织切换延迟、撤权后泄露字段数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，在浏览器保留原深链接，移除组织成员后重新访问。查询和写入均须被拒绝，页面不显示缓存的票据摘要。 检查 U03/after。
-- [ ] Commit/PR：FM-008-U03「切换客户端身份」关联 FM-008，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-008-U03「切换客户端身份」关联 FM-008，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -223,8 +223,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。检查单一 Web 构建与桌面进入点、路由、深链与 IPC 白名单，手机 14 入口不能冒充服务可用。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-009](../../issue/FM-009-统一桌面与Web的命令受理和回执查询.md) [#44](https://github.com/ChaoDiDiaoAA/Flowmate/issues/44) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 本轮按授权完成本地检查、实机验证和 OCR，已自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 

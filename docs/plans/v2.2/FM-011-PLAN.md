@@ -1,6 +1,6 @@
 # PLAN — 验证历史数据归属与版本迁移的可恢复性
 
-> 任务 ID: FM-011 | 任务规格：[FM-011](../../issue/FM-011-验证历史数据归属与版本迁移的可恢复性.md) [GitHub #46](https://github.com/ChaoDiDiaoAA/Flowmate/issues/46)（唯一 Issue） | 实施计划：[PLAN.md](./FM-011-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
+> 任务 ID: FM-011 | 任务规格：[FM-011](../../issue/FM-011-验证历史数据归属与版本迁移的可恢复性.md) [GitHub #46](https://github.com/ChaoDiDiaoAA/Flowmate/issues/46)（唯一 Issue） | 实施计划：[PLAN.md](./FM-011-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #126](https://github.com/ChaoDiDiaoAA/Flowmate/pull/126) · 61df2b3<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L414) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W1 / Lane S · 存储负责人 · G3 存储 · 验证排位 8 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -94,7 +94,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-011-TC-09。从「归属预检」触发一次并观察「不明记录不挂入默认用户目录」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测迁移耗时、影响行数、锁等待及恢复后记录数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，组织或所有者不明时隔离并报告，不自动挂默认目录。试验中断能恢复原副本，重复运行不重复分配。旧版本更新不覆盖新提交。 检查 U01/after。
-- [ ] Commit/PR：FM-011-U01「归属预检」关联 FM-011，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-011-U01「归属预检」关联 FM-011，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 提交结构迁移
 
@@ -108,7 +108,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-011-TC-10。从「提交结构迁移」触发一次并观察「一条合法写入成功，三种错配全部拒绝」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测迁移耗时、影响行数、锁等待及恢复后记录数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，在事务内检查父子归属和修订号。保留原件、旧 ID、旧后端绑定及待处理状态。 检查 U02/after。
-- [ ] Commit/PR：FM-011-U02「提交结构迁移」关联 FM-011，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-011-U02「提交结构迁移」关联 FM-011，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 对照恢复行为
 
@@ -122,7 +122,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-011-TC-06。准备两组织、同名目录、无归属历史和在途操作。分别错配组织、用户、目录并尝试写入。执行试迁移、中断、恢复和再次迁移。列出迁移前后逐项归属、数量、耗时、拒绝结果和恢复依据。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测迁移耗时、影响行数、锁等待及恢复后记录数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，用待办 71 的版本 1 覆盖已提交的版本 2。更新应影响零行。中断迁移后恢复副本，未知主体仍处于隔离状态。 检查 U03/after。
-- [ ] Commit/PR：FM-011-U03「对照恢复行为」关联 FM-011，高风险，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-011-U03「对照恢复行为」关联 FM-011，高风险，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -180,8 +180,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。检查单一 Web 构建与桌面进入点、路由、深链与 IPC 白名单，手机 14 入口不能冒充服务可用。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-013](../../issue/FM-013-登记票据并将原件与解析版本可靠绑定.md) [#48](https://github.com/ChaoDiDiaoAA/Flowmate/issues/48)、[FM-028](../../issue/FM-028-为本人建立可持久查询的一级私有目录.md) [#63](https://github.com/ChaoDiDiaoAA/Flowmate/issues/63)、[FM-052](../../issue/FM-052-接入既有PostgreSQL并迁移业务事务.md) [#87](https://github.com/ChaoDiDiaoAA/Flowmate/issues/87) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 未来获授权的研发 Goal 执行本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 本轮按授权完成本地检查、实机验证和 OCR，已自动合并。远程 CI 不执行。
 
 ## 6. 风险、迁移与回滚
 

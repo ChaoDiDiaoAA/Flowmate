@@ -1,6 +1,6 @@
 # PLAN — 验证原件接收与解析服务的正式衔接
 
-> 任务 ID: FM-012 | 任务规格：[FM-012](../../issue/FM-012-验证原件接收与解析服务的正式衔接.md) [GitHub #47](https://github.com/ChaoDiDiaoAA/Flowmate/issues/47)（唯一 Issue） | 实施计划：[PLAN.md](./FM-012-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
+> 任务 ID: FM-012 | 任务规格：[FM-012](../../issue/FM-012-验证原件接收与解析服务的正式衔接.md) [GitHub #47](https://github.com/ChaoDiDiaoAA/Flowmate/issues/47)（唯一 Issue） | 实施计划：[PLAN.md](./FM-012-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #118](https://github.com/ChaoDiDiaoAA/Flowmate/pull/118) · 07f6db9<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L407) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W1 / Lane I · 原型验证负责人 · G3 存储 · 验证排位 3 · 常规验证<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -90,7 +90,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-012-TC-09。从「记录配对输入」触发一次并观察「每页可反查唯一文档版本」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测导入至可定位页的耗时、页码可定位率与错绑数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，同名不同内容必须按文档 ID 与版本区分。缺解析、错页、超时和输入格式不支持时不得进入逐票核验。没有获准解析端点时保留阻塞。 检查 U01/after。
-- [ ] Commit/PR：FM-012-U01「记录配对输入」关联 FM-012，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-012-U01「记录配对输入」关联 FM-012，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 对照接收适配
 
@@ -104,7 +104,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-012-TC-10。从「对照接收适配」触发一次并观察「失败样本不进入候选且可追踪原因」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测导入至可定位页的耗时、页码可定位率与错绑数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，登记成功、解析成功和绑定成功分别计数，材料不可读时保留原失败。 检查 U02/after。
-- [ ] Commit/PR：FM-012-U02「对照接收适配」关联 FM-012，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-012-U02「对照接收适配」关联 FM-012，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 核对结果与成本
 
@@ -118,7 +118,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-012-TC-06。在隔离资料根导入两组同名票据和一份损坏材料，断开解析再恢复。比较错绑次数、页码可定位率、耗时与人工准备成本。给出推荐的接收契约、失败样本和适用范围。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测导入至可定位页的耗时、页码可定位率与错绑数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，把另一张同名票的解析输出放入当前请求。不得绑定或进入候选。恢复正确关联后，对原件引用逐页复核。 检查 U03/after。
-- [ ] Commit/PR：FM-012-U03「核对结果与成本」关联 FM-012，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-012-U03「核对结果与成本」关联 FM-012，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -176,8 +176,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。检查单一 Web 构建与桌面进入点、路由、深链与 IPC 白名单，手机 14 入口不能冒充服务可用。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-013](../../issue/FM-013-登记票据并将原件与解析版本可靠绑定.md) [#48](https://github.com/ChaoDiDiaoAA/Flowmate/issues/48) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 未来获授权的研发 Goal 执行本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 本轮按授权完成本地检查、实机验证和 OCR，已自动合并。远程 CI 不执行。
 
 ## 6. 风险、迁移与回滚
 

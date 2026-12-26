@@ -1,6 +1,6 @@
 # PLAN — 统一桌面与 Web 的命令受理和回执查询
 
-> 任务 ID: FM-009 | 任务规格：[FM-009](../../issue/FM-009-统一桌面与Web的命令受理和回执查询.md) [GitHub #44](https://github.com/ChaoDiDiaoAA/Flowmate/issues/44)（唯一 Issue） | 实施计划：[PLAN.md](./FM-009-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
+> 任务 ID: FM-009 | 任务规格：[FM-009](../../issue/FM-009-统一桌面与Web的命令受理和回执查询.md) [GitHub #44](https://github.com/ChaoDiDiaoAA/Flowmate/issues/44)（唯一 Issue） | 实施计划：[PLAN.md](./FM-009-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #123](https://github.com/ChaoDiDiaoAA/Flowmate/pull/123) · 6d6d893<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L412) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W1 / Lane A · 契约协调者 · G2 契约 · 验证排位 7 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -118,7 +118,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-009-TC-16。从「定义操作身份」触发一次并观察「同键改输入返回冲突，旧修订重放能查原结果」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测受理和回查 p95、每个业务键的提交次数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，同标识同意图查原结果，改变意图拒绝。提交后响应丢失只重查，不换宿主补写。脱敏流事件只唤醒原主体查询，过期连接不更新新视图。 检查 U01/after。
-- [ ] Commit/PR：FM-009-U01「定义操作身份」关联 FM-009，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-009-U01「定义操作身份」关联 FM-009，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 核对桌面白名单
 
@@ -132,7 +132,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-009-TC-17。从「核对桌面白名单」触发一次并观察「未知命令不进入 Application，合法命令映射到原业务对象」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测受理和回查 p95、每个业务键的提交次数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，主键随原业务对象和作用域保存，版本冲突与重复意图分别处理。公共接入只负责注册与分发。 检查 U02/after。
-- [ ] Commit/PR：FM-009-U02「核对桌面白名单」关联 FM-009，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-009-U02「核对桌面白名单」关联 FM-009，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 实现 Web 回查
 
@@ -146,7 +146,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-009-TC-18。从「实现 Web 回查」触发一次并观察「重复帧与过期连接不能触发第二次业务提交」。记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测受理和回查 p95、每个业务键的提交次数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，主键随原业务对象和作用域保存，版本冲突与重复意图分别处理。公共接入只负责注册与分发。 检查 U03/after。
-- [ ] Commit/PR：FM-009-U03「实现 Web 回查」关联 FM-009，高风险，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-009-U03「实现 Web 回查」关联 FM-009，高风险，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ### U04 — 连接业务写入者
 
@@ -160,7 +160,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-009-TC-07。用已有测试命令分别走受控 IPC 和浏览器入口。提交后断开返回通道，恢复后查到同一结果。以同标识改变输入并注入旧连接事件，验证无重复副作用、无跨目标刷新。对照原操作和错误码。 记录 U04/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U04 前后，测受理和回查 p95、每个业务键的提交次数。原始样本存 U04/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，对已受理请求改一个金额并复用原操作号。应返回意图冲突，原金额、回执和已写入条数不变。 检查 U04/after。
-- [ ] Commit/PR：FM-009-U04「连接业务写入者」关联 FM-009，高风险，建议第 4 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-009-U04「连接业务写入者」关联 FM-009，高风险，建议第 4 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -229,8 +229,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。检查单一 Web 构建与桌面进入点、路由、深链与 IPC 白名单，手机 14 入口不能冒充服务可用。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-010](../../issue/FM-010-按对象和动作核验财务与经办人权限.md) [#45](https://github.com/ChaoDiDiaoAA/Flowmate/issues/45)、[FM-011](../../issue/FM-011-验证历史数据归属与版本迁移的可恢复性.md) [#46](https://github.com/ChaoDiDiaoAA/Flowmate/issues/46)、[FM-054](../../issue/FM-054-实现本机控制协议与当次执行许可.md) [#89](https://github.com/ChaoDiDiaoAA/Flowmate/issues/89) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 未来获授权的研发 Goal 执行本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 本轮按授权完成本地检查、实机验证和 OCR，已自动合并。远程 CI 不执行。
 
 ## 6. 风险、迁移与回滚
 

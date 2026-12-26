@@ -10,7 +10,7 @@
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-006 · v2.2.8 · 已认领 · 本地验收通过 · M1 / W1 / U · 推荐第 5 轮** · [GitHub #41](https://github.com/ChaoDiDiaoAA/Flowmate/issues/41)（Open）。静态包分别提供入口，正式 Web 需要一次构建覆盖团队端、经办人电脑端和手机端。
+**FM-006 · v2.2.8 · 主线复验通过 · 已交付 · M1 / W1 / U · 推荐第 5 轮** · [GitHub #41](https://github.com/ChaoDiDiaoAA/Flowmate/issues/41)（Closed） · [PR #120](https://github.com/ChaoDiDiaoAA/Flowmate/pull/120) · bd454b4。静态包分别提供入口，正式 Web 需要一次构建覆盖团队端、经办人电脑端和手机端。
 
 1. **一次 Web 构建和三种路由体验**：
    - 刷新同一深链接后仍回到获准区域，未接入时没有模拟成功。

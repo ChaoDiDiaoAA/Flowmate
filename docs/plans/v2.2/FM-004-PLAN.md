@@ -1,6 +1,6 @@
 # PLAN — 用同一批次验证 Web 接入与企业业务宿主边界
 
-> 任务 ID: FM-004 | 任务规格：[FM-004](../../issue/FM-004-用同一批次验证Web接入与企业业务宿主边界.md) [GitHub #39](https://github.com/ChaoDiDiaoAA/Flowmate/issues/39)（唯一 Issue） | 实施计划：[PLAN.md](./FM-004-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
+> 任务 ID: FM-004 | 任务规格：[FM-004](../../issue/FM-004-用同一批次验证Web接入与企业业务宿主边界.md) [GitHub #39](https://github.com/ChaoDiDiaoAA/Flowmate/issues/39)（唯一 Issue） | 实施计划：[PLAN.md](./FM-004-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #117](https://github.com/ChaoDiDiaoAA/Flowmate/pull/117) · 466e549<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L406) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W1 / Lane A · 原型验证负责人 · G2 契约 · 验证排位 3 · 常规验证<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -90,7 +90,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-004-TC-09。从「同进程受理原型」触发一次并观察「同主体可读原回执，跨组织读取被拒」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测两组受理 p50/p95、重启到可查询时间及进程峰值。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，伪造组织、撤销成员、重放旧请求或下游失联，均不得扩大权限、暴露凭据或产生第二份回执。未知结果须可按原请求查询。 检查 U01/after。
-- [ ] Commit/PR：FM-004-U01「同进程受理原型」关联 FM-004，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-004-U01「同进程受理原型」关联 FM-004，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 委托路径对照
 
@@ -104,7 +104,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-004-TC-10。从「委托路径对照」触发一次并观察「委托失联不放宽授权且不会补写」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测两组受理 p50/p95、重启到可查询时间及进程峰值。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，同一请求在两个边界只允许提交一次，以原回执裁决。 检查 U02/after。
-- [ ] Commit/PR：FM-004-U02「委托路径对照」关联 FM-004，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-004-U02「委托路径对照」关联 FM-004，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 比较恢复与开销
 
@@ -118,7 +118,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-004-TC-06。用两个测试组织和两个浏览器提交待办 71，在写入后切断连接并重启入口。逐组列出错误写入数、恢复时间、请求延迟分布、内存及运维步骤。交付可复跑推荐和适用条件，明确在线入口与 Authority 各自职责。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测两组受理 p50/p95、重启到可查询时间及进程峰值。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，在接入层与业务受理之间撤销成员资格。两种原型都应拒绝写入。发生一次越权、错投或重复写入即淘汰该方案。 检查 U03/after。
-- [ ] Commit/PR：FM-004-U03「比较恢复与开销」关联 FM-004，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-004-U03「比较恢复与开销」关联 FM-004，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -176,8 +176,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。检查单一 Web 构建与桌面进入点、路由、深链与 IPC 白名单，手机 14 入口不能冒充服务可用。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-008](../../issue/FM-008-建立可信登录与组织成员上下文.md) [#43](https://github.com/ChaoDiDiaoAA/Flowmate/issues/43) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 未来获授权的研发 Goal 执行本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 本轮按授权完成本地检查、实机验证和 OCR，已自动合并。远程 CI 不执行。
 
 ## 6. 风险、迁移与回滚
 

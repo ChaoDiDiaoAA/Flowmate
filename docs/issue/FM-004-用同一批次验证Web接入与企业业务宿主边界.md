@@ -10,7 +10,7 @@
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-004 · v2.2.8 · 已认领 · 本地验收通过 · M1 / W1 / A · 推荐第 3 轮** · [GitHub #39](https://github.com/ChaoDiDiaoAA/Flowmate/issues/39)（Open）。现有 SSH 桥承接受控桌面请求，不能据此推断浏览器可以直接访问 Authority。身份来源和部署方式待验。
+**FM-004 · v2.2.8 · 主线复验通过 · 已交付 · M1 / W1 / A · 推荐第 3 轮** · [GitHub #39](https://github.com/ChaoDiDiaoAA/Flowmate/issues/39)（Closed） · [PR #117](https://github.com/ChaoDiDiaoAA/Flowmate/pull/117) · 466e549。现有 SSH 桥承接受控桌面请求，不能据此推断浏览器可以直接访问 Authority。身份来源和部署方式待验。
 
 1. **可信身份传递的原型结论**：
    - 两组实验都保留原数据与拒绝数，未达标就不推荐。
