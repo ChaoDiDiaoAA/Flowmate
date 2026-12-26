@@ -1,0 +1,14 @@
+.folder-session-list { width:min(100%,48rem); margin:auto; color:CanvasText; background:Canvas; font:15px/1.55 "Microsoft YaHei",sans-serif; }
+.folder-session-list header,.folder-session-list li,.folder-session-list form { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.6rem; }
+.folder-session-list ul { list-style:none; padding:0; margin:0; }
+.folder-session-list li { padding:.4rem 0; border-bottom:1px solid color-mix(in srgb,currentColor 16%,transparent); }
+.folder-session-list li button:first-child { flex:1; min-width:0; overflow-wrap:anywhere; text-align:left; border:none; }
+.folder-session-list button,.folder-session-list input:not([type=checkbox]) { box-sizing:border-box; min-height:44px; font:inherit; padding:.45rem .75rem; margin:.2rem; border:1px solid color-mix(in srgb,currentColor 25%,transparent); border-radius:.55rem; color:inherit; background:Canvas; }
+.folder-session-list button:disabled { opacity:.6; }
+.folder-session-list button:enabled { cursor:pointer; }
+.folder-session-list header button,.folder-session-list button[type=submit] { color:white; background:#17604b; }
+.folder-session-list dialog { width:min(80vw,24rem); border:1px solid color-mix(in srgb,currentColor 18%,transparent); border-radius:1rem; padding:1.4rem; }
+.folder-session-list dialog label,.folder-session-list dialog input:not([type=checkbox]) { width:100%; }
+.folder-session-list dialog::backdrop { background:#1118; }
+.folder-session-list :focus-visible { outline:3px solid #439c80; outline-offset:2px; }
+@media(max-width:480px){.folder-session-list input[type=search] { width:96%; display:block; }}

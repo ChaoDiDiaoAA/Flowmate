@@ -2162,33 +2162,40 @@ export function App() {
     } catch { if (current()) setContextSourceError('无法读取原结果使用的资料，请刷新后重试。'); }
   }
 
-  async function createNewSession(preserveDraft = false): Promise<SessionSnapshot | null> {
+  async function createNewSession(preserveDraft = false, fromDirectory = false, title?: string): Promise<SessionSnapshot | null> {
     if (!await confirmFormLeave()) return null;
     if (!state?.ready || sessionLoading || sessionMutating) return null;
     const priorDraft = chatInputRef.current;
     const initialPreference = selectedSessionIdRef.current === null ? newSessionModelPreference.current : {};
     allowInitialSessionSelection.current = false;
-    chatDrafts.current.set('new', preserveDraft ? priorDraft : '');
-    selectSession(null, true);
-    const pendingSelection = sessionLoadSequence.current;
+    // The sidebar starts a new editable draft. Directory navigation waits for the creation receipt.
+    if (!fromDirectory) {
+      chatDrafts.current.set('new', preserveDraft ? priorDraft : '');
+      selectSession(null, true);
+    }
+    const current = captureHistorySelection();
     setSessionLoading(true);
     chatComposerRef.current?.focus();
-    const created = await window.flowmate.createSession();
-    setSessionLoading(false);
-    if (!created.ok) { setNotice({ tone: 'bad', message: errorMessage(created) }); return null; }
+    const created = await window.flowmate.createSession(title ? { title } : {}).catch(() => null).finally(() => setSessionLoading(false));
+    if (!created) {
+      if (current()) setNotice({ tone: 'bad', message: '创建结果待确认，请先刷新会话列表。' });
+      return null;
+    }
+    if (!created.ok) { if (current()) setNotice({ tone: 'bad', message: errorMessage(created) }); return null; }
     const session = created.data;
     if (initialPreference.modelId || initialPreference.thinking !== undefined) {
       rememberSessionModel(session.sessionId, initialPreference);
       newSessionModelPreference.current = {};
     }
     nativeSessionIds.current.set(session.sessionId, session.nativeSessionId);
-    const createdDraft = chatDrafts.current.get('new') ?? '';
+    const createdDraft = fromDirectory ? '' : chatDrafts.current.get('new') ?? '';
     chatDrafts.current.set(draftKey(session.sessionId), createdDraft);
     setSessions((current) => [session, ...current.filter((item) => item.sessionId !== session.sessionId)]);
-    if (selectedSessionIdRef.current !== null || sessionLoadSequence.current !== pendingSelection) {
+    if (!current()) {
       void loadSessionList();
       return session;
     }
+    if (fromDirectory) selectSession(null, true);
     chatInputRef.current = createdDraft;
     setChatInput(chatInputRef.current);
     publishSelectedSession(session.sessionId);
@@ -3633,7 +3640,7 @@ export function App() {
             workingDirectory={workingDirectory} onChooseDirectory={() => void chooseWorkingDirectory()}
             onClearDirectory={() => setWorkingDirectory('')}
             ready={Boolean(state?.ready)} busy={sessionLoading || sessionMutating}
-            onCreate={() => { void navigate('conversation').then(moved => { if (moved) void createNewSession(); }); }} onContinue={id => void openChat(id)}
+            onCreate={title => { void navigate('conversation').then(moved => { if (moved) void createNewSession(false, true, title); }); }} onContinue={id => void openChat(id)}
             onOpenResearch={id => { void navigate('research').then(moved => { if (moved) showResearch(id); }); }}
             onRename={renameSession} onDelete={deleteSession} onSetStatus={setSessionStatus}
             onLoad={append => loadSessionList(append, true)}

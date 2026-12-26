@@ -1,3 +1,4 @@
+import {createSessionRepository} from '../storage/repositories.ts';
 import { appError, fail, normalizeSessionInputRequest, ok, SessionMessagesPageSchema, normalizeAgentRunRequest,
   SetSessionStatusRequestSchema, BranchSessionRequestSchema, WorkspaceContextSchema, normalizeForkSessionRequest, ExtensionCommandReceiptSchema, ExtensionDisposeReceiptSchema, SessionExtensionViewSchema,
   normalizeNativeHistoryPageRequest, normalizeSessionHistoryEntryRequest, SessionInputQuerySchema, SessionInputsRequestSchema } from '@flowmate/contracts';
@@ -661,4 +662,40 @@ function deleteInProgress<T>(): Result<T> {
 
 function failDeleteSession(): Result<DeleteSessionResult> {
   return { ok: false, error: { code: 'session_delete_incomplete', category: 'session', message: 'Session deletion is incomplete. Retry Delete Session to finish removing it.', retryable: true } };
+}
+
+/** Construct a detached native history in the same SQLite transaction that binds the private folder. */
+export function createDirectorySession(db:import('../storage/write-coordinator.ts').SynchronousDatabaseExecutor,
+  agent:AgentPort,title:string,at:string,source?:{sessionId:number;messageId:number}) {
+  const sessions=createSessionRepository(db);
+  function requireValue<T>(value:Result<T>):T {
+    if(!value.ok)throw Error(value.error.code);
+    return value.data;
+  }
+  if(!source){
+    if(!agent.exportSession)throw Error('session_history_unavailable');
+    const {nativeSessionId}=requireValue(agent.createSession());
+    try{
+      const nativeHistory=requireValue(agent.exportSession(nativeSessionId));
+      return requireValue(sessions.create({nativeSessionId,title,at,nativeHistory})).sessionId;
+    }finally{
+      // The Web request does not own a live model or the user's active desktop selection.
+      void agent.releaseSession(nativeSessionId).catch(()=>undefined);
+    }
+  }
+  const target=db.query<{entry_id:string},[number,number]>(
+    "SELECT entry_id FROM session_native_entries WHERE session_id=? AND rowid=? AND json_extract(entry_json,'$.type')='message'")
+    .get(source.sessionId,source.messageId);
+  if(!target)throw Error('session_not_found');
+  const frozen=requireValue(sessions.readHistorySnapshot(source.sessionId,record=>ok(record)));
+  const {commit,history,seed}=frozen.bundle;
+  if(!commit||!history||frozen.blocked||history.unusable||frozen.row.status!=='active'||frozen.row.deletePending||
+      !agent.inspectSessionHistory||!agent.buildForkSessionHistory)throw Error('session_branch_unavailable');
+  const inspected=requireValue(agent.inspectSessionHistory({history,seed}));
+  if(!inspected.positions.some(p=>p.entryId===target.entry_id&&p.contextState==='complete'))throw Error('session_branch_unavailable');
+  const fork=requireValue(agent.buildForkSessionHistory({source:structuredClone(history),targetEntryId:target.entry_id}));
+  return requireValue(sessions.createFork({
+    request:{sourceSessionId:source.sessionId,targetEntryId:target.entry_id,expected:commit,title,clientOperationId:crypto.randomUUID()},
+    frozen,history:fork,at,qualify:current=>current.blocked?fail(appError('session_scope_revoked','session','Material access was revoked.')):ok(undefined),
+  }));
 }

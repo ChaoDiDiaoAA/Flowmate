@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
+import { FolderSessions } from '../session-directory/folder-sessions.tsx';
 import { folderPage, folderReceipt } from '../../../../packages/contracts/src/private-folder.ts';
 import { FolderSelector, type FolderPort } from '../../../../packages/ui/src/folders/folder-selector.tsx';
 
@@ -29,6 +30,20 @@ function client(csrf: string): FolderPort {
 export function FolderPanel({ scope, csrf }: { scope: string; csrf: string }) {
   const port = useMemo(() => client(csrf), [csrf]);
   const selected = history.state?.folder;
+  const [active,setActive]=useState<{scope:string;folderId:number;sessionId:number}>();
   return <FolderSelector key={scope} port={port} initial={selected?.scope === scope ? selected.id : undefined}
-    changeFolder={id => history.replaceState({ ...history.state, folder: { scope, id } }, '')} />;
+    changeFolder={id => history.replaceState({ ...history.state, folder: { scope, id } }, '')}>
+    {folder=><>
+      {active?.scope===scope&&active.folderId===folder.id&&<p role="status">当前会话 S{active.sessionId}</p>}
+      <FolderSessions scope={scope} folderId={folder.id} csrf={csrf} unbind={id=>{
+        if(active?.scope!==scope||active.folderId!==folder.id||active.sessionId!==id)return;
+        history.replaceState({...history.state,session:null},'');
+        setActive(undefined);
+      }} open={sessionId=>{
+        const session={scope,folderId:folder.id,sessionId};
+        history.replaceState({...history.state,session},'');
+        setActive(session);
+      }}/>
+    </>}
+  </FolderSelector>;
 }
