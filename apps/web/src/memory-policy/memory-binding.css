@@ -1,0 +1,24 @@
+.memory-binding {
+  max-width: 40rem;
+  padding: 1.25rem;
+  border: 1px solid var(--border, #d7dfe1);
+  border-radius: .875rem;
+  color: var(--foreground, #1d3433);
+  background: var(--surface, #fff);
+  font: 1rem/1.6 system-ui, sans-serif;
+}
+.memory-binding h3 { margin: 0 0 1rem; }
+.memory-binding fieldset { display: grid; gap: .75rem; border: 0; padding: 0; margin: 0; min-width: 0; }
+.memory-binding legend, .memory-binding p { margin: 0; font-size: .875rem; }
+.memory-binding legend { padding-bottom: .75rem; }
+.memory-binding label { display: flex; gap: .75rem; flex-wrap: wrap; align-items: center; }
+.memory-binding button, .memory-binding select {
+  font: inherit;
+  padding: .4rem .875rem;
+  border-radius: .5rem;
+  border: 1px solid var(--border, #d7dfe1);
+  color: inherit;
+  background: inherit;
+}
+.memory-binding button { justify-self: start; cursor: pointer; }
+.memory-binding :focus-visible { outline: 2px solid var(--focus, #187366); outline-offset: 3px; }

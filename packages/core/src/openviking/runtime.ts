@@ -1,3 +1,5 @@
+import {sessionFolder} from './manager.ts';
+import {nativePreferenceInput} from '../memory/folder-preferences.ts';
 import { z } from 'zod';
 import { randomUUID } from 'node:crypto';
 import { isDeepStrictEqual } from 'node:util';
@@ -91,10 +93,13 @@ export function createMemoryRuntime(options: { database: Pick<DbHandle, 'read' |
     const prior = scope.memoryIntegration.getCurrentSessionBinding(sessionId);
     if (!prior.ok || prior.data) return prior;
     const settings = scope.memoryIntegration.getSettings(); if (!settings.ok) return settings;
-    const identities = settings.data.provider === 'openviking' ? scope.db.query<{ id: number }, [string, string]>(
+    const folder=sessionFolder(scope.db,sessionId);
+    if(folder===null)return ok(null);
+    const provider=folder?.providerForNewSessions??settings.data.provider;
+    const identities = provider === 'openviking' ? scope.db.query<{ id: number }, [string, string]>(
       "SELECT id FROM memory_identities WHERE environment=? AND owner_id=? AND state='active'").all(owner.environment, owner.ownerId) : [];
-    if (settings.data.provider === 'openviking' && identities.length !== 1) return ok(null);
-    return scope.memoryIntegration.bindSession({ sessionId, branch: 0, provider: settings.data.provider,
+    if (provider === 'openviking' && identities.length !== 1) return ok(null);
+    return scope.memoryIntegration.bindSession({ sessionId, branch: 0, provider,
       identityId: identities[0]?.id ?? null, remoteSessionId: identities.length ? randomUUID() : null, at: options.now() });
   }
   function bindWorkInStore(scope: SqlDatabaseStore, work: { workId: number; sessionId: number }, owner: Input['owner']): Result<void> {
@@ -151,11 +156,26 @@ export function createMemoryRuntime(options: { database: Pick<DbHandle, 'read' |
     finally { cancel(); }
   }
   function allowedEntries(scope: Parameters<Parameters<typeof options.database.read>[0]>[0], input: Input): Array<{ uri: string; revision: number; approvedContent: string }> {
-    // The saved origin survives deletion of its source Session or Work.
+    const target=scope.db.query<{session_id:number}>("SELECT session_id FROM memory_bindings WHERE id=? AND runtime_kind='agent_session'").get(input.bindingId);
+    const folder=target?sessionFolder(scope.db,target.session_id):undefined;
+    if(folder===null||folder&&(!folder.enabled||!folder.allowRecall))return [];
+    // A personal grant alone cannot cross the folder boundary.
+    const visible=folder?` AND EXISTS (
+      SELECT 1 FROM memory_input_bindings link JOIN memory_bindings origin ON origin.id=link.binding_id
+      JOIN scoped_sessions src ON src.session_id=origin.session_id
+      JOIN sessions original ON original.id=src.session_id
+      JOIN scoped_references ref ON ref.session_id=src.session_id AND ref.org_id=src.org_id AND ref.user_id=src.user_id AND ref.folder_id=src.folder_id
+      JOIN scoped_sessions dest ON dest.session_id=b.session_id AND dest.org_id=src.org_id
+        AND dest.user_id=src.user_id AND dest.folder_id=src.folder_id
+      WHERE origin.id=json_extract(e.source_json,'$.origin.bindingId')
+        AND link.input_id=json_extract(e.source_json,'$.origin.inputId') AND origin.identity_id=b.identity_id
+        AND ref.kind='message' AND ref.object_id=link.input_id AND original.hidden_at IS NULL
+        AND coalesce(json_extract(original.metadata_json,'$.delete_pending'),0)=0)`:'';
+
     return scope.db.query<{ uri: string; revision: number; source_json: string }, [number, string]>(`SELECT DISTINCT e.uri,e.revision,e.source_json FROM memory_entries e
       JOIN memory_grants g ON g.entry_id=e.id AND g.revision=e.revision
       JOIN memory_bindings b ON b.identity_id=e.identity_id AND b.endpoint=e.endpoint
-      WHERE b.id=? AND e.state='active' AND (
+      WHERE b.id=? AND e.state='active' ${visible} AND (
         (g.scope_kind='personal' AND g.scope_id=? AND json_type(e.source_json,'$.origin.bindingId')='integer' AND (
           (b.runtime_kind='agent_session' AND json_type(e.source_json,'$.origin.inputId')='integer'
             AND json_type(e.source_json,'$.origin.phaseId')='null') OR
@@ -165,6 +185,25 @@ export function createMemoryRuntime(options: { database: Pick<DbHandle, 'read' |
         (g.scope_kind='work' AND b.runtime_kind='durable' AND g.scope_id=CAST(b.work_id AS TEXT)))`)
       .all(input.bindingId, input.owner.ownerId).map(row => ({ uri: row.uri, revision: row.revision,
         approvedContent: z.object({ version: z.literal(1), approvedContent: z.string().min(1) }).passthrough().parse(JSON.parse(row.source_json)).approvedContent }));
+  }
+  // A grant can expire between a search response and the subsequent content request.
+  function recallTransport(input:Input,revision:number,identity:Identity,automatic:boolean){
+    const transport=options.fetch??globalThis.fetch;
+    return (async(resource:RequestInfo|URL,init?:RequestInit)=>{
+      const url=new URL(resource instanceof Request?resource.url:String(resource));
+      if(url.pathname.endsWith('/content/read')){
+        const current=await authorize(input);
+        if(!current.ok||!sameIdentity(current.data.identity,identity))throw Error('memory_scope_denied');
+        const uri=url.searchParams.get('uri');
+        const allowed=await options.database.read(scope=>{
+          const settings=scope.memoryIntegration.getSettings();
+          return settings.ok&&settings.data.revision===revision&&(!automatic||settings.data.recallEnabled)
+            &&allowedEntries(scope,input).some(entry=>entry.uri===uri);
+        });
+        if(!allowed)throw Error('memory_scope_denied');
+      }
+      return transport(resource,init);
+    }) as typeof fetch;
   }
   async function authorizedSnapshot(input: Input, result: MemoryRecallResult, settingsRevision: number): Promise<MemoryRecallResult> {
     if (result.status !== 'ready') return result;
@@ -206,7 +245,7 @@ export function createMemoryRuntime(options: { database: Pick<DbHandle, 'read' |
         && sameIdentity(preflight.data.identity, original.identity)
         && preflight.data.settings.revision === original.settings.revision) {
         const client = createOpenVikingService({ endpoint: original.settings.endpoint, apiKey: secret,
-          owner: { accountId: original.identity.accountId, userId: original.identity.userId, peerId: original.identity.peerId }, fetch: options.fetch, signal: abort.signal });
+          owner: { accountId: original.identity.accountId, userId: original.identity.userId, peerId: original.identity.peerId }, fetch: recallTransport(input,original.settings.revision,original.identity,true), signal: abort.signal });
         const confirmed = await ensureMirrorSession(input.bindingId, original.remoteSessionId, client);
         const current = await authorize(input), remaining = Math.floor(input.timeoutMs - (performance.now() - start));
         if (confirmed && current.ok && sameIdentity(current.data.identity, original.identity)
@@ -265,7 +304,7 @@ export function createMemoryRuntime(options: { database: Pick<DbHandle, 'read' |
     const remaining = Math.floor(input.timeoutMs - (performance.now() - start));
     if (remaining <= 0) return ok(unavailable());
     const service = createOpenVikingService({ endpoint, apiKey: secret,
-      owner: { accountId: identity.accountId, userId: identity.userId, peerId: identity.peerId }, fetch: options.fetch });
+      owner: { accountId: identity.accountId, userId: identity.userId, peerId: identity.peerId }, fetch: recallTransport(input,original.data.settings.revision,identity,false) });
     const result = await service.recall({ query: input.query, timeoutMs: remaining, allowedEntries: entries });
     const after = await authorize(input);
     if (!result.ok || !after.ok || !sameIdentity(after.data.identity, identity) || after.data.settings.revision !== original.data.settings.revision) return ok(unavailable());
@@ -539,6 +578,15 @@ export function createMemoryRuntime(options: { database: Pick<DbHandle, 'read' |
       });
       if (!selected.ok) return selected;
       if (!selected.data || !selected.data.query) return ok(unavailable());
+      const {binding,query}=selected.data;
+      const local=await options.database.read(scope=>{
+        const folder=sessionFolder(scope.db,input.sessionId);
+        if(folder===undefined)return undefined;
+        if(!folder?.enabled||!folder.allowRecall)return disabled();
+        if(binding.provider!=='native')return undefined;
+        return nativePreferenceInput(scope.db,{orgId:folder.orgId,userId:folder.userId,roles:[]},folder.folder,input.sessionId,query,()=>folder.enabled&&folder.allowRecall);
+      });
+      if(local)return ok(local);
       return recall({ bindingId: selected.data.binding.id, inputId: input.inputId, phaseId: null,
         owner: input.owner, query: selected.data.query, timeoutMs: input.timeoutMs });
     },

@@ -1,7 +1,7 @@
 # [Wave-5][Parallel-W] 保持 Native 与 OpenViking 的原绑定并验证撤权
 
 ## 依赖与并行编排
-- **前置依赖**：[FM-032](./FM-032-让已确认偏好只在本人同一目录跨会话生效.md) [#67](https://github.com/ChaoDiDiaoAA/Flowmate/issues/67)（偏好确认，待验）。
+- **前置依赖**：[FM-032](./FM-032-让已确认偏好只在本人同一目录跨会话生效.md) [#67](https://github.com/ChaoDiDiaoAA/Flowmate/issues/67)（偏好确认，已合并）。
 - **可并行兄弟 Issue**：⚡ 可与 **[FM-036](./FM-036-使研究采集可停止恢复并保留原文证据.md) [#71](https://github.com/ChaoDiDiaoAA/Flowmate/issues/71)**（对方 `packages/core/src/research/read-tools.ts`） 分别验证。本项 `packages/core/src/openviking/runtime.ts` 等写入清单不相交。先分离账号、进程、端口、卷和测试数据。不能隔离时串行。
 - **后续解锁**：向 [FM-034](./FM-034-删除私人目录时立即失效并防止同名重建串读.md) [#69](https://github.com/ChaoDiDiaoAA/Flowmate/issues/69)、[FM-061](./FM-061-限定自托管事项记忆与来源授权.md) [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96) 提供可证明隔离的外部记忆路径，仍需满足其余门禁。
 - **独占修改边界**：工作区与记忆负责人（W）独占 `packages/core/src/openviking/runtime.ts`、`packages/core/src/openviking/manager.ts`、`packages/core/src/openviking/privacy.ts`、`apps/desktop/renderer/src/openviking-management.tsx`、`apps/cloud-openviking-authority.ts`、`apps/web-api/src/memory-policy/`、`apps/web/src/memory-policy/`、`tests/workspace/memory-provider-scope.integration.test.ts`。未建路径为提案。写入默认串行，共享入口由[总控](../architecture/DEVELOP.md)指定的负责人接线。
@@ -10,7 +10,7 @@
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-033 · v2.2.8 · 文档已确认 · 未启动实施 · M2 / W5 / W · 推荐第 31 轮** · [GitHub #68](https://github.com/ChaoDiDiaoAA/Flowmate/issues/68)（Open）。演示切换引擎只改显示。真实接入需证明本机与自托管账号隔离，旧 Session 和 Work 不随默认值切换。
+**FM-033 · v2.2.8 · 本地隔离验证完成 · M2 / W5 / W · 推荐第 31 轮** · [GitHub #68](https://github.com/ChaoDiDiaoAA/Flowmate/issues/68)（Open）。演示切换引擎只改显示。真实接入需证明本机与自托管账号隔离，旧 Session 和 Work 不随默认值切换。
 
 1. **可证明隔离的外部记忆路径**：
    - 在撤权与断线窗口内无越权注入、无全局回退。
@@ -31,7 +31,7 @@
 4. **接口提供与消费**：FM-033 负责 HTTP 适配，使用方为 桌面、B 端。交接给 [FM-034](./FM-034-删除私人目录时立即失效并防止同名重建串读.md) [#69](https://github.com/ChaoDiDiaoAA/Flowmate/issues/69)、[FM-061](./FM-061-限定自托管事项记忆与来源授权.md) [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96)。
    - 输入依据为 [FM-032](./FM-032-让已确认偏好只在本人同一目录跨会话生效.md) [#67](https://github.com/ChaoDiDiaoAA/Flowmate/issues/67)。契约引用和验证交接不额外添加实施前置。
    - [公共类型、错误与重放规则](../architecture/ARCHITECTURE_AND_PLAN.md#L194) · [`packages/core/src/openviking/runtime.ts`](../../packages/core/src/openviking/runtime.ts#L47)。拟议签名不代表已实现。
-5. **HTTP 适配契约**（拟议端口，非已实现声明）
+5. **HTTP 适配契约**（隔离接口已验证）
    - `updatePolicy(folderId:Id, rev:Rev, providerForNewSessions:Engine) → {rev:Rev}`
    - Native 和 OpenViking 由可信端映射实际账号与目录命名空间。策略版本只影响有效控制和新绑定，既有运行与会话保留原引擎。
    - 代理只处理受信绑定和命名空间，不向前端暴露账号、URI 或连接密钥。召回必须同时验证目标会话与来源。
@@ -39,7 +39,7 @@
      - [`window.flowmate.memory.updatePolicy`](../../apps/desktop/preload/index.ts#L226) → `flowmate:memory-update-policy`
      - [`window.flowmate.openVikingManagement.execute`](../../apps/desktop/preload/index.ts#L219) → `flowmate:openviking-management-execute`
 
-6. **Web API 目标定义**（待确认，未部署）
+6. **Web API 目标定义**（隔离验证，未部署生产）
 
 K 为 `Idempotency-Key`，V 为 `If-Match`。除身份流程外须带有效会话。路径、投影及错误按[公共契约](../architecture/ARCHITECTURE_AND_PLAN.md#L194)校验。
 
@@ -84,7 +84,7 @@ K 为 `Idempotency-Key`，V 为 `If-Match`。除身份流程外须带有效会�
    - **反例**：使外部实例失联并换一个同名目录重试。不得退回全局检索，不得自动把旧历史导入其他后端。
    - **界面对照**：在[静态站](https://flowmate.yycai.top/)复现可对照的界面操作，再在上述终端用同角色、数据和主题实测。按[原设计](https://www.figma.com/design/KR5KqPfflpd4mqWJzkzzou)核对节点、交互变体与前后截图，记录差异并复测。宽屏检查 1440×900、1280×800 下的焦点、键盘和溢出。无设计访问权时单列 Figma 待验。 核对 记忆引擎设置，保存操作前后截图、测试视口与状态差异。
    - **evidence → cleanup**：保存脱敏请求、运行版本、退出码、前后状态与回执。清理本轮隔离资源后复核证据。不得停止共享服务或删除持久卷。
-   - **环境标注**：本项产品自检、模拟和实机分别待验。缺条件标受阻，独立记录本地、CI、合并和关闭。
+   - **环境标注**：见[实测记录](../verification/issue-FM-033/contracts/windows-20261227/results.md)。远程 CI 未执行。
    - **停止条件**：先核对 M1 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据按总控与 PLAN 分项保存。
    - **Outer Loop**：Wave 或大功能收口时按 Source Wave → Live Pass → Triage 复核可证明隔离的外部记忆路径。文档漂移和验证工具缺口分别处理，产品缺陷另起 Issue。
 

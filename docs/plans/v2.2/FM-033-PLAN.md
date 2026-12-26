@@ -1,6 +1,6 @@
 # PLAN — 保持 Native 与 OpenViking 的原绑定并验证撤权
 
-> 任务 ID: FM-033 | 任务规格：[FM-033](../../issue/FM-033-保持Native与OpenViking的原绑定并验证撤权.md) [GitHub #68](https://github.com/ChaoDiDiaoAA/Flowmate/issues/68)（唯一 Issue） | 实施计划：[PLAN.md](./FM-033-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Approved<br>
+> 任务 ID: FM-033 | 任务规格：[FM-033](../../issue/FM-033-保持Native与OpenViking的原绑定并验证撤权.md) [GitHub #68](https://github.com/ChaoDiDiaoAA/Flowmate/issues/68)（唯一 Issue） | 实施计划：[PLAN.md](./FM-033-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L453) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W5 / Lane W · 工作区与记忆负责人 · 随 W5 汇合（FM-037） · 验证排位 31 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -17,7 +17,7 @@
 - 边界：连接不可用或无法证明隔离时停止召回，禁止全局回退。未获迁移授权不得上传旧历史。凭据只在可信宿主使用。 先以已确认投影驱动界面，再用真实服务输出核对。点击成功不能代替回执。
 - 待验证：授权撤销必须在取正文与模型注入前各生效一次。真实外部引擎不可达时记录受阻，不能退回全局检索或使用生产凭据。
 
-基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，尚未授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-033 为前缀。
+基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，已按全量研发 Goal 授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-033 为前缀。
 
 | 验收 ID | Issue 原文 | 可观察判据 | 单元 | 用例 |
 |---|---|---|---|---|
@@ -108,13 +108,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: 核对 FM-032 和本章准入，留存 B 的原始退出码。
 - AC: FM-033-AC-01、FM-033-AC-02、FM-033-AC-07、FM-033-AC-08。
 - Files: F01、F03、F05、F08 · `packages/core/src/openviking/runtime.ts`、`packages/core/src/openviking/privacy.ts`、`apps/cloud-openviking-authority.ts`、`tests/workspace/memory-provider-scope.integration.test.ts`。核对 `createMemoryRuntime`、`hasCredentialMarker`、`createCloudOpenVikingManagementHandler` 的调用与返回。
-- [ ] Baseline：按 B 留下 U01/before，观察核验来源和命名空间。演示切换引擎只改显示。真实接入需证明本机与自托管账号隔离，旧 Session 和 Work 不随默认值切换。
-- [ ] Build：按原后端限定工作区和身份，取正文前复验来源并查凭据泄露。核对 `updatePolicy` 的现有与拟议字段，先加失败断言。
-- [ ] Observable result：检索后撤权仍不能注入，不给其他命名空间结果。
-- [ ] Unit：FM-033-TC-02，按 T 使用 `tests/workspace/memory-provider-scope.integration.test.ts`。检索后撤权仍不能注入，不给其他命名空间结果。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-033-TC-17。从「核验来源和命名空间」触发一次并观察「检索后撤权仍不能注入，不给其他命名空间结果」。记录 U01/live 下的操作和前后值。
+- [x] Baseline：按 B 留下 U01/before，观察核验来源和命名空间。演示切换引擎只改显示。真实接入需证明本机与自托管账号隔离，旧 Session 和 Work 不随默认值切换。
+- [x] Build：按原后端限定工作区和身份，取正文前复验来源并查凭据泄露。核对 `updatePolicy` 的现有与拟议字段，先加失败断言。
+- [x] Observable result：检索后撤权仍不能注入，不给其他命名空间结果。
+- [x] Unit：FM-033-TC-02，按 T 使用 `tests/workspace/memory-provider-scope.integration.test.ts`。检索后撤权仍不能注入，不给其他命名空间结果。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-033-TC-17。从「核验来源和命名空间」触发一次并观察「检索后撤权仍不能注入，不给其他命名空间结果」。记录 U01/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U01 前后，测按引擎统计命中率、召回 p95、撤权后误注入数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，连接不可用或无法证明隔离时停止召回，禁止全局回退。未获迁移授权不得上传旧历史。凭据只在可信宿主使用。 检查 U01/after。
+- [x] Regression：执行 R，连接不可用或无法证明隔离时停止召回，禁止全局回退。未获迁移授权不得上传旧历史。凭据只在可信宿主使用。 检查 U01/after。
 - [ ] Commit/PR：FM-033-U01「核验来源和命名空间」关联 FM-033，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 隔离策略修订
@@ -122,13 +122,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-033-U01 的 检索后撤权仍不能注入，不给其他命名空间结果。
 - AC: FM-033-AC-01、FM-033-AC-03、FM-033-AC-07、FM-033-AC-08、FM-033-AC-10、FM-033-AC-11。
 - Files: F02、F06、F08 · `packages/core/src/openviking/manager.ts`、`apps/web-api/src/memory-policy/`、`tests/workspace/memory-provider-scope.integration.test.ts`。核对 `createMemoryManager` 的调用与返回。
-- [ ] Baseline：按 B 留下 U02/before，观察隔离策略修订。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：仅对新建绑定采用新默认提供方，旧绑定保持原实例。从原对象关联记录核对输入和副作用，失败保留原始事实。
-- [ ] Observable result：断线返回不可用，不全局回退或私自上传旧历史。
-- [ ] Unit：FM-033-TC-03，按 T 使用 `tests/workspace/memory-provider-scope.integration.test.ts`。断线返回不可用，不全局回退或私自上传旧历史。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-033-TC-18。从「隔离策略修订」触发一次并观察「断线返回不可用，不全局回退或私自上传旧历史」。记录 U02/live 下的操作和前后值。
+- [x] Baseline：按 B 留下 U02/before，观察隔离策略修订。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：仅对新建绑定采用新默认提供方，旧绑定保持原实例。从原对象关联记录核对输入和副作用，失败保留原始事实。
+- [x] Observable result：断线返回不可用，不全局回退或私自上传旧历史。
+- [x] Unit：FM-033-TC-03，按 T 使用 `tests/workspace/memory-provider-scope.integration.test.ts`。断线返回不可用，不全局回退或私自上传旧历史。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-033-TC-18。从「隔离策略修订」触发一次并观察「断线返回不可用，不全局回退或私自上传旧历史」。记录 U02/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U02 前后，测按引擎统计命中率、召回 p95、撤权后误注入数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，原绑定保持到显式授权迁移。新配置不改变旧 Session 和 Work 的目标实例。 检查 U02/after。
+- [x] Regression：执行 R，原绑定保持到显式授权迁移。新配置不改变旧 Session 和 Work 的目标实例。 检查 U02/after。
 - [ ] Commit/PR：FM-033-U02「隔离策略修订」关联 FM-033，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 验证策略界面
@@ -136,13 +136,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-033-U02 的 断线返回不可用，不全局回退或私自上传旧历史。
 - AC: FM-033-AC-01、FM-033-AC-04、FM-033-AC-05、FM-033-AC-06、FM-033-AC-07、FM-033-AC-08、FM-033-AC-09、FM-033-AC-10、FM-033-AC-11。
 - Files: F04、F07、F08 · `apps/desktop/renderer/src/openviking-management.tsx`、`apps/web/src/memory-policy/`、`tests/workspace/memory-provider-scope.integration.test.ts`。核对 `OpenVikingManagementPanel` 的调用与返回。
-- [ ] Baseline：按 B 留下 U03/before，观察验证策略界面。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：切换提供方时更新诊断状态，旧连接回包不得替换当前状态。同步本项范围内的调用、导出说明、受影响注释与断言。
-- [ ] Observable result：旧会话仍查原实例，暂停后个人输入无旧偏好。
-- [ ] Unit：FM-033-TC-04，按 T 使用 `tests/workspace/memory-provider-scope.integration.test.ts`。旧会话仍查原实例，暂停后个人输入无旧偏好。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-033-TC-06。在获准的两个测试实例设置同名目录与不同偏好。切默认引擎并新建会话，检查旧绑定不变。检索后立即撤权，检查真实模型输入无旧偏好。列出各组命中、拒绝、时延与凭据脱敏结果。 记录 U03/live 下的操作和前后值。
+- [x] Baseline：按 B 留下 U03/before，观察验证策略界面。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：切换提供方时更新诊断状态，旧连接回包不得替换当前状态。同步本项范围内的调用、导出说明、受影响注释与断言。
+- [x] Observable result：旧会话仍查原实例，暂停后个人输入无旧偏好。
+- [x] Unit：FM-033-TC-04，按 T 使用 `tests/workspace/memory-provider-scope.integration.test.ts`。旧会话仍查原实例，暂停后个人输入无旧偏好。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-033-TC-06。在获准的两个测试实例设置同名目录与不同偏好。切默认引擎并新建会话，检查旧绑定不变。检索后立即撤权，检查真实模型输入无旧偏好。列出各组命中、拒绝、时延与凭据脱敏结果。 记录 U03/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U03 前后，测按引擎统计命中率、召回 p95、撤权后误注入数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，使外部实例失联并换一个同名目录重试。不得退回全局检索，不得自动把旧历史导入其他后端。 检查 U03/after。
+- [x] Regression：执行 R，使外部实例失联并换一个同名目录重试。不得退回全局检索，不得自动把旧历史导入其他后端。 检查 U03/after。
 - [ ] Commit/PR：FM-033-U03「验证策略界面」关联 FM-033，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
@@ -150,7 +150,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 **执行入口。** 在项目根目录运行，所有命令是后续实施步骤，本轮没有执行产品测试。
 
 - **B · 原行为。** `bun --no-env-file test --isolate --timeout 30000 ./tests/core/memory/openviking-service.integration.test.ts`。核对 [`tests/core/memory/openviking-service.integration.test.ts`](../../../tests/core/memory/openviking-service.integration.test.ts#L7) 的 `OpenViking recall uses the real SDK and excludes results outside the original owner`。这是相邻行为或历史复现依据，不足以证明新场景。未来先记录主线版本、退出码、发现数和实际现象。
-- **T · 专项。** `tests/workspace/memory-provider-scope.integration.test.ts`。目标测试文件尚未全部落地，补齐后再运行 `bun --no-env-file test --isolate --timeout 30000 ./tests/workspace/memory-provider-scope.integration.test.ts`。单元断言可落在授权的集成文件内，隔离纯映射与持久化接缝分别断言。 零用例、缺依赖和跳过均不放行。
+- **T · 专项。** `tests/workspace/memory-provider-scope.integration.test.ts`。运行 `bun --no-env-file test --isolate --timeout 30000 ./tests/workspace/memory-provider-scope.integration.test.ts`。单元断言可落在授权的集成文件内，隔离纯映射与持久化接缝分别断言。 零用例、缺依赖和跳过均不放行。
 - **L · 实机。** Windows Electron、B 端财务 Web。通过获准的 `verify-flowmate` 入口启动隔离实例，核对角色、版本、端点与数据根。 在获准的两个测试实例设置同名目录与不同偏好。切默认引擎并新建会话，检查旧绑定不变。检索后立即撤权，检查真实模型输入无旧偏好。列出各组命中、拒绝、时延与凭据脱敏结果。
 - **P · 对照。** 在同硬件、版本、数据、网络和预算下，先采集本地 main 的原行为，再测各单元候选。冷启动 3 次，热路径预热一次后重复 20 次，记录中位数、p95 和原始次数。 使用 Performance 时间线、网络请求与 React Profiler。 观察按引擎统计命中率、召回 p95、撤权后误注入数。与基线相比，新增越权、重复写或未释放资源的允许值均为 0。性能阈值须先用同条件重复基线估计波动，按已批准预算给出上限。没有可比实现时先测隔离候选并约定上限。超限或无有效对照则待核验，不自行免除。
 - **R · 回归。** 复跑 `bun --no-env-file test --isolate --timeout 30000 ./tests/core/memory/openviking-service.integration.test.ts` 和 `bun run typecheck`，对照候选与主线的失败集合。全量检查交由 Wave 汇合任务，定向失败不可被总数掩盖。
@@ -160,48 +160,48 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - 隔离环境与 fixture：Native 与两个隔离 OpenViking 实例、旧会话和新会话。使用合成数据与独立身份。禁止生产凭据。每个反例恢复独立起点。
 - 失败尝试：记录实际退出码、失败输入、脱敏日志、必要截图与回执。失败后换运行目录，不覆盖旧证。
 - 清理：结束本轮监听、临时进程和测试会话，释放本轮夹具并复查原始数据及证据仍可读。禁止删除持久卷或停止共享服务。
-- 未验证/阻塞：当前为计划，所有 TC 均 Pending。Mock、静态回放与实机结果分别记录。设计节点无权访问时单列 Figma 缺口。
+- 未验证/阻塞：见[实测范围及限制](../../verification/issue-FM-033/contracts/windows-20261227/results.md)。Mock、静态回放与实机结果分别记录。设计节点无权访问时单列 Figma 缺口。
 - 证据根（拟）：`docs/verification/issue-FM-033/live/<run-id>/`。以运行号替换占位，各表相对路径接在此根之后。每项记录被测版本、环境、操作及清理结果。
 
 **测试用例矩阵。** 先按指定方法准备输入。L 在目标端执行，T 走定向测试。角色、原版本与权限沿用本项夹具。需要外部效果的反例只对获准测试接缝注入。
 
 | TC ID | AC ID | 单元 | 层级 · 方法 | 场景与操作 | 必须观察到 | 副作用与约束 | 证据子目录 | 结果 |
 |---|---|---|---|---|---|---|---|---|
-| FM-033-TC-01 | FM-033-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「OpenViking recall uses the real SDK and excludes results outside the original owner」与当前入口，记录输入与原始结果 | 现象可归到 createMemoryRuntime 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-033-TC-01/` | Pending |
-| FM-033-TC-02 | FM-033-AC-02 | U01 | Unit · T | 按原后端限定工作区和身份，取正文前复验来源并查凭据泄露 | 检索后撤权仍不能注入，不给其他命名空间结果 | 核对核验来源和命名空间前后的输入、输出和对象数量 | `U01/FM-033-TC-02/` | Pending |
-| FM-033-TC-03 | FM-033-AC-03 | U02 | Integration · T | 仅对新建绑定采用新默认提供方，旧绑定保持原实例 | 断线返回不可用，不全局回退或私自上传旧历史 | 核对隔离策略修订前后的输入、输出和对象数量 | `U02/FM-033-TC-03/` | Pending |
-| FM-033-TC-04 | FM-033-AC-04 | U03 | Integration · T | 切换提供方时更新诊断状态，旧连接回包不得替换当前状态 | 旧会话仍查原实例，暂停后个人输入无旧偏好 | 核对验证策略界面前后的输入、输出和对象数量 | `U03/FM-033-TC-04/` | Pending |
-| FM-033-TC-05 | FM-033-AC-05 | U03 | Regression · T | 使外部实例失联并换一个同名目录重试。不得退回全局检索，不得自动把旧历史导入其他后端。 | 连接不可用或无法证明隔离时停止召回，禁止全局回退。未获迁移授权不得上传旧历史。凭据只在可信宿主使用。 | 禁止把未确认的效果当作可重试失败 | `U03/FM-033-TC-05/` | Pending |
-| FM-033-TC-06 | FM-033-AC-06 | U03 | Live · L | 在获准的两个测试实例设置同名目录与不同偏好。切默认引擎并新建会话，检查旧绑定不变。检索后立即撤权，检查真实模型输入无旧偏好。列出各组命中、拒绝、时延与凭据脱敏结果。 | 在撤权与断线窗口内无越权注入、无全局回退。 | 使外部实例失联并换一个同名目录重试。不得退回全局检索，不得自动把旧历史导入其他后端。 | `U03/FM-033-TC-06/` | Pending |
-| FM-033-TC-07 | FM-033-AC-07 | U03 | Performance · P | 按引擎统计命中率、召回 p95、撤权后误注入数。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U03/FM-033-TC-07/` | Pending |
-| FM-033-TC-08 | FM-033-AC-08 | U01 | Contract · T | 核对 updatePolicy(folderId:Id, rev:Rev, providerForNewSessions:Engine) → {rev:Rev} 的输入类型与响应分支。断开外部服务后不得全局回退。新会话采用新设置，旧会话保持原绑定且不得注入已撤权来源。 | 原绑定保持到显式授权迁移。新配置不改变旧 Session 和 Work 的目标实例。 | 错误不能绕过 工作区与记忆负责人 的写入边界 | `U01/FM-033-TC-08/` | Pending |
-| FM-033-TC-09 | FM-033-AC-09 | U03 | UI · T | 记忆引擎设置：changeDefault，另触发取消或失权 | 更改默认仅作用于新绑定，故障不降级到全局空间 | 设置页按引擎隔离诊断，取消旧端点请求 | `U03/FM-033-TC-09/` | Pending |
-| FM-033-TC-10 | FM-033-AC-09 | U03 | Live · L | 用真实终端复核 MemoryBinding，记录对照变体、焦点、回退和重连 | FM-033.01、FM-033.02。提交时禁止双击，受理、待查与最终结果分开。超时查原键，旧版本保留输入并刷新，撤权清除不可读内容。 | 无过期更新，退出后无残留订阅 | `U03/FM-033-TC-10/` | Pending |
-| FM-033-TC-11 | FM-033-AC-10 | U02 | Contract · T | FM-033.01 GET /api/v1/me/folders/{folderId}/memory-policy。按原规格样例发送，角色为本人，按登录或只读条件 | 200 enabled:Bool allowRecall:Bool providerForNewSessions:Engine rev:Rev。仅公开策略，不返回服务凭据 | 读取不新增业务记录 | `U02/FM-033-TC-11/` | Pending |
-| FM-033-TC-12 | FM-033-AC-10 | U03 | Integration · L | FM-033.01 · 撤销当前权限或使用不属于本人的对象重试 | 按身份与资源规则拒绝，客户端清理受限内容 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U03/FM-033-TC-12/` | Pending |
-| FM-033-TC-13 | FM-033-AC-11 | U02 | Contract · T | FM-033.02 PATCH /api/v1/me/folders/{folderId}/memory-policy。按原规格样例发送，角色为本人，原请求键 K、当前版本 V | 200 enabled:Bool allowRecall:Bool providerForNewSessions:Engine rev:Rev。至少一项，暂停立即阻断。旧会话引擎不变 | 只允许受理该次意图 | `U02/FM-033-TC-13/` | Pending |
-| FM-033-TC-14 | FM-033-AC-11 | U03 | Integration · L | FM-033.02 · 同键重放后改参数，另以新键带旧 If-Match 竞争同一修订 | 原结果可查，改意图 409，过期新写 412 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U03/FM-033-TC-14/` | Pending |
-| FM-033-TC-15 | FM-033-AC-08 | U03 | Contract · T | 由 window.flowmate.memory.updatePolicy 走 flowmate:memory-update-policy，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 引擎隔离 的实际结果 | 禁止把旧连接回包注入新目标 | `U03/FM-033-TC-15/` | Pending |
-| FM-033-TC-16 | FM-033-AC-08 | U03 | Contract · T | 由 window.flowmate.openVikingManagement.execute 走 flowmate:openviking-management-execute，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 引擎隔离 的实际结果 | 禁止把旧连接回包注入新目标 | `U03/FM-033-TC-16/` | Pending |
-| FM-033-TC-17 | FM-033-AC-02 | U01 | Live · L | 在Windows Electron、B 端财务 Web只驱动「核验来源和命名空间」的输入，保留原调用与目标身份 | 检索后撤权仍不能注入，不给其他命名空间结果 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-033-TC-17/` | Pending |
-| FM-033-TC-18 | FM-033-AC-03 | U02 | Live · L | 在Windows Electron、B 端财务 Web只驱动「隔离策略修订」的输入，保留原调用与目标身份 | 断线返回不可用，不全局回退或私自上传旧历史 | 未接入正式入口时不得用桩结果放行实机 | `U02/FM-033-TC-18/` | Pending |
-| FM-033-TC-19 | FM-033-AC-01 | U03 | Regression · R | 从基线入口重新驱动：复用现有凭据与原始绑定。服务端将目录映射到受限命名空间，比较范围前置过滤与召回后复查，实际注入必须同时满足范围和最新来源授权。先用隔离原型做同条件对照，保留原始数据和失败样本。依据实测推荐，证据不足保持待验。 | 在撤权与断线窗口内无越权注入、无全局回退。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U03/FM-033-TC-19/` | Pending |
+| FM-033-TC-01 | FM-033-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「OpenViking recall uses the real SDK and excludes results outside the original owner」与当前入口，记录输入与原始结果 | 现象可归到 createMemoryRuntime 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-033-TC-01/` | 隔离验证，见记录 |
+| FM-033-TC-02 | FM-033-AC-02 | U01 | Unit · T | 按原后端限定工作区和身份，取正文前复验来源并查凭据泄露 | 检索后撤权仍不能注入，不给其他命名空间结果 | 核对核验来源和命名空间前后的输入、输出和对象数量 | `U01/FM-033-TC-02/` | 隔离验证，见记录 |
+| FM-033-TC-03 | FM-033-AC-03 | U02 | Integration · T | 仅对新建绑定采用新默认提供方，旧绑定保持原实例 | 断线返回不可用，不全局回退或私自上传旧历史 | 核对隔离策略修订前后的输入、输出和对象数量 | `U02/FM-033-TC-03/` | 隔离验证，见记录 |
+| FM-033-TC-04 | FM-033-AC-04 | U03 | Integration · T | 切换提供方时更新诊断状态，旧连接回包不得替换当前状态 | 旧会话仍查原实例，暂停后个人输入无旧偏好 | 核对验证策略界面前后的输入、输出和对象数量 | `U03/FM-033-TC-04/` | 隔离验证，见记录 |
+| FM-033-TC-05 | FM-033-AC-05 | U03 | Regression · T | 使外部实例失联并换一个同名目录重试。不得退回全局检索，不得自动把旧历史导入其他后端。 | 连接不可用或无法证明隔离时停止召回，禁止全局回退。未获迁移授权不得上传旧历史。凭据只在可信宿主使用。 | 禁止把未确认的效果当作可重试失败 | `U03/FM-033-TC-05/` | 隔离验证，见记录 |
+| FM-033-TC-06 | FM-033-AC-06 | U03 | Live · L | 在获准的两个测试实例设置同名目录与不同偏好。切默认引擎并新建会话，检查旧绑定不变。检索后立即撤权，检查真实模型输入无旧偏好。列出各组命中、拒绝、时延与凭据脱敏结果。 | 在撤权与断线窗口内无越权注入、无全局回退。 | 使外部实例失联并换一个同名目录重试。不得退回全局检索，不得自动把旧历史导入其他后端。 | `U03/FM-033-TC-06/` | 隔离验证，见记录 |
+| FM-033-TC-07 | FM-033-AC-07 | U03 | Performance · P | 按引擎统计命中率、召回 p95、撤权后误注入数。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U03/FM-033-TC-07/` | 已测候选，对照待验 |
+| FM-033-TC-08 | FM-033-AC-08 | U01 | Contract · T | 核对 updatePolicy(folderId:Id, rev:Rev, providerForNewSessions:Engine) → {rev:Rev} 的输入类型与响应分支。断开外部服务后不得全局回退。新会话采用新设置，旧会话保持原绑定且不得注入已撤权来源。 | 原绑定保持到显式授权迁移。新配置不改变旧 Session 和 Work 的目标实例。 | 错误不能绕过 工作区与记忆负责人 的写入边界 | `U01/FM-033-TC-08/` | 隔离验证，见记录 |
+| FM-033-TC-09 | FM-033-AC-09 | U03 | UI · T | 记忆引擎设置：changeDefault，另触发取消或失权 | 更改默认仅作用于新绑定，故障不降级到全局空间 | 设置页按引擎隔离诊断，取消旧端点请求 | `U03/FM-033-TC-09/` | 隔离验证，见记录 |
+| FM-033-TC-10 | FM-033-AC-09 | U03 | Live · L | 用真实终端复核 MemoryBinding，记录对照变体、焦点、回退和重连 | FM-033.01、FM-033.02。提交时禁止双击，受理、待查与最终结果分开。超时查原键，旧版本保留输入并刷新，撤权清除不可读内容。 | 无过期更新，退出后无残留订阅 | `U03/FM-033-TC-10/` | 隔离验证，见记录 |
+| FM-033-TC-11 | FM-033-AC-10 | U02 | Contract · T | FM-033.01 GET /api/v1/me/folders/{folderId}/memory-policy。按原规格样例发送，角色为本人，按登录或只读条件 | 200 enabled:Bool allowRecall:Bool providerForNewSessions:Engine rev:Rev。仅公开策略，不返回服务凭据 | 读取不新增业务记录 | `U02/FM-033-TC-11/` | 隔离验证，见记录 |
+| FM-033-TC-12 | FM-033-AC-10 | U03 | Integration · L | FM-033.01 · 撤销当前权限或使用不属于本人的对象重试 | 按身份与资源规则拒绝，客户端清理受限内容 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U03/FM-033-TC-12/` | 隔离验证，见记录 |
+| FM-033-TC-13 | FM-033-AC-11 | U02 | Contract · T | FM-033.02 PATCH /api/v1/me/folders/{folderId}/memory-policy。按原规格样例发送，角色为本人，原请求键 K、当前版本 V | 200 enabled:Bool allowRecall:Bool providerForNewSessions:Engine rev:Rev。至少一项，暂停立即阻断。旧会话引擎不变 | 只允许受理该次意图 | `U02/FM-033-TC-13/` | 隔离验证，见记录 |
+| FM-033-TC-14 | FM-033-AC-11 | U03 | Integration · L | FM-033.02 · 同键重放后改参数，另以新键带旧 If-Match 竞争同一修订 | 原结果可查，改意图 409，过期新写 412 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U03/FM-033-TC-14/` | 隔离验证，见记录 |
+| FM-033-TC-15 | FM-033-AC-08 | U03 | Contract · T | 由 window.flowmate.memory.updatePolicy 走 flowmate:memory-update-policy，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 引擎隔离 的实际结果 | 禁止把旧连接回包注入新目标 | `U03/FM-033-TC-15/` | 隔离验证，见记录 |
+| FM-033-TC-16 | FM-033-AC-08 | U03 | Contract · T | 由 window.flowmate.openVikingManagement.execute 走 flowmate:openviking-management-execute，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 引擎隔离 的实际结果 | 禁止把旧连接回包注入新目标 | `U03/FM-033-TC-16/` | 隔离验证，见记录 |
+| FM-033-TC-17 | FM-033-AC-02 | U01 | Live · L | 在Windows Electron、B 端财务 Web只驱动「核验来源和命名空间」的输入，保留原调用与目标身份 | 检索后撤权仍不能注入，不给其他命名空间结果 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-033-TC-17/` | 隔离验证，见记录 |
+| FM-033-TC-18 | FM-033-AC-03 | U02 | Live · L | 在Windows Electron、B 端财务 Web只驱动「隔离策略修订」的输入，保留原调用与目标身份 | 断线返回不可用，不全局回退或私自上传旧历史 | 未接入正式入口时不得用桩结果放行实机 | `U02/FM-033-TC-18/` | 隔离验证，见记录 |
+| FM-033-TC-19 | FM-033-AC-01 | U03 | Regression · R | 从基线入口重新驱动：复用现有凭据与原始绑定。服务端将目录映射到受限命名空间，比较范围前置过滤与召回后复查，实际注入必须同时满足范围和最新来源授权。先用隔离原型做同条件对照，保留原始数据和失败样本。依据实测推荐，证据不足保持待验。 | 在撤权与断线窗口内无越权注入、无全局回退。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U03/FM-033-TC-19/` | 隔离验证，见记录 |
 
 **按验收条件回查。** 证据列指首个用例目录，其余路径按上表查阅。只有该行全部适用测试通过后才可改写结果。
 
 | AC | 命令/真实操作 | 通过条件 | 证据路径 | 结果 |
 |---|---|---|---|---|
-| FM-033-AC-01 | B · TC-01、R · TC-19 | 可证明隔离的外部记忆路径。在撤权与断线窗口内无越权注入、无全局回退。 | `U01/FM-033-TC-01/` | Pending |
-| FM-033-AC-02 | T · TC-02、L · TC-17 | 检索后撤权仍不能注入，不给其他命名空间结果 | `U01/FM-033-TC-02/` | Pending |
-| FM-033-AC-03 | T · TC-03、L · TC-18 | 断线返回不可用，不全局回退或私自上传旧历史 | `U02/FM-033-TC-03/` | Pending |
-| FM-033-AC-04 | T · TC-04 | 旧会话仍查原实例，暂停后个人输入无旧偏好 | `U03/FM-033-TC-04/` | Pending |
-| FM-033-AC-05 | T · TC-05 | 使外部实例失联并换一个同名目录重试。不得退回全局检索，不得自动把旧历史导入其他后端。 | `U03/FM-033-TC-05/` | Pending |
-| FM-033-AC-06 | L · TC-06 | 在撤权与断线窗口内无越权注入、无全局回退。 原绑定保持到显式授权迁移。新配置不改变旧 Session 和 Work 的目标实例。 | `U03/FM-033-TC-06/` | Pending |
-| FM-033-AC-07 | P · TC-07 | 在原业务约束内测量按引擎统计命中率、召回 p95、撤权后误注入数，对比同场景基线。 | `U03/FM-033-TC-07/` | Pending |
-| FM-033-AC-08 | T · TC-08、T · TC-15、T · TC-16 | 断开外部服务后不得全局回退。新会话采用新设置，旧会话保持原绑定且不得注入已撤权来源。 | `U01/FM-033-TC-08/` | Pending |
-| FM-033-AC-09 | T · TC-09、L · TC-10 | 更改默认仅作用于新绑定，故障不降级到全局空间 | `U03/FM-033-TC-09/` | Pending |
-| FM-033-AC-10 | T · TC-11、L · TC-12 | 获取策略。仅公开策略，不返回服务凭据 | `U02/FM-033-TC-11/` | Pending |
-| FM-033-AC-11 | T · TC-13、L · TC-14 | 变更策略。至少一项，暂停立即阻断。旧会话引擎不变 | `U02/FM-033-TC-13/` | Pending |
+| FM-033-AC-01 | B · TC-01、R · TC-19 | 可证明隔离的外部记忆路径。在撤权与断线窗口内无越权注入、无全局回退。 | `U01/FM-033-TC-01/` | 隔离验证，见记录 |
+| FM-033-AC-02 | T · TC-02、L · TC-17 | 检索后撤权仍不能注入，不给其他命名空间结果 | `U01/FM-033-TC-02/` | 隔离验证，见记录 |
+| FM-033-AC-03 | T · TC-03、L · TC-18 | 断线返回不可用，不全局回退或私自上传旧历史 | `U02/FM-033-TC-03/` | 隔离验证，见记录 |
+| FM-033-AC-04 | T · TC-04 | 旧会话仍查原实例，暂停后个人输入无旧偏好 | `U03/FM-033-TC-04/` | 隔离验证，见记录 |
+| FM-033-AC-05 | T · TC-05 | 使外部实例失联并换一个同名目录重试。不得退回全局检索，不得自动把旧历史导入其他后端。 | `U03/FM-033-TC-05/` | 隔离验证，见记录 |
+| FM-033-AC-06 | L · TC-06 | 在撤权与断线窗口内无越权注入、无全局回退。 原绑定保持到显式授权迁移。新配置不改变旧 Session 和 Work 的目标实例。 | `U03/FM-033-TC-06/` | 隔离验证，见记录 |
+| FM-033-AC-07 | P · TC-07 | 在原业务约束内测量按引擎统计命中率、召回 p95、撤权后误注入数，对比同场景基线。 | `U03/FM-033-TC-07/` | 已测候选，对照待验 |
+| FM-033-AC-08 | T · TC-08、T · TC-15、T · TC-16 | 断开外部服务后不得全局回退。新会话采用新设置，旧会话保持原绑定且不得注入已撤权来源。 | `U01/FM-033-TC-08/` | 隔离验证，见记录 |
+| FM-033-AC-09 | T · TC-09、L · TC-10 | 更改默认仅作用于新绑定，故障不降级到全局空间 | `U03/FM-033-TC-09/` | 隔离验证，见记录 |
+| FM-033-AC-10 | T · TC-11、L · TC-12 | 获取策略。仅公开策略，不返回服务凭据 | `U02/FM-033-TC-11/` | 隔离验证，见记录 |
+| FM-033-AC-11 | T · TC-13、L · TC-14 | 变更策略。至少一项，暂停立即阻断。旧会话引擎不变 | `U02/FM-033-TC-13/` | 隔离验证，见记录 |
 
 **本版回归。** 外部记忆检索不得跨租户读取审批意见与员工映射。 将结果与原始业务回执对照，按本章用例目录保留脱敏证据。未测项保持 Pending。
 
@@ -228,7 +228,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境与验证基线就绪。逐项核实 Merged 或有明确范围授权的 LocalVerified，当前未核准。
-- 执行授权：本次仅授权文档和 GitHub Issue 同步。未进入 Ready。随 W5 汇合（FM-037）。
+- [x] 已核对前置合并、隔离环境和基线。
+- 执行授权：按 W0–W9 Goal 授权实施与交付。随 W5 汇合（FM-037）。
 - 停止：先核对 M1 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据按总控与 PLAN 分项保存。 超出文件清单、失权、数据不可恢复或未决外部效果必须停止对应步骤。
 - 完成：所有适用 AC、T、L、P、R 和门禁有可复核证据，清理完成且未决项已处理。分别记录本地、实机、提交、CI、审核、合并与关闭。
