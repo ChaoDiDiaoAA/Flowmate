@@ -24,6 +24,7 @@ export function createMemorySync(options: { database: Pick<DbHandle, 'read' | 't
     const binding = scope.db.query<{ id: number }, [number, number, string, string]>(`SELECT b.id FROM memory_bindings b
       JOIN memory_input_bindings m ON m.binding_id=b.id JOIN memory_identities i ON i.id=b.identity_id JOIN sessions s ON s.id=b.session_id
       WHERE m.input_id=? AND b.session_id=? AND b.runtime_kind='agent_session' AND b.provider='openviking'
+        AND s.hidden_at IS NULL AND coalesce(json_extract(s.metadata_json,'$.delete_pending'),0)=0
         AND i.environment=? AND i.owner_id=? AND i.state='active' AND s.durable_runtime_id='local' AND s.cloud_workspace_id IS NULL`)
       .get(parsed.inputIds[0]!, parsed.sessionId, options.owner.environment, options.owner.ownerId);
     if (!binding || options.owner.environment !== 'local') return;
@@ -32,7 +33,8 @@ export function createMemorySync(options: { database: Pick<DbHandle, 'read' | 't
       'SELECT source_json FROM memory_sync WHERE binding_id=? AND input_id=?').get(binding.id, parsed.inputIds[0]!);
     if (prior) { if (prior.source_json !== encoded) throw Error('memory_sync_identity_conflict'); return; }
     const messages = sourceMessages(scope, parsed, binding.id);
-    if (!messages || messages.some(message => hasCredentialMarker(message.content))) return;
+    // Preserve the full input ID batch. The sender must resolve all messages before any external write.
+    if (messages?.some(message => hasCredentialMarker(message.content))) return;
     scope.db.query(`INSERT INTO memory_sync(binding_id,input_id,phase_id,state,source_json,cursor,created_at,updated_at)
       VALUES(?,?,NULL,'pending',?,0,?,?)`).run(binding.id, parsed.inputIds[0]!, encoded, options.now(), options.now());
     scope.db.afterCommit!(() => wake());
