@@ -48,6 +48,7 @@ function skillName(skill: Skill) {
 const unavailableDependencies = (skill: Skill) => skill.dependencyChecks.filter(check => !check.available);
 function readiness(skill: Skill) {
   if (unavailableDependencies(skill).length) return '缺少条件';
+  if (skill.available && skill.optionalCapabilityChecks?.some(check => !check.available)) return '部分就绪';
   return skill.available ? '可用' : '不可用';
 }
 function fileTitle(path: string) {
