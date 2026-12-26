@@ -182,6 +182,10 @@ export function createResearchRepository(db: Database): ResearchRepository {
   }
   function checkSource(source: SourceSnapshot | z.infer<typeof ResearchSourceDataSchema>, policy: ResearchSourcePolicy) {
     requireFact(researchSourceAllowed(source, policy), 'research_source_denied');
+    if (source.kind === 'document') {
+      requireFact(db.query("SELECT 1 FROM documents WHERE id=? AND status='available' AND hidden_at IS NULL AND parsed_artifact_id=?")
+        .get(source.documentId, source.artifactId), 'research_source_denied');
+    }
   }
   return {
     findMaterials: input => operation(false, () => {
@@ -324,7 +328,11 @@ export function createResearchRepository(db: Database): ResearchRepository {
         { step_id: string; plan_id: number } | null;
       if (existing) { requireFact(existing.step_id === step.id && existing.plan_id === plan.planId); return { step, source: null }; }
       const previous = readResearchWorkflow(db, input.researchId, plan.planId)!.steps.find(item => item.id === step.id)!;
-      if (previous.status === 'succeeded') return { step, source: record('source', input.researchId, previous.sourceSnapshotId!) };
+      if (previous.status === 'succeeded') {
+        const source = record('source', input.researchId, previous.sourceSnapshotId!);
+        checkSource(source, value.sourcePolicy);
+        return { step, source };
+      }
       requireFact(previous.status !== 'running', 'research_step_running');
       if (previous.toolCallId !== null) {
         const original = db.query('SELECT stopped_at FROM tool_calls WHERE id=?').get(previous.toolCallId) as { stopped_at: string | null };
@@ -388,6 +396,7 @@ export function createResearchRepository(db: Database): ResearchRepository {
       const plan = checkReport(input, report);
       requireFact(researchSemanticReviewMatchesReport(report, input.semanticReview, { ...input, planId: plan.planId, revision: plan.revision }), 'research_review_mismatch');
       const bindings = input.semanticReview.evidenceBindings ?? [];
+      for (const item of bindings) checkSource(item.source, plan.body.sourcePolicy);
       requireFact(researchReviewBindingsMatch(input.semanticReview,
         new Map(bindings.map(binding => [binding.claimId, record('claim', input.researchId, binding.claimId)])),
         [...new Set(bindings.map(binding => binding.source.sourceSnapshotId))].map(id => record('source', input.researchId, id))), 'research_review_mismatch');
@@ -437,4 +446,13 @@ export function createResearchRepository(db: Database): ResearchRepository {
       }
       return plan;
   }
+}
+
+/** Install on the scoped database before admitting stop and continuation commands. */
+export function installCollectionReceipts(db:Pick<Database,'exec'>){
+  db.exec(`CREATE TABLE IF NOT EXISTS research_collection_requests(
+    org_id TEXT NOT NULL,user_id TEXT NOT NULL,request_id TEXT NOT NULL,run_id INTEGER NOT NULL,
+    action TEXT NOT NULL CHECK(action IN ('stop','resume')),intent TEXT NOT NULL,receipt TEXT NOT NULL CHECK(json_valid(receipt)),
+    PRIMARY KEY(org_id,user_id,request_id),UNIQUE(org_id,user_id,run_id,action)
+  ) STRICT`);
 }
