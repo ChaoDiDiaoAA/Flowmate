@@ -1,0 +1,7 @@
+.skill-trial { max-width:46rem; margin:auto; padding:1rem; font:15px/1.6 "Microsoft YaHei", sans-serif; color:CanvasText; overflow-wrap:anywhere; }
+.skill-trial select, .skill-trial textarea, .skill-trial button { display:block; font:inherit; min-height:44px; border:1px solid color-mix(in srgb, currentColor 28%, transparent); padding:.5rem; background:Canvas; color:inherit; border-radius:.6rem; margin:.5rem 0; }
+.skill-trial select, .skill-trial textarea { width:100%; box-sizing:border-box; }
+.skill-trial button:enabled { color:white; background:#21573f; }
+.skill-trial button:disabled { opacity:.6; }
+.skill-trial pre { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; max-height:18rem; overflow:auto; }
+.skill-trial summary { cursor:pointer; padding:.6rem 0; }
