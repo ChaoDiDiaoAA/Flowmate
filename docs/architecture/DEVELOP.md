@@ -4,11 +4,11 @@
 > **协同仓库**：[ChaoDiDiaoAA/Flowmate](https://github.com/ChaoDiDiaoAA/Flowmate) · v2.2.8<br>
 > **架构总纲**：[ARCHITECTURE_AND_PLAN.md](ARCHITECTURE_AND_PLAN.md) ｜ **Goal 提示词**：[全量、分波与单项](GOAL_PROMPTS.md) ｜ **交互式 DAG**：[issue-dag.html](issue-dag.html)<br>
 > **任务规格模板**：[Issue](C:/Users/yyc/.codex/instructions/github-issue-template.md) · [本地唯一规格](../issue/) ｜ **实施计划模板**：[PLAN.md](C:/Users/yyc/.codex/instructions/PLAN.md)。实施与测试合并在 [76 份独立计划](../plans/v2.2/) 中。不另建同任务 SPEC。<br>
-> **技能库**：`C:/Users/yyc/.codex/plugins/cache/cursor-plugins/pstack/0.15.51/skills/` ｜ **项目验证 Skill**：`.agents/skills/verify-flowmate/SKILL.md` 现有桌面配方，01 补四端 ｜ **证据目录**：`docs/verification/`，以下均为拟存位置<br>
-> **交付门禁**：当前仅评审文档。未来按明确授权执行本地等价检查、实机、OCR 及自动合并，不执行远程 CI。独立企业试点与正式发布另核准。
-> **当前状态**：v2.2.8 文档已确认。61 个原 Issue 已同步，15 个新增 Issue 已发布，76 项均为 Open。未授权编码，当前可实施 0 项。
+> **技能库**：`C:/Users/yyc/.codex/plugins/cache/cursor-plugins/pstack/0.15.51/skills/` ｜ **项目验证 Skill**：`.agents/skills/verify-flowmate/SKILL.md` 桌面与四端演示配方 ｜ **证据目录**：`docs/verification/`，已验项见第五章<br>
+> **交付门禁**：按全量 Goal 授权执行本地等价检查、实机、OCR 及自动合并，不执行远程 CI。独立企业试点与正式发布另核准。
+> **当前状态**：v2.2.8 文档已确认。W0 已交付 3 项，73 项 Open。M0 通过后按 W1 排位先核对 FM-004、FM-012 的实验环境。
 
-**从哪里读起。** 先看第五章的授权、依赖与证据，再从第二章进入规格。无任务前置的是 01 和 03。01 扩展验证入口，03 独立复现老故障。当前只评审文档，不启动 W0。
+**从哪里读起。** 先看第五章的授权、依赖与证据，再从第二章进入规格。无任务前置的是 01 和 03。01 扩展验证入口，03 独立复现老故障。02 已完成四端静态基线，正式业务路径按各波验收。
 
 ## 一、并行 / 串行依赖编排图（DAG）
 
@@ -400,9 +400,9 @@ flowchart TD
 
 | Wave | 任务 / 规格链接 | 执行属性 | 模块 / 写入范围 | 前置依赖 | 并行兄弟 | 核心验收 | 状态 / PR / 证据 |
 |---|---|---|---|---|---|---|---|
-| W0 | [FM-001 隔离入口](../issue/FM-001-建立四端隔离验证入口并核实启动与清理.md) [#36](https://github.com/ChaoDiDiaoAA/Flowmate/issues/36) | V · pstack Gate | `.agents/skills/verify-flowmate/SKILL.md` 等 6 项 | 无 | 03 | 第二次清理后无遗留进程，已有文件不变。 | 已确认 / 无 / 待验 |
-| W0 | [FM-003 技能回归](../issue/FM-003-修复发票技能可选工具声明与发现结果不一致.md) [#38](https://github.com/ChaoDiDiaoAA/Flowmate/issues/38) | K · pstack Gate | `packages/core/src/skill-hub/capability-map.ts` 等 6 项 | 无 | 01、02 | available、missing、empty、error 均回归，四者分别查工具授权和真实返回。 | 定向 4/4 · 未实施 / 无 / 待验 |
-| W0 | [FM-002 四端基线](../issue/FM-002-固化四端业务样本和前端对照基线.md) [#37](https://github.com/ChaoDiDiaoAA/Flowmate/issues/37) | V · pstack Gate | `tests/support/finance-scenarios.ts` 等 3 项 | 01 | 03 | 原 49 个入口及四端 OA 各有终端标识，97 个样例可独立定位。 | 已确认 / 无 / 待验 |
+| W0 | [FM-001 隔离入口](../issue/FM-001-建立四端隔离验证入口并核实启动与清理.md) [#36](https://github.com/ChaoDiDiaoAA/Flowmate/issues/36) | V · pstack Gate | `.agents/skills/verify-flowmate/SKILL.md` 等 6 项 | 无 | 03 | 第二次清理后无遗留进程，已有文件不变。 | 已交付 / PR #112 / 主线通过 |
+| W0 | [FM-003 技能回归](../issue/FM-003-修复发票技能可选工具声明与发现结果不一致.md) [#38](https://github.com/ChaoDiDiaoAA/Flowmate/issues/38) | K · pstack Gate | `packages/core/src/skill-hub/capability-map.ts` 等 6 项 | 无 | 01、02 | available、missing、empty、error 均回归，四者分别查工具授权和真实返回。 | 已交付 / PR #114 / 主线通过 |
+| W0 | [FM-002 四端基线](../issue/FM-002-固化四端业务样本和前端对照基线.md) [#37](https://github.com/ChaoDiDiaoAA/Flowmate/issues/37) | V · pstack Gate | `tests/support/finance-scenarios.ts` 等 3 项 | 01 | 03 | 原 49 个入口及四端 OA 各有终端标识，97 个样例可独立定位。 | 已交付 / PR #115 / 主线通过 |
 | W1 | [FM-004 Web选型](../issue/FM-004-用同一批次验证Web接入与企业业务宿主边界.md) [#39](https://github.com/ChaoDiDiaoAA/Flowmate/issues/39) | A · pstack Gate | `tests/experiments/web-authority.integration.test.ts` 等 2 项 | 01 | 12 | 两组实验都保留原数据与拒绝数，未达标就不推荐。 | 已确认 / 无 / 待验 |
 | W1 | [FM-012 材料实验](../issue/FM-012-验证原件接收与解析服务的正式衔接.md) [#47](https://github.com/ChaoDiDiaoAA/Flowmate/issues/47) | I · pstack Gate | `tests/experiments/material-intake.integration.test.ts` 等 2 项 | 01 | 04、05、08、09 | 两份同名原件可按 ID 追到各自版本，失败材料不进入候选集合。 | 已确认 / 无 / 待验 |
 | W1 | [FM-005 共享界面](../issue/FM-005-迁移共享界面并验证原型组件在主仓运行.md) [#40](https://github.com/ChaoDiDiaoAA/Flowmate/issues/40) | U · Parallel | `package.json` 等 11 项 | 02 | 12 | 替换业务对象再渲染，旧草稿不串用，外层文档不横滚。 | 已确认 / 无 / 待验 |
@@ -727,20 +727,21 @@ FM 编号为本地主键。各行 GitHub 链接均来自远端回执。以后新
 | 2026-12-23 | W0–W8 远端映射 | [GitHub Issues](https://github.com/ChaoDiDiaoAA/Flowmate/issues) | 原 #6–#33 已关闭。61 项新规格按 FM 标识核对，远程 #36–#96 为 Open。任务、计划与交互图双向查找。 | 只同步引用。PLAN 待批，未授权实施 |
 | 2026-12-23 | v2.2.8 文档草案 | main · 8a40de1，远程只读 | 76 个节点、161 条直接依赖、218 个实施单元、959 项 AC、1432 个 TC。计划平铺到 v2.2，旧版数据见上文 | 当时待确认，见下一行 |
 | 2026-12-23 | v2.2.8 规格同步 | 61 份修订、15 份新建，主线总验 [#84](https://github.com/ChaoDiDiaoAA/Flowmate/issues/84) 调整至 W9 | 用户确认本版架构、规格、DAG 与 76 份计划。新增 [#97](https://github.com/ChaoDiDiaoAA/Flowmate/issues/97) 至 [#111](https://github.com/ChaoDiDiaoAA/Flowmate/issues/111)。 | 76 项 Open，未认领、未实施 |
+| 2026-12-26 | W0 · M0 | main · c0db803，#36–38 已关闭 | Source Wave 核对聊天、研究与发票。Live Pass 重跑隔离、技能四例、原有配方 3 项、资源及四端 10 项。Triage 为 changed，补齐[验证地图](../../.agents/skills/verify-flowmate/features/README.md)。 | W1 先验证 04、12。E2E 170 通过，5 条件跳过。跨 Windows 账户、物理手机和真实设备桥未验。远程 CI 未运行。 |
 
-定向复验记录。`bun --no-env-file test --isolate --timeout 30000 ./tests/core/resources/resources.integration.test.ts -t "optional-invoice-"` 在 8a40de1 通过 4 项，失败 0 项，6.36 秒。完整文件和实机仍待验。历史轮次与数字不是本版进度。
+定向复验记录。`bun --no-env-file test --isolate --timeout 30000 ./tests/core/resources/resources.integration.test.ts -t "optional-invoice-"` 在 8a40de1 通过 4 项，失败 0 项，6.36 秒。后续完整文件 36 项和桌面资源 4 项均通过，见 FM-003 证据。历史轮次与数字不是本版进度。
 
 ## 五、版本级任务编排与状态核对
 
 **启动判断。** 先核实规格确认、总控批准、独立 PLAN 路径与批准记录。再核对前一里程碑、本行全部直接前置、共享资源与验证基线。每项前置默认要求 Merged 且相应门禁通过。仅在明确授权、标明适用版本和下游范围后，可用 LocalVerified 代替指定合并条件。当前没有此类授权。所有任务均非 Ready。M0、M1、M2 分别指第一章 G0、G4（含 G9、G10 起始段）、G6（含 G11） 的放行记录。
 
-[计划目录](../plans/v2.2/)按 FM 编号平铺，数字依次为 U、AC、TC。76 个节点、161 条直接依赖、218 个实施单元、959 项 AC、1432 个 TC。均为计划量。远端状态取自 2026-12-23 发布后回读。实施与测试保持未执行。
+[计划目录](../plans/v2.2/)按 FM 编号平铺，数字依次为 U、AC、TC。76 个节点、161 条直接依赖、218 个实施单元、959 项 AC、1432 个 TC。均为计划量。2026-12-26 回读 GitHub。已交付 3 项，其余按依赖推进。
 
 | 版本/Wave | 任务 ID | 唯一规格（Issue 或 SPEC.md） | PLAN.md 路径/批准 | 依赖门禁 | 本地验收证据 | Commit | PR/CI | 远端状态 |
 |---|---|---|---|---|---|---|---|---|
-| 2.2.8 / W0 | FM-001 | [FM-001 隔离入口](../issue/FM-001-建立四端隔离验证入口并核实启动与清理.md) | [PLAN](../plans/v2.2/FM-001-PLAN.md) · Approved / 未实施 · 3/8/11 | 无 | 待验 · `docs/verification/issue-FM-001/baseline/` | 无 | 无 / 未执行 | [#36](https://github.com/ChaoDiDiaoAA/Flowmate/issues/36) · Open |
-| 2.2.8 / W0 | FM-003 | [FM-003 技能回归](../issue/FM-003-修复发票技能可选工具声明与发现结果不一致.md) | [PLAN](../plans/v2.2/FM-003-PLAN.md) · Approved / 未实施 · 3/8/15 | 无 | 待验 · `docs/verification/issue-FM-003/baseline/` | 无 | 无 / 未执行 | [#38](https://github.com/ChaoDiDiaoAA/Flowmate/issues/38) · Open |
-| 2.2.8 / W0 | FM-002 | [FM-002 四端基线](../issue/FM-002-固化四端业务样本和前端对照基线.md) | [PLAN](../plans/v2.2/FM-002-PLAN.md) · Approved / 未实施 · 3/10/14 | 01 | 待验 · `docs/verification/issue-FM-002/baseline/` | 无 | 无 / 未执行 | [#37](https://github.com/ChaoDiDiaoAA/Flowmate/issues/37) · Open |
+| 2.2.8 / W0 | FM-001 | [FM-001 隔离入口](../issue/FM-001-建立四端隔离验证入口并核实启动与清理.md) | [PLAN](../plans/v2.2/FM-001-PLAN.md) · Done / 已合并 · 3/8/11 | 无 | [实测](../../docs/verification/issue-FM-001/baseline/windows-20261226/results.md) | c6560de | [#112](https://github.com/ChaoDiDiaoAA/Flowmate/pull/112) / 远程未执行 | [#36](https://github.com/ChaoDiDiaoAA/Flowmate/issues/36) · Closed |
+| 2.2.8 / W0 | FM-003 | [FM-003 技能回归](../issue/FM-003-修复发票技能可选工具声明与发现结果不一致.md) | [PLAN](../plans/v2.2/FM-003-PLAN.md) · Done / 已合并 · 3/8/15 | 无 | [实测](../../docs/verification/issue-FM-003/baseline/windows-20261226/results.md) | 2e180e1 | [#114](https://github.com/ChaoDiDiaoAA/Flowmate/pull/114) / 远程未执行 | [#38](https://github.com/ChaoDiDiaoAA/Flowmate/issues/38) · Closed |
+| 2.2.8 / W0 | FM-002 | [FM-002 四端基线](../issue/FM-002-固化四端业务样本和前端对照基线.md) | [PLAN](../plans/v2.2/FM-002-PLAN.md) · Done / 已合并 · 3/10/14 | 01 | [实测](../../docs/verification/issue-FM-002/baseline/windows-20261226/results.md) | c0db803 | [#115](https://github.com/ChaoDiDiaoAA/Flowmate/pull/115) / 远程未执行 | [#37](https://github.com/ChaoDiDiaoAA/Flowmate/issues/37) · Closed |
 | 2.2.8 / W1 | FM-004 | [FM-004 Web选型](../issue/FM-004-用同一批次验证Web接入与企业业务宿主边界.md) | [PLAN](../plans/v2.2/FM-004-PLAN.md) · Approved / 未实施 · 3/8/11 | M0＋01 | 待验 · `docs/verification/issue-FM-004/contracts/` | 无 | 无 / 未执行 | [#39](https://github.com/ChaoDiDiaoAA/Flowmate/issues/39) · Open |
 | 2.2.8 / W1 | FM-012 | [FM-012 材料实验](../issue/FM-012-验证原件接收与解析服务的正式衔接.md) | [PLAN](../plans/v2.2/FM-012-PLAN.md) · Approved / 未实施 · 3/8/11 | M0＋01 | 待验 · `docs/verification/issue-FM-012/contracts/` | 无 | 无 / 未执行 | [#47](https://github.com/ChaoDiDiaoAA/Flowmate/issues/47) · Open |
 | 2.2.8 / W1 | FM-005 | [FM-005 共享界面](../issue/FM-005-迁移共享界面并验证原型组件在主仓运行.md) | [PLAN](../plans/v2.2/FM-005-PLAN.md) · Approved / 未实施 · 4/10/15 | M0＋02 | 待验 · `docs/verification/issue-FM-005/contracts/` | 无 | 无 / 未执行 | [#40](https://github.com/ChaoDiDiaoAA/Flowmate/issues/40) · Open |
