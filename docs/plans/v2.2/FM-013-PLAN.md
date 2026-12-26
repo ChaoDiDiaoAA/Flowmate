@@ -1,6 +1,6 @@
 # PLAN — 登记票据并将原件与解析版本可靠绑定
 
-> 任务 ID: FM-013 | 任务规格：[FM-013](../../issue/FM-013-登记票据并将原件与解析版本可靠绑定.md) [GitHub #48](https://github.com/ChaoDiDiaoAA/Flowmate/issues/48)（唯一 Issue） | 实施计划：[PLAN.md](./FM-013-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
+> 任务 ID: FM-013 | 任务规格：[FM-013](../../issue/FM-013-登记票据并将原件与解析版本可靠绑定.md) [GitHub #48](https://github.com/ChaoDiDiaoAA/Flowmate/issues/48)（唯一 Issue） | 实施计划：[PLAN.md](./FM-013-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #133](https://github.com/ChaoDiDiaoAA/Flowmate/pull/133) · b567371<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L420) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W3 / Lane I · 发票业务负责人 · G3 存储 · 验证排位 12 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -137,7 +137,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-013-TC-31。从「固定原件版本」触发一次并观察「同名两版按 ID 及版本可区分」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测每份原件的接收时间、峰值内存与确认偏移后的重传字节。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，同名不覆盖旧版。取消选取、相机拒绝和半途断线不生成可核验条目。列表移除不能删除已引用文件。 检查 U01/after。
-- [ ] Commit/PR：FM-013-U01「固定原件版本」关联 FM-013，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-013-U01「固定原件版本」关联 FM-013，高风险，建议第 1 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ### U02 — 断点续传材料
 
@@ -151,7 +151,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-013-TC-32。从「断点续传材料」触发一次并观察「断开重连后已确认字节不重传且只导入一份」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测每份原件的接收时间、峰值内存与确认偏移后的重传字节。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，以文档 ID 和版本确认接收、解析、绑定。原始内容不可变，重试沿用原登记意图。 检查 U02/after。
-- [ ] Commit/PR：FM-013-U02「断点续传材料」关联 FM-013，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-013-U02「断点续传材料」关联 FM-013，高风险，建议第 2 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ### U03 — 限制网页上传
 
@@ -165,7 +165,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-013-TC-33。从「限制网页上传」触发一次并观察「取消拍照无上传请求，部分失败不清空成功项」。记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测每份原件的接收时间、峰值内存与确认偏移后的重传字节。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，以文档 ID 和版本确认接收、解析、绑定。原始内容不可变，重试沿用原登记意图。 检查 U03/after。
-- [ ] Commit/PR：FM-013-U03「限制网页上传」关联 FM-013，高风险，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-013-U03「限制网页上传」关联 FM-013，高风险，建议第 3 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ### U04 — 统一接收回显
 
@@ -179,7 +179,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-013-TC-07。在桌面导入成对材料，B 端批量登记，C 端和手机仅向本人允许的入口提交。混入同名文件、缺解析材料并取消一次拍摄，核对每项文档 ID、版本、解析状态和引用数，恢复后不重复登记。从台账移除一张测试票，原件保持可读且文件未删除。 记录 U04/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U04 前后，测每份原件的接收时间、峰值内存与确认偏移后的重传字节。原始样本存 U04/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，将 B 的解析结果挂到 A 的旧版本，再取消一个未完成上传。两者均不得给 A 增加可核验版本。 检查 U04/after。
-- [ ] Commit/PR：FM-013-U04「统一接收回显」关联 FM-013，常规，建议第 4 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-013-U04「统一接收回显」关联 FM-013，常规，建议第 4 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 

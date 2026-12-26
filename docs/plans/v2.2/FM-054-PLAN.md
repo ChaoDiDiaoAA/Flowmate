@@ -1,6 +1,6 @@
 # PLAN — 实现本机控制协议与当次执行许可
 
-> 任务 ID: FM-054 | 任务规格：[FM-054](../../issue/FM-054-实现本机控制协议与当次执行许可.md) [GitHub #89](https://github.com/ChaoDiDiaoAA/Flowmate/issues/89)（唯一 Issue） | 实施计划：[PLAN.md](./FM-054-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Approved<br>
+> 任务 ID: FM-054 | 任务规格：[FM-054](../../issue/FM-054-实现本机控制协议与当次执行许可.md) [GitHub #89](https://github.com/ChaoDiDiaoAA/Flowmate/issues/89)（唯一 Issue） | 实施计划：[PLAN.md](./FM-054-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Blocked · 已批准，缺 Windows 电源实测<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L419) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W2 / Lane T · 控制协议负责人 · G10 执行许可 · 验证排位 11 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -17,7 +17,7 @@
 - 边界：重放 enable 返回原许可状态，不续期。休眠或时钟异常需核实原代次。DRAINING 拒绝新提交，仅允许查证与安全收尾。 对照真实调用方与唯一写入者，禁止为验证改动上游行为。
 - 待验证：示例授权截止时间仅用于固定时钟。实机用获准的未来截止点，再以同一请求验证不延长许可，另用过期样本验证拒绝。控制协议只接受受信 Windows 本机控制器。凭据仅留进程，PG 保存代次与停用审计。旧端连接、页面刷新、服务可达和 PG 就绪均不能签发新许可。撤权后只允许必要的原回执确认。
 
-基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，尚未授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-054 为前缀。
+基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，已由全量 Goal 授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-054 为前缀。
 
 | 验收 ID | Issue 原文 | 可观察判据 | 单元 | 用例 |
 |---|---|---|---|---|
@@ -171,7 +171,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - 隔离环境与 fixture：WIN-MAIN、finance、revision 8、旧 epoch 3、已验证原卷及 W41/W43/W45。使用合成数据与独立身份。禁止生产凭据。每个反例恢复独立起点。
 - 失败尝试：记录实际退出码、失败输入、脱敏日志、必要截图与回执。失败后换运行目录，不覆盖旧证。
 - 清理：结束本轮监听、临时进程和测试会话，释放本轮夹具并复查原始数据及证据仍可读。禁止删除持久卷或停止共享服务。
-- 未验证/阻塞：当前为计划，所有 TC 均 Pending。Mock、静态回放与实机结果分别记录。Docker 引擎与 PG 尚无本版实机通过证据。
+- 未验证/阻塞：见[本机实测与阻塞项](../../verification/issue-FM-054/contracts/windows-20261226/results.md)。Mock、静态回放与实机结果分别记录。Docker 和 PG 通过隔离联验，Windows 物理电源场景待验。
 - 证据根（拟）：`docs/verification/issue-FM-054/contracts/<run-id>/`。以运行号替换占位，各表相对路径接在此根之后。每项记录被测版本、环境、操作及清理结果。
 
 **测试用例矩阵。** 先按指定方法准备输入。L 在目标端执行，T 走定向测试。角色、原版本与权限沿用本项夹具。需要外部效果的反例只对获准测试接缝注入。
@@ -187,9 +187,9 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 | FM-054-TC-07 | FM-054-AC-07 | U04 | Live · L | 分别测试只读握手、旧版本、重复开启、过期许可、只选 W41 和重复停用。确认仅 enable 不启动存量 Work，stop 回包丢失可按原号查。 | 只读及重复启用均不调度旧事项，逐项选择有独立结果，旧 epoch 外发次数为零。 | 用旧 Worker 身份、错误卷或来自网页的控制请求调用，校验零模型、设备及记忆外写。 | `U04/FM-054-TC-07/` | Pending |
 | FM-054-TC-08 | FM-054-AC-08 | U04 | Performance · P | 握手与查证 p95、撤权至最后一次允许派发间隔、错误外发数。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U04/FM-054-TC-08/` | Pending |
 | FM-054-TC-09 | FM-054-AC-09 | U01 | Contract · T | 核对 control(command:ControlCommand, caller:LocalController) → ControlReceipt 的输入类型与响应分支。用旧 Worker 身份、错误卷或来自网页的控制请求调用，校验零模型、设备及记忆外写。 | PG 保存控制版本与上次非正常关闭标记，两个进程本次身份和 runPermit 不落盘。重启、挂起或时钟异常收回旧许可。ON 还需原绑定、选中集合、授权、预算、未决动作和停止检查。发送前复核一次。 | 错误不能绕过 控制协议负责人 的写入边界 | `U01/FM-054-TC-09/` | Pending |
-| FM-054-TC-10 | FM-054-AC-10 | U04 | Live · L | W01 Windows 启动且 Docker 登录自启，PG 随之启动。PG 就绪，epoch 3 已过期 | OFF · 模型 0 / 设备 0 | 单独还原夹具，不串用上一轮身份与结果 | `U04/FM-054-TC-10/` | Pending |
-| FM-054-TC-11 | FM-054-AC-11 | U04 | Live · L | W04 点击停止自托管执行，再正常关闭 Windows。停止令牌 STOP-4 | 写入者 0 · 取消数 0 · S81 可读 | 单独还原夹具，不串用上一轮身份与结果 | `U04/FM-054-TC-11/` | Pending |
-| FM-054-TC-12 | FM-054-AC-12 | U04 | Live · L | W08 休眠后唤醒、快速启动、锁屏与合盖分别测试。锁屏 → 挂起 → 异常唤醒 | 锁屏不等于关机 · 唤醒后核验 | 单独还原夹具，不串用上一轮身份与结果 | `U04/FM-054-TC-12/` | Pending |
+| FM-054-TC-10 | FM-054-AC-10 | U04 | Live · L | W01 Windows 启动且 Docker 登录自启，PG 随之启动。PG 就绪，epoch 3 已过期 | OFF · 模型 0 / 设备 0 | 单独还原夹具，不串用上一轮身份与结果 | `U04/FM-054-TC-10/` | BLOCKED |
+| FM-054-TC-11 | FM-054-AC-11 | U04 | Live · L | W04 点击停止自托管执行，再正常关闭 Windows。停止令牌 STOP-4 | 写入者 0 · 取消数 0 · S81 可读 | 单独还原夹具，不串用上一轮身份与结果 | `U04/FM-054-TC-11/` | BLOCKED |
+| FM-054-TC-12 | FM-054-AC-12 | U04 | Live · L | W08 休眠后唤醒、快速启动、锁屏与合盖分别测试。锁屏 → 挂起 → 异常唤醒 | 锁屏不等于关机 · 唤醒后核验 | 单独还原夹具，不串用上一轮身份与结果 | `U04/FM-054-TC-12/` | BLOCKED |
 | FM-054-TC-13 | FM-054-AC-13 | U01 | Contract · T | pa.describe 输入 {"instanceId":"WIN-MAIN","workspaceId":"finance","protocol":"pa/1"} | 投影对照 {"instanceId":"WIN-MAIN","workspaceId":"finance","protocol":"pa/1","storageFormat":2,"capabilities":["read"]} | 拒绝非法主体及多余凭据，保留原控制版本 | `U01/FM-054-TC-13/` | Pending |
 | FM-054-TC-14 | FM-054-AC-13 | U02 | Live · L | pa.describe · 未建立信任与正常连接分别读回 | 核对身份、协议、Pi 格式与能力。未建立信任显示 unknown，不签发许可。 | 执行许可、模型、设备调用增量均为零 | `U02/FM-054-TC-14/` | Pending |
 | FM-054-TC-15 | FM-054-AC-14 | U01 | Contract · T | pa.status 输入 {"instanceId":"WIN-MAIN","workspaceId":"finance"} | 投影对照 {"execution":"OFF","controlRevision":8,"epoch":3,"previousShutdown":"unclean","pendingEffects":1,"stores":{"business":"ready","native":"ready","materials":"ready"}} | 拒绝非法主体及多余凭据，保留原控制版本 | `U01/FM-054-TC-15/` | Pending |
@@ -220,9 +220,9 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 | FM-054-AC-07 | L · TC-07 | 只读及重复启用均不调度旧事项，逐项选择有独立结果，旧 epoch 外发次数为零。 PG 保存控制版本与上次非正常关闭标记，两个进程本次身份和 runPermit 不落盘。重启、挂起或时钟异常收回旧许可。ON 还需原绑定、选中集合、授权、预算、未决动作和停止检查。发送前复核一次。 | `U04/FM-054-TC-07/` | Pending |
 | FM-054-AC-08 | P · TC-08 | 在原业务约束内测量握手与查证 p95、撤权至最后一次允许派发间隔、错误外发数，对比同场景基线。 | `U04/FM-054-TC-08/` | Pending |
 | FM-054-AC-09 | T · TC-09 | 用旧 Worker 身份、错误卷或来自网页的控制请求调用，校验零模型、设备及记忆外写。 | `U01/FM-054-TC-09/` | Pending |
-| FM-054-AC-10 | L · TC-10 | Windows 启动且 Docker 登录自启，PG 随之启动 · OFF · 模型 0 / 设备 0 | `U04/FM-054-TC-10/` | Pending |
-| FM-054-AC-11 | L · TC-11 | 点击停止自托管执行，再正常关闭 Windows · 写入者 0 · 取消数 0 · S81 可读 | `U04/FM-054-TC-11/` | Pending |
-| FM-054-AC-12 | L · TC-12 | 休眠后唤醒、快速启动、锁屏与合盖分别测试 · 锁屏不等于关机 · 唤醒后核验 | `U04/FM-054-TC-12/` | Pending |
+| FM-054-AC-10 | L · TC-10 | Windows 启动且 Docker 登录自启，PG 随之启动 · OFF · 模型 0 / 设备 0 | `U04/FM-054-TC-10/` | BLOCKED |
+| FM-054-AC-11 | L · TC-11 | 点击停止自托管执行，再正常关闭 Windows · 写入者 0 · 取消数 0 · S81 可读 | `U04/FM-054-TC-11/` | BLOCKED |
+| FM-054-AC-12 | L · TC-12 | 休眠后唤醒、快速启动、锁屏与合盖分别测试 · 锁屏不等于关机 · 唤醒后核验 | `U04/FM-054-TC-12/` | BLOCKED |
 | FM-054-AC-13 | T · TC-13、L · TC-14 | 核对身份、协议、Pi 格式与能力。未建立信任显示 unknown，不签发许可。 | `U01/FM-054-TC-13/` | Pending |
 | FM-054-AC-14 | T · TC-15、L · TC-16 | 查询进程、存储、许可与最近停用结果。连不上不能推定已关闭或停稳。 | `U01/FM-054-TC-15/` | Pending |
 | FM-054-AC-15 | T · TC-17、L · TC-18 | 本人确认有效期，核对原卷与两进程身份。重放不续期。只签发内存许可，不恢复任何旧 Work。 | `U01/FM-054-TC-17/` | Pending |
@@ -256,6 +256,6 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
 - [ ] 前置依赖、环境与验证基线就绪。逐项核实 Merged 或有明确范围授权的 LocalVerified，当前未核准。
-- 执行授权：本次仅授权文档和 GitHub Issue 同步。未进入 Ready。G10 执行许可。
+- 执行授权：研发已获授权，未通过实机门禁。G10 执行许可。
 - 停止：M0 未验、规格或独立 PLAN 未批、写入超界或隔离不足则停止。 超出文件清单、失权、数据不可恢复或未决外部效果必须停止对应步骤。
 - 完成：所有适用 AC、T、L、P、R 和门禁有可复核证据，清理完成且未决项已处理。分别记录本地、实机、提交、CI、审核、合并与关闭。

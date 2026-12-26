@@ -1,6 +1,6 @@
 # PLAN — 从台账与原件工作台定位证据和只读历史
 
-> 任务 ID: FM-014 | 任务规格：[FM-014](../../issue/FM-014-从台账与原件工作台定位证据和只读历史.md) [GitHub #49](https://github.com/ChaoDiDiaoAA/Flowmate/issues/49)（唯一 Issue） | 实施计划：[PLAN.md](./FM-014-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
+> 任务 ID: FM-014 | 任务规格：[FM-014](../../issue/FM-014-从台账与原件工作台定位证据和只读历史.md) [GitHub #49](https://github.com/ChaoDiDiaoAA/Flowmate/issues/49)（唯一 Issue） | 实施计划：[PLAN.md](./FM-014-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #135](https://github.com/ChaoDiDiaoAA/Flowmate/pull/135) · 695cfda<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L422) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W3 / Lane I · 发票业务负责人 · 随 W3 汇合（FM-022） · 验证排位 13 · 常规验证<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -121,7 +121,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-014-TC-25。从「从历史恢复定位」触发一次并观察「切到 B 再展开 A 引用仍定位 A」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测连续翻页的图像解码时间、未释放 URL 和迟到渲染数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，原件版本缺失或失权时保留允许查看的记录并关闭原文入口，禁止自动跳到最新同名文件。查看历史不触发模型。 检查 U01/after。
-- [ ] Commit/PR：FM-014-U01「从历史恢复定位」关联 FM-014，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-014-U01「从历史恢复定位」关联 FM-014，常规，建议第 1 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ### U02 — 限制原件响应
 
@@ -135,7 +135,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-014-TC-26。从「限制原件响应」触发一次并观察「失权后不返回正文，历史读取不创建运行」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测连续翻页的图像解码时间、未释放 URL 和迟到渲染数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，使用原文页、字段和版本定位，不根据当前选票重算历史。重开时重新鉴权。 检查 U02/after。
-- [ ] Commit/PR：FM-014-U02「限制原件响应」关联 FM-014，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-014-U02「限制原件响应」关联 FM-014，常规，建议第 2 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ### U03 — 接入跨端阅读器
 
@@ -149,7 +149,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-014-TC-06。打开 A-001 销售方栏，切换 B-002 后重开旧引用，仍定位原页。手机放大再返回原列表。单独撤销模型访问时人工仍可按原授权查看，再撤销原件读取权限后重试，核对无原文返回、无新 Run、无新增候选。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测连续翻页的图像解码时间、未释放 URL 和迟到渲染数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，保留一个旧页码链接，更换选票并撤销旧票读取权。点击应显示失权，不返回原文，也不能跳到当前票同页。 检查 U03/after。
-- [ ] Commit/PR：FM-014-U03「接入跨端阅读器」关联 FM-014，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-014-U03「接入跨端阅读器」关联 FM-014，常规，建议第 3 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 

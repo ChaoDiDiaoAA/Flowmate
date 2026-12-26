@@ -10,7 +10,7 @@
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-053 · v2.2.8 · 已认领 · 本地验收通过 · M1 / W2 / N · 推荐第 10 轮** · [GitHub #88](https://github.com/ChaoDiDiaoAA/Flowmate/issues/88)（Open）。打开原生执行器可能修改任务。错误的卷或版本不能作为新工作区继续。
+**FM-053 · v2.2.8 · 主线复验通过 · 已交付 · M1 / W2 / N · 推荐第 10 轮** · [GitHub #88](https://github.com/ChaoDiDiaoAA/Flowmate/issues/88)（Closed） · [PR #132](https://github.com/ChaoDiDiaoAA/Flowmate/pull/132) · 1b4ad95。打开原生执行器可能修改任务。错误的卷或版本不能作为新工作区继续。
 
 1. **原生卷的可核验结果**：
    - 同一检查点重复中断至第 5 次且无中止指令应停驻。有 abortRequested 的记录不得当作可重试任务。

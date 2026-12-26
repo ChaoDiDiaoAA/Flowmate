@@ -1,6 +1,6 @@
 # PLAN — 保存人工复核版本并按原候选接受或拒绝
 
-> 任务 ID: FM-016 | 任务规格：[FM-016](../../issue/FM-016-保存人工复核版本并按原候选接受或拒绝.md) [GitHub #51](https://github.com/ChaoDiDiaoAA/Flowmate/issues/51)（唯一 Issue） | 实施计划：[PLAN.md](./FM-016-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
+> 任务 ID: FM-016 | 任务规格：[FM-016](../../issue/FM-016-保存人工复核版本并按原候选接受或拒绝.md) [GitHub #51](https://github.com/ChaoDiDiaoAA/Flowmate/issues/51)（唯一 Issue） | 实施计划：[PLAN.md](./FM-016-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #137](https://github.com/ChaoDiDiaoAA/Flowmate/pull/137) · 749b022<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L425) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W3 / Lane I · 发票业务负责人 · G4 交接 · 验证排位 15 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -136,7 +136,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-016-TC-38。从「校验候选版本」触发一次并观察「旧修订零写入，无改动不新增版本」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测单行修改至绘制时间、保存与决定各自写入次数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，版本过期、未保存草稿、金额差异、缺税号或空拒绝原因时阻止相应操作。保存响应中断时只查原操作。 检查 U01/after。
-- [ ] Commit/PR：FM-016-U01「校验候选版本」关联 FM-016，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-016-U01「校验候选版本」关联 FM-016，高风险，建议第 1 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ### U02 — 接回填表回执
 
@@ -150,7 +150,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-016-TC-39。从「接回填表回执」触发一次并观察「未确认填写不转为已保存，脏表单不得接受」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测单行修改至绘制时间、保存与决定各自写入次数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，区分草稿、填表回执、保存版本和人工决定。发生并发冲突时保留原输入与最新版本。 检查 U02/after。
-- [ ] Commit/PR：FM-016-U02「接回填表回执」关联 FM-016，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-016-U02「接回填表回执」关联 FM-016，高风险，建议第 2 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ### U03 — 投影复核结果
 
@@ -164,7 +164,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-016-TC-40。从「投影复核结果」触发一次并观察「无权查看被拒，拒绝候选不会处置整项」。记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测单行修改至绘制时间、保存与决定各自写入次数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，区分草稿、填表回执、保存版本和人工决定。发生并发冲突时保留原输入与最新版本。 检查 U03/after。
-- [ ] Commit/PR：FM-016-U03「投影复核结果」关联 FM-016，高风险，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-016-U03「投影复核结果」关联 FM-016，高风险，建议第 3 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ### U04 — 交叉回放决定
 
@@ -178,7 +178,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-016-TC-07。两个窗口打开同一版本，先保存新版本再用旧窗口接受，应拒绝旧决定。模拟 Fill 未确认与保存丢响应，核对只生成一版。分别验证接受、拒绝原因与只读历史，未触发事项结项。 记录 U04/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U04 前后，测单行修改至绘制时间、保存与决定各自写入次数。原始样本存 U04/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，用旧窗口对已更新版本填表并提交决定。检查冲突提示、原草稿和版本数，不能出现第二份有效决定。 检查 U04/after。
-- [ ] Commit/PR：FM-016-U04「交叉回放决定」关联 FM-016，常规，建议第 4 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-016-U04「交叉回放决定」关联 FM-016，常规，建议第 4 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 

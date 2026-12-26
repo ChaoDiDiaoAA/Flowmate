@@ -1,6 +1,6 @@
 # PLAN — 从单票取证与金额复算生成可追溯候选
 
-> 任务 ID: FM-015 | 任务规格：[FM-015](../../issue/FM-015-从单票取证与金额复算生成可追溯候选.md) [GitHub #50](https://github.com/ChaoDiDiaoAA/Flowmate/issues/50)（唯一 Issue） | 实施计划：[PLAN.md](./FM-015-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
+> 任务 ID: FM-015 | 任务规格：[FM-015](../../issue/FM-015-从单票取证与金额复算生成可追溯候选.md) [GitHub #50](https://github.com/ChaoDiDiaoAA/Flowmate/issues/50)（唯一 Issue） | 实施计划：[PLAN.md](./FM-015-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #136](https://github.com/ChaoDiDiaoAA/Flowmate/pull/136) · 7ea7e3b<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L424) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W3 / Lane I · 发票业务负责人 · 随 W3 汇合（FM-022） · 验证排位 14 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -123,7 +123,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-015-TC-26。从「校准金额与依据」触发一次并观察「总额为 113.00 和 226.00，A 销方税号保持未知」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测复算至候选回执耗时、每份输入的保存调用数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，缺销售方税号不借用购买方字段。校验通过不代表保存成功。工具中止、证据错页或重复请求时不出现虚假成功。 检查 U01/after。
-- [ ] Commit/PR：FM-015-U01「校准金额与依据」关联 FM-015，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-015-U01「校准金额与依据」关联 FM-015，高风险，建议第 1 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ### U02 — 限制候选写入
 
@@ -137,7 +137,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-015-TC-27。从「限制候选写入」触发一次并观察「仅问答无新增候选，重复保存只保留一次」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测复算至候选回执耗时、每份输入的保存调用数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，按任务和原调用绑定候选及证据位置。读操作和保存操作分别统计。 检查 U02/after。
-- [ ] Commit/PR：FM-015-U02「限制候选写入」关联 FM-015，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-015-U02「限制候选写入」关联 FM-015，高风险，建议第 2 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ### U03 — 反馈受理与持久结果
 
@@ -151,7 +151,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-015-TC-06。对 A、B 两票执行问答再发起获准的保存，核对 100＋13、200＋26、原件页和工具调用。重送同一请求，候选不重复。仅问答时无新候选，保存后仍不能直接交付。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测复算至候选回执耗时、每份输入的保存调用数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，给 A 只提供购买方税号，再让候选保存工具中止。销售方税号必须为空，不能显示候选已保存或新增持久版本。 检查 U03/after。
-- [ ] Commit/PR：FM-015-U03「反馈受理与持久结果」关联 FM-015，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-015-U03「反馈受理与持久结果」关联 FM-015，常规，建议第 3 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
