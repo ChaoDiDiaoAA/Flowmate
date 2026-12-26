@@ -10,7 +10,7 @@
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-033 · v2.2.8 · 本地隔离验证完成 · M2 / W5 / W · 推荐第 31 轮** · [GitHub #68](https://github.com/ChaoDiDiaoAA/Flowmate/issues/68)（Open）。演示切换引擎只改显示。真实接入需证明本机与自托管账号隔离，旧 Session 和 Work 不随默认值切换。
+**FM-033 · v2.2.8 · 主线复验通过 · 已交付 · M2 / W5 / W · 推荐第 31 轮** · [GitHub #68](https://github.com/ChaoDiDiaoAA/Flowmate/issues/68)（Closed） · [PR #173](https://github.com/ChaoDiDiaoAA/Flowmate/pull/173) · f408df8。演示切换引擎只改显示。真实接入需证明本机与自托管账号隔离，旧 Session 和 Work 不随默认值切换。
 
 1. **可证明隔离的外部记忆路径**：
    - 在撤权与断线窗口内无越权注入、无全局回退。

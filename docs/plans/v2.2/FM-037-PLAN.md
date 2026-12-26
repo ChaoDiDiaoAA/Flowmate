@@ -1,6 +1,6 @@
 # PLAN — 交付可逐项复核的研究报告与部分结果
 
-> 任务 ID: FM-037 | 任务规格：[FM-037](../../issue/FM-037-交付可逐项复核的研究报告与部分结果.md) [GitHub #72](https://github.com/ChaoDiDiaoAA/Flowmate/issues/72)（唯一 Issue） | 实施计划：[PLAN.md](./FM-037-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
+> 任务 ID: FM-037 | 任务规格：[FM-037](../../issue/FM-037-交付可逐项复核的研究报告与部分结果.md) [GitHub #72](https://github.com/ChaoDiDiaoAA/Flowmate/issues/72)（唯一 Issue） | 实施计划：[PLAN.md](./FM-037-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #176](https://github.com/ChaoDiDiaoAA/Flowmate/pull/176) · d245e1c<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L456) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W5 / Lane R · 研究负责人 · G6 四端 · 验证排位 32 · 常规验证<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -124,7 +124,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-037-TC-25。从「审核逐项结论」触发一次并观察「缺证为部分结果，不得伪装成获批全文」。记录 U01/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U01 前后，测报告加载及逐条引文定位耗时、导出文档页数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，伪造引用、来源改变、审核拒绝不能标成完成。仅在允许部分报告时明确缺口。保存响应丢失查询原版本，无权原文禁止打开。 检查 U01/after。
-- [ ] Commit/PR：FM-037-U01「审核逐项结论」关联 FM-037，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-037-U01「审核逐项结论」关联 FM-037，常规，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 生成获准产物
 
@@ -138,7 +138,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-037-TC-26。从「生成获准产物」触发一次并观察「保存重放不增版本，摘录用户不可下载全文」。记录 U02/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U02 前后，测报告加载及逐条引文定位耗时、导出文档页数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，依据、计划修订、保存调用和审核结果绑定同一版本。未知时查回执，不直接重跑。 检查 U02/after。
-- [ ] Commit/PR：FM-037-U02「生成获准产物」关联 FM-037，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-037-U02「生成获准产物」关联 FM-037，常规，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U03 — 按角色查看报告
 
@@ -152,7 +152,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-037-TC-06。核对两票 339 元与税额 39 元，逐项展开引文和审核。去掉一份证据、模拟拒审和丢失保存响应，检查状态与版本数。手机核对两份引用、末行可见及撤权结果。修改新版计划后重开历史报告，来源版本不能被替换。 记录 U03/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U03 前后，测报告加载及逐条引文定位耗时、导出文档页数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，撤销第二条引文权限后从手机直达原页。不能打开原文，报告必须能区分证据不足、审核拒绝和已保存状态。 检查 U03/after。
-- [ ] Commit/PR：FM-037-U03「按角色查看报告」关联 FM-037，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-037-U03「按角色查看报告」关联 FM-037，常规，建议第 3 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -235,8 +235,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。查引文、活动和原始调用，验证跨位置误召回为零，过期授权无法注入。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-049](../../issue/FM-049-按四端实机证据复核全量场景和外环缺口.md) [#84](https://github.com/ChaoDiDiaoAA/Flowmate/issues/84) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 已按研发 Goal 在本地检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 

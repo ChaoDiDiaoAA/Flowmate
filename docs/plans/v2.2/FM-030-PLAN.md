@@ -1,6 +1,6 @@
 # PLAN — 跨功能切换时将消息草稿和迟到回复留在原会话
 
-> 任务 ID: FM-030 | 任务规格：[FM-030](../../issue/FM-030-跨功能切换时将消息草稿和迟到回复留在原会话.md) [GitHub #65](https://github.com/ChaoDiDiaoAA/Flowmate/issues/65)（唯一 Issue） | 实施计划：[PLAN.md](./FM-030-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
+> 任务 ID: FM-030 | 任务规格：[FM-030](../../issue/FM-030-跨功能切换时将消息草稿和迟到回复留在原会话.md) [GitHub #65](https://github.com/ChaoDiDiaoAA/Flowmate/issues/65)（唯一 Issue） | 实施计划：[PLAN.md](./FM-030-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #167](https://github.com/ChaoDiDiaoAA/Flowmate/pull/167) · 21e6209<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L447) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W5 / Lane W · 工作区与记忆负责人 · 随 W5 汇合（FM-037） · 验证排位 28 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -124,7 +124,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-030-TC-23。从「固定输入身份」触发一次并观察「相同意图只产生一组 inputId、sessionId、runId」。记录 U01/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U01 前后，测100 块流式输出期间的输入延迟、重订阅数和重复消息数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，过期目标不自动改投。受理后切到 S1，S2 回复不得混入 S1。撤权后拒绝旧订阅更新，超时按原 clientSequence 查询。 检查 U01/after。
-- [ ] Commit/PR：FM-030-U01「固定输入身份」关联 FM-030，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-030-U01「固定输入身份」关联 FM-030，高风险，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 路由迟到消息
 
@@ -138,7 +138,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-030-TC-24。从「路由迟到消息」触发一次并观察「S2 迟到内容不会混入 S1，跨用户无残留」。记录 U02/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U02 前后，测100 块流式输出期间的输入延迟、重订阅数和重复消息数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，区分草稿、输入受理和运行完成。受理前变更目标拒绝，受理后按原目标查结果。 检查 U02/after。
-- [ ] Commit/PR：FM-030-U02「路由迟到消息」关联 FM-030，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-030-U02「路由迟到消息」关联 FM-030，高风险，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U03 — 保留助手状态
 
@@ -152,7 +152,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-030-TC-25。从「保留助手状态」触发一次并观察「切页不重新生成，末条工具结果和按钮可达」。记录 U03/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U03 前后，测100 块流式输出期间的输入延迟、重订阅数和重复消息数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，区分草稿、输入受理和运行完成。受理前变更目标拒绝，受理后按原目标查结果。 检查 U03/after。
-- [ ] Commit/PR：FM-030-U03「保留助手状态」关联 FM-030，高风险，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-030-U03「保留助手状态」关联 FM-030，高风险，建议第 3 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U04 — 复验发送时序
 
@@ -166,7 +166,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-030-TC-07。在合成目录打开 S2 展开核验，输入 B-002 追问，切研究发送再切技能。复查 S2 由 2 条变 4 条，S1 仍 2 条，目录 97 条。在真实测试账号用等价两会话核对持久消息、草稿隔离、手机返回和迟到目标。手机从待办进入原件和助手，切后台再返回，检查最后一条工具结果可达且仍回原待办。 记录 U04/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U04 前后，测100 块流式输出期间的输入延迟、重订阅数和重复消息数。原始样本存 U04/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，在 S2 已受理时切回 S1，再交付 S2 的迟到回复。S1 消息数不变。另在受理前更换预期会话，确认没有新运行。 检查 U04/after。
-- [ ] Commit/PR：FM-030-U04「复验发送时序」关联 FM-030，常规，建议第 4 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-030-U04「复验发送时序」关联 FM-030，常规，建议第 4 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -246,8 +246,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。查引文、活动和原始调用，验证跨位置误召回为零，过期授权无法注入。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-031](../../issue/FM-031-按原始证据重放历史回答并隔离会话上下文.md) [#66](https://github.com/ChaoDiDiaoAA/Flowmate/issues/66)、[FM-032](../../issue/FM-032-让已确认偏好只在本人同一目录跨会话生效.md) [#67](https://github.com/ChaoDiDiaoAA/Flowmate/issues/67)、[FM-043](../../issue/FM-043-按角色展示活动历史与可追溯的运行时间线.md) [#78](https://github.com/ChaoDiDiaoAA/Flowmate/issues/78) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 已按研发 Goal 在本地检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 

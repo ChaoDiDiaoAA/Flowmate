@@ -1,6 +1,6 @@
 # PLAN — 使研究采集可停止恢复并保留原文证据
 
-> 任务 ID: FM-036 | 任务规格：[FM-036](../../issue/FM-036-使研究采集可停止恢复并保留原文证据.md) [GitHub #71](https://github.com/ChaoDiDiaoAA/Flowmate/issues/71)（唯一 Issue） | 实施计划：[PLAN.md](./FM-036-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
+> 任务 ID: FM-036 | 任务规格：[FM-036](../../issue/FM-036-使研究采集可停止恢复并保留原文证据.md) [GitHub #71](https://github.com/ChaoDiDiaoAA/Flowmate/issues/71)（唯一 Issue） | 实施计划：[PLAN.md](./FM-036-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #174](https://github.com/ChaoDiDiaoAA/Flowmate/pull/174) · fae2bc5<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L454) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W5 / Lane R · 研究负责人 · 随 W5 汇合（FM-037） · 验证排位 31 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -115,7 +115,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-036-TC-19。从「保存证据身份」触发一次并观察「同一来源回查稳定，不串到新版计划」。记录 U01/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U01 前后，测单来源采集延迟、暂停到停稳时间及重复外发数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，第二步中断保留已有证据。过期运行不再写入新计划。受限票据内容不发送给公开搜索服务，网页文字不可扩大工具权限。 检查 U01/after。
-- [ ] Commit/PR：FM-036-U01「保存证据身份」关联 FM-036，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-036-U01「保存证据身份」关联 FM-036，高风险，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 受限执行采集
 
@@ -129,7 +129,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-036-TC-20。从「受限执行采集」触发一次并观察「第二步中断保留第一份结果，旧尝试零新增证据」。记录 U02/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U02 前后，测单来源采集延迟、暂停到停稳时间及重复外发数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，快照和引用区间只关联获准资料，停止待确认与已中断分开。 检查 U02/after。
-- [ ] Commit/PR：FM-036-U02「受限执行采集」关联 FM-036，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-036-U02「受限执行采集」关联 FM-036，高风险，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U03 — 查证后恢复
 
@@ -143,7 +143,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-036-TC-06。在隔离宿主运行已确认研究，第二个来源采集时停止并断开。恢复后查原请求、快照和调用次数。另对获准公开查询核对仅发送允许字段。中途撤销材料后新采集被拒绝。 记录 U03/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U03 前后，测单来源采集延迟、暂停到停稳时间及重复外发数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，在采集第二项前撤销数据源权限，并向旧尝试返回延迟结果。旧证据可核对，新报告不能引用失权内容。 检查 U03/after。
-- [ ] Commit/PR：FM-036-U03「查证后恢复」关联 FM-036，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-036-U03「查证后恢复」关联 FM-036，常规，建议第 3 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -215,8 +215,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。查引文、活动和原始调用，验证跨位置误召回为零，过期授权无法注入。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-037](../../issue/FM-037-交付可逐项复核的研究报告与部分结果.md) [#72](https://github.com/ChaoDiDiaoAA/Flowmate/issues/72) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 已按研发 Goal 在本地检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 
