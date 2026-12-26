@@ -1,6 +1,6 @@
 # PLAN — 迁移共享界面并验证原型组件在主仓运行
 
-> 任务 ID: FM-005 | 任务规格：[FM-005](../../issue/FM-005-迁移共享界面并验证原型组件在主仓运行.md) [GitHub #40](https://github.com/ChaoDiDiaoAA/Flowmate/issues/40)（唯一 Issue） | 实施计划：[PLAN.md](./FM-005-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Approved<br>
+> 任务 ID: FM-005 | 任务规格：[FM-005](../../issue/FM-005-迁移共享界面并验证原型组件在主仓运行.md) [GitHub #40](https://github.com/ChaoDiDiaoAA/Flowmate/issues/40)（唯一 Issue） | 实施计划：[PLAN.md](./FM-005-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L408) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W1 / Lane U · 前端协调者 · G1 前端 · 验证排位 4 · 常规验证<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -17,7 +17,7 @@
 - 边界：小于断点时收窄导航或单屏切换，关闭动效、滤镜失效时文字仍可读。不得把样例账号、设备桥或整份演示状态带入公共层。 先以已确认投影驱动界面，再用真实服务输出核对。点击成功不能代替回执。
 - 待验证：架构中 React 19.3.0 原型支持先沿用主仓版本。实测两个真实消费入口后才确定共享物理目录。未验证复用时保留端内适配，不强制新增依赖。
 
-基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，尚未授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-005 为前缀。
+基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，由全量 Goal 授权执行。验收编号在本文件内建立，表中的 U、TC 均以 FM-005 为前缀。
 
 | 验收 ID | Issue 原文 | 可观察判据 | 单元 | 用例 |
 |---|---|---|---|---|
@@ -107,13 +107,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: 核对 FM-002 和本章准入，留存 B 的原始退出码。
 - AC: FM-005-AC-01、FM-005-AC-02、FM-005-AC-08、FM-005-AC-09。
 - Files: F01、F02、F03、F04、F09、F11 · `package.json`、`bun.lock`、`tsconfig.json`、`packages/ui/package.json`、`packages/ui/NOTICE.txt`、`tests/contracts/shared-layout.integration.test.ts`。核对 `"workspaces"`、`lockfileVersion`、`"compilerOptions"` 的调用与返回。
-- [ ] Baseline：按 B 留下 U01/before，观察锁定复用边界。两套 React 的静态夹具已通过，真实窗口、依赖打包和主题冲突未验。公共主题和导出需要唯一写入者。
-- [ ] Build：在现有 React 版本验证两个消费端的类型与许可，依赖无变化时保留原锁文件。核对 `renderPanel` 的现有与拟议字段，先加失败断言。
-- [ ] Observable result：两端可解析相同 Props 且无第二个 React 实例。
-- [ ] Unit：FM-005-TC-02，按 T 使用 `tests/contracts/shared-layout.integration.test.ts`。两端可解析相同 Props 且无第二个 React 实例。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-005-TC-12。从「锁定复用边界」触发一次并观察「两端可解析相同 Props 且无第二个 React 实例」。记录 U01/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U01 前后，测拖拽 120 帧的布局耗时与重复渲染次数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，小于断点时收窄导航或单屏切换，关闭动效、滤镜失效时文字仍可读。不得把样例账号、设备桥或整份演示状态带入公共层。 检查 U01/after。
+- [x] Baseline：按 B 留下 U01/before，观察锁定复用边界。两套 React 的静态夹具已通过，真实窗口、依赖打包和主题冲突未验。公共主题和导出需要唯一写入者。
+- [x] Build：在现有 React 版本验证两个消费端的类型与许可，依赖无变化时保留原锁文件。核对 `renderPanel` 的现有与拟议字段，先加失败断言。
+- [x] Observable result：两端可解析相同 Props 且无第二个 React 实例。
+- [x] Unit：FM-005-TC-02，按 T 使用 `tests/contracts/shared-layout.integration.test.ts`。两端可解析相同 Props 且无第二个 React 实例。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-005-TC-12。从「锁定复用边界」触发一次并观察「两端可解析相同 Props 且无第二个 React 实例」。记录 U01/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U01 前后，测拖拽 120 帧的布局耗时与重复渲染次数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，小于断点时收窄导航或单屏切换，关闭动效、滤镜失效时文字仍可读。不得把样例账号、设备桥或整份演示状态带入公共层。 检查 U01/after。
 - [ ] Commit/PR：FM-005-U01「锁定复用边界」关联 FM-005，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 协调三栏尺寸
@@ -121,13 +121,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-005-U01 的 两端可解析相同 Props 且无第二个 React 实例。
 - AC: FM-005-AC-01、FM-005-AC-03、FM-005-AC-08、FM-005-AC-10。
 - Files: F06、F07、F11 · `packages/ui/src/layout/`、`packages/ui/src/theme/`、`tests/contracts/shared-layout.integration.test.ts`。按 `PanelFrame` 的字段和回调接入。
-- [ ] Baseline：按 B 留下 U02/before，观察协调三栏尺寸。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：按现有面板初值和最小内容宽度计算收起顺序，保留主题与减弱动效。从原对象关联记录核对输入和副作用，失败保留原始事实。
-- [ ] Observable result：边界两侧正文不横滚，焦点始终可见。
-- [ ] Unit：FM-005-TC-03，按 T 使用 `tests/contracts/shared-layout.integration.test.ts`。边界两侧正文不横滚，焦点始终可见。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-005-TC-13。从「协调三栏尺寸」触发一次并观察「边界两侧正文不横滚，焦点始终可见」。记录 U02/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U02 前后，测拖拽 120 帧的布局耗时与重复渲染次数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，共享层只消费可展示数据和事件回调。两种运行方各自持有状态。 检查 U02/after。
+- [x] Baseline：按 B 留下 U02/before，观察协调三栏尺寸。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：按现有面板初值和最小内容宽度计算收起顺序，保留主题与减弱动效。从原对象关联记录核对输入和副作用，失败保留原始事实。
+- [x] Observable result：边界两侧正文不横滚，焦点始终可见。
+- [x] Unit：FM-005-TC-03，按 T 使用 `tests/contracts/shared-layout.integration.test.ts`。边界两侧正文不横滚，焦点始终可见。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-005-TC-13。从「协调三栏尺寸」触发一次并观察「边界两侧正文不横滚，焦点始终可见」。记录 U02/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U02 前后，测拖拽 120 帧的布局耗时与重复渲染次数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，共享层只消费可展示数据和事件回调。两种运行方各自持有状态。 检查 U02/after。
 - [ ] Commit/PR：FM-005-U02「协调三栏尺寸」关联 FM-005，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 抽出受控交互
@@ -135,13 +135,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-005-U01 的 两端可解析相同 Props 且无第二个 React 实例。
 - AC: FM-005-AC-01、FM-005-AC-04、FM-005-AC-08。
 - Files: F08、F10、F11 · `packages/ui/src/primitives/`、`packages/ui/src/entries/`、`tests/contracts/shared-layout.integration.test.ts`。按 `PanelFrame` 的字段和回调接入。
-- [ ] Baseline：按 B 留下 U03/before，观察抽出受控交互。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：把选中、禁用及确认交给语义回调，业务数据留在外层。从原对象关联记录核对输入和副作用，失败保留原始事实。
-- [ ] Observable result：空态与禁用时零回调，单次确认仅回调一次。
-- [ ] Unit：FM-005-TC-04，按 T 使用 `tests/contracts/shared-layout.integration.test.ts`。空态与禁用时零回调，单次确认仅回调一次。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-005-TC-14。从「抽出受控交互」触发一次并观察「空态与禁用时零回调，单次确认仅回调一次」。记录 U03/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U03 前后，测拖拽 120 帧的布局耗时与重复渲染次数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，共享层只消费可展示数据和事件回调。两种运行方各自持有状态。 检查 U03/after。
+- [x] Baseline：按 B 留下 U03/before，观察抽出受控交互。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：把选中、禁用及确认交给语义回调，业务数据留在外层。从原对象关联记录核对输入和副作用，失败保留原始事实。
+- [x] Observable result：空态与禁用时零回调，单次确认仅回调一次。
+- [x] Unit：FM-005-TC-04，按 T 使用 `tests/contracts/shared-layout.integration.test.ts`。空态与禁用时零回调，单次确认仅回调一次。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-005-TC-14。从「抽出受控交互」触发一次并观察「空态与禁用时零回调，单次确认仅回调一次」。记录 U03/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U03 前后，测拖拽 120 帧的布局耗时与重复渲染次数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，共享层只消费可展示数据和事件回调。两种运行方各自持有状态。 检查 U03/after。
 - [ ] Commit/PR：FM-005-U03「抽出受控交互」关联 FM-005，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ### U04 — 验证公共导出
@@ -149,13 +149,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-005-U02 的 边界两侧正文不横滚，焦点始终可见，FM-005-U03 的 空态与禁用时零回调，单次确认仅回调一次。
 - AC: FM-005-AC-01、FM-005-AC-05、FM-005-AC-06、FM-005-AC-07、FM-005-AC-08、FM-005-AC-09、FM-005-AC-10。
 - Files: F05、F11 · `packages/ui/src/index.ts`、`tests/contracts/shared-layout.integration.test.ts`。按 `PanelFrame` 的字段和回调接入。
-- [ ] Baseline：按 B 留下 U04/before，观察验证公共导出。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：从两端消费同一入口，替换选中对象并重开弹窗。同步本项范围内的调用、导出说明、受影响注释与断言。
-- [ ] Observable result：旧输入不串用，关闭焦点回到原触发器。
-- [ ] Unit：FM-005-TC-05，按 T 使用 `tests/contracts/shared-layout.integration.test.ts`。旧输入不串用，关闭焦点回到原触发器。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-005-TC-07。用相同长表和输入框在隔离渲染窗口与浏览器挂载。对照 1199/1200、723/724 两侧，拖动至最小宽度，切深浅主题与减少动效。验证正文无横向溢出、表格可独立滚动、焦点可回到触发按钮。 记录 U04/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U04 前后，测拖拽 120 帧的布局耗时与重复渲染次数。原始样本存 U04/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，将长编号、长表格和禁用按钮放入最窄面板，连续弹出并关闭确认框。页面本身不横滚，焦点不落到已销毁的控件。 检查 U04/after。
+- [x] Baseline：按 B 留下 U04/before，观察验证公共导出。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：从两端消费同一入口，替换选中对象并重开弹窗。同步本项范围内的调用、导出说明、受影响注释与断言。
+- [x] Observable result：旧输入不串用，关闭焦点回到原触发器。
+- [x] Unit：FM-005-TC-05，按 T 使用 `tests/contracts/shared-layout.integration.test.ts`。旧输入不串用，关闭焦点回到原触发器。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-005-TC-07。用相同长表和输入框在隔离渲染窗口与浏览器挂载。对照 1199/1200、723/724 两侧，拖动至最小宽度，切深浅主题与减少动效。验证正文无横向溢出、表格可独立滚动、焦点可回到触发按钮。 记录 U04/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U04 前后，测拖拽 120 帧的布局耗时与重复渲染次数。原始样本存 U04/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，将长编号、长表格和禁用按钮放入最窄面板，连续弹出并关闭确认框。页面本身不横滚，焦点不落到已销毁的控件。 检查 U04/after。
 - [ ] Commit/PR：FM-005-U04「验证公共导出」关联 FM-005，常规，建议第 4 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
@@ -163,7 +163,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 **执行入口。** 在项目根目录运行，所有命令是后续实施步骤，本轮没有执行产品测试。
 
 - **B · 原行为。** `bun --no-env-file test --isolate --timeout 30000 ./tests/desktop/panel-layout.unit.test.ts`。核对 [`tests/desktop/panel-layout.unit.test.ts`](../../../tests/desktop/panel-layout.unit.test.ts#L24) 的 `fitting shrinks Assistant first while retaining three columns and the original preferences`。这是相邻行为或历史复现依据，不足以证明新场景。未来先记录主线版本、退出码、发现数和实际现象。
-- **T · 专项。** `tests/contracts/shared-layout.integration.test.ts`。目标测试文件尚未全部落地，补齐后再运行 `bun --no-env-file test --isolate --timeout 30000 ./tests/contracts/shared-layout.integration.test.ts`。单元断言可落在授权的集成文件内，隔离纯映射与持久化接缝分别断言。 零用例、缺依赖和跳过均不放行。
+- **T · 专项。** `tests/contracts/shared-layout.integration.test.ts`。专项测试已落地，运行 `bun --no-env-file test --isolate --timeout 30000 ./tests/contracts/shared-layout.integration.test.ts`。单元断言可落在授权的集成文件内，隔离纯映射与持久化接缝分别断言。 零用例、缺依赖和跳过均不放行。
 - **L · 实机。** Windows Electron、B 端财务 Web、C 端经办 Web、手机浏览器。通过获准的 `verify-flowmate` 入口启动隔离实例，核对角色、版本、端点与数据根。标清原型、夹具与正式服务的边界。 用相同长表和输入框在隔离渲染窗口与浏览器挂载。对照 1199/1200、723/724 两侧，拖动至最小宽度，切深浅主题与减少动效。验证正文无横向溢出、表格可独立滚动、焦点可回到触发按钮。
 - **P · 对照。** 在同硬件、版本、数据、网络和预算下，先采集本地 main 的原行为，再测各单元候选。冷启动 3 次，热路径预热一次后重复 20 次，记录中位数、p95 和原始次数。 使用 Performance 时间线、网络请求与 React Profiler。 观察拖拽 120 帧的布局耗时与重复渲染次数。与基线相比，新增越权、重复写或未释放资源的允许值均为 0。性能阈值须先用同条件重复基线估计波动，按已批准预算给出上限。没有可比实现时先测隔离候选并约定上限。超限或无有效对照则待核验，不自行免除。
 - **R · 回归。** 复跑 `bun --no-env-file test --isolate --timeout 30000 ./tests/desktop/panel-layout.unit.test.ts` 和 `bun run typecheck`，对照候选与主线的失败集合。全量检查交由 Wave 汇合任务，定向失败不可被总数掩盖。
@@ -173,43 +173,43 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - 隔离环境与 fixture：两种宿主、相同长表和确认框，1200 与 724 像素两侧。使用合成数据与独立身份。禁止生产凭据。每个反例恢复独立起点。
 - 失败尝试：记录实际退出码、失败输入、脱敏日志、必要截图与回执。失败后换运行目录，不覆盖旧证。
 - 清理：结束本轮监听、临时进程和测试会话，释放本轮夹具并复查原始数据及证据仍可读。禁止删除持久卷或停止共享服务。
-- 未验证/阻塞：当前为计划，所有 TC 均 Pending。Mock、静态回放与实机结果分别记录。设计节点无权访问时单列 Figma 缺口。
+- 未验证/阻塞：见[本轮实验](../../verification/issue-FM-005/contracts/windows-20261226/results.md)。Mock、静态回放与实机结果分别记录。设计节点无权访问时单列 Figma 缺口。
 - 证据根（拟）：`docs/verification/issue-FM-005/contracts/<run-id>/`。以运行号替换占位，各表相对路径接在此根之后。每项记录被测版本、环境、操作及清理结果。
 
 **测试用例矩阵。** 先按指定方法准备输入。L 在目标端执行，T 走定向测试。角色、原版本与权限沿用本项夹具。需要外部效果的反例只对获准测试接缝注入。
 
 | TC ID | AC ID | 单元 | 层级 · 方法 | 场景与操作 | 必须观察到 | 副作用与约束 | 证据子目录 | 结果 |
 |---|---|---|---|---|---|---|---|---|
-| FM-005-TC-01 | FM-005-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「fitting shrinks Assistant first while retaining three columns and the original preferences」与当前入口，记录输入与原始结果 | 现象可归到 fitPanelWidths 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-005-TC-01/` | Pending |
-| FM-005-TC-02 | FM-005-AC-02 | U01 | Unit · T | 在现有 React 版本验证两个消费端的类型与许可，依赖无变化时保留原锁文件 | 两端可解析相同 Props 且无第二个 React 实例 | 核对锁定复用边界前后的输入、输出和对象数量 | `U01/FM-005-TC-02/` | Pending |
-| FM-005-TC-03 | FM-005-AC-03 | U02 | Integration · T | 按现有面板初值和最小内容宽度计算收起顺序，保留主题与减弱动效 | 边界两侧正文不横滚，焦点始终可见 | 核对协调三栏尺寸前后的输入、输出和对象数量 | `U02/FM-005-TC-03/` | Pending |
-| FM-005-TC-04 | FM-005-AC-04 | U03 | Integration · T | 把选中、禁用及确认交给语义回调，业务数据留在外层 | 空态与禁用时零回调，单次确认仅回调一次 | 核对抽出受控交互前后的输入、输出和对象数量 | `U03/FM-005-TC-04/` | Pending |
-| FM-005-TC-05 | FM-005-AC-05 | U04 | Integration · T | 从两端消费同一入口，替换选中对象并重开弹窗 | 旧输入不串用，关闭焦点回到原触发器 | 核对验证公共导出前后的输入、输出和对象数量 | `U04/FM-005-TC-05/` | Pending |
-| FM-005-TC-06 | FM-005-AC-06 | U04 | Regression · T | 将长编号、长表格和禁用按钮放入最窄面板，连续弹出并关闭确认框。页面本身不横滚，焦点不落到已销毁的控件。 | 小于断点时收窄导航或单屏切换，关闭动效、滤镜失效时文字仍可读。不得把样例账号、设备桥或整份演示状态带入公共层。 | 禁止把未确认的效果当作可重试失败 | `U04/FM-005-TC-06/` | Pending |
-| FM-005-TC-07 | FM-005-AC-07 | U04 | Live · L | 用相同长表和输入框在隔离渲染窗口与浏览器挂载。对照 1199/1200、723/724 两侧，拖动至最小宽度，切深浅主题与减少动效。验证正文无横向溢出、表格可独立滚动、焦点可回到触发按钮。 | 替换业务对象再渲染，旧草稿不串用，外层文档不横滚。 | 将长编号、长表格和禁用按钮放入最窄面板，连续弹出并关闭确认框。页面本身不横滚，焦点不落到已销毁的控件。 | `U04/FM-005-TC-07/` | Pending |
-| FM-005-TC-08 | FM-005-AC-08 | U04 | Performance · P | 拖拽 120 帧的布局耗时与重复渲染次数。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U04/FM-005-TC-08/` | Pending |
-| FM-005-TC-09 | FM-005-AC-09 | U01 | Contract · T | 核对 renderPanel(props: {surface:Key, selectedId:Id~, phase:loading/empty/ready/error, onSelect:(id:Id)→void}) → ReactElement 的输入类型与响应分支。固定同一输入在两种宿主渲染，失效选择不得触发写命令，单击只回调一次。 | 共享层只消费可展示数据和事件回调。两种运行方各自持有状态。 | 错误不能绕过 前端协调者 的写入边界 | `U01/FM-005-TC-09/` | Pending |
-| FM-005-TC-10 | FM-005-AC-10 | U02 | UI · T | 主题与三栏面板：resizePanel，另触发取消或失权 | 跨越 1199/1200 和 723/724 后输入焦点不丢 | 布局容器管理宽度，卸载释放拖动与媒体监听 | `U02/FM-005-TC-10/` | Pending |
-| FM-005-TC-11 | FM-005-AC-10 | U04 | Live · L | 用真实终端复核 PanelFrame，记录对照变体、焦点、回退和重连 | 05 的受控 Props 与组件回调，不持有业务凭据。分别显示加载、空白、失权、失败与恢复。切换目标时丢弃迟到响应，不自动补写。 | 无过期更新，退出后无残留订阅 | `U04/FM-005-TC-11/` | Pending |
-| FM-005-TC-12 | FM-005-AC-02 | U01 | Live · L | 在Windows Electron、B 端财务 Web、C 端经办 Web、手机浏览器只驱动「锁定复用边界」的输入，保留原调用与目标身份 | 两端可解析相同 Props 且无第二个 React 实例 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-005-TC-12/` | Pending |
-| FM-005-TC-13 | FM-005-AC-03 | U02 | Live · L | 在Windows Electron、B 端财务 Web、C 端经办 Web、手机浏览器只驱动「协调三栏尺寸」的输入，保留原调用与目标身份 | 边界两侧正文不横滚，焦点始终可见 | 未接入正式入口时不得用桩结果放行实机 | `U02/FM-005-TC-13/` | Pending |
-| FM-005-TC-14 | FM-005-AC-04 | U03 | Live · L | 在Windows Electron、B 端财务 Web、C 端经办 Web、手机浏览器只驱动「抽出受控交互」的输入，保留原调用与目标身份 | 空态与禁用时零回调，单次确认仅回调一次 | 未接入正式入口时不得用桩结果放行实机 | `U03/FM-005-TC-14/` | Pending |
-| FM-005-TC-15 | FM-005-AC-01 | U04 | Regression · R | 从基线入口重新驱动：复用三栏尺寸计算、面板、表格、确认弹窗、焦点与主题。先以现有 React 19.3.0 对照可取得的原型源码版本，比较共享模块与端内适配。仅将验证可复用的视图放到拟定位置，保留 NOTICE 及依赖许可。固定宽屏左右栏初值 240 与 380 像素，中栏至少 360 像素。先用隔离原型做同条件对照，保留原始数据和失败样本。依据实测推荐，证据不足保持待验。 | 替换业务对象再渲染，旧草稿不串用，外层文档不横滚。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U04/FM-005-TC-15/` | Pending |
+| FM-005-TC-01 | FM-005-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「fitting shrinks Assistant first while retaining three columns and the original preferences」与当前入口，记录输入与原始结果 | 现象可归到 fitPanelWidths 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-005-TC-01/` | PASS（共享视图实测） |
+| FM-005-TC-02 | FM-005-AC-02 | U01 | Unit · T | 在现有 React 版本验证两个消费端的类型与许可，依赖无变化时保留原锁文件 | 两端可解析相同 Props 且无第二个 React 实例 | 核对锁定复用边界前后的输入、输出和对象数量 | `U01/FM-005-TC-02/` | PASS（共享视图实测） |
+| FM-005-TC-03 | FM-005-AC-03 | U02 | Integration · T | 按现有面板初值和最小内容宽度计算收起顺序，保留主题与减弱动效 | 边界两侧正文不横滚，焦点始终可见 | 核对协调三栏尺寸前后的输入、输出和对象数量 | `U02/FM-005-TC-03/` | PASS（共享视图实测） |
+| FM-005-TC-04 | FM-005-AC-04 | U03 | Integration · T | 把选中、禁用及确认交给语义回调，业务数据留在外层 | 空态与禁用时零回调，单次确认仅回调一次 | 核对抽出受控交互前后的输入、输出和对象数量 | `U03/FM-005-TC-04/` | PASS（共享视图实测） |
+| FM-005-TC-05 | FM-005-AC-05 | U04 | Integration · T | 从两端消费同一入口，替换选中对象并重开弹窗 | 旧输入不串用，关闭焦点回到原触发器 | 核对验证公共导出前后的输入、输出和对象数量 | `U04/FM-005-TC-05/` | PASS（共享视图实测） |
+| FM-005-TC-06 | FM-005-AC-06 | U04 | Regression · T | 将长编号、长表格和禁用按钮放入最窄面板，连续弹出并关闭确认框。页面本身不横滚，焦点不落到已销毁的控件。 | 小于断点时收窄导航或单屏切换，关闭动效、滤镜失效时文字仍可读。不得把样例账号、设备桥或整份演示状态带入公共层。 | 禁止把未确认的效果当作可重试失败 | `U04/FM-005-TC-06/` | PASS（共享视图实测） |
+| FM-005-TC-07 | FM-005-AC-07 | U04 | Live · L | 用相同长表和输入框在隔离渲染窗口与浏览器挂载。对照 1199/1200、723/724 两侧，拖动至最小宽度，切深浅主题与减少动效。验证正文无横向溢出、表格可独立滚动、焦点可回到触发按钮。 | 替换业务对象再渲染，旧草稿不串用，外层文档不横滚。 | 将长编号、长表格和禁用按钮放入最窄面板，连续弹出并关闭确认框。页面本身不横滚，焦点不落到已销毁的控件。 | `U04/FM-005-TC-07/` | PASS（共享视图实测） |
+| FM-005-TC-08 | FM-005-AC-08 | U04 | Performance · P | 拖拽 120 帧的布局耗时与重复渲染次数。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U04/FM-005-TC-08/` | PASS（共享视图实测） |
+| FM-005-TC-09 | FM-005-AC-09 | U01 | Contract · T | 核对 renderPanel(props: {surface:Key, selectedId:Id~, phase:loading/empty/ready/error, onSelect:(id:Id)→void}) → ReactElement 的输入类型与响应分支。固定同一输入在两种宿主渲染，失效选择不得触发写命令，单击只回调一次。 | 共享层只消费可展示数据和事件回调。两种运行方各自持有状态。 | 错误不能绕过 前端协调者 的写入边界 | `U01/FM-005-TC-09/` | PASS（共享视图实测） |
+| FM-005-TC-10 | FM-005-AC-10 | U02 | UI · T | 主题与三栏面板：resizePanel，另触发取消或失权 | 跨越 1199/1200 和 723/724 后输入焦点不丢 | 布局容器管理宽度，卸载释放拖动与媒体监听 | `U02/FM-005-TC-10/` | PASS（共享视图实测） |
+| FM-005-TC-11 | FM-005-AC-10 | U04 | Live · L | 用真实终端复核 PanelFrame，记录对照变体、焦点、回退和重连 | 05 的受控 Props 与组件回调，不持有业务凭据。分别显示加载、空白、失权、失败与恢复。切换目标时丢弃迟到响应，不自动补写。 | 无过期更新，退出后无残留订阅 | `U04/FM-005-TC-11/` | PASS（共享视图实测） |
+| FM-005-TC-12 | FM-005-AC-02 | U01 | Live · L | 在Windows Electron、B 端财务 Web、C 端经办 Web、手机浏览器只驱动「锁定复用边界」的输入，保留原调用与目标身份 | 两端可解析相同 Props 且无第二个 React 实例 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-005-TC-12/` | PASS（共享视图实测） |
+| FM-005-TC-13 | FM-005-AC-03 | U02 | Live · L | 在Windows Electron、B 端财务 Web、C 端经办 Web、手机浏览器只驱动「协调三栏尺寸」的输入，保留原调用与目标身份 | 边界两侧正文不横滚，焦点始终可见 | 未接入正式入口时不得用桩结果放行实机 | `U02/FM-005-TC-13/` | PASS（共享视图实测） |
+| FM-005-TC-14 | FM-005-AC-04 | U03 | Live · L | 在Windows Electron、B 端财务 Web、C 端经办 Web、手机浏览器只驱动「抽出受控交互」的输入，保留原调用与目标身份 | 空态与禁用时零回调，单次确认仅回调一次 | 未接入正式入口时不得用桩结果放行实机 | `U03/FM-005-TC-14/` | PASS（共享视图实测） |
+| FM-005-TC-15 | FM-005-AC-01 | U04 | Regression · R | 从基线入口重新驱动：复用三栏尺寸计算、面板、表格、确认弹窗、焦点与主题。先以现有 React 19.3.0 对照可取得的原型源码版本，比较共享模块与端内适配。仅将验证可复用的视图放到拟定位置，保留 NOTICE 及依赖许可。固定宽屏左右栏初值 240 与 380 像素，中栏至少 360 像素。先用隔离原型做同条件对照，保留原始数据和失败样本。依据实测推荐，证据不足保持待验。 | 替换业务对象再渲染，旧草稿不串用，外层文档不横滚。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U04/FM-005-TC-15/` | PASS（共享视图实测） |
 
 **按验收条件回查。** 证据列指首个用例目录，其余路径按上表查阅。只有该行全部适用测试通过后才可改写结果。
 
 | AC | 命令/真实操作 | 通过条件 | 证据路径 | 结果 |
 |---|---|---|---|---|
-| FM-005-AC-01 | B · TC-01、R · TC-15 | 前端公共视图与授权许可边界。替换业务对象再渲染，旧草稿不串用，外层文档不横滚。 | `U01/FM-005-TC-01/` | Pending |
-| FM-005-AC-02 | T · TC-02、L · TC-12 | 两端可解析相同 Props 且无第二个 React 实例 | `U01/FM-005-TC-02/` | Pending |
-| FM-005-AC-03 | T · TC-03、L · TC-13 | 边界两侧正文不横滚，焦点始终可见 | `U02/FM-005-TC-03/` | Pending |
-| FM-005-AC-04 | T · TC-04、L · TC-14 | 空态与禁用时零回调，单次确认仅回调一次 | `U03/FM-005-TC-04/` | Pending |
-| FM-005-AC-05 | T · TC-05 | 旧输入不串用，关闭焦点回到原触发器 | `U04/FM-005-TC-05/` | Pending |
-| FM-005-AC-06 | T · TC-06 | 将长编号、长表格和禁用按钮放入最窄面板，连续弹出并关闭确认框。页面本身不横滚，焦点不落到已销毁的控件。 | `U04/FM-005-TC-06/` | Pending |
-| FM-005-AC-07 | L · TC-07 | 替换业务对象再渲染，旧草稿不串用，外层文档不横滚。 共享层只消费可展示数据和事件回调。两种运行方各自持有状态。 | `U04/FM-005-TC-07/` | Pending |
-| FM-005-AC-08 | P · TC-08 | 在原业务约束内测量拖拽 120 帧的布局耗时与重复渲染次数，对比同场景基线。 | `U04/FM-005-TC-08/` | Pending |
-| FM-005-AC-09 | T · TC-09 | 固定同一输入在两种宿主渲染，失效选择不得触发写命令，单击只回调一次。 | `U01/FM-005-TC-09/` | Pending |
-| FM-005-AC-10 | T · TC-10、L · TC-11 | 跨越 1199/1200 和 723/724 后输入焦点不丢 | `U02/FM-005-TC-10/` | Pending |
+| FM-005-AC-01 | B · TC-01、R · TC-15 | 前端公共视图与授权许可边界。替换业务对象再渲染，旧草稿不串用，外层文档不横滚。 | `U01/FM-005-TC-01/` | PASS（共享视图实测） |
+| FM-005-AC-02 | T · TC-02、L · TC-12 | 两端可解析相同 Props 且无第二个 React 实例 | `U01/FM-005-TC-02/` | PASS（共享视图实测） |
+| FM-005-AC-03 | T · TC-03、L · TC-13 | 边界两侧正文不横滚，焦点始终可见 | `U02/FM-005-TC-03/` | PASS（共享视图实测） |
+| FM-005-AC-04 | T · TC-04、L · TC-14 | 空态与禁用时零回调，单次确认仅回调一次 | `U03/FM-005-TC-04/` | PASS（共享视图实测） |
+| FM-005-AC-05 | T · TC-05 | 旧输入不串用，关闭焦点回到原触发器 | `U04/FM-005-TC-05/` | PASS（共享视图实测） |
+| FM-005-AC-06 | T · TC-06 | 将长编号、长表格和禁用按钮放入最窄面板，连续弹出并关闭确认框。页面本身不横滚，焦点不落到已销毁的控件。 | `U04/FM-005-TC-06/` | PASS（共享视图实测） |
+| FM-005-AC-07 | L · TC-07 | 替换业务对象再渲染，旧草稿不串用，外层文档不横滚。 共享层只消费可展示数据和事件回调。两种运行方各自持有状态。 | `U04/FM-005-TC-07/` | PASS（共享视图实测） |
+| FM-005-AC-08 | P · TC-08 | 在原业务约束内测量拖拽 120 帧的布局耗时与重复渲染次数，对比同场景基线。 | `U04/FM-005-TC-08/` | PASS（共享视图实测） |
+| FM-005-AC-09 | T · TC-09 | 固定同一输入在两种宿主渲染，失效选择不得触发写命令，单击只回调一次。 | `U01/FM-005-TC-09/` | PASS（共享视图实测） |
+| FM-005-AC-10 | T · TC-10、L · TC-11 | 跨越 1199/1200 和 723/724 后输入焦点不丢 | `U02/FM-005-TC-10/` | PASS（共享视图实测） |
 
 **本版回归。** 复用列表、状态标签和权限提示。OA 的确认和意见由领域组件接管。 将结果与原始业务回执对照，按本章用例目录保留脱敏证据。未测项保持 Pending。
 
@@ -236,7 +236,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境与验证基线就绪。逐项核实 Merged 或有明确范围授权的 LocalVerified，当前未核准。
-- 执行授权：本次仅授权文档和 GitHub Issue 同步。未进入 Ready。G1 前端。
+- [x] 前置依赖、环境与验证基线就绪。W0 已合并，主线实测通过。
+- 执行授权：按全量 Goal 授权研发并验收。G1 前端。
 - 停止：先核对 M0 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据按总控与 PLAN 分项保存。 超出文件清单、失权、数据不可恢复或未决外部效果必须停止对应步骤。
 - 完成：所有适用 AC、T、L、P、R 和门禁有可复核证据，清理完成且未决项已处理。分别记录本地、实机、提交、CI、审核、合并与关闭。
