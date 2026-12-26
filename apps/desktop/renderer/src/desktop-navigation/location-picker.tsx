@@ -50,9 +50,9 @@ export function LocationPicker({ mode, connected, revision, onOpen, locations, e
       }}>{label}</button>);
   }
   return <>
-    <button type="button" className="nav-item" title="快捷指令 (Ctrl+K)" aria-label="快捷指令"
+    <button type="button" className="desktop-command" title="快捷指令 (Ctrl+K)" aria-label="快捷指令" aria-haspopup="dialog"
       aria-keyshortcuts="Control+K Meta+K" onClick={() => dialog.current?.showModal()}>
-      <span className="nav-glyph" aria-hidden="true">⌘</span><span>快捷指令</span>
+      <span>快捷指令</span><kbd aria-hidden="true">Ctrl K</kbd>
     </button>
     <dialog className="desktop-locations" ref={dialog} aria-labelledby={title}>
       <header><h2 id={title}>快捷指令</h2><button type="button" aria-label="关闭快捷指令" onClick={() => dialog.current?.close()}>×</button></header>

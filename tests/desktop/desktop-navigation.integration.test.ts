@@ -18,6 +18,8 @@ test('a disconnected service exposes recovery without enabling a different write
     mode: 'service', connected: false, revision: 3, onOpen: () => { throw Error('unexpected command'); },
   }));
   expect(html).toContain('后台服务未连接');
+  expect(html).toContain('aria-haspopup="dialog"');
+  expect(html).not.toContain('class="nav-item"');
   expect(html).toContain('运行与后台');
   for (const label of ['财务工作台', '个人工作台', 'OA 审批', 'Docker 自托管']) {
     expect(html).toMatch(new RegExp('<button[^>]*disabled[^>]*>' + label));
