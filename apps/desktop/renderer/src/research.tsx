@@ -4,6 +4,7 @@ import { researchCitationKey, researchReportConfidence } from '@flowmate/contrac
 import type { ResearchReference, ResearchReportDocument, ResearchSentence, ResearchStep, RunSnapshot, SessionSnapshot } from '@flowmate/contracts';
 import type { DocumentSnapshot, ResearchTask, ResearchPlan, ResearchReport, ResearchMaterial, SourceSnapshot,
   Claim, ResearchIntent, ResearchPlanBody, Result } from '@flowmate/contracts';
+import { StepOrder } from '../../../../packages/ui/src/research-plan/step-order.tsx';
 import './research-page.css';
 
 type Props = { ready: boolean; canRun: boolean; selectedId: number | null; refreshToken: string; restoreError: string | null; resumeBlocked: boolean;
@@ -53,6 +54,7 @@ export function ResearchPage(props: Props) {
   const [currentSession, setCurrentSession] = useState<SessionSnapshot | null>(null);
   const [report, setReport] = useState<ResearchReport | null>(null), [reports, setReports] = useState<ResearchReport[]>([]), [reportCursor, setReportCursor] = useState<number | null>(null);
   const [planChanges, setPlanChanges] = useState('');
+  useEffect(()=>setPlanChanges(''),[plan?.planId]);
   const [format, setFormat] = useState<'markdown' | 'pdf'>('markdown');
   const [document, setDocument] = useState<ResearchReportDocument | null>(null);
   const [referenceNumber, setReferenceNumber] = useState<number | null>(null);
@@ -479,10 +481,23 @@ export function ResearchPage(props: Props) {
         {props.stopping ? '正在停止…' : '停止研究'}</button>;
     }
     if (observationPending) return <button type="button" className="primary-button" disabled={loading || saving} onClick={() => void refresh()}>检查运行状态</button>;
-    if (confirmationPending && plan) return <button type="button" className="primary-button" disabled={actionBlocked} title={actionReason}
-      onClick={() => props.onRun(task, '我确认此研究计划。请在已授权的资料范围和执行限制内开展研究。',
-        { researchId: task.researchId, phase: 'researching', plan: { planId: plan.planId, revision: plan.revision } },
-        plan.body.execution)}>确认并开始</button>;
+    if (confirmationPending && plan) return <button type="button" className="primary-button"
+      disabled={actionBlocked||!!planChanges.trim()} title={planChanges.trim()?'先保存计划修改或清空修改意见':actionReason}
+      onClick={async()=>{
+        const token=generation.current;
+        setSaving(true);
+        try{
+          const latest=need(await window.flowmate.queryResearchTask(task.researchId));
+          if(token!==generation.current)return;
+          if(latest.currentPlanId!==plan.planId||latest.planConfirmed||latest.status!=='awaiting_confirmation'){
+            setError('这版计划已变化，请刷新后核对。');return;
+          }
+          props.onRun(task, '我确认此研究计划。请在已授权的资料范围和执行限制内开展研究。',
+            { researchId: task.researchId, phase: 'researching', plan: { planId: plan.planId, revision: plan.revision } },
+            plan.body.execution);
+        }catch{if(token===generation.current)setError('无法核对这版计划，请刷新后重试。');}
+        finally{setSaving(false);}
+      }}>确认并开始</button>;
     if (canContinue && plan) return <button type="button" className="primary-button" disabled={actionBlocked || resumeBlocked} title={actionReason}
       onClick={() => props.onRun(task, reportPending
         ? '继续已确认的研究计划。先使用已经保存的结论和来源组织正式报告。只补报告缺少的证据，为报告保存和逐句审核预留调用次数。'
@@ -717,6 +732,11 @@ export function ResearchPage(props: Props) {
                   · 整轮最长 {plan.body.execution.timeoutMs / 1000} 秒 · 单次工具最长 {plan.body.execution.budget.toolTimeoutMs / 1000} 秒</span>
                 <strong>停止条件</strong><ul>{plan.body.stopConditions.map((text, index) => <li key={index}>{text}</li>)}</ul>
               </div>
+              {confirmationPending && planSteps && planSteps.length>1 && <details>
+                <summary>调整步骤顺序 · 计划版本 {plan.revision}</summary>
+                <StepOrder key={plan.planId} steps={planSteps.map(step=>step.id+' · '+stepName(step))} disabled={actionBlocked}
+                  change={steps=>setPlanChanges('按以下顺序重新制定计划，保留已授权范围。\n'+steps.join('\n'))}/>
+              </details>}
               {confirmationPending && <div className="research-plan-edit">
                 <label className="field"><span>计划修改</span><textarea rows={2} maxLength={16000} placeholder="说明确认前需要调整什么…" value={planChanges} onChange={event => setPlanChanges(event.target.value)} /></label>
                 <button type="button" className="secondary-button" disabled={actionBlocked || !planChanges.trim()} title={actionReason}

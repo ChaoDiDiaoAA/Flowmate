@@ -1,0 +1,11 @@
+.research-order { list-style:none; margin:.7rem 0; padding:0; }
+.research-order li,.review-plan header { display:flex; align-items:center; flex-wrap:wrap; gap:.4rem; padding:.4rem 0; border-block-end:1px solid color-mix(in srgb,currentColor 14%,transparent); }
+.research-order li span,.review-plan header h2 { flex:1; min-width:8rem; overflow-wrap:anywhere; }
+.review-plan { margin:auto; max-width:48rem; padding:1rem; font:15px/1.6 "Microsoft YaHei",sans-serif; }
+.review-plan fieldset { min-width:0; border-radius:.5rem; border:1px solid color-mix(in srgb,currentColor 20%,transparent); }
+.review-plan label { display:block; margin-block:.5rem; overflow-wrap:anywhere; }
+.review-plan button,.research-order button { min-height:40px; padding:.45rem .7rem; font:inherit; background:Canvas; color:CanvasText; border-radius:.45rem; border:1px solid color-mix(in srgb,currentColor 18%,transparent); }
+.review-plan button:disabled,.research-order button:disabled { opacity:.5; }
+.review-plan button.confirm { background:#1d6249; color:white; }
+.review-plan textarea { font:inherit; box-sizing:border-box; width:100%; }
+@media(max-width:500px){.research-order li span{flex-basis:100%}.review-plan button,.research-order button{min-height:44px}}
