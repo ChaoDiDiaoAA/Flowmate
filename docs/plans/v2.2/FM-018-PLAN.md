@@ -1,6 +1,6 @@
 # PLAN — 让工作台与发票台账按同一业务口径汇总
 
-> 任务 ID: FM-018 | 任务规格：[FM-018](../../issue/FM-018-让工作台与发票台账按同一业务口径汇总.md) [GitHub #53](https://github.com/ChaoDiDiaoAA/Flowmate/issues/53)（唯一 Issue） | 实施计划：[PLAN.md](./FM-018-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
+> 任务 ID: FM-018 | 任务规格：[FM-018](../../issue/FM-018-让工作台与发票台账按同一业务口径汇总.md) [GitHub #53](https://github.com/ChaoDiDiaoAA/Flowmate/issues/53)（唯一 Issue） | 实施计划：[PLAN.md](./FM-018-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #148](https://github.com/ChaoDiDiaoAA/Flowmate/pull/148) · 342cfd5<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L429) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W4 / Lane F · 发票业务负责人 · G5 批次 · 验证排位 18 · 常规验证<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -113,7 +113,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-018-TC-17。从「确定逐票口径」触发一次并观察「初始票面 339.00、税 39.00、候选 226.00、交付 0.00」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测百票筛选 p95、查询次数与前后金额差值。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，历史候选不叠加，隐藏列表不改业务原件。无权数据不能进入搜索结果、计数和小计。票面和修改结果不一致时明确差额。 检查 U01/after。
-- [ ] Commit/PR：FM-018-U01「确定逐票口径」关联 FM-018，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-018-U01「确定逐票口径」关联 FM-018，常规，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 先授权汇总再分页
 
@@ -127,7 +127,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-018-TC-18。从「先授权汇总再分页」触发一次并观察「分页前后总额相同，只有 B 获准时交付 226.00」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测百票筛选 p95、查询次数与前后金额差值。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，用每票唯一当前候选和有效接受凭据计算，不从可见行数或静态文字推导金额。 检查 U02/after。
-- [ ] Commit/PR：FM-018-U02「先授权汇总再分页」关联 FM-018，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-018-U02「先授权汇总再分页」关联 FM-018，常规，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U03 — 核对工作台与台账
 
@@ -141,7 +141,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-018-TC-06。用批次 07 检查票面 339 元、税额 39 元、当前候选 226 元、可交付 0 元。仅接受 B 后交付额为 226 元。增加旧版本并撤销交付权，复查各端明细及合计。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测百票筛选 p95、查询次数与前后金额差值。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，把已作废候选加入分页返回集并切换筛选。对照逐票记录，旧版不再计入当前候选，分页不改变整批金额。 检查 U03/after。
-- [ ] Commit/PR：FM-018-U03「核对工作台与台账」关联 FM-018，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-018-U03「核对工作台与台账」关联 FM-018，常规，建议第 3 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -212,8 +212,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。复查停止、审批、交付与处置。拒绝候选不等于条目终结，仍有在途写入时不得结项。另查 17 项技能及模型、指令、扩展旧版本。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-027](../../issue/FM-027-联验批次07从两票交接到经办人领取结果.md) [#62](https://github.com/ChaoDiDiaoAA/Flowmate/issues/62) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 已按研发 Goal 在本地检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 

@@ -1,6 +1,6 @@
 # PLAN — 发布提示词新版本并保留原运行资源快照
 
-> 任务 ID: FM-039 | 任务规格：[FM-039](../../issue/FM-039-发布提示词新版本并保留原运行资源快照.md) [GitHub #74](https://github.com/ChaoDiDiaoAA/Flowmate/issues/74)（唯一 Issue） | 实施计划：[PLAN.md](./FM-039-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
+> 任务 ID: FM-039 | 任务规格：[FM-039](../../issue/FM-039-发布提示词新版本并保留原运行资源快照.md) [GitHub #74](https://github.com/ChaoDiDiaoAA/Flowmate/issues/74)（唯一 Issue） | 实施计划：[PLAN.md](./FM-039-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #152](https://github.com/ChaoDiDiaoAA/Flowmate/pull/152) · 8f96c28<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L433) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W4 / Lane P · 资源与执行负责人 · G6 四端 · 验证排位 20 · 常规验证<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -117,7 +117,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-039-TC-21。从「解析资源基线」触发一次并观察「空内容或失效资源被拒，预览不改变生效版本」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测长文本预览延迟与每轮有效发布数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，空内容、无权发布、过时编辑或所引用资源失效均拒绝。撤销草稿不删除已发布版本，历史回答不得按新版重算。 检查 U01/after。
-- [ ] Commit/PR：FM-039-U01「解析资源基线」关联 FM-039，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-039-U01「解析资源基线」关联 FM-039，常规，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 保护草稿与快照
 
@@ -131,7 +131,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-039-TC-22。从「保护草稿与快照」触发一次并观察「旧任务不因优化或新发布而发生内容漂移」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测长文本预览延迟与每轮有效发布数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，预览、草稿和发布版本分离。保留本次已确认的资源集合。 检查 U02/after。
-- [ ] Commit/PR：FM-039-U02「保护草稿与快照」关联 FM-039，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-039-U02「保护草稿与快照」关联 FM-039，常规，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U03 — 按修订发布
 
@@ -145,7 +145,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-039-TC-06。打开缺件指令旧版，用相同材料预览新旧两版。另一个窗口先发布，在旧窗口提交应得冲突。重新打开旧运行核对版本与原文，下一次新输入才采用新版。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测长文本预览延迟与每轮有效发布数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，两名编辑者基于同一修订发布不同内容。后提交者得到冲突，已运行任务的资源引用不发生变化。 检查 U03/after。
-- [ ] Commit/PR：FM-039-U03「按修订发布」关联 FM-039，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-039-U03「按修订发布」关联 FM-039，常规，建议第 3 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -221,8 +221,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。复查停止、审批、交付与处置。拒绝候选不等于条目终结，仍有在途写入时不得结项。另查 17 项技能及模型、指令、扩展旧版本。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-049](../../issue/FM-049-按四端实机证据复核全量场景和外环缺口.md) [#84](https://github.com/ChaoDiDiaoAA/Flowmate/issues/84) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 已按研发 Goal 在本地检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 

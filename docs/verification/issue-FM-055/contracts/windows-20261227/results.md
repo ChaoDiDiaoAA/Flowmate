@@ -1,6 +1,6 @@
 # FM-055 按控制代次领取派发并对账原生提交
 
-[#90](https://github.com/ChaoDiDiaoAA/Flowmate/issues/90) · [计划](../../plans/v2.2/FM-055-PLAN.md) · 91ba364 上的候选 · Windows · Bun 1.4.5
+[#90](https://github.com/ChaoDiDiaoAA/Flowmate/issues/90) · [计划](../../../../plans/v2.2/FM-055-PLAN.md) · 91ba364 上的候选 · Windows · Bun 1.4.5
 
 ## 派发与原生提交
 

@@ -1,6 +1,6 @@
 # FM-023 按原尝试确认停止并保护显式继续
 
-[#58](https://github.com/ChaoDiDiaoAA/Flowmate/issues/58) · [计划](../../plans/v2.2/FM-023-PLAN.md) · 9e289ee 上的候选 · Windows · Bun 1.4.5
+[#58](https://github.com/ChaoDiDiaoAA/Flowmate/issues/58) · [计划](../../../../plans/v2.2/FM-023-PLAN.md) · 9e289ee 上的候选 · Windows · Bun 1.4.5
 
 ## 停止申请、停止确认与显式继续
 

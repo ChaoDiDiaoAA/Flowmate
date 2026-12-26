@@ -35,7 +35,15 @@ node node_modules/@playwright/test/cli.js test tests/desktop/service-mode.e2e.te
 
 - [固定票组](../../../../docs/verification/issue-FM-019/contracts/windows-20261226/results.md)和[逐票进度](../../../../docs/verification/issue-FM-020/contracts/windows-20261226/results.md)。核对相同请求不扩大票组，旧尝试不替换新状态。对照原生候选和待办，不能只读界面标签。
 - [终端指派](../../../../docs/verification/issue-FM-021/contracts/windows-20261226/results.md)及[原号查询](../../../../docs/verification/issue-FM-022/contracts/windows-20261226/results.md)。团队登记、指派、查证使用受控身份和独立 PG 测试库。无专用库时依赖它的用例会跳过。
-- 实际 Web 构建由 createWebApi 识别会话，工作区使用 createWorkHandoff 绑定受信终端。测试使用合成账号和仅限回环的身份源。入口、身份过滤和防伪校验见 tests/web/work-handoff.integration.test.ts。
+- 隔离服务通过 createWebApi 识别会话。createWorkHandoff 提供按受信终端绑定操作的入口，尚未在产品宿主中核实调用。测试使用合成账号和仅限回环的身份源。入口、身份过滤和防伪校验见 tests/web/work-handoff.integration.test.ts。
+
+## W4 许可、补投和来源核定
+
+- [恢复中心](../../../../docs/verification/issue-FM-056/contracts/windows-20261227/results.md)只读打开并刷新。开启后选择 W41 和 W43，确认只有 W41 获准。停止回包丢失后查原请求。切换位置后同号事项不继承选择。
+- [队列](../../../../docs/verification/issue-FM-057/contracts/windows-20261227/results.md)满 100 条再试一次，原生提交数不变。重排后丢弃回复并重开 SQLite，按原控制号核对 PG 凭证。
+- [补投](../../../../docs/verification/issue-FM-024/contracts/windows-20261227/results.md)核对原工作区、阶段和提交。第八次失败后仅补投原结果。PG 已收而未确认时查原凭证，模型请求增量为零。
+- [费用来源](../../../../docs/verification/issue-FM-062/oa/windows-20261227/results.md)以临时 PG 和受控登记服务验证。撤权后查不到原交接。只接受候选没有处置凭证时拒绝申请。禁止触发企业审批。
+- 这些用例的 PG 分支需要隔离测试库和分权角色。核对实际运行数，跳过不计通过。常驻宿主、Figma 节点及真实移动设备继续单列。
 
 ## W2 与 W3 补充验证
 

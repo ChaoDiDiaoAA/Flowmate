@@ -1,6 +1,6 @@
 # PLAN — 按原尝试确认停止并安全续跑或取消
 
-> 任务 ID: FM-023 | 任务规格：[FM-023](../../issue/FM-023-按原尝试确认停止并安全续跑或取消.md) [GitHub #58](https://github.com/ChaoDiDiaoAA/Flowmate/issues/58)（唯一 Issue） | 实施计划：[PLAN.md](./FM-023-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
+> 任务 ID: FM-023 | 任务规格：[FM-023](../../issue/FM-023-按原尝试确认停止并安全续跑或取消.md) [GitHub #58](https://github.com/ChaoDiDiaoAA/Flowmate/issues/58)（唯一 Issue） | 实施计划：[PLAN.md](./FM-023-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #150](https://github.com/ChaoDiDiaoAA/Flowmate/pull/150) · 06323b2<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L431) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W4 / Lane B · 持续事项负责人 · G5 批次 · 验证排位 19 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -124,7 +124,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-023-TC-27。从「定位原尝试」触发一次并观察「仅收到停止请求仍保留执行名额」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测停止请求到实际确认的耗时、未退出的子执行数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，未确认停止、子执行未退出、授权变化时阻止再次调度。旧尝试迟到不能推进新尝试。取消保留全部历史和已完成结果。 检查 U01/after。
-- [ ] Commit/PR：FM-023-U01「定位原尝试」关联 FM-023，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-023-U01「定位原尝试」关联 FM-023，高风险，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 核对显式继续
 
@@ -138,7 +138,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-023-TC-28。从「核对显式继续」触发一次并观察「陈旧尝试不得新建执行，取消后历史仍可查询」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测停止请求到实际确认的耗时、未退出的子执行数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，收到停止确认前保留原尝试。后续尝试不得复用前一尝试的终态。 检查 U02/after。
-- [ ] Commit/PR：FM-023-U02「核对显式继续」关联 FM-023，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-023-U02「核对显式继续」关联 FM-023，高风险，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U03 — 控制操作可见性
 
@@ -152,7 +152,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-023-TC-06。请求停止后断线，立即继续应被拒绝。回查停止并补齐条件后只续跑 A，B 的候选不变。另用一份事项验证取消后无新增调度且历史仍可读。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测停止请求到实际确认的耗时、未退出的子执行数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，在旧尝试停止待查时连续点击继续，再把旧完成事件投给新尝试。新的执行最多创建一次，旧事件不能结束新尝试。 检查 U03/after。
-- [ ] Commit/PR：FM-023-U03「控制操作可见性」关联 FM-023，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-023-U03「控制操作可见性」关联 FM-023，常规，建议第 3 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -238,8 +238,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。复查停止、审批、交付与处置。拒绝候选不等于条目终结，仍有在途写入时不得结项。另查 17 项技能及模型、指令、扩展旧版本。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-027](../../issue/FM-027-联验批次07从两票交接到经办人领取结果.md) [#62](https://github.com/ChaoDiDiaoAA/Flowmate/issues/62)、[FM-056](../../issue/FM-056-在桌面恢复中心只继续获准事项.md) [#91](https://github.com/ChaoDiDiaoAA/Flowmate/issues/91) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 已按研发 Goal 在本地检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 

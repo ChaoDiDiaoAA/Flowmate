@@ -1,6 +1,6 @@
 # PLAN — 按扩展依赖和实例状态控制启用停用与释放
 
-> 任务 ID: FM-041 | 任务规格：[FM-041](../../issue/FM-041-按扩展依赖和实例状态控制启用停用与释放.md) [GitHub #76](https://github.com/ChaoDiDiaoAA/Flowmate/issues/76)（唯一 Issue） | 实施计划：[PLAN.md](./FM-041-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
+> 任务 ID: FM-041 | 任务规格：[FM-041](../../issue/FM-041-按扩展依赖和实例状态控制启用停用与释放.md) [GitHub #76](https://github.com/ChaoDiDiaoAA/Flowmate/issues/76)（唯一 Issue） | 实施计划：[PLAN.md](./FM-041-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #155](https://github.com/ChaoDiDiaoAA/Flowmate/pull/155) · 91ba364<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L436) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W4 / Lane K · 资源与执行负责人 · 随 W4 汇合（FM-027） · 验证排位 21 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -112,7 +112,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-041-TC-20。从「分开选择与运行」触发一次并观察「仍有依赖时拒绝停用，解除后新请求不再装配」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测配置切换延迟、停止到确认时间与残存实例数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，存在必需依赖时拒绝停用并列出阻塞技能。未确认停止时不释放，不以卸载页面充当停机。 检查 U01/after。
-- [ ] Commit/PR：FM-041-U01「分开选择与运行」关联 FM-041，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-041-U01「分开选择与运行」关联 FM-041，高风险，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 按实例确认释放
 
@@ -126,7 +126,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-041-TC-05。在测试会话加载发票核对扩展，尝试带依赖停用。解除依赖后确认新请求不再装配。旧实例停止时中断连接，查回停止结果前不得显示已释放。 记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测配置切换延迟、停止到确认时间与残存实例数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，保留依赖该扩展的已授权技能并申请停用。应说明阻塞关系。断开停止回执后不得提前释放实例。 检查 U02/after。
-- [ ] Commit/PR：FM-041-U02「按实例确认释放」关联 FM-041，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-041-U02「按实例确认释放」关联 FM-041，常规，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -198,8 +198,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。复查停止、审批、交付与处置。拒绝候选不等于条目终结，仍有在途写入时不得结项。另查 17 项技能及模型、指令、扩展旧版本。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-042](../../issue/FM-042-限制子助手委派范围并核验预算与停止收口.md) [#77](https://github.com/ChaoDiDiaoAA/Flowmate/issues/77) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 已按研发 Goal 在本地检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 

@@ -1,6 +1,6 @@
 # FM-018 按当前候选和交付资格汇总获准发票
 
-[#53](https://github.com/ChaoDiDiaoAA/Flowmate/issues/53) · [计划](../../plans/v2.2/FM-018-PLAN.md) · a565492 上的候选 · Windows · Bun 1.4.5
+[#53](https://github.com/ChaoDiDiaoAA/Flowmate/issues/53) · [计划](../../../../plans/v2.2/FM-018-PLAN.md) · a565492 上的候选 · Windows · Bun 1.4.5
 
 ## 验证范围
 

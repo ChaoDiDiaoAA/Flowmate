@@ -1,6 +1,6 @@
 # FM-025 只读展示原设备审批并验证单次授权
 
-[#60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60) · [计划](../../plans/v2.2/FM-025-PLAN.md) · 06323b2 上的候选 · Windows · Bun 1.4.5
+[#60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60) · [计划](../../../../plans/v2.2/FM-025-PLAN.md) · 06323b2 上的候选 · Windows · Bun 1.4.5
 
 ## 单次审批与只读状态
 
@@ -21,7 +21,7 @@
 ## 复验与限制
 
 - `bun --no-env-file run typecheck` 通过。bun --no-env-file test --isolate --timeout 60000 ./tests/service/desktop-routing.unit.test.ts ./tests/core/application/personal-approval-wait.integration.test.ts ./tests/core/application/personal-browser-flow.integration.test.ts ./tests/core/application/personal-desktop-rebind.integration.test.ts ./tests/core/application/cloud-desktop-relay.integration.test.ts ./tests/core/application/cloud-desktop-bridge.integration.test.ts ./tests/core/application/cloud-desktop-gateway.integration.test.ts ./tests/core/application/cloud-desktop-review.integration.test.ts ./tests/core/storage/invoice-work-desktop.integration.test.ts ./tests/core/storage/invoice-work-browser.integration.test.ts ./tests/desktop/personal-browser-actions.unit.test.ts ./tests/desktop/personal-desktop-actions.unit.test.ts ./tests/desktop/cloud-desktop-controller.unit.test.ts ./tests/desktop/kimi-webbridge.unit.test.ts ./tests/finance/device-approvals.integration.test.ts 通过 98 项、934 条断言。Windows 跳过 4 项 Linux 套接字和进程测试。使用 Bun 1.4.5 构建两份桥接及网关测试与所需进程入口，在断网 Linux 容器中通过 17 项、60 条断言，含上述 4 项。
-- desktop doctor 与 Playwright 串行运行 `tests/desktop/personal-agent.e2e.test.ts` 和 `tests/desktop/cloud-desktop.e2e.test.ts` 中关联的 6 条路径。初次缺少路径跳过两项，显式指定安装目录后，设备桥 2.0.32 未连接扩展导致两项失败。隔离目录的官方 WebBridge 2.0.45 和已有 2.0.45 扩展在独立 Edge 配置中通过启动和读取两项。另四项为 KimiCU 启动、受控输入、工作区重连和 IPC 身份。系统 Chrome 隔离配置没有加载扩展，网页读取用例名称中的 Chrome 不能作为实际宿主依据。
+- desktop doctor 与 Playwright 串行运行 `tests/desktop/personal-agent.e2e.test.ts` 和 `tests/desktop/cloud-desktop.e2e.test.ts` 中关联的 6 条路径。初次缺少路径跳过两项，显式指定安装目录后，设备桥 2.0.32 未连接扩展导致两项失败。隔离目录的官方 WebBridge 2.0.45 和已有 2.0.45 扩展在独立 Edge 配置中通过启动和读取两项。另四项为 KimiCU 启动、受控输入、工作区重连和 IPC 身份。系统 Chrome 隔离配置没有加载扩展。合并后改用独立 Chrome for Testing 和匹配的扩展，两项通过，用时 14.8 秒。测试守护进程已退出。
 - 手机为触控视口。财务状态接口和界面在独占边界内独立挂载，正式导航与跨端验收交公共入口协调者。未使用生产业务窗口。Figma 额度受限，未做动态节点对照。
 
 已关闭本轮测试实例，保留隔离验证输出。未执行远程 CI。
