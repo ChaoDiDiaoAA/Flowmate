@@ -31,11 +31,16 @@ async function read(path: string, signal: AbortSignal) {
   return response.json();
 }
 
-type Props = { scope: string; openTodo(value: z.output<typeof detail>): void; clearDetail(): void };
+export async function readAssignedTodo(selected: number, signal: AbortSignal) {
+  const next = detail.parse(await read('todos/' + selected, signal));
+  if (next.todo.todoId !== selected) throw Error('denied');
+  return next;
+}
+type Props = { scope: string; openTodo(value: z.output<typeof detail>): void; clearDetail(): void; embedded?: boolean };
 export function AssignedWorks(props: Props) {
   return <Inbox key={props.scope} {...props} />;
 }
-function Inbox({ openTodo, clearDetail }: Props) {
+function Inbox({ openTodo, clearDetail, embedded }: Props) {
   const [rows, setRows] = useState<{ todos: z.output<typeof todo>[]; works: z.output<typeof work>[] } | null>(null);
   const [items, setItems] = useState<z.output<typeof item>[]>([]);
   const [message, setMessage] = useState('');
@@ -76,9 +81,8 @@ function Inbox({ openTodo, clearDetail }: Props) {
     current.current = controller;
     try {
       if (kind === 'todos') {
-        const next = detail.parse(await read('todos/' + selected, controller.signal));
+        const next = await readAssignedTodo(selected,controller.signal);
         if (controller.signal.aborted) return;
-        if (next.todo.todoId !== selected) throw Error('denied');
         openTodo(next);
       } else {
         const next = await pageRows('works/' + selected,item,controller.signal);
@@ -94,14 +98,14 @@ function Inbox({ openTodo, clearDetail }: Props) {
     }
   }
   return <section className="assigned-inbox" aria-label="本人办理范围">
-    <header><h2>我的待办{rows && ' · ' + rows.todos.length}</h2>
+    <header><h2>{embedded ? '待办清单' : '我的待办'}{rows && ' · ' + rows.todos.length}</h2>
       <button type="button" onClick={() => setRetry(x => x+1)}>重新加载</button></header>
     <p role="status">{message}</p>
     {rows && <>
       {!rows.todos.length && <p>暂无待办</p>}
       {rows.todos.map(t => <button type="button" key={t.todoId} onClick={() => void open('todos',t.todoId)}>
         待办 {t.todoId} · 事项 W{t.workId} · 第 {t.itemId} 项</button>)}
-      <h2>我的事项 · {rows.works.length}</h2>
+      <h2>{embedded ? '获准事项' : '我的事项'} · {rows.works.length}</h2>
       {rows.works.map(w => <button type="button" key={w.workId} onClick={() => void open('works',w.workId)}>
         事项 W{w.workId} · {w.closed ? '已结束' : '办理中'}</button>)}
       {items.map(i => <p key={i.itemId}>发票 {i.document.id} · {i.document.version} · {labels[i.state]}</p>)}
