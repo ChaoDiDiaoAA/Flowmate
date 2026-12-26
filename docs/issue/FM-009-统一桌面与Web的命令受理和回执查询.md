@@ -1,7 +1,7 @@
 # [Wave-1] 统一桌面与 Web 的命令受理和回执查询
 
 ## 依赖与并行编排
-- **前置依赖**：[FM-008](./FM-008-建立可信登录与组织成员上下文.md) [#43](https://github.com/ChaoDiDiaoAA/Flowmate/issues/43)（登录成员，待验）、[FM-007](./FM-007-接入Electron工作台与受控桌面导航.md) [#42](https://github.com/ChaoDiDiaoAA/Flowmate/issues/42)（桌面导航，待验）。
+- **前置依赖**：[FM-008](./FM-008-建立可信登录与组织成员上下文.md) [#43](https://github.com/ChaoDiDiaoAA/Flowmate/issues/43)（登录成员已由 #122 交付）、[FM-007](./FM-007-接入Electron工作台与受控桌面导航.md) [#42](https://github.com/ChaoDiDiaoAA/Flowmate/issues/42)（桌面导航已由 #121 交付）。
 - **可并行兄弟 Issue**：⚡ 可与 **[FM-012](./FM-012-验证原件接收与解析服务的正式衔接.md) [#47](https://github.com/ChaoDiDiaoAA/Flowmate/issues/47)**（对方 `tests/experiments/material-intake.integration.test.ts`） 分别验证。本项 `apps/composition.ts` 等写入清单不相交。先分离账号、进程、端口、卷和测试数据。不能隔离时串行。
 - **后续解锁**：向 [FM-010](./FM-010-按对象和动作核验财务与经办人权限.md) [#45](https://github.com/ChaoDiDiaoAA/Flowmate/issues/45)、[FM-011](./FM-011-验证历史数据归属与版本迁移的可恢复性.md) [#46](https://github.com/ChaoDiDiaoAA/Flowmate/issues/46)、[FM-054](./FM-054-实现本机控制协议与当次执行许可.md) [#89](https://github.com/ChaoDiDiaoAA/Flowmate/issues/89) 提供同义受理与查回执通道，仍需满足其余门禁。
 - **独占修改边界**：契约协调者（A）独占 `apps/composition.ts`、`apps/host/dispatch.ts`、`apps/desktop/main/index.ts`、`apps/desktop/preload/index.ts`、`packages/core/src/application.ts`、`packages/core/src/index.ts`、`packages/contracts/src/index.ts`、`apps/cloud-authority-service.ts`、`apps/cloud-desktop-gateway.ts`、`packages/contracts/src/operation-envelope.ts`、`apps/web-api/src/entry.ts`、`apps/web-api/src/dispatch.ts`、`apps/web/src/transport/`、`tests/contracts/command-receipts.integration.test.ts`、`apps/host/command-registration/`。未建路径为提案。写入默认串行，共享入口由[总控](../architecture/DEVELOP.md)指定的负责人接线。
@@ -10,7 +10,7 @@
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-009 · v2.2.8 · 文档已确认 · 未启动实施 · M1 / W1 / A · 推荐第 7 轮** · [GitHub #44](https://github.com/ChaoDiDiaoAA/Flowmate/issues/44)（Open）。现有 IPC 与原输入查询有持久标识，浏览器尚无可核验的同义受理和查回执路径。
+**FM-009 · v2.2.8 · 已认领 · 本地验收通过 · M1 / W1 / A · 推荐第 7 轮** · [GitHub #44](https://github.com/ChaoDiDiaoAA/Flowmate/issues/44)（Open）。现有 IPC 与原输入查询有持久标识，浏览器尚无可核验的同义受理和查回执路径。
 
 1. **同义受理与查回执通道**：
    - 同一意图只有一笔回执，旧连接不触发新提交。
@@ -73,7 +73,7 @@ K 为 `Idempotency-Key`，V 为 `If-Match`。除身份流程外须带有效会�
    - **drive**：用已有测试命令分别走受控 IPC 和浏览器入口。提交后断开返回通道，恢复后查到同一结果。以同标识改变输入并注入旧连接事件，验证无重复副作用、无跨目标刷新。对照原操作和错误码。
    - **反例**：对已受理请求改一个金额并复用原操作号。应返回意图冲突，原金额、回执和已写入条数不变。
    - **evidence → cleanup**：保存脱敏请求、运行版本、退出码、前后状态与回执。清理本轮隔离资源后复核证据。不得停止共享服务或删除持久卷。
-   - **环境标注**：本项产品自检、模拟和实机分别待验。缺条件标受阻，独立记录本地、CI、合并和关闭。
+   - **环境标注**：[实验记录](../verification/issue-FM-009/contracts/windows-20261226/results.md)区分隔离实测与正式服务。缺条件标受阻，独立记录本地、CI、合并和关闭。
    - **停止条件**：先核对 M0 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据按总控与 PLAN 分项保存。
    - **Outer Loop**：Wave 或大功能收口时按 Source Wave → Live Pass → Triage 复核同义受理与查回执通道。文档漂移和验证工具缺口分别处理，产品缺陷另起 Issue。
 

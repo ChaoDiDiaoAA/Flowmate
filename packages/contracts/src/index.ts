@@ -1,4 +1,6 @@
 export * from './errors.ts';
+export * from './identity.ts';
+export * from './operation-envelope.ts';
 export * from './diagnostics.ts';
 export * from './ports.ts';
 export * from './runtime.ts';
