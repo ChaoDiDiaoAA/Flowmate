@@ -5,6 +5,7 @@ import { EntryIcon } from '../navigation/entry-icon';
 import { usePreferences } from '../account/use-preferences';
 import { Preferences } from '../account/preferences';
 import { FolderPanel } from '../folders/folder-panel';
+import { WorkHandoff } from './work-handoff.tsx';
 
 export function Brand() {
   return <div className="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
@@ -56,6 +57,7 @@ export function Workspace({ scope, roles, account, csrf }: { scope: string; role
   const links = menu.map(({ key, label }) => <button key={key} aria-current={key === view ? 'page' : undefined}
     onClick={() => navigate(key)} title={label}><EntryIcon name={key} />{label}</button>);
   const mobile = surface === 'mobile' || narrow;
+  const handoff = csrf && surface !== 'b' && ['todos','matters','supplement','process'].includes(view);
   const primary = surface === 'b' ? ['home', 'work', 'oa', 'account'] : ['todos', 'result', 'assistant', 'account'];
   const content = <>
     <header className="work-header">
@@ -70,7 +72,8 @@ export function Workspace({ scope, roles, account, csrf }: { scope: string; role
       <h1 tabIndex={-1} ref={title}>{name}</h1>
       {view === 'account' && <Preferences {...preferences} />}
       {view === 'workspace' && csrf && <FolderPanel scope={scope} csrf={csrf} />}
-      {view !== 'account' && !(view === 'workspace' && csrf) &&
+      {handoff && csrf && <WorkHandoff scope={scope} csrf={csrf} />}
+      {!handoff && view !== 'account' && !(view === 'workspace' && csrf) &&
         <div className="unavailable"><p>此功能尚未接入</p><button onClick={() => navigate('account')}>个人设置</button></div>}
     </div>
   </>;

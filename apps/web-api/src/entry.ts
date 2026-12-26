@@ -17,8 +17,8 @@ export function createWebApi(options: Options) {
     try {
       const url = new URL(request.url);
       if (url.origin !== options.origin) return failure(403, 'forbidden');
-      const folders = /^\/api\/v1\/me\/folders(?:\/|$)/.test(url.pathname);
-      if (!folders && /^\/api\/v1\/(auth|me)(\/|$)/.test(url.pathname)) return identity(request);
+      const personalResource = /^\/api\/v1\/me\/(folders|todos|works)(?:\/|$)/.test(url.pathname);
+      if (!personalResource && /^\/api\/v1\/(auth|me)(\/|$)/.test(url.pathname)) return identity(request);
       const operations = url.pathname.startsWith('/api/v1/operations/');
       const route = url.pathname.startsWith('/api/v2/workspaces/') ? options.workspace :
         url.pathname.startsWith('/api/v1/') ? options.business : undefined;
