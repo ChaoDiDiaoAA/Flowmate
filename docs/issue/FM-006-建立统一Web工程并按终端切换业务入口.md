@@ -1,7 +1,7 @@
 # [Wave-1][Parallel-U] 建立统一 Web 工程并按终端切换业务入口
 
 ## 依赖与并行编排
-- **前置依赖**：[FM-005](./FM-005-迁移共享界面并验证原型组件在主仓运行.md) [#40](https://github.com/ChaoDiDiaoAA/Flowmate/issues/40)（共享界面，待验）。
+- **前置依赖**：[FM-005](./FM-005-迁移共享界面并验证原型组件在主仓运行.md) [#40](https://github.com/ChaoDiDiaoAA/Flowmate/issues/40)（共享界面已由 #119 交付）。
 - **可并行兄弟 Issue**：⚡ 可与 **[FM-007](./FM-007-接入Electron工作台与受控桌面导航.md) [#42](https://github.com/ChaoDiDiaoAA/Flowmate/issues/42)**（对方 `apps/desktop/renderer/src/app.tsx`） 分别验证。本项 `apps/web/package.json` 等写入清单不相交。先分离账号、进程、端口、卷和测试数据。不能隔离时串行。
 - **后续解锁**：向 [FM-008](./FM-008-建立可信登录与组织成员上下文.md) [#43](https://github.com/ChaoDiDiaoAA/Flowmate/issues/43)、[FM-048](./FM-048-在持续集成中分开验证工程回归与受限实机任务.md) [#83](https://github.com/ChaoDiDiaoAA/Flowmate/issues/83) 提供一次 Web 构建和三种路由体验，仍需满足其余门禁。 本版另向 [FM-072](./FM-072-在桌面与 B 端核对审批来源和异常队列.md) [#107](https://github.com/ChaoDiDiaoAA/Flowmate/issues/107) 交接。
 - **独占修改边界**：前端协调者（U）独占 `apps/web/package.json`、`apps/web/index.html`、`apps/web/vite.config.ts`、`apps/web/src/main.tsx`、`apps/web/src/navigation/`、`apps/web/src/layout/`、`apps/web/src/account/`、`tests/web/web-navigation.integration.test.ts`。未建路径为提案。写入默认串行，共享入口由[总控](../architecture/DEVELOP.md)指定的负责人接线。
@@ -10,7 +10,7 @@
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-006 · v2.2.8 · 文档已确认 · 未启动实施 · M1 / W1 / U · 推荐第 5 轮** · [GitHub #41](https://github.com/ChaoDiDiaoAA/Flowmate/issues/41)（Open）。静态包分别提供入口，正式 Web 需要一次构建覆盖团队端、经办人电脑端和手机端。
+**FM-006 · v2.2.8 · 已认领 · 本地验收通过 · M1 / W1 / U · 推荐第 5 轮** · [GitHub #41](https://github.com/ChaoDiDiaoAA/Flowmate/issues/41)（Open）。静态包分别提供入口，正式 Web 需要一次构建覆盖团队端、经办人电脑端和手机端。
 
 1. **一次 Web 构建和三种路由体验**：
    - 刷新同一深链接后仍回到获准区域，未接入时没有模拟成功。
@@ -46,7 +46,7 @@
 |---|---|
 | 组件化 | B 端、C 端、手机 · Web 入口与手机导航。`SurfaceRouter(roles:Role[], route:Key, navigate: (intent) => void)` 是拟议视图边界。路由层持有历史，登出清空受限页面与挂起请求。|
 | 性能优化 | 首次启动记录 JS 传输量，切三入口核对按需分块。相同构建、设备和样本分别记录冷启动及热操作原始值，以 Performance 或 Profiler 比较前后分布和副作用，不承诺未测收益。|
-| 基础工程化 | apps/web/src/main.tsx、apps/web/src/navigation/。统一 Web 调试与构建由 06 提供，脚本尚未建立。共享导出、主题与主导航由 05–07 串行收口。 复用现有 React 与类型配置。拟建入口不可算作已通过。|
+| 基础工程化 | apps/web/src/main.tsx、apps/web/src/navigation/。统一 Web 调试与构建由 06 提供，已提供 dev、build 和 preview 脚本。共享导出、主题与主导航由 05–07 串行收口。 复用现有 React 与类型配置。拟建入口不可算作已通过。|
 | 接口信息 | 08 登录态 GET /api/v1/me。前期用角色夹具，未接入时禁用受限操作。分别显示加载、空白、失权、失败与恢复。切换目标时丢弃迟到响应，不自动补写。 |
 | 简单测试 | `tests/web/web-navigation.integration.test.ts`。同一 URL 切换角色后无权页面不可返回，手机我的仍可调主题。用最小交互断言核对实际 DOM、回调和调用次数，另验真实终端。|
 
@@ -64,7 +64,7 @@
    - **反例**：在经办人模式粘贴团队管理地址，再改为宽屏。页面不得解锁财务操作，也不能返回示例成功数据。
    - **界面对照**：在[静态站](https://flowmate.yycai.top/)复现可对照的界面操作，再在上述终端用同角色、数据和主题实测。按[原设计](https://www.figma.com/design/KR5KqPfflpd4mqWJzkzzou)核对节点、交互变体与前后截图，记录差异并复测。宽屏检查 1440×900、1280×800 下的焦点、键盘和溢出。手机检查 390×844、360×800 下的触控、返回与软键盘遮挡。无设计访问权时单列 Figma 待验。 核对 Web 入口与手机导航，保存操作前后截图、测试视口与状态差异。
    - **evidence → cleanup**：保存脱敏请求、运行版本、退出码、前后状态与回执。清理本轮隔离资源后复核证据。不得停止共享服务或删除持久卷。
-   - **环境标注**：本项产品自检、模拟和实机分别待验。缺条件标受阻，独立记录本地、CI、合并和关闭。
+   - **环境标注**：[实验记录](../verification/issue-FM-006/contracts/windows-20261226/results.md)区分隔离实测与正式服务。缺条件标受阻，独立记录本地、CI、合并和关闭。
    - **停止条件**：先核对 M0 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据按总控与 PLAN 分项保存。
    - **Outer Loop**：Wave 或大功能收口时按 Source Wave → Live Pass → Triage 复核一次 Web 构建和三种路由体验。文档漂移和验证工具缺口分别处理，产品缺陷另起 Issue。
 

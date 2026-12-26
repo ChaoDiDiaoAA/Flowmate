@@ -60,6 +60,16 @@
         "@types/node": "24.10.1",
       },
     },
+    "apps/web": {
+      "name": "@flowmate/web",
+      "dependencies": {
+        "@flowmate/ui": "workspace:*",
+      },
+      "peerDependencies": {
+        "react": "19.3.0",
+        "react-dom": "19.3.0",
+      },
+    },
     "packages/contracts": {
       "name": "@flowmate/contracts",
     },
@@ -316,6 +326,8 @@
     "@flowmate/shared": ["@flowmate/shared@workspace:packages/shared"],
 
     "@flowmate/ui": ["@flowmate/ui@workspace:packages/ui"],
+
+    "@flowmate/web": ["@flowmate/web@workspace:apps/web"],
 
     "@google/genai": ["@google/genai@2.21.0", "", { "dependencies": { "google-auth-library": "^10.3.0", "p-retry": "^4.6.2", "protobufjs": "^7.5.4", "ws": "^8.18.0" }, "peerDependencies": { "@modelcontextprotocol/sdk": "^1.25.2" }, "optionalPeers": ["@modelcontextprotocol/sdk"] }, "sha512-+PDtco2/Z0ONdzCGekCoCT+O1VJS9xJQNN4XzQpXG/t3El/SWWMkCWlFRO1KmivOHPa4Q0VjUYu1HBKCZ/v33Q=="],
 
