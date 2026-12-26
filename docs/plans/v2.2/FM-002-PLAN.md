@@ -1,6 +1,6 @@
 # PLAN — 固化四端业务样本和前端对照基线
 
-> 任务 ID: FM-002 | 任务规格：[FM-002](../../issue/FM-002-固化四端业务样本和前端对照基线.md) [GitHub #37](https://github.com/ChaoDiDiaoAA/Flowmate/issues/37)（唯一 Issue） | 实施计划：[PLAN.md](./FM-002-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing（已批准）<br>
+> 任务 ID: FM-002 | 任务规格：[FM-002](../../issue/FM-002-固化四端业务样本和前端对照基线.md) [GitHub #37](https://github.com/ChaoDiDiaoAA/Flowmate/issues/37)（唯一 Issue） | 实施计划：[PLAN.md](./FM-002-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #115](https://github.com/ChaoDiDiaoAA/Flowmate/pull/115) · c0db803<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L405) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M0 / W0 / Lane V · 验证协调者 · G0 基线 · 验证排位 2 · 常规验证<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -17,7 +17,7 @@
 - 边界：原目录依赖缺失时按锁文件在隔离副本复现，不改主仓依赖。缺失入口、重复编号或截图误带真实资料均不得记作通过。 联验使用已有业务入口，测试驱动不能修改业务生产者。
 - 已验证：通过本地 HTTP 服务器从发布包根部加载，使用隔离浏览器资料。记录 /、/b/、/c/、/mobile/ 及各自 #agent。入口计数与历史样例分开。不要重置日常浏览器数据。
 
-基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，尚未授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-002 为前缀。
+基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，由后续全量 Goal 授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-002 为前缀。
 
 | 验收 ID | Issue 原文 | 可观察判据 | 单元 | 用例 |
 |---|---|---|---|---|
@@ -102,7 +102,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-002-TC-12。从「固定四端输入」触发一次并观察「原 49 个入口、四端 OA 和 97 条会话各有稳定定位」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测各端打开样例到正文出现的耗时和切页重挂次数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，原目录依赖缺失时按锁文件在隔离副本复现，不改主仓依赖。缺失入口、重复编号或截图误带真实资料均不得记作通过。 检查 U01/after。
-- [ ] Commit/PR：FM-002-U01「固定四端输入」关联 FM-002，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-002-U01「固定四端输入」关联 FM-002，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 核对桌面助手
 
@@ -116,7 +116,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-002-TC-13。从「核对桌面助手」触发一次并观察「右栏仍指 B-002，单纯导航不增加消息」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测各端打开样例到正文出现的耗时和切页重挂次数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，只使用合成票据和临时用户。历史场景不注册为新路由。 检查 U02/after。
-- [ ] Commit/PR：FM-002-U02「核对桌面助手」关联 FM-002，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-002-U02「核对桌面助手」关联 FM-002，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 区分浏览器入口
 
@@ -130,7 +130,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-002-TC-06。对静态站与新版静态包 分别抽查 S2、S28、S36、S47。核对入口数 13＋13＋9＋14，S2 切页保持 B-002，手机返回保持 S47。故意更换中栏票据，右栏仍指向原票。验证报告能区分静态与正式来源。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测各端打开样例到正文出现的耗时和切页重挂次数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，在隔离清单中去掉一个手机入口并重复一个样例号。检查必须同时报出缺项和重号，恢复后计数正确。 检查 U03/after。
-- [ ] Commit/PR：FM-002-U03「区分浏览器入口」关联 FM-002，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-002-U03「区分浏览器入口」关联 FM-002，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -195,8 +195,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。检查功能地图能定位原始操作。缺失能力逐项登记，M0 通过才允许正式接入。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-005](../../issue/FM-005-迁移共享界面并验证原型组件在主仓运行.md) [#40](https://github.com/ChaoDiDiaoAA/Flowmate/issues/40) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 本轮按授权完成本地等价检查、实机验证和 OCR，PR 已自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 
@@ -211,7 +211,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境与验证基线就绪。逐项核实 Merged 或有明确范围授权的 LocalVerified，当前未核准。
-- 执行授权：本次仅授权文档和 GitHub Issue 同步。未进入 Ready。G0 基线。
+- [x] 前置依赖、环境与验证基线就绪。FM-001 已通过 PR #112 合并并完成主线回归。
+- 执行授权：按全量 Goal 授权执行至主线验收和关单。G0 基线。
 - 停止：先核实隔离环境。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、缺少本项所需的原始样本或需越界写入时停止实施。证据按总控与 PLAN 分项保存。 超出文件清单、失权、数据不可恢复或未决外部效果必须停止对应步骤。
 - 完成：所有适用 AC、T、L、P、R 和门禁有可复核证据，清理完成且未决项已处理。分别记录本地、实机、提交、CI、审核、合并与关闭。

@@ -18,6 +18,18 @@ node node_modules/@playwright/test/cli.js test tests/desktop/invoice-form.e2e.te
 if ($LASTEXITCODE -ne 0) { throw '发票验收失败，保留诊断。' }
 ```
 
+## 可选工具与发票技能
+
+在隔离桌面打开技能页，查找发票技能，核对工具说明与启用状态。切换版本后查回原会话，确认没有重复执行。工具注册与请求回执另用合成表格验证。
+
+```powershell
+bun --no-env-file test --isolate --timeout 30000 -t optional-invoice- ./tests/core/resources/resources.integration.test.ts
+if ($LASTEXITCODE) { throw '检查工具声明和回执' }
+node node_modules/@playwright/test/cli.js test tests/desktop/resources.e2e.test.ts --workers=1 --reporter=line --output=test-results/w0-resources
+```
+
+核对[四个分支](../../../../docs/verification/issue-FM-003/baseline/windows-20261226/results.md)。未授权时基础技能可发现，表格工具声明和回执均为零。正常页、空页和无效页各有一次声明和一次回执，分别返回表格、空数组和明确错误。两组测试各 4 项，界面截图不能证明模型收到哪些工具。
+
 ## Gotchas
 
 2026-12-15 在 Node.js 24.23.0、Bun 1.4.4 下实际通过。本轮完整发票测试文件也已通过；以后单独运行 accept-export 时，不能据此认证其他失败路径。

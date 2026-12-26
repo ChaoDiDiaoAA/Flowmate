@@ -1,6 +1,6 @@
 # PLAN — 修复发票技能可选工具声明与发现结果不一致
 
-> 任务 ID: FM-003 | 任务规格：[FM-003](../../issue/FM-003-修复发票技能可选工具声明与发现结果不一致.md) [GitHub #38](https://github.com/ChaoDiDiaoAA/Flowmate/issues/38)（唯一 Issue） | 实施计划：[PLAN.md](./FM-003-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
+> 任务 ID: FM-003 | 任务规格：[FM-003](../../issue/FM-003-修复发票技能可选工具声明与发现结果不一致.md) [GitHub #38](https://github.com/ChaoDiDiaoAA/Flowmate/issues/38)（唯一 Issue） | 实施计划：[PLAN.md](./FM-003-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #114](https://github.com/ChaoDiDiaoAA/Flowmate/pull/114) · 2e180e1<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L404) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M0 / W0 / Lane K · 发票业务负责人 · G0 基线 · 验证排位 1 · 常规验证<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -92,7 +92,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-003-TC-13。从「还原失败分叉」触发一次并观察「能指出四例各自首个偏差，未复现时不得先改产品」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测资源发现至首个请求的耗时及工具调用数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，区分工具未授予、工具可用但无表格、调用页码错误。缺增强能力须保留基础流程，不得伪造就绪或放宽授权。若根因分属不同层且超界，停止相关改动并报告。 检查 U01/after。
-- [ ] Commit/PR：FM-003-U01「还原失败分叉」关联 FM-003，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-003-U01「还原失败分叉」关联 FM-003，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 校正首个偏差层
 
@@ -106,7 +106,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-003-TC-14。从「校正首个偏差层」触发一次并观察「缺可选工具依然发现 invoice v2，已授权的空表和页错不被误报为未授权」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测资源发现至首个请求的耗时及工具调用数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，对比工具集合、清单、已发现列表和实际请求，不能用空结果推断没有技能。 检查 U02/after。
-- [ ] Commit/PR：FM-003-U02「校正首个偏差层」关联 FM-003，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-003-U02「校正首个偏差层」关联 FM-003，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 重验真实请求
 
@@ -120,7 +120,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-003-TC-06。先运行 `bun --no-env-file test --timeout 30000 -t 'optional-invoice-' tests/core/resources/resources.integration.test.ts` 复现。再从桌面选择 invoice v2，用有表、空表、越界页与禁用表格工具的测试件逐次请求。对照 SDK、实际请求和回执，四例必须通过，缺工具时无对应调用。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测资源发现至首个请求的耗时及工具调用数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，只移除 list_invoice_tables 的授权，再给一个无表格页面。前者不能调用该工具，后者仍可调用但结果为空。两项均须保留 invoice v2 基础能力。 检查 U03/after。
-- [ ] Commit/PR：FM-003-U03「重验真实请求」关联 FM-003，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-003-U03「重验真实请求」关联 FM-003，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -182,8 +182,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。检查功能地图能定位原始操作。缺失能力逐项登记，M0 通过才允许正式接入。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-015](../../issue/FM-015-从单票取证与金额复算生成可追溯候选.md) [#50](https://github.com/ChaoDiDiaoAA/Flowmate/issues/50)、[FM-040](../../issue/FM-040-把十七个技能样例接入真实能力检查与受控试用.md) [#75](https://github.com/ChaoDiDiaoAA/Flowmate/issues/75) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 未来获授权的研发 Goal 执行本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 本轮按授权完成本地等价检查、实机验证和 OCR，PR 已自动合并。远程 CI 不执行。
 
 ## 6. 风险、迁移与回滚
 

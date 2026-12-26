@@ -1,6 +1,6 @@
 # PLAN — 建立四端隔离验证入口并核实启动与清理
 
-> 任务 ID: FM-001 | 任务规格：[FM-001](../../issue/FM-001-建立四端隔离验证入口并核实启动与清理.md) [GitHub #36](https://github.com/ChaoDiDiaoAA/Flowmate/issues/36)（唯一 Issue） | 实施计划：[PLAN.md](./FM-001-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
+> 任务 ID: FM-001 | 任务规格：[FM-001](../../issue/FM-001-建立四端隔离验证入口并核实启动与清理.md) [GitHub #36](https://github.com/ChaoDiDiaoAA/Flowmate/issues/36)（唯一 Issue） | 实施计划：[PLAN.md](./FM-001-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #112](https://github.com/ChaoDiDiaoAA/Flowmate/pull/112) · c6560de<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L403) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（隔离入口实测中）<br>
 > M0 / W0 / Lane V · 验证协调者 · G0 基线 · 验证排位 1 · 常规验证<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -92,7 +92,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-001-TC-09。从「隔离身份与资源」触发一次并观察「两轮根不同且不能写入另一轮」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测启动至 doctor 返回的毫秒数、残余 PID 与端口数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，缺依赖、凭据、可写目录或端点被占用时，明确阻塞对应检查。禁止回退用户默认库，清理只处理本次启动的进程与数据。 检查 U01/after。
-- [ ] Commit/PR：FM-001-U01「隔离身份与资源」关联 FM-001，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-001-U01「隔离身份与资源」关联 FM-001，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 区分失败和缺环境
 
@@ -106,7 +106,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-001-TC-10。从「区分失败和缺环境」触发一次并观察「正常为 0、断言失败为 1、资源阻塞为 2」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测启动至 doctor 返回的毫秒数、残余 PID 与端口数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，同一根目录不可同时被两个写入者占用。保留可访问的清理记录。 检查 U02/after。
-- [ ] Commit/PR：FM-001-U02「区分失败和缺环境」关联 FM-001，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-001-U02「区分失败和缺环境」关联 FM-001，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 手动验证后自举
 
@@ -120,7 +120,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-001-TC-06。在干净 Windows 测试账户启动 Electron 和静态站，记录各自根目录与 PID。占用测试端口再启动，应报告冲突。中断后执行清理，外部进程和已有文件仍在，重复清理不报误删。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测启动至 doctor 返回的毫秒数、残余 PID 与端口数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，让外部进程占用端口，并在同级目录放入保留文件。执行清理后，端口仍由外部进程持有，保留文件可读。 检查 U03/after。
-- [ ] Commit/PR：FM-001-U03「手动验证后自举」关联 FM-001，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-001-U03「手动验证后自举」关联 FM-001，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -178,8 +178,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。检查功能地图能定位原始操作。缺失能力逐项登记，M0 通过才允许正式接入。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-002](../../issue/FM-002-固化四端业务样本和前端对照基线.md) [#37](https://github.com/ChaoDiDiaoAA/Flowmate/issues/37)、[FM-004](../../issue/FM-004-用同一批次验证Web接入与企业业务宿主边界.md) [#39](https://github.com/ChaoDiDiaoAA/Flowmate/issues/39)、[FM-012](../../issue/FM-012-验证原件接收与解析服务的正式衔接.md) [#47](https://github.com/ChaoDiDiaoAA/Flowmate/issues/47)、[FM-050](../../issue/FM-050-核验本地唯一写者与启动修正.md) [#85](https://github.com/ChaoDiDiaoAA/Flowmate/issues/85)、[FM-051](../../issue/FM-051-建立本机Docker三服务与受限桥接.md) [#86](https://github.com/ChaoDiDiaoAA/Flowmate/issues/86) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 未来获授权的研发 Goal 执行本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 本轮按授权完成本地等价检查、实机验证和 OCR，PR 已自动合并。远程 CI 不执行。
 
 ## 6. 风险、迁移与回滚
 
