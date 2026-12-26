@@ -1,6 +1,6 @@
 # PLAN — 实现本机控制协议与当次执行许可
 
-> 任务 ID: FM-054 | 任务规格：[FM-054](../../issue/FM-054-实现本机控制协议与当次执行许可.md) [GitHub #89](https://github.com/ChaoDiDiaoAA/Flowmate/issues/89)（唯一 Issue） | 实施计划：[PLAN.md](./FM-054-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified · Windows 电源实机待补测<br>
+> 任务 ID: FM-054 | 任务规格：[FM-054](../../issue/FM-054-实现本机控制协议与当次执行许可.md) [GitHub #89](https://github.com/ChaoDiDiaoAA/Flowmate/issues/89)（唯一 Issue） | 实施计划：[PLAN.md](./FM-054-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #140](https://github.com/ChaoDiDiaoAA/Flowmate/pull/140) · 27257aa · Windows 电源实机待补测<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L419) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W2 / Lane T · 控制协议负责人 · G10 执行许可 · 验证排位 11 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -171,7 +171,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - 隔离环境与 fixture：WIN-MAIN、finance、revision 8、旧 epoch 3、已验证原卷及 W41/W43/W45。使用合成数据与独立身份。禁止生产凭据。每个反例恢复独立起点。
 - 失败尝试：记录实际退出码、失败输入、脱敏日志、必要截图与回执。失败后换运行目录，不覆盖旧证。
 - 清理：结束本轮监听、临时进程和测试会话，释放本轮夹具并复查原始数据及证据仍可读。禁止删除持久卷或停止共享服务。
-- 未验证/阻塞：见[本机实测与阻塞项](../../verification/issue-FM-054/contracts/windows-20261226/results.md)。Mock、静态回放与实机结果分别记录。Docker 和 PG 通过隔离联验，Windows 电源实机待补测，不阻塞。
+- 未验证/阻塞：见[本机实测与待补测项](../../verification/issue-FM-054/contracts/windows-20261226/results.md)。Mock、静态回放与实机结果分别记录。Docker 和 PG 通过隔离联验，Windows 电源实机待补测，不阻塞。
 - 证据根（拟）：`docs/verification/issue-FM-054/contracts/<run-id>/`。以运行号替换占位，各表相对路径接在此根之后。每项记录被测版本、环境、操作及清理结果。
 
 **测试用例矩阵。** 先按指定方法准备输入。L 在目标端执行，T 走定向测试。角色、原版本与权限沿用本项夹具。需要外部效果的反例只对获准测试接缝注入。
