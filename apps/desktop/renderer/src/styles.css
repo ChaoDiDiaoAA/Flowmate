@@ -422,6 +422,24 @@ h1 { margin-bottom: 0; color: var(--foreground); line-height: 1.25; font-family:
 .sidebar-empty { margin: 4px 10px; color: var(--foreground-subtle); font-size: 13px; line-height: 1.45; }
 .sidebar-status { display: flex; align-items: center; gap: 9px; padding: 0 12px 2px; color: var(--foreground-subtle); font-size: 13px; }
 .sidebar-status .status-dot { margin-top: 0; }
+.desktop-command {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  min-height: 38px;
+  padding: 0 10px;
+  color: var(--foreground-muted);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.desktop-command:hover { background: var(--surface-hover); color: var(--foreground); }
+.desktop-command kbd { font: 12px var(--font-sans-stack); white-space: nowrap; }
+@media (max-width: 1199px) {
+  .rail:not(.expanded) .desktop-command { width: 44px; justify-content: center; padding: 0; }
+  .rail:not(.expanded) .desktop-command span { display: none; }
+}
 .desktop-locations { color: var(--foreground); background: var(--surface); width: min(480px, 92vw); padding: 24px; border: 1px solid var(--border); border-radius: 16px; }
 .desktop-locations::backdrop { background: rgb(10 20 32 / 38%); }
 .desktop-locations header, .desktop-locations > div { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
