@@ -13,7 +13,7 @@ export const PACKAGED_MIGRATIONS = ['001_provider.sql', '002_agent_sessions.sql'
   '017_subagent_runs.sql', '018_subagent_parallel.sql', '019_research.sql', '020_direct_content.sql', '021_personal_agent.sql', '022_research_steps.sql', '023_runtime_scopes.sql', '024_desktop_actions.sql', '025_browser_reads.sql', '026_personal_item_lanes.sql', '027_openviking_memory.sql', '028_invoice_peer_reviews.sql', '029_invoice_work_feedback.sql', '030_personal_observations.sql'] as const;
 
 export const PACKAGED_NATIVE_TOOLS = { rg: { name: 'ripgrep', version: '15.2.0' }, fd: { name: 'fd', version: '10.4.2' } } as const;
-export const PACKAGED_BUN_VERSION = '1.4.4' as const;
+export const PACKAGED_BUN_VERSION = '1.4.5' as const;
 export const PACKAGED_SERVICE_FILES = ['apps/service.js', 'apps/service-manager.js', 'service/FlowmateRuntime.exe',
   'resources/service/FlowmateRuntime.xml', 'licenses/winsw@2.12.0/LICENSE.txt', 'resources/prompts/invoice/prompt.md'] as const;
 export const PACKAGED_REQUIRED_FILES = ['bin/bun.exe', 'bin/photon_rs_bg.wasm', 'bin/rg.exe', 'bin/fd.exe',
@@ -35,7 +35,7 @@ function isRuntimeMember(path: string): boolean {
 export const PackagedReleaseSchema = z.object({
   version: z.literal(1), releaseId: z.string().uuid(), productVersion: z.string().regex(/^\d+\.\d+\.\d+(?:-[\w.-]+)?$/),
   platform: z.literal('win32'), arch: z.literal('x64'),
-  bunVersion: z.enum(['1.4.0', PACKAGED_BUN_VERSION]), electronVersion: z.literal('44.4.5'), sdkVersion: z.literal('1.4.0'),
+  bunVersion: z.enum(['1.4.0', '1.4.4', PACKAGED_BUN_VERSION]), electronVersion: z.literal('44.4.5'), sdkVersion: z.literal('1.4.0'),
   pluginVersion: z.literal('0.19.0'), schemaVersion: z.union([z.literal(22), z.literal(23), z.literal(24), z.literal(25), z.literal(26), z.literal(27), z.literal(28), z.literal(29), z.literal(30)]), settingsVersion: z.literal(7),
   service: z.object({ wrapperVersion: z.literal('2.12.0'), framework: z.literal('net461') }).strict().optional(),
   files: z.array(z.string().refine(isRuntimeMember)).min(PACKAGED_REQUIRED_FILES.length - 8).max(20_000),

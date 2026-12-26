@@ -376,7 +376,7 @@ Resolves #125
 | Unit 分片 | 2 |
 | Integration 分片 | 7 |
 | Electron 冒烟分片 | 2 |
-| 运行时 | Node.js 24、Bun 1.4.4 |
+| 运行时 | Node.js 24、Bun 1.4.5 |
 
 迁移时先做以下动作。
 

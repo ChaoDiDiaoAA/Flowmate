@@ -1,6 +1,6 @@
 # Flowmate 云端服务文件
 
-这些文件是发票 Personal Agent 混合模式的 Ubuntu 部署模板。每个目标服务器都需要单独验证服务、权限隔离、SSH 和恢复流程。生成包的命令在 Linux x86_64、Bun 1.4.4 环境执行：
+这些文件是发票 Personal Agent 混合模式的 Ubuntu 部署模板。每个目标服务器都需要单独验证服务、权限隔离、SSH 和恢复流程。生成包的命令在 Linux x86_64、Bun 1.4.5 环境执行：
 
 ```sh
 bun --no-env-file run scripts/package-cloud.ts /绝对路径/新目录

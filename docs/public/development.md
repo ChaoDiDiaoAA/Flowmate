@@ -4,7 +4,7 @@
 
 ## Environment and entry points
 
-Use Windows x64, Node.js 24 and Bun 1.4.4. The manifests pin Pi SDK 1.4.0 and the Durable adapter's `pi-durable` 1.4.0, as well as pi-subagents 0.19.0, Electron 44.4.5, React 19.3.0 and TypeScript 5.8.3. From the repository root:
+Use Windows x64, Node.js 24 and Bun 1.4.5. The manifests pin Pi SDK 1.4.0 and the Durable adapter's `pi-durable` 1.4.0, as well as pi-subagents 0.19.0, Electron 44.4.5, React 19.3.0 and TypeScript 5.8.3. From the repository root:
 
 ```powershell
 bun install --frozen-lockfile

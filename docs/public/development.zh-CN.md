@@ -4,7 +4,7 @@
 
 ## 环境与入口
 
-使用 Windows x64、Node.js 24 和 Bun 1.4.4。清单固定 Pi SDK 1.4.0 和 Durable 适配器的 `pi-durable` 1.4.0，另固定 pi-subagents 0.19.0、Electron 44.4.5、React 19.3.0、TypeScript 5.8.3。在仓库根执行：
+使用 Windows x64、Node.js 24 和 Bun 1.4.5。清单固定 Pi SDK 1.4.0 和 Durable 适配器的 `pi-durable` 1.4.0，另固定 pi-subagents 0.19.0、Electron 44.4.5、React 19.3.0、TypeScript 5.8.3。在仓库根执行：
 
 ```powershell
 bun install --frozen-lockfile
