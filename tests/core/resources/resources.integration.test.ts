@@ -268,10 +268,12 @@ describe('P11 real resource files and native discovery', () => {
     const requested = id.startsWith('all-five') ? ids : [id];
     const calls = requested.flatMap(skill => [{ name: 'list_skill_resources', args: { skill } },
       { name: 'read_skill_resource', args: { skill, path: 'SKILL.md' } }, { name: 'read_skill_resource', args: { skill, path: 'references/guide.md' } }]);
-    const payloads: Array<{ messages: Array<{ role: string; content: string }> }> = [];
+    const payloads: Array<{ messages: Array<{ role: string; content: string }>; tools?: Array<{ function: { name: string } }> }> = [];
+    let firstRequestMs: number | undefined;
     let entered!: () => void;
     const secondRequest = new Promise<void>(resolve => { entered = resolve; });
     const server = await createHttpProvider(async request => {
+      if (optionalInvoice && !payloads.length) firstRequestMs = performance.now() - discoveryStarted;
       payloads.push(await request.json() as (typeof payloads)[number]);
       if (id === 'all-five-cancel' && payloads.length === 2) {
         entered();
@@ -297,6 +299,7 @@ describe('P11 real resource files and native discovery', () => {
       agentFactory: tools => new pi.PiAgentAdapter({ cwd: paths.data.runtimeDir, agentDir: paths.data.runtimeDir, tools,
         credentials: new InMemoryCredentialStore(), runtimeApiKey: 'controlled-sken-key' }) });
     if (!created.ok) throw new Error(created.error.code); const app = created.data; deferCleanup(() => app.close());
+    const discoveryStarted = performance.now();
     const catalog = await app.listResources(); if (!catalog.ok) throw new Error(catalog.error.code);
     const skills = catalog.data.items.filter(item => item.ref.kind === 'skill' && (optionalInvoice
       ? item.ref.id === 'invoice' && item.ref.version === 'v2' : ids.includes(item.ref.id)));
@@ -343,6 +346,15 @@ describe('P11 real resource files and native discovery', () => {
     const view = await app.queryRunResources({ sessionId: session.data.sessionId, runId: accepted.data.runId }); if (!view.ok) throw new Error(view.error.code);
     const system = payloads[0]!.messages.find(message => message.role === 'system')!.content;
     if (optionalInvoice) {
+      // The controlled Provider chooses its reply. Verify what it could actually call.
+      const toolNames = payloads[0]!.tools?.map(tool => tool.function.name) ?? [];
+      const declared = toolNames.filter(name => name === tableTool);
+      const receipts = payloads[1]?.messages.filter(message => message.role === 'tool') ?? [];
+      expect(firstRequestMs).toBeDefined();
+      console.info('Invoice skill verification', { id, firstRequestMs, declarations: declared.length, receipts: receipts.length });
+      expect(toolNames).toContain('read_invoice_evidence');
+      expect(declared).toHaveLength(missingTableTool ? 0 : 1);
+      expect(receipts).toHaveLength(missingTableTool ? 0 : 1);
       const evidence = view.data.evidence?.requests[0]?.contentChecks.find(check => check.scope === 'skill-readiness');
       const expected = missingTableTool ? `${tableTool} (unavailable; use the base procedure)` : `${tableTool} (available for this request)`;
       expect(system).toContain(expected);
@@ -351,7 +363,7 @@ describe('P11 real resource files and native discovery', () => {
       expect(view.data.frozen?.discoveredSkills).toEqual(selection.enabledSkills);
       expect(view.data.frozen?.skillIndex?.entries[0]?.optionalCapabilityChecks?.[0]?.available).toBe(!missingTableTool);
       if (!missingTableTool) {
-        const toolResult = payloads[1]!.messages.filter(message => message.role === 'tool').map(message => message.content).join('\n');
+        const toolResult = receipts[0]!.content;
         expect(toolResult).toContain(invalidTablePage ? 'The requested page does not exist.' : emptyTable ? '"tables":[]' : 'Invoice totals');
       }
       return;
