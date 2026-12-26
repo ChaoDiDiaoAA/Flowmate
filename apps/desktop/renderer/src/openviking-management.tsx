@@ -603,7 +603,7 @@ export function OpenVikingManagementPanel({ sidebar, onOpenFollowup, onBack, act
     {notice && <p className="ov-feedback ov-muted" role="status">{notice}</p>}
     {!connection && !busy && <div className="ov-empty">
       <h2>连接 OpenViking 管理服务</h2>
-      <p>选择本机或云端工作区的管理身份文件。</p>
+      <p>选择本机或自托管工作区的管理身份文件。切换管理身份不会迁移历史或改变原会话的记忆服务。</p>
     </div>}
     {connection && <>
       {!sidebar && receiptView}

@@ -131,3 +131,34 @@ export function createMemoryManager(options: { database: Pick<DbHandle, 'read' |
   }
   return { get, configure, updatePolicy, listEntries, readEntry, listOperations };
 }
+
+type PolicyDb=import('../storage/write-coordinator.ts').SynchronousDatabaseExecutor;
+export const policyChange=z.object({
+  enabled:z.boolean().optional(),allowRecall:z.boolean().optional(),
+  providerForNewSessions:z.enum(['native','openviking']).optional(),
+}).strict().refine(input=>Object.keys(input).length>0);
+
+export function installMemoryPolicy(db:Pick<PolicyDb,'exec'>){
+  db.exec(`CREATE TABLE IF NOT EXISTS folder_memory_policy(
+    folder INTEGER PRIMARY KEY REFERENCES scoped_folders(id), enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),
+    recall INTEGER NOT NULL CHECK(recall IN (0,1)),provider TEXT NOT NULL CHECK(provider IN ('native','openviking')),
+    revision INTEGER NOT NULL CHECK(revision>0)
+  ) STRICT`);
+}
+
+export function folderPolicy(db:PolicyDb,folder:number){
+  const row=db.query<{enabled:number;recall:number;provider:'native'|'openviking';revision:number}>(
+    'SELECT enabled,recall,provider,revision FROM folder_memory_policy WHERE folder=?').get(folder);
+  return {enabled:row?Boolean(row.enabled):true,allowRecall:row?Boolean(row.recall):true,
+    providerForNewSessions:row?.provider??'native',rev:row?.revision??1};
+}
+
+/** Legacy workspaces have no scope tables. An unassigned session in a scoped workspace must stay isolated. */
+export function sessionFolder(db:PolicyDb,sessionId:number){
+  if(!db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='scoped_sessions'").get())return undefined;
+  const row=db.query<{folder:number;orgId:string;userId:string}>(`SELECT f.id folder,f.org_id orgId,f.user_id userId
+    FROM scoped_sessions s JOIN scoped_folders f USING(org_id,user_id,folder_id)
+    WHERE s.session_id=? AND f.name IS NOT NULL`).get(sessionId);
+  if(!row||!db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='folder_memory_policy'").get())return null;
+  return {...row,...folderPolicy(db,row.folder)};
+}
