@@ -1,0 +1,4 @@
+.claim-reader { overflow-wrap: anywhere; padding-block: .75rem; max-width: 70ch; }
+.claim-reader section { border-block-start: 1px solid var(--border, #d6dce0); padding-bottom: 1rem; }
+.claim-reader button { min-height: 44px; padding-inline: .75rem; }
+.claim-reader button:focus-visible { outline: 2px solid var(--focus, #196b56); }

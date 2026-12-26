@@ -41,7 +41,7 @@ async function loadReportProof(options: ResearchEvidenceOptions, raw: unknown) {
       if (source.runId !== ref.runId || source.toolCallId !== ref.toolCallId
         || body.data.slice(ref.locator.start, ref.locator.end) !== ref.locator.quote)
         return fail(appError('research_evidence_mismatch', 'tool', 'The report quote cannot be verified against saved evidence.'));
-      if (review) sources.set(source.sourceSnapshotId, source);
+      if (review || source.kind === 'document') sources.set(source.sourceSnapshotId, source);
       if (report.cited) {
         const selected = numbers.get(researchCitationKey({ claimId, evidenceIndex }));
         if (selected) references.push({ ...selected, relation, source, locator: ref.locator });
@@ -79,6 +79,17 @@ async function loadReportProof(options: ResearchEvidenceOptions, raw: unknown) {
     }
     if (!researchReviewBindingsMatch(review, claims, [...sources.values()]))
       return fail(appError('research_evidence_mismatch', 'tool', 'The review evidence bindings or source context do not match the saved report evidence.'));
+  }
+  // Reading large source files can yield while document access changes.
+  const originals = [...sources.values()].filter(source => source.kind === 'document');
+  if (originals.length) {
+    const visible = await options.database.read(store => originals.every(source => {
+      if (source.documentId === null) return false;
+      const current = store.documents.get(source.documentId);
+      return current.ok && !current.data.isHidden && current.data.status === 'available'
+        && current.data.parsedArtifactId === source.artifactId;
+    })).catch(() => false);
+    if (!visible) return fail(appError('research_source_denied', 'tool', 'A report source is no longer available.'));
   }
   references.sort((left, right) => left.number - right.number);
   return ok({ task, report, claims, passages, numbers, references });
