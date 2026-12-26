@@ -373,7 +373,7 @@ function ProcessingRecord({ jobId, listed, back, removed, ...actions }: HistoryA
     <header><h2 ref={sourceTitle} tabIndex={-1}>第 {evidence.source.page} 页依据</h2>
       <button type="button" className="text-button" onClick={closeEvidence}>返回本次处理</button></header>
     {evidence.pending && <p role="status">正在读取原文…</p>}
-    {evidence.source.quote && <p>引文：{evidence.source.quote}</p>}
+    {!evidence.pending && !evidence.error && evidence.source.quote && <p>引文：{evidence.source.quote}</p>}
     {evidence.error && <p role="alert">{evidence.error} <button type="button" className="text-button" onClick={() => void viewEvidence(evidence.source)}>重试</button></p>}
     {evidence.text && <blockquote>{evidence.text}</blockquote>}
   </section> : <section className="processing-followup" aria-label="本次处理详情">

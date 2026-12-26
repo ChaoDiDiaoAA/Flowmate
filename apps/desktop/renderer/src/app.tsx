@@ -1613,13 +1613,13 @@ export function App() {
   async function reviewInvoiceSource(source: SourceRef) {
     const generation = ++sourceReviewGeneration.current, epoch = workspaceHostEpoch.current;
     const current = () => generation === sourceReviewGeneration.current && epoch === workspaceHostEpoch.current && hostReadyRef.current;
-    setSourceReview(previous => ({ source, text: JSON.stringify(previous?.source) === JSON.stringify(source) ? previous!.text : null, loading: true, error: null }));
+    setSourceReview({ source, text: null, loading: true, error: null });
     try {
       const contents = await readInvoiceEvidence(source, current, errorMessage);
       if (current() && contents) setSourceReview({ source, loading: false, ...contents });
     } catch (error) {
-      if (current()) setSourceReview(previous => ({ source, text: JSON.stringify(previous?.source) === JSON.stringify(source) ? previous!.text : null,
-        loading: false, error: error instanceof Error ? error.message : '无法读取来源。' }));
+      if (current()) setSourceReview({ source, text: null,
+        loading: false, error: error instanceof Error ? error.message : '无法读取来源。' });
     }
   }
 
@@ -3509,7 +3509,7 @@ export function App() {
           <div className="panel-head"><h2>来源依据</h2><button className="text-button" onClick={() => { sourceReviewGeneration.current++; setSourceReview(null); }}>关闭来源</button></div>
           <p>{documents.find(item => item.documentRef.id === sourceReview.source.documentId)?.displayName
              ?? historicalDocuments[sourceReview.source.documentId]?.displayName ?? '发票'} · 第 {sourceReview.source.page} 页</p>
-          <p>引文： {sourceReview.source.quote ?? '未保存'}</p>
+          {!sourceReview.loading && !sourceReview.error && <p>引文： {sourceReview.source.quote ?? '未保存'}</p>}
           {sourceReview.loading && <p role="status">正在加载来源内容…</p>}
           {sourceReview.error && <p role="alert">{sourceReview.error}<button className="text-button" onClick={() => void reviewInvoiceSource(sourceReview.source)}>重新加载来源</button></p>}
           {sourceReview.text !== null && <pre>{sourceReview.text || '未提取到文本'}</pre>}

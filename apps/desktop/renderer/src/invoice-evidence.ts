@@ -1,8 +1,10 @@
 import type { Result, SourceRef } from '@flowmate/contracts';
-import { MAX_INVOICE_BLOCKS_PER_PAGE } from '../../../../packages/contracts/src/invoice.ts';
+import { MAX_INVOICE_BLOCKS_PER_PAGE, SourceRefSchema } from '../../../../packages/contracts/src/invoice.ts';
 
-export async function readInvoiceEvidence(source: SourceRef, current: () => boolean,
+export async function readInvoiceEvidence(reference: SourceRef, current: () => boolean,
   readError: (result: Result<unknown>) => string = () => '无法读取原文，请重试。') {
+  if (!current()) return null;
+  const source = SourceRefSchema.parse(reference);
   const index = await window.flowmate.listDocumentPages({ documentId: source.documentId });
   if (!current()) return null;
   if (!index.ok) throw new Error(readError(index));
