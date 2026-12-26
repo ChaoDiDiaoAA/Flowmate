@@ -10,6 +10,18 @@ import { createDurableRuntime, type DurableRuntimeOptions } from '@flowmate/runt
 import { createDurableHistoryReader } from '../packages/runtime-durable/src/history.ts';
 import { cloudNativeLane, type CloudRuntimeSession, type CloudRuntimeStore } from './cloud-runtime-storage.ts';
 
+type PhaseWorker=ReturnType<typeof import('../packages/core/src/self-hosted/dispatch/claims.ts').createDispatch>;
+
+/** Keep the original ticket and request through native lookup, submission and lease reconciliation. */
+export function routeClaimedPhase(worker:PhaseWorker,lease:Parameters<PhaseWorker['deliver']>[0],
+  runtime:Pick<DurableRuntimePort,'getSubmission'|'submit'>,input:Parameters<DurableRuntimePort['submit']>[0]){
+  const request=structuredClone(input),q=structuredClone(lease.query);
+  if(request.workId!==q.workId || request.sessionId!==q.sessionId || request.attemptId!==q.attemptId ||
+    request.itemId!==q.itemId || request.participant!==q.participant || request.requestId!==q.requestId)
+    return Promise.resolve('stale' as const);
+  return worker.deliver(lease,()=>runtime.getSubmission(q),()=>runtime.submit(request));
+}
+
 export type CloudRuntimeOperation = Exclude<keyof DurableRuntimePort, 'close'> | 'readQueue' | 'controlQueue' | 'queryQueueControl' | 'resultStatus' | 'retryResult';
 export type CloudRuntimeGrant = { binding: CloudRuntimeBinding; state: 'allocated' } |
   { binding: CloudRuntimeBinding; state: 'ready'; nativeConversationId: number };
