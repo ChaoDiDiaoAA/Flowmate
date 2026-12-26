@@ -3,10 +3,44 @@ import { writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { buildCloudSshLaunch } from '../../apps/desktop/main/cloud-ssh-launch.ts';
+import { buildCloudSshLaunch, registeredBridge } from '../../apps/desktop/main/cloud-ssh-launch.ts';
+import { inspectEnvironment, pinnedHost } from '../../deploy/self-hosted/environment.ts';
 import { mkdtempSync } from '../support/resources.ts';
 
 const windows = test.skipIf(process.platform !== 'win32');
+test('the deployment has two control services and one isolated worker with external stores', async () => {
+  const config = Bun.YAML.parse(await Bun.file(join(import.meta.dir, '../../deploy/self-hosted/compose.yaml')).text()) as {
+    services: Record<string, { profiles: string[]; volumes: string[]; restart: string; network_mode?: string; ports?: string[] }>;
+    volumes: Record<string, { external: boolean }>;
+  };
+  const services = config.services;
+  expect(Object.keys(services).sort()).toEqual(['agent-worker', 'authority', 'bridge']);
+  expect(services.bridge!.ports).toEqual(['127.0.0.1:2222:22']);
+  expect(services.authority!.ports).toBeUndefined();
+  expect(services['agent-worker']!.network_mode).toBe('none');
+  expect(services['agent-worker']!.volumes).toEqual(['native:/var/lib/flowmate-runtime',
+    'runtime_rpc:/run/flowmate-runtime', 'callback_rpc:/run/flowmate-authority-runtime:ro']);
+  for (const [name, service] of Object.entries(services)) {
+    expect(service.profiles).toEqual([name === 'agent-worker' ? 'execution' : 'control']);
+    expect(service.restart).toBe('no');
+    expect(service.volumes.join()).not.toContain('docker.sock');
+  }
+  expect(Object.values(config.volumes).every(volume => volume.external)).toBe(true);
+});
+windows('personal transport rejects changed registration, address, account, keys and mixed host lists before launch', async () => {
+  const target = { ...fixture(), host: '127.0.0.1', port: 2222 };
+  const hostKey = 'ssh-ed25519 ' + 'A'.repeat(68);
+  const pin = pinnedHost(hostKey);
+  const registration = { ...target, workspaceId: 'case-one', hostKey };
+  expect(registeredBridge(target, 'case-one', registration, pin)).toBe(true);
+  for (const change of [{ host: 'localhost' }, { host: 'example.invalid' }, { username: 'worker' },
+    { port: 22 }, { knownHostsPath: 'elsewhere' }, { privateKeyPath: 'other' }, { instanceId: 'legacy' }])
+    expect(registeredBridge({ ...target, ...change }, 'case-one', registration, pin)).toBe(false);
+  expect(registeredBridge(target, 'case-two', registration, pin)).toBe(false);
+  expect(registeredBridge(target, 'case-one', registration, pin + 'B')).toBe(false);
+  expect(registeredBridge(target, 'case-one', registration, pin + '\n' + pin)).toBe(false);
+  expect(await inspectEnvironment('remote', 'control')).toEqual({ local: false, stores: [], blockers: ['local_context_required'] });
+});
 function fixture() {
   const root = mkdtempSync(join(tmpdir(), 'Flowmate SSH 测试 '));
   const privateKeyPath = join(root, 'client key'), knownHostsPath = join(root, 'known hosts');

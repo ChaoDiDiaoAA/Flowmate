@@ -1,0 +1,16 @@
+Port 22
+ListenAddress 0.0.0.0
+PidFile /tmp/sshd.pid
+HostKey /var/lib/flowmate-ssh/host
+AuthorizedKeysFile /var/lib/flowmate-ssh/authorized_keys
+AllowUsers flowmate-bridge
+AuthenticationMethods publickey
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+PermitRootLogin no
+PermitTTY no
+DisableForwarding yes
+PermitUserRC no
+PermitUserEnvironment no
+UsePAM no
+ForceCommand /usr/local/bin/bun /srv/cloud-desktop-bridge.js

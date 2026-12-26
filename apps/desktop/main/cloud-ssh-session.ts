@@ -4,7 +4,7 @@ import { z } from 'zod';
 import { CLOUD_DESKTOP_MAX_IN_FLIGHT, CLOUD_DESKTOP_MAX_TRANSPORT_REQUESTS, CLOUD_DESKTOP_RESERVED_CONTROL,
   CloudDesktopEnvelopeSchema, CloudWorkspaceIdSchema, appError, cloudDesktopFailure, fail, ok, parseCloudDesktopResult,
   type CloudDesktopCommand, type Result } from '@flowmate/contracts';
-import { buildCloudSshLaunch } from './cloud-ssh-launch.ts';
+import { buildPersonalSshLaunch } from './cloud-ssh-launch.ts';
 import { safeChildEnvironment } from './host-client.ts';
 
 const maxFrameBytes = 14 * 1024 * 1024 + 64 * 1024;
@@ -138,8 +138,9 @@ export class CloudSshSession {
 
 /** Connect only after the dedicated SSH key and trusted host key have been configured. */
 export async function connectCloudSsh(target: unknown, workspaceId: string): Promise<Result<CloudSshSession>> {
-  const parsedWorkspace = CloudWorkspaceIdSchema.safeParse(workspaceId), launch = buildCloudSshLaunch(target);
+  const parsedWorkspace = CloudWorkspaceIdSchema.safeParse(workspaceId);
   if (!parsedWorkspace.success) return fail(appError('input_invalid', 'input', 'The cloud workspace is invalid.'));
+  const launch = await buildPersonalSshLaunch(target, parsedWorkspace.data);
   if (!launch.ok) return launch;
   try {
     const env = safeChildEnvironment(false);

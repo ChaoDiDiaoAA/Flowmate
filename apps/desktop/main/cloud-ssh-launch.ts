@@ -1,9 +1,35 @@
-import { lstatSync, realpathSync } from 'node:fs';
+import { lstatSync, readFileSync, realpathSync } from 'node:fs';
+import { deploymentRoot, inspectEnvironment, pinnedHost, readRegistration } from '../../../deploy/self-hosted/environment.ts';
 import { isIP } from 'node:net';
 import { isAbsolute, join, relative, resolve } from 'node:path';
 import { appError, CloudDesktopTargetSchema, fail, ok, type CloudDesktopTarget, type Result } from '@flowmate/contracts';
 
 export type CloudSshTarget = CloudDesktopTarget;
+
+export function registeredBridge(raw: unknown, workspaceId: string,
+  registration: Pick<CloudSshTarget, 'privateKeyPath' | 'knownHostsPath'> & { workspaceId: string; hostKey: string }, knownHosts: string) {
+  const parsed = CloudDesktopTargetSchema.safeParse(raw);
+  return parsed.success && parsed.data.host === '127.0.0.1' && parsed.data.port === 2222
+    && parsed.data.username === 'flowmate-bridge' && workspaceId === registration.workspaceId
+    && parsed.data.knownHostsPath === registration.knownHostsPath
+    && parsed.data.privateKeyPath === registration.privateKeyPath && knownHosts.trim() === pinnedHost(registration.hostKey);
+}
+
+/** Only the local Personal Agent uses this registration. OpenViking has its own SSH target. */
+export async function buildPersonalSshLaunch(raw: unknown, workspaceId: string): Promise<ReturnType<typeof buildCloudSshLaunch>> {
+  const rejected = fail(appError('input_invalid', 'input', 'Check the local Personal Agent registration.'));
+  const knownHostsPath = join(deploymentRoot, 'known_hosts');
+  try {
+    const registration = { ...readRegistration(),
+      knownHostsPath, privateKeyPath: join(deploymentRoot, 'client') };
+    if (!trustedFile(knownHostsPath) || !registeredBridge(raw, workspaceId, registration, readFileSync(knownHostsPath, 'utf8')))
+      return rejected;
+    const report = await inspectEnvironment('desktop-linux', 'execution');
+    if (report.blockers.length || readRegistration().instanceId !== registration.instanceId
+      || !registeredBridge(raw, workspaceId, registration, readFileSync(knownHostsPath, 'utf8'))) return rejected;
+    return buildCloudSshLaunch(raw);
+  } catch { return rejected; }
+}
 
 function validHost(host: string): boolean {
   if (isIP(host)) return true;
