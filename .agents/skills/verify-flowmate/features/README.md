@@ -6,7 +6,7 @@
 | [研究](research.md) | `tests/desktop/research.e2e.test.ts` 的完整研究配方 | 2026-12-15 本机通过；保留截图和 PDF |
 | [发票复核](invoice-review.md) | `tests/desktop/invoice-form.e2e.test.ts` 的 accept-export 配方 | 2026-12-26 在 749b022 重验接受与导出。覆盖版本定位和失联回查，见分项记录 |
 | [四端静态回放](showcase.md) | 桌面、B、C、手机工作区和补件回查 | 2026-12-26 在 c0db803 上通过 6 项。仅验证静态交互 |
-| [Web、桌面与组织权限](web-and-access.md) | W1 受控授权、回执、导航、材料及旧库 | 2026-12-26 补入私有目录与本机自托管入口。执行许可的物理电源场景受阻 |
+| [Web、桌面与组织权限](web-and-access.md) | W1 受控授权、回执、导航、材料及旧库 | 2026-12-26 补入私有目录与本机自托管入口。执行许可已在 27257aa 回归，三项 Windows 电源实机待补测，不阻塞 |
 
 2026-12-26 在 Windows 上使用本机 Bun 1.4.5 复验前三条配方，3 项通过。另复验发票技能 4 个工具分支及 4 条桌面资源路径。见 [W0 记录](../../../../docs/architecture/DEVELOP.md)。
 

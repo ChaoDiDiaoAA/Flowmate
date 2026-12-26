@@ -6,7 +6,7 @@
 > **任务规格模板**：[Issue](C:/Users/yyc/.codex/instructions/github-issue-template.md) · [本地唯一规格](../issue/) ｜ **实施计划模板**：[PLAN.md](C:/Users/yyc/.codex/instructions/PLAN.md)。实施与测试合并在 [76 份独立计划](../plans/v2.2/) 中。不另建同任务 SPEC。<br>
 > **技能库**：`C:/Users/yyc/.codex/plugins/cache/cursor-plugins/pstack/0.15.51/skills/` ｜ **项目验证 Skill**：`.agents/skills/verify-flowmate/SKILL.md` 桌面与四端演示配方 ｜ **证据目录**：`docs/verification/`，已验项见第五章<br>
 > **交付门禁**：按全量 Goal 授权执行本地等价检查、实机、OCR 及自动合并，不执行远程 CI。独立企业试点与正式发布另核准。
-> **当前状态**：v2.2.8 已完成 W0–W1，W2 已交付 4/5，W3 已交付 5/9。21 项已关闭，55 项 Open。W2 的 #89 缺 Windows 电源实测。W3 的 #54–57 及 M1 后续阶段未放行。
+> **当前状态**：v2.2.8 已完成 W0–W2，W3 已交付 5/9。22 项已关闭，54 项 Open。#89 的三项 Windows 实机待补测，不阻塞。下一项 #54。M1 仍需 #54–57 交付。
 
 **从哪里读起。** 先看第五章的授权、依赖与证据，再从第二章进入规格。无任务前置的是 01 和 03。01 扩展验证入口，03 独立复现老故障。02 已完成四端静态基线，正式业务路径按各波验收。
 
@@ -416,7 +416,7 @@ flowchart TD
 | W2 | [FM-051 容器接线](../issue/FM-051-建立本机Docker三服务与受限桥接.md) [#86](https://github.com/ChaoDiDiaoAA/Flowmate/issues/86) | Z · Serial-Gate | `deploy/self-hosted/` 等 4 项 | 01 | 50 | 替换成未登记地址或旧公钥，拨号及数据传输均为零。从 Worker 不得直连 PG。 | 已交付 / PR #130 / 主线通过 |
 | W2 | [FM-052 业务专库](../issue/FM-052-接入既有PostgreSQL并迁移业务事务.md) [#87](https://github.com/ChaoDiDiaoAA/Flowmate/issues/87) | S · Serial-Gate | `packages/core/src/storage/self-hosted/` 等 3 项 | 11、51 | 53 | 在 COMMIT 回包前断开，重连查原凭证。相同请求不能新增一笔补件或重复决定。 | 已交付 / PR #131 / 主线通过 |
 | W2 | [FM-053 原生卷](../issue/FM-053-核验原生卷绑定与Pi任务恢复.md) [#88](https://github.com/ChaoDiDiaoAA/Flowmate/issues/88) | N · pstack Gate | `apps/cloud-runtime-storage.ts` 等 3 项 | 50、51 | 52 | 同一检查点重复中断至第 5 次且无中止指令应停驻。有 abortRequested 的记录不得当作可重试任务。 | 已交付 / PR #132 / 主线通过 |
-| W2 | [FM-054 执行许可](../issue/FM-054-实现本机控制协议与当次执行许可.md) [#89](https://github.com/ChaoDiDiaoAA/Flowmate/issues/89) | T · Serial-Gate | `packages/contracts/src/pa-control.ts` 等 4 项 | 09、52、53 | 无 | 只读及重复启用均不调度旧事项，逐项选择有独立结果，旧 epoch 外发次数为零。 | 受阻 / #89 / 电源待验 |
+| W2 | [FM-054 执行许可](../issue/FM-054-实现本机控制协议与当次执行许可.md) [#89](https://github.com/ChaoDiDiaoAA/Flowmate/issues/89) | T · Serial-Gate | `packages/contracts/src/pa-control.ts` 等 4 项 | 09、52、53 | 无 | 只读及重复启用均不调度旧事项，逐项选择有独立结果，旧 epoch 外发次数为零。 | 已交付 / PR #140 / 电源待补测 |
 | W3 | [FM-013 原件绑定](../issue/FM-013-登记票据并将原件与解析版本可靠绑定.md) [#48](https://github.com/ChaoDiDiaoAA/Flowmate/issues/48) | I · Parallel | `packages/data/src/documents.ts` 等 9 项 | 10、11、12、52 | 28 | 同名两版均在，失败项可定位且不会污染可处理集合。 | 已交付 / PR #133 / 主线通过 |
 | W3 | [FM-028 私有目录](../issue/FM-028-为本人建立可持久查询的一级私有目录.md) [#63](https://github.com/ChaoDiDiaoAA/Flowmate/issues/63) | S · Parallel | `apps/desktop/renderer/src/workspace.tsx` 等 8 项 | 10、11 | 13、15、21、22 | 改名保持 ID，跨组织无结果，空名或超长输入不写入。 | 已交付 / PR #134 / 主线通过 |
 | W3 | [FM-014 证据定位](../issue/FM-014-从台账与原件工作台定位证据和只读历史.md) [#49](https://github.com/ChaoDiDiaoAA/Flowmate/issues/49) | I · Parallel | `apps/desktop/renderer/src/invoice-evidence.ts` 等 6 项 | 13 | 19 | 同一引用切换页面后位置不变，失权后原文不可见。 | 已交付 / PR #135 / 主线通过 |
@@ -729,7 +729,8 @@ FM 编号为本地主键。各行 GitHub 链接均来自远端回执。以后新
 | 2026-12-23 | v2.2.8 规格同步 | 61 份修订、15 份新建，主线总验 [#84](https://github.com/ChaoDiDiaoAA/Flowmate/issues/84) 调整至 W9 | 用户确认本版架构、规格、DAG 与 76 份计划。新增 [#97](https://github.com/ChaoDiDiaoAA/Flowmate/issues/97) 至 [#111](https://github.com/ChaoDiDiaoAA/Flowmate/issues/111)。 | 76 项 Open，未认领、未实施 |
 | 2026-12-26 | W0 · M0 | main · c0db803，#36–38 已关闭 | Source Wave 核对聊天、研究与发票。Live Pass 重跑隔离、技能四例、原有配方 3 项、资源及四端 10 项。Triage 为 changed，补齐[验证地图](../../.agents/skills/verify-flowmate/features/README.md)。 | W1 先验证 04、12。E2E 170 通过，5 条件跳过。跨 Windows 账户、物理手机和真实设备桥未验。远程 CI 未运行。 |
 | 2026-12-26 | W1 · M1 | main · 61df2b3，#39–47 已关闭 | Source Wave 核对原有四份配方。Live Pass 单元 1704/3、集成 3081/60、E2E 170/5（通过/跳过）。首次 E2E 导航计数失败 5 项，[#125](https://github.com/ChaoDiDiaoAA/Flowmate/pull/125) 修复后完整重跑 E2E，0 失败。Triage 为 changed，补充[验证地图](../../.agents/skills/verify-flowmate/features/web-and-access.md)。 | 受控身份源、只读自托管夹具和副本迁移不替代生产验收。W2 先核对 50、51。远程 CI 未运行。 |
-| 2026-12-26 | W2、W3 · M1 进行中 | main · 749b022，#48–51、#63、#85–88 已关闭 | Source Wave 复核 5 份功能配方。Live Pass 隔离 5 项，桌面聊天、研究、发票各 1 项，静态回放 6 项，Web 与身份等 24 项通过。补充[发票](../../.agents/skills/verify-flowmate/features/invoice-review.md)和[自托管与权限](../../.agents/skills/verify-flowmate/features/web-and-access.md)配方。 | #89 仍需 W01、W04、W08。W2、W3 尚未收口。远程 CI 未执行。 |
+| 2026-12-26 | W2、W3 · M1 进行中 | main · 749b022，#48–51、#63、#85–88 已关闭 | Source Wave 复核 5 份功能配方。Live Pass 隔离 5 项，桌面聊天、研究、发票各 1 项，静态回放 6 项，Web 与身份等 24 项通过。补充[发票](../../.agents/skills/verify-flowmate/features/invoice-review.md)和[自托管与权限](../../.agents/skills/verify-flowmate/features/web-and-access.md)配方。 | 当时未完成的电源场景见下行。远程 CI 未执行。 |
+| 2026-12-26 | W2 · M1 | main · 27257aa，#85–89 全部关闭 | Source Wave 核对五份配方。Live Pass 隔离 5 项、桌面 6 项、四端回放 6 项、Web 与权限 24 项通过。Triage 为 changed，补充[研究](../../.agents/skills/verify-flowmate/features/research.md)和[执行许可](../../.agents/skills/verify-flowmate/features/web-and-access.md)。 | G10 第一段通过。用户认可 #89 的隔离实测和电源模拟。TC-10、11、12 实机待补测，不阻塞。#54 可进入。远程 CI 未执行。 |
 
 定向复验记录。`bun --no-env-file test --isolate --timeout 30000 ./tests/core/resources/resources.integration.test.ts -t "optional-invoice-"` 在 8a40de1 通过 4 项，失败 0 项，6.36 秒。后续完整文件 36 项和桌面资源 4 项均通过，见 FM-003 证据。历史轮次与数字不是本版进度。
 
@@ -737,7 +738,7 @@ FM 编号为本地主键。各行 GitHub 链接均来自远端回执。以后新
 
 **启动判断。** 先核实规格确认、总控批准、独立 PLAN 路径与批准记录。再核对前一里程碑、本行全部直接前置、共享资源与验证基线。每项前置默认要求 Merged 且相应门禁通过。仅在明确授权、标明适用版本和下游范围后，可用 LocalVerified 代替指定合并条件。当前没有此类授权。所有任务均非 Ready。M0、M1、M2 分别指第一章 G0、G4（含 G9、G10 起始段）、G6（含 G11） 的放行记录。
 
-[计划目录](../plans/v2.2/)按 FM 编号平铺，数字依次为 U、AC、TC。76 个节点、161 条直接依赖、218 个实施单元、959 项 AC、1432 个 TC。均为计划量。2026-12-26 回读 GitHub。已交付 21 项，其余按依赖推进。
+[计划目录](../plans/v2.2/)按 FM 编号平铺，数字依次为 U、AC、TC。76 个节点、161 条直接依赖、218 个实施单元、959 项 AC、1432 个 TC。均为计划量。2026-12-26 回读 GitHub。已交付 22 项，其余按依赖推进。
 
 | 版本/Wave | 任务 ID | 唯一规格（Issue 或 SPEC.md） | PLAN.md 路径/批准 | 依赖门禁 | 本地验收证据 | Commit | PR/CI | 远端状态 |
 |---|---|---|---|---|---|---|---|---|
@@ -757,7 +758,7 @@ FM 编号为本地主键。各行 GitHub 链接均来自远端回执。以后新
 | 2.2.8 / W2 | FM-051 | [FM-051 容器接线](../issue/FM-051-建立本机Docker三服务与受限桥接.md) | [PLAN](../plans/v2.2/FM-051-PLAN.md) · Done / 已合并 · 3/12/15 | M0＋01 | [实测](../verification/issue-FM-051/contracts/windows-20261226/results.md) | 6adcd46 | [#130](https://github.com/ChaoDiDiaoAA/Flowmate/pull/130) / 远程未执行 | [#86](https://github.com/ChaoDiDiaoAA/Flowmate/issues/86) · Closed |
 | 2.2.8 / W2 | FM-052 | [FM-052 业务专库](../issue/FM-052-接入既有PostgreSQL并迁移业务事务.md) | [PLAN](../plans/v2.2/FM-052-PLAN.md) · Done / 已合并 · 3/9/12 | M0＋11、51 | [实测](../verification/issue-FM-052/contracts/windows-20261226/results.md) | 472f3d0 | [#131](https://github.com/ChaoDiDiaoAA/Flowmate/pull/131) / 远程未执行 | [#87](https://github.com/ChaoDiDiaoAA/Flowmate/issues/87) · Closed |
 | 2.2.8 / W2 | FM-053 | [FM-053 原生卷](../issue/FM-053-核验原生卷绑定与Pi任务恢复.md) | [PLAN](../plans/v2.2/FM-053-PLAN.md) · Done / 已合并 · 3/18/27 | M0＋50、51 | [实测](../verification/issue-FM-053/contracts/windows-20261226/results.md) | 1b4ad95 | [#132](https://github.com/ChaoDiDiaoAA/Flowmate/pull/132) / 远程未执行 | [#88](https://github.com/ChaoDiDiaoAA/Flowmate/issues/88) · Closed |
-| 2.2.8 / W2 | FM-054 | [FM-054 执行许可](../issue/FM-054-实现本机控制协议与当次执行许可.md) | [PLAN](../plans/v2.2/FM-054-PLAN.md) · Blocked / 实机未齐 · 4/18/28 | M0＋09、52、53 | [阻塞证据](../verification/issue-FM-054/contracts/windows-20261226/results.md) | 无 | 无 / 未执行 | [#89](https://github.com/ChaoDiDiaoAA/Flowmate/issues/89) · Open |
+| 2.2.8 / W2 | FM-054 | [FM-054 执行许可](../issue/FM-054-实现本机控制协议与当次执行许可.md) | [PLAN](../plans/v2.2/FM-054-PLAN.md) · Done / 电源待补测 · 4/18/28 | M0＋09、52、53 | [实测](../verification/issue-FM-054/contracts/windows-20261226/results.md) | 27257aa | [#140](https://github.com/ChaoDiDiaoAA/Flowmate/pull/140) / 远程未执行 | [#89](https://github.com/ChaoDiDiaoAA/Flowmate/issues/89) · Closed |
 | 2.2.8 / W3 | FM-013 | [FM-013 原件绑定](../issue/FM-013-登记票据并将原件与解析版本可靠绑定.md) | [PLAN](../plans/v2.2/FM-013-PLAN.md) · Done / 已合并 · 4/22/34 | M0＋10、11、12、52 | [实测](../verification/issue-FM-013/contracts/windows-20261226/results.md) | b567371 | [#133](https://github.com/ChaoDiDiaoAA/Flowmate/pull/133) / 远程未执行 | [#48](https://github.com/ChaoDiDiaoAA/Flowmate/issues/48) · Closed |
 | 2.2.8 / W3 | FM-028 | [FM-028 私有目录](../issue/FM-028-为本人建立可持久查询的一级私有目录.md) | [PLAN](../plans/v2.2/FM-028-PLAN.md) · Done / 已合并 · 3/16/24 | M0＋10、11 | [实测](../verification/issue-FM-028/contracts/windows-20261226/results.md) | 33504a4 | [#134](https://github.com/ChaoDiDiaoAA/Flowmate/pull/134) / 远程未执行 | [#63](https://github.com/ChaoDiDiaoAA/Flowmate/issues/63) · Closed |
 | 2.2.8 / W3 | FM-014 | [FM-014 证据定位](../issue/FM-014-从台账与原件工作台定位证据和只读历史.md) | [PLAN](../plans/v2.2/FM-014-PLAN.md) · Done / 已合并 · 3/18/27 | M0＋13 | [实测](../verification/issue-FM-014/contracts/windows-20261226/results.md) | 695cfda | [#135](https://github.com/ChaoDiDiaoAA/Flowmate/pull/135) / 远程未执行 | [#49](https://github.com/ChaoDiDiaoAA/Flowmate/issues/49) · Closed |

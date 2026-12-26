@@ -36,7 +36,7 @@ node node_modules/@playwright/test/cli.js test tests/desktop/service-mode.e2e.te
 - [本机部署](../../../../docs/verification/issue-FM-051/contracts/windows-20261226/results.md)。仅在已登记的本机项目核对 SSH、网络和卷。共享 PG 不随项目停止。
 - [业务事务](../../../../docs/verification/issue-FM-052/contracts/windows-20261226/results.md)。只在新建的隔离库执行。丢失提交回包时重查原凭证，回滚和跨工作区读取不泄露业务数据。
 - [原生卷](../../../../docs/verification/issue-FM-053/contracts/windows-20261226/results.md)。只读核验不唤醒任务。只对测试进程执行中断，五次无进展后核对停驻和中止标记。
-- [执行许可](../../../../docs/verification/issue-FM-054/contracts/windows-20261226/results.md)。#89 尚未合并。登录自启、关机和休眠等设备场景不得用进程内事件抵扣。
+- [执行许可](../../../../docs/verification/issue-FM-054/contracts/windows-20261226/results.md)。#89 已通过 [PR #140](https://github.com/ChaoDiDiaoAA/Flowmate/pull/140) 合并。仅启用时确认写者为零，选择 W41 后核对单写，停用后按原号查回执。拒绝旧代次和未选 W45。用户认可隔离实测与模拟，TC-10、11、12 的 Windows 实机验收待补测，不阻塞。
 
 ```powershell
 bun --no-env-file test --isolate --timeout 30000 ./tests/workspace/private-folders.integration.test.ts ./tests/desktop/cloud-ssh-launch.integration.test.ts ./tests/runtime-durable/storage.integration.test.ts ./tests/runtime-durable/pa-restart.integration.test.ts
