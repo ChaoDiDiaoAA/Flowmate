@@ -8,6 +8,8 @@ import { createResourceService, createToolExecutor, createInvoiceWorkToolBridge,
   createPersonalHistoryService, createInvoiceWorkApprovalWait, createInvoiceWorkCompactionCallbacks, createDesktopProposalTool, createDesktopExecutionTool, createDesktopReadTools,
   createPersonalInvoiceFormTool, createPersonalInvoiceFormObserveTool, createBrowserRequestTool, createBrowserExecutionTool, resolveInvoiceWorkToolScope, type InvoiceFormService } from '@flowmate/core';
 import type { DbHandle } from '../packages/core/src/storage/database.ts';
+import type { Principal } from '@flowmate/contracts';
+import type { ItemProgress } from '../packages/core/src/personal-agent/coordination.ts';
 import { createInvoiceWorkFeedback } from '../packages/core/src/personal-agent/feedback.ts';
 import { createPersonalObservations } from '../packages/core/src/personal-agent/observations.ts';
 import { buildInvoiceWorkContext, createDurableRuntime, createDurableSqliteStorage, prepareDurableModelBinding, DURABLE_SDK_VERSIONS,
@@ -19,6 +21,7 @@ import type { CloudQueueAuthority } from './cloud-queue-authority.ts';
 import type { PromptTraceBuffer } from '@flowmate/contracts';
 
 export type PersonalAgentRuntimeOptions = {
+  itemModelCallsLeft?: import('../packages/core/src/personal-agent/coordination.ts').InvoiceWorkCoordinatorOptions['itemModelCallsLeft'];
   memory?: { owner: { environment: 'local' | 'cloud'; ownerId: string }; runtime: ReturnType<typeof import('@flowmate/core').createMemoryRuntime> };
   database: DbHandle;
   definitions: Parameters<typeof createToolExecutor>[0]['definitions'];
@@ -394,6 +397,7 @@ export async function createPersonalAgentRuntime(options: PersonalAgentRuntimeOp
       return ok(undefined);
     } });
   coordinator = new InvoiceWorkCoordinator({ database, runtime, modelService, contexts, phaseObserver: observer,
+    itemModelCallsLeft: options.itemModelCallsLeft,
     governor, tasks, now, runtimeScope: options.cloud ? 'cloud' : 'local', sdk: DURABLE_SDK_VERSIONS, verifyResources: prepareResources,
     queueCancelled: options.cloud ? input => cloudQueue ? cloudQueue.wasCancelled(input)
       : Promise.resolve(fail(appError('cloud_queue_unavailable', 'runtime', 'The cloud queue authority is unavailable.', true))) : undefined,
@@ -472,3 +476,23 @@ export async function createPersonalAgentRuntime(options: PersonalAgentRuntimeOp
 }
 
 export type PersonalAgentRuntime = Extract<Awaited<ReturnType<typeof createPersonalAgentRuntime>>, { ok: true }>['data'];
+
+export function createItemProgressRoute(readAuthorized: (actor: Principal, workId: number, itemId: number) => Promise<ItemProgress | null>) {
+  return async (request: Request, actor: Principal) => {
+    const url = new URL(request.url);
+    const match = /^\/api\/v1\/works\/([1-9]\d*)\/items\/([1-9]\d*)\/progress$/.exec(url.pathname);
+    const headers = { 'Cache-Control': 'no-store' };
+    const missing = () => Response.json({ code: 'not_found', message: '无法读取目标', retryable: false, requestId: null },
+      { status: 404, headers });
+    if (request.method !== 'GET' || !match || url.search || !actor.roles.includes('finance')) return missing();
+    const workId = Number(match[1]), itemId = Number(match[2]);
+    if (!Number.isSafeInteger(workId) || !Number.isSafeInteger(itemId)) return missing();
+    try {
+      const progress = await readAuthorized(actor, workId, itemId);
+      if (!progress || progress.item.itemId !== itemId) return missing();
+      return Response.json(progress, { headers });
+    } catch {
+      return Response.json({ code: 'unavailable', message: '暂时无法读取进度', retryable: true, requestId: null }, { status: 503, headers });
+    }
+  };
+}
