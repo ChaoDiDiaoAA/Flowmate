@@ -4,7 +4,7 @@ import { appError, fail, ok, AppErrorSchema, DurableRunConfigSnapshotSchema, Dur
   type InvoiceWorkContextBuildInput, type AppError, type DurableAttemptIdentity, type DurableAttemptStopResult, type DurableModelBinding, type DurableRunConfigSnapshot,
   type DurableRuntimePort, type DurableSubmissionQuery, type DurableSubmissionView, type PersonalAgentConfiguration,
   type PersonalTaskView, type Result, type UsageRecord } from '@flowmate/contracts';
-import type { DbHandle } from '../storage/database.ts';
+import type { DbHandle, SqlDatabaseStore } from '../storage/database.ts';
 import type { DurableInvoiceGovernor } from './admission.ts';
 import type { InvoiceWorkModelService } from './models.ts';
 import type { InvoiceWorkContextSnapshot, InvoiceWorkPhaseContextService, InvoiceWorkPhaseObserver } from './phase-context.ts';
@@ -14,8 +14,51 @@ import { invoiceCandidateTodos } from './invoice-todos.ts';
 import { createInvoiceWorkApprovalWait } from './approval-wait.ts';
 import { invoiceWorkPhaseItemProgress } from './tool-scope.ts';
 
+export type ItemProgress = {
+  item: { itemId: number; document: { id: number; version: string }; state: 'pending' | 'waiting' | 'running' | 'review' | 'disposed' };
+  attemptId: number | null;
+  reason: string | null;
+};
+
+/** The caller verifies membership and document access in the same read scope. */
+export function readProgress(store: SqlDatabaseStore, workId: number, itemId: number): ItemProgress | null {
+  const found = store.invoiceWorks.get({ view: 'item', workId, itemId, limit: 100 });
+  if (!found.ok) {
+    if (found.error.code === 'invoice_work_not_found' || found.error.code === 'invoice_work_item_not_found') return null;
+    throw new CoordinationFault(found.error);
+  }
+  if (found.data.view !== 'item') return null;
+  const { item, work } = found.data;
+  const phase = store.db.query<{ attempt_id: number; closed_at: string | null; scheduler_state: string }, [number, number]>(
+    'SELECT attempt_id,closed_at,scheduler_state FROM invoice_work_phases WHERE work_id=? AND item_id=? ORDER BY id DESC LIMIT 1'
+  ).get(workId, itemId);
+  const attemptId = phase?.attempt_id ?? null;
+  const project = (state: ItemProgress['item']['state'], reason: string | null = null): ItemProgress =>
+    ({ item: { itemId, document: item.documentRef, state }, attemptId, reason });
+  if (item.disposition !== 'unresolved') return project('disposed');
+  if (work.status !== 'open') return project('waiting', '事项已结束');
+  let page = found.data;
+  for (;;) {
+    const todo = page.todos.find(t => t.applicable && t.action !== 'review');
+    if (todo) return project('waiting', todo.needed);
+    if (page.nextAfterTodoId === null) break;
+    const next = store.invoiceWorks.get({ view: 'item', workId, itemId, afterTodoId: page.nextAfterTodoId, limit: 100 });
+    if (!next.ok) throw new CoordinationFault(next.error);
+    if (next.data.view !== 'item') return null;
+    page = next.data;
+  }
+  if (phase && phase.attempt_id === work.execution.attempt?.attemptId && !phase.closed_at) {
+    if (phase.scheduler_state === 'waiting_approval') return project('waiting', '等待设备操作确认');
+    if (work.execution.runStatus === 'running' && phase.scheduler_state !== 'ready') return project('running');
+  }
+  if (item.candidateRef) return project('review');
+  return project('pending');
+}
+
 export type InvoiceWorkCoordinatorOptions = {
   database: Pick<DbHandle, 'read' | 'transaction' | 'recoveryError'>;
+  /** An optional item allowance can narrow, but never increase, the shared Work budget. */
+  itemModelCallsLeft?: (store: SqlDatabaseStore, target: { workId: number; attemptId: number; itemId: number }) => number;
   runtime: DurableRuntimePort;
   modelService: Pick<InvoiceWorkModelService, 'prepare' | 'restore'>;
   contexts: Pick<InvoiceWorkPhaseContextService, 'freezeInStore' | 'recoverFrozen'>;
@@ -310,11 +353,29 @@ export class InvoiceWorkCoordinator {
           if (selection.itemId === null) return null;
           const current = need(scope.invoiceWorks.get({ view: 'item', workId, itemId: selection.itemId }));
           if (current.view !== 'item') throw Error('invoice_item_required');
+          const left = this.options.itemModelCallsLeft?.(scope, { workId, attemptId, itemId: current.item.itemId });
+          if (left !== undefined) {
+            const item = current.item;
+            if (current.work.execution.attempt?.attemptId !== attemptId) return null;
+            if (!Number.isSafeInteger(left) || left < 0) throw Error('invalid_item_allowance');
+            if (left === 0) {
+              // Never replace an outstanding user decision or a live native submission.
+              if (item.todoCount || item.execution && item.execution.state !== 'closed') return null;
+              need(scope.invoiceWorks.replaceTodos({ workId, itemId: item.itemId, expectedRevision: item.revision,
+                at: this.options.now(), todos: [{ actor: 'user', action: 'repair', fieldPath: null,
+                  problem: '当前发票的模型调用预算已用完。', needed: '当前发票的模型调用预算已用完，请核对授权。',
+                  satisfiedBy: '核对原事项的授权后再继续。', basis: { origin: 'rule', documentRefs: [item.documentRef],
+                    sourceRefs: [], inputIds: [], candidateRef: item.candidateRef } }] }));
+              return 'item_waiting' as const;
+            }
+          }
           need(scope.invoiceWorks.prepareItemJob({ workId, itemId: current.item.itemId, expectedRevision: current.item.revision, at: this.options.now() }));
-          return need(scope.invoiceWorks.selectPhaseInput({ workId, attemptId, itemId: current.item.itemId }));
+          return { ...need(scope.invoiceWorks.selectPhaseInput({ workId, attemptId, itemId: current.item.itemId })), left };
         });
+        if (prepared === 'item_waiting') continue;
         if (!prepared || this.closed) return;
-        const remainingBudget = need(await this.options.governor.remainingBudget(workId));
+        const shared = need(await this.options.governor.remainingBudget(workId));
+        const remainingBudget = prepared.left === undefined ? shared : { ...shared, modelCalls: Math.min(shared.modelCalls, prepared.left) };
         const freezeRequest = { workId, attemptId, itemId: prepared.itemId,
           requestId: `invoice-item:${prepared.itemId}:revision:${prepared.basis.itemRevision}`, kind: 'prompt' as const,
           basis: { ...prepared.basis, executionMode: 'item-lane-approval-v1' as const }, remainingBudget };

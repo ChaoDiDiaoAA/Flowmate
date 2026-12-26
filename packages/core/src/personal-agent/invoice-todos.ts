@@ -31,6 +31,7 @@ export function invoiceCandidateTodos(input: { candidate: CandidateSnapshot; doc
     const targets = missing || ambiguous ? paths : [paths.at(-1)!];
     for (const path of targets) {
       const fieldPath = fields.get(path)!.fieldPath;
+      if (missing && todos.some(todo => todo.action === 'supplement' && todo.fieldPath === fieldPath)) continue;
       const sourceRefs = fieldSources((missing || ambiguous ? [path] : paths).map(original => fields.get(original)!.value));
       let needed = `Review the competing original sources for ${fieldPath} and clarify the intended value.`;
       if (missing) needed = `Provide the missing value or readable invoice material for ${fieldPath}.`;
