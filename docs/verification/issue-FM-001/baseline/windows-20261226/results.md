@@ -40,7 +40,7 @@ node --import tsx scripts/verification/doctor.ts desktop
 
 ## 隔离复验
 
-在独立的 HOME、APPDATA、LOCALAPPDATA 和 TEMP 下运行。改写 USERPROFILE 后 Chrome 拒绝调试。保留系统提供的 USERPROFILE，Playwright 仍使用新的浏览器配置目录。最终复测占用端口时 PID 18800 返回 2。静态检查 PID 39268 监听 59183，完整检查 PID 37944 监听 59187，Electron PID 30076。四端均打开 OA 回放入口，退出码均为 0。调用方逐一检查 PID 与临时目录均已回收，外部监听器仍可响应。未切换 Windows 身份，不能以此证明独立登录用户间的访问隔离。
+在独立的 HOME、APPDATA、LOCALAPPDATA 和 TEMP 下运行。改写 USERPROFILE 后 Chrome 拒绝调试。保留系统提供的 USERPROFILE，Playwright 仍使用新的浏览器配置目录。最终复测占用端口时 PID 18800 返回 2。静态检查 PID 39268 监听 59183，完整检查 PID 37944 监听 59187，Electron PID 30076。四端均打开 OA 回放入口，退出码均为 0。调用方逐一检查 PID 与临时目录均已回收，外部监听器仍可响应。2026-12-26 用户确认用上述环境验收应用隔离，沿用原业务断言。未切换 Windows 身份，不据此推断跨 Windows 账户的访问隔离。
 
 ## Bun 运行时修订
 

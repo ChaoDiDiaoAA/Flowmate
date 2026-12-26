@@ -89,8 +89,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Build：给每轮分配临时根与合成角色，登记本轮拥有的端口、服务和 PID。核对 `verifyEnvironment` 的现有与拟议字段，先加失败断言。
 - [x] Observable result：两轮根不同且不能写入另一轮。
 - [x] Unit：FM-001-TC-02，按 T 使用 `tests/verification/isolation-doctor.integration.test.ts`。两轮根不同且不能写入另一轮。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-001-TC-09。从「隔离身份与资源」触发一次并观察「两轮根不同且不能写入另一轮」。记录 U01/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U01 前后，测启动至 doctor 返回的毫秒数、残余 PID 与端口数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-001-TC-09。从「隔离身份与资源」触发一次并观察「两轮根不同且不能写入另一轮」。记录 U01/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U01 前后，测启动至 doctor 返回的毫秒数、残余 PID 与端口数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，缺依赖、凭据、可写目录或端点被占用时，明确阻塞对应检查。禁止回退用户默认库，清理只处理本次启动的进程与数据。 检查 U01/after。
 - [ ] Commit/PR：FM-001-U01「隔离身份与资源」关联 FM-001，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
@@ -103,8 +103,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Build：先启动占位监听器，再让 doctor 检查占用与根归属，分别编码退出状态。从原对象关联记录核对输入和副作用，失败保留原始事实。
 - [x] Observable result：正常为 0、断言失败为 1、资源阻塞为 2。
 - [x] Unit：FM-001-TC-03，按 T 使用 `tests/verification/isolation-doctor.integration.test.ts`。正常为 0、断言失败为 1、资源阻塞为 2。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-001-TC-10。从「区分失败和缺环境」触发一次并观察「正常为 0、断言失败为 1、资源阻塞为 2」。记录 U02/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U02 前后，测启动至 doctor 返回的毫秒数、残余 PID 与端口数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-001-TC-10。从「区分失败和缺环境」触发一次并观察「正常为 0、断言失败为 1、资源阻塞为 2」。记录 U02/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U02 前后，测启动至 doctor 返回的毫秒数、残余 PID 与端口数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，同一根目录不可同时被两个写入者占用。保留可访问的清理记录。 检查 U02/after。
 - [ ] Commit/PR：FM-001-U02「区分失败和缺环境」关联 FM-001，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
@@ -117,8 +117,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Build：把已走通的启动、探测、单入口驱动和逆序清理录入项目 Skill，再按说明重放。同步本项范围内的调用、导出说明、受影响注释与断言。
 - [x] Observable result：清理两次后仍能打开证据，外部监听器存活。
 - [x] Unit：FM-001-TC-04，按 T 使用 `tests/verification/isolation-doctor.integration.test.ts`。清理两次后仍能打开证据，外部监听器存活。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-001-TC-06。在干净 Windows 测试账户启动 Electron 和静态站，记录各自根目录与 PID。占用测试端口再启动，应报告冲突。中断后执行清理，外部进程和已有文件仍在，重复清理不报误删。 记录 U03/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U03 前后，测启动至 doctor 返回的毫秒数、残余 PID 与端口数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-001-TC-06。在干净 Windows 测试账户启动 Electron 和静态站，记录各自根目录与 PID。占用测试端口再启动，应报告冲突。中断后执行清理，外部进程和已有文件仍在，重复清理不报误删。 记录 U03/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U03 前后，测启动至 doctor 返回的毫秒数、残余 PID 与端口数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，让外部进程占用端口，并在同级目录放入保留文件。执行清理后，端口仍由外部进程持有，保留文件可读。 检查 U03/after。
 - [ ] Commit/PR：FM-001-U03「手动验证后自举」关联 FM-001，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
@@ -137,7 +137,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - 隔离环境与 fixture：两个隔离根、占用端口的外部 PID 和预置保留文件。使用合成数据与独立身份。禁止生产凭据。每个反例恢复独立起点。
 - 失败尝试：记录实际退出码、失败输入、脱敏日志、必要截图与回执。失败后换运行目录，不覆盖旧证。
 - 清理：结束本轮监听、临时进程和测试会话，释放本轮夹具并复查原始数据及证据仍可读。禁止删除持久卷或停止共享服务。
-- 未验证/阻塞：[本轮运行记录](../../verification/issue-FM-001/baseline/windows-20261226/results.md)列出实际环境和逐项观察。未切换 Windows 登录用户，未做生产验证。Mock、静态回放与实机结果分别记录。
+- 未验证/阻塞：[本轮运行记录](../../verification/issue-FM-001/baseline/windows-20261226/results.md)列出实际环境和逐项观察。用户于 2026-12-26 认可本轮应用隔离实测。未切换 Windows 登录用户，未做生产验证。Mock、静态回放与实机结果分别记录。
 - 证据根（拟）：`docs/verification/issue-FM-001/baseline/<run-id>/`。以运行号替换占位，各表相对路径接在此根之后。每项记录被测版本、环境、操作及清理结果。
 
 **测试用例矩阵。** 先按指定方法准备输入。L 在目标端执行，T 走定向测试。角色、原版本与权限沿用本项夹具。需要外部效果的反例只对获准测试接缝注入。
@@ -149,11 +149,11 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 | FM-001-TC-03 | FM-001-AC-03 | U02 | Integration · T | 先启动占位监听器，再让 doctor 检查占用与根归属，分别编码退出状态 | 正常为 0、断言失败为 1、资源阻塞为 2 | 核对区分失败和缺环境前后的输入、输出和对象数量 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | PASS |
 | FM-001-TC-04 | FM-001-AC-04 | U03 | Integration · T | 把已走通的启动、探测、单入口驱动和逆序清理录入项目 Skill，再按说明重放 | 清理两次后仍能打开证据，外部监听器存活 | 核对手动验证后自举前后的输入、输出和对象数量 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | PASS |
 | FM-001-TC-05 | FM-001-AC-05 | U03 | Regression · T | 让外部进程占用端口，并在同级目录放入保留文件。执行清理后，端口仍由外部进程持有，保留文件可读。 | 缺依赖、凭据、可写目录或端点被占用时，明确阻塞对应检查。禁止回退用户默认库，清理只处理本次启动的进程与数据。 | 禁止把未确认的效果当作可重试失败 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | PASS |
-| FM-001-TC-06 | FM-001-AC-06 | U03 | Live · L | 在干净 Windows 测试账户启动 Electron 和静态站，记录各自根目录与 PID。占用测试端口再启动，应报告冲突。中断后执行清理，外部进程和已有文件仍在，重复清理不报误删。 | 第二次清理后无遗留进程，已有文件不变。 | 让外部进程占用端口，并在同级目录放入保留文件。执行清理后，端口仍由外部进程持有，保留文件可读。 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | 实机已测，独立 Windows 账户待核 |
+| FM-001-TC-06 | FM-001-AC-06 | U03 | Live · L | 在干净 Windows 测试账户启动 Electron 和静态站，记录各自根目录与 PID。占用测试端口再启动，应报告冲突。中断后执行清理，外部进程和已有文件仍在，重复清理不报误删。 | 第二次清理后无遗留进程，已有文件不变。 | 让外部进程占用端口，并在同级目录放入保留文件。执行清理后，端口仍由外部进程持有，保留文件可读。 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | PASS（应用隔离） |
 | FM-001-TC-07 | FM-001-AC-07 | U03 | Performance · P | 启动至 doctor 返回的毫秒数、残余 PID 与端口数。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | PASS |
 | FM-001-TC-08 | FM-001-AC-08 | U01 | Contract · T | 核对 verifyEnvironment(action: launch/doctor/cleanup, root: Path, run: Key) → {pid:Id~, port:Id~, state:ready/blocked/clean} 的输入类型与响应分支。用选定测试根启动两次，第二次须受阻，清理两次均不能误删外部文件。 | 同一根目录不可同时被两个写入者占用。保留可访问的清理记录。 | 错误不能绕过 验证协调者 的写入边界 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | PASS |
-| FM-001-TC-09 | FM-001-AC-02 | U01 | Live · L | 在Windows 隔离账户与浏览器只驱动「隔离身份与资源」的输入，保留原调用与目标身份 | 两轮根不同且不能写入另一轮 | 未接入正式入口时不得用桩结果放行实机 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | 实机已测，独立 Windows 账户待核 |
-| FM-001-TC-10 | FM-001-AC-03 | U02 | Live · L | 在Windows 隔离账户与浏览器只驱动「区分失败和缺环境」的输入，保留原调用与目标身份 | 正常为 0、断言失败为 1、资源阻塞为 2 | 未接入正式入口时不得用桩结果放行实机 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | 实机已测，独立 Windows 账户待核 |
+| FM-001-TC-09 | FM-001-AC-02 | U01 | Live · L | 在Windows 隔离账户与浏览器只驱动「隔离身份与资源」的输入，保留原调用与目标身份 | 两轮根不同且不能写入另一轮 | 未接入正式入口时不得用桩结果放行实机 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | PASS（应用隔离） |
+| FM-001-TC-10 | FM-001-AC-03 | U02 | Live · L | 在Windows 隔离账户与浏览器只驱动「区分失败和缺环境」的输入，保留原调用与目标身份 | 正常为 0、断言失败为 1、资源阻塞为 2 | 未接入正式入口时不得用桩结果放行实机 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | PASS（应用隔离） |
 | FM-001-TC-11 | FM-001-AC-01 | U03 | Regression · R | 从基线入口重新驱动：从现有 dev 与测试入口读取环境。为产品数据、评测试验、合成原件分配独立目录，输出端点、版本、进程归属和可用能力。验证入口要区分静态与正式模式。 | 第二次清理后无遗留进程，已有文件不变。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | PASS |
 
 **按验收条件回查。** 证据列指首个用例目录，其余路径按上表查阅。只有该行全部适用测试通过后才可改写结果。
@@ -161,11 +161,11 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 | AC | 命令/真实操作 | 通过条件 | 证据路径 | 结果 |
 |---|---|---|---|---|
 | FM-001-AC-01 | B · TC-01、R · TC-11 | 可重复启动的测试环境。第二次清理后无遗留进程，已有文件不变。 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | PASS |
-| FM-001-AC-02 | T · TC-02、L · TC-09 | 两轮根不同且不能写入另一轮 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | 实机已测，独立 Windows 账户待核 |
-| FM-001-AC-03 | T · TC-03、L · TC-10 | 正常为 0、断言失败为 1、资源阻塞为 2 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | 实机已测，独立 Windows 账户待核 |
+| FM-001-AC-02 | T · TC-02、L · TC-09 | 两轮根不同且不能写入另一轮 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | PASS（应用隔离） |
+| FM-001-AC-03 | T · TC-03、L · TC-10 | 正常为 0、断言失败为 1、资源阻塞为 2 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | PASS（应用隔离） |
 | FM-001-AC-04 | T · TC-04 | 清理两次后仍能打开证据，外部监听器存活 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | PASS |
 | FM-001-AC-05 | T · TC-05 | 让外部进程占用端口，并在同级目录放入保留文件。执行清理后，端口仍由外部进程持有，保留文件可读。 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | PASS |
-| FM-001-AC-06 | L · TC-06 | 第二次清理后无遗留进程，已有文件不变。 同一根目录不可同时被两个写入者占用。保留可访问的清理记录。 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | 实机已测，独立 Windows 账户待核 |
+| FM-001-AC-06 | L · TC-06 | 第二次清理后无遗留进程，已有文件不变。 同一根目录不可同时被两个写入者占用。保留可访问的清理记录。 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | PASS（应用隔离） |
 | FM-001-AC-07 | P · TC-07 | 在原业务约束内测量启动至 doctor 返回的毫秒数、残余 PID 与端口数，对比同场景基线。 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | PASS |
 | FM-001-AC-08 | T · TC-08 | 用选定测试根启动两次，第二次须受阻，清理两次均不能误删外部文件。 | [本轮证据](../../verification/issue-FM-001/baseline/windows-20261226/results.md) | PASS |
 
