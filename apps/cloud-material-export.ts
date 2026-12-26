@@ -16,6 +16,8 @@ function reject(code: string, message: string): never { throw new ExportFault(ap
 
 /** The local product database owns the upload ID; original material remains in its managed store. */
 export class CloudMaterialExport {
+  // prepare checks all managed originals and sidecars against the database before returning the saved manifest.
+  readonly verifiesOriginalBytes = true;
   constructor(private readonly options: Options) {}
   private async run<T>(action: () => Promise<T>): Promise<Result<T>> {
     try { return ok(await action()); }

@@ -3,6 +3,17 @@ import type { ParsedBlock, Result } from '@flowmate/contracts';
 
 export const VOXEL51_SOURCE_KEY = 'voxel51-hq-invoice-ocr';
 
+export type RegisteredOriginal = { id: number; version: string; bytes: Uint8Array; name: string };
+export type ParsedOriginal = RegisteredOriginal & { pageCount: number; pages: { page: number; text: string }[] };
+
+export function verifiedPages(source: RegisteredOriginal, parsed: ParsedOriginal) {
+  if (source.id !== parsed.id || source.version !== parsed.version || source.name !== parsed.name
+    || !Buffer.from(source.bytes).equals(parsed.bytes) || parsed.pageCount !== parsed.pages.length
+    || !parsed.pageCount || parsed.pages.some((entry, i) => entry.page !== i + 1 || !entry.text.trim()))
+    throw Error('parse_source_mismatch');
+  return parsed.pages.map(({ page, text }) => ({ page, text }));
+}
+
 export type ParsedVoxel51Document = {
   formatVersion: 2;
   pages: Array<{ page: number; blocks: ParsedBlock[] }>;

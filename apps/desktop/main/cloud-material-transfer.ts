@@ -10,7 +10,9 @@ import type { HostClient } from './host-client.ts';
 import type { ServiceClient } from './service-client.ts';
 
 /** The product Host remains the only owner of its database and managed files. */
-export function createHostCloudMaterialExport(host: Pick<HostClient | ServiceClient, 'request'>): Pick<CloudMaterialExport, 'prepare' | 'chunk' | 'complete'> {
+type MaterialSource = Pick<CloudMaterialExport, 'prepare' | 'chunk' | 'complete'> & Partial<Pick<CloudMaterialExport, 'verifiesOriginalBytes'>>;
+
+export function createHostCloudMaterialExport(host: Pick<HostClient | ServiceClient, 'request'>): MaterialSource {
   const call = async <T>(command: CloudMaterialExportCommand, schema: z.ZodType<T>): Promise<Result<T>> => {
     try {
       const value = parseCloudMaterialExportResult(command, await host.request(command));
@@ -23,6 +25,7 @@ export function createHostCloudMaterialExport(host: Pick<HostClient | ServiceCli
   };
   const invalid = () => fail(appError('input_invalid', 'input', 'The local material request is invalid.'));
   return {
+    verifiesOriginalBytes: true,
     prepare: raw => {
       const input = CloudMaterialExportPrepareSchema.safeParse(raw);
       return input.success ? call({ type: 'cloud_material_export_prepare', input: input.data },
@@ -39,9 +42,9 @@ export function createHostCloudMaterialExport(host: Pick<HostClient | ServiceCli
   };
 }
 
-/** Replays the same bounded chunks so Authority compares every previously received original byte. */
+/** Resume only after the local owner has checked the immutable source for this manifest. */
 export async function uploadCloudMaterial(input: { workspaceId: string; documentRef: DocumentRef },
-  local: Pick<CloudMaterialExport, 'prepare' | 'chunk' | 'complete'>,
+  local: MaterialSource,
   remote: Pick<CloudSshSession, 'request'>): Promise<Result<CloudMaterialReceipt>> {
   const prepared = await local.prepare(input); if (!prepared.ok) return prepared;
   const { manifest } = prepared.data;
@@ -60,9 +63,14 @@ export async function uploadCloudMaterial(input: { workspaceId: string; document
     return !received || received.offset > file.bytes || received.offset < file.bytes && received.offset % CLOUD_MATERIAL_CHUNK_BYTES !== 0
       || status.status === 'completed' && received.offset !== file.bytes;
   })) return fail(appError('state_conflict', 'input', 'The original upload progress differs from the local material.'));
-  for (const file of manifest.files) for (let offset = 0; offset < file.bytes; offset += CLOUD_MATERIAL_CHUNK_BYTES) {
-    const chunk = await local.chunk({ ...key, kind: file.kind, name: file.name, offset }); if (!chunk.ok) return chunk;
-    const sent = await request({ type: 'cloud_material_append', input: chunk.data }); if (!sent.ok) return sent;
+  if (!local.verifiesOriginalBytes && status.files.some(file => file.offset > 0))
+    return fail(appError('state_conflict', 'input', 'The original bytes must be verified before resuming.'));
+  for (const file of manifest.files) {
+    const confirmed = status.files.find(item => item.kind === file.kind && item.name === file.name)!;
+    for (let offset = confirmed.offset; offset < file.bytes; offset += CLOUD_MATERIAL_CHUNK_BYTES) {
+      const chunk = await local.chunk({ ...key, kind: file.kind, name: file.name, offset }); if (!chunk.ok) return chunk;
+      const sent = await request({ type: 'cloud_material_append', input: chunk.data }); if (!sent.ok) return sent;
+    }
   }
   const finished = await request({ type: 'cloud_material_finish', input: key }); if (!finished.ok) return finished;
   const receipt = CloudMaterialReceiptSchema.safeParse(finished.data);
