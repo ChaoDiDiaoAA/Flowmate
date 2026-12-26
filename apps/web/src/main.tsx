@@ -60,7 +60,7 @@ function App() {
 
   if (typeof session !== 'string') {
     const scope = JSON.stringify([session.orgId, session.userId]);
-    return <Workspace key={scope} scope={scope} roles={session.roles}
+    return <Workspace key={scope} scope={scope} roles={session.roles} csrf={session.csrf}
       account={session.csrf && <MemberSwitcher active={session.orgId} csrf={session.csrf} />} />;
   }
   return <main className="session"><Brand />
