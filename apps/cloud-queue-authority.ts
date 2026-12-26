@@ -285,3 +285,103 @@ export class CloudQueueAuthority {
     return this.save(input, result.data);
   }
 }
+
+/** The native queue owns order and input placement. PostgreSQL records the intent and the verified reply separately. */
+export function createHostedQueue(options: {
+  db: Awaited<ReturnType<typeof import('./pa-control/postgres.ts').controlStorage>>;
+  caller: import('../packages/contracts/src/pa-control.ts').LocalController;
+  orgId: string;
+  runtime: CloudQueuePort;
+  authorize(owner: CloudQueueOwner, action: CloudQueueControl['action']): Promise<Result<void>>;
+}): CloudQueuePort {
+  const { db, caller, runtime, orgId } = options;
+  const { instanceId, workspaceId, userId } = caller;
+  const safe = async <T>(run: () => Promise<T>): Promise<Result<T>> => {
+    try { return ok(await run()); }
+    catch (error) {
+      if (error instanceof QueueFault) return fail(error.detail);
+      if (error instanceof z.ZodError) return fail(appError('input_invalid', 'input', 'Invalid queue request.'));
+      return unknown();
+    }
+  };
+  async function access<T>(owner: CloudQueueOwner, write: boolean, action: (tx: import('bun').TransactionSQL, phase: string) => Promise<T>) {
+    return db.transaction(async tx => {
+      const [row] = await tx`SELECT d.request_id, w.status, i.disposition, a.facts,
+        EXISTS(SELECT 1 FROM pa.stop_requests s WHERE s.work_id=d.work_id AND s.attempt_id=d.attempt_id) AS stopping, w.facts->>'current_attempt_id' AS current_attempt
+        FROM pa.works w JOIN pa.dispatches d USING(instance_id,workspace_id,work_id)
+        JOIN pa.items i USING(instance_id,workspace_id,work_id,item_id)
+        JOIN pa.attempts a USING(instance_id,workspace_id,work_id,attempt_id)
+        WHERE w.instance_id=${instanceId} AND w.workspace_id=${workspaceId} AND w.org_id=${orgId} AND w.user_id=${userId}
+          AND d.work_id=${owner.workId} AND d.attempt_id=${owner.attemptId} AND d.item_id=${owner.itemId ?? null}
+          AND d.state='linked' AND d.query->>'sessionId'=${String(owner.sessionId)}
+        ORDER BY d.dispatch_id DESC LIMIT 1 FOR SHARE OF w, i`;
+      if (!row) conflict();
+      if (write && (row.stopping || row.status !== 'open' || row.disposition !== 'unresolved' || row.facts.stopped_at ||
+        row.facts.stop_requested_at || row.current_attempt !== String(owner.attemptId))) conflict();
+      return action(tx, row.request_id);
+    });
+  }
+  async function controlInput(key: CloudQueueControlQuery, input?: CloudQueueControl) {
+    const { controlRequestId, ...owner } = key;
+    const intent = JSON.stringify(['queue', controlRequestId]);
+    const result = JSON.stringify(['queue-result', controlRequestId]);
+    const prior = await access(owner, false, async tx => {
+      const [row] = await tx`SELECT request,receipt FROM pa.operations WHERE work_id=${owner.workId}
+        AND request_id IN (${intent}, ${result}) ORDER BY (request_id=${result}) DESC LIMIT 1`;
+      if (!row) return null;
+      const command = CloudQueueControlSchema.parse(row.request);
+      if (command.workId !== key.workId || command.itemId !== key.itemId || command.sessionId !== key.sessionId
+        || command.attemptId !== key.attemptId || command.controlRequestId !== key.controlRequestId || (input && !isDeepStrictEqual(input, command))) conflict();
+      if (row.receipt.pending === true) return { command };
+      const receipt = CloudQueueReceiptSchema.parse(row.receipt);
+      if (!matchesCloudQueueReceipt(command, receipt)) conflict();
+      return { command, receipt };
+    });
+    if (prior?.receipt) return prior.receipt;
+    const command = prior?.command ?? input;
+    if (!command) return null;
+    const request = JSON.stringify(command);
+    let receipt = prior ? need(await runtime.queryControl(key)) : null;
+    if (!receipt && input) {
+      need(await options.authorize(owner, command.action));
+      await access(owner, true, async (tx, phase) => {
+        if (command.action.kind === 'enqueue' && phase !== command.action.phaseRequestId) conflict();
+        await tx`INSERT INTO pa.operations VALUES(${instanceId},${workspaceId},${owner.workId},${intent},
+          ${request}::text::jsonb,'{"pending":true}') ON CONFLICT DO NOTHING`;
+        const [saved] = await tx`SELECT request FROM pa.operations WHERE work_id=${owner.workId} AND request_id=${intent}`;
+        if (!saved || !isDeepStrictEqual(saved.request, command)) conflict();
+      });
+      // Pi commits the control and its reply together, including version conflicts.
+      receipt = need(await runtime.apply(command));
+    }
+    if (!receipt) return null;
+    const checked = CloudQueueReceiptSchema.parse(receipt);
+    if (!matchesCloudQueueReceipt(command, checked)) conflict();
+    await access(owner, false, async tx => {
+      await tx`INSERT INTO pa.operations VALUES(${instanceId},${workspaceId},${owner.workId},${result},
+        ${request}::text::jsonb,${JSON.stringify(checked)}::text::jsonb) ON CONFLICT DO NOTHING`;
+      const [saved] = await tx`SELECT request,receipt FROM pa.operations WHERE work_id=${owner.workId} AND request_id=${result}`;
+      if (!saved || !isDeepStrictEqual(saved.request, command) || !isDeepStrictEqual(saved.receipt, checked)) conflict();
+    });
+    return checked;
+  }
+  return {
+    read: raw => safe(async () => {
+      const owner = CloudQueueOwnerSchema.parse(raw);
+      const activePhaseRequestId = await access(owner, false, async (_, phase) => phase);
+      const view = CloudQueueViewSchema.parse(need(await runtime.read(owner)));
+      if (view.workId !== owner.workId || view.sessionId !== owner.sessionId ||
+        view.itemId !== owner.itemId || view.attemptId !== owner.attemptId) conflict();
+      return { ...view, activePhaseRequestId };
+    }),
+    queryControl: raw => safe(() => controlInput(CloudQueueControlQuerySchema.parse(raw))),
+    apply: raw => safe(async () => {
+      const command = CloudQueueControlSchema.parse(raw);
+      const key = { workId: command.workId, sessionId: command.sessionId, itemId: command.itemId,
+        attemptId: command.attemptId, controlRequestId: command.controlRequestId };
+      const receipt = await controlInput(key, command);
+      if (!receipt) conflict();
+      return receipt;
+    }),
+  };
+}

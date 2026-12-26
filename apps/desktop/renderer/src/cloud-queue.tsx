@@ -1,9 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
-import { CloudQueueControlSchema, CloudQueueReceiptSchema, CloudQueueViewSchema,
+import { matchesCloudQueueReceipt, CloudQueueControlSchema, CloudQueueReceiptSchema, CloudQueueViewSchema,
   type CloudDesktopUserCommand, type CloudQueueControl, type CloudQueueOwner, type CloudQueueView } from '@flowmate/contracts';
 import { clearCloudQueueControl, readCloudQueueControl, saveCloudQueueControl } from './cloud-queue-state.ts';
 
 export function CloudQueuePanel(props: { workspaceId: string; owner: CloudQueueOwner | null; refreshSignal: number; onChanged(): void }) {
+  return <QueueEditor key={props.workspaceId} {...props} />;
+}
+
+function QueueEditor(props: Parameters<typeof CloudQueuePanel>[0]) {
   const [initial] = useState(() => readCloudQueueControl(localStorage, props.workspaceId));
   const [pending, setPending] = useState<CloudQueueControl | null>(initial.ok ? initial.data : null), pendingRef = useRef(pending);
   const [queue, setQueue] = useState<CloudQueueView | null>(null), [edits, setEdits] = useState<Record<number, { base: string; text: string }>>({});
@@ -44,8 +48,9 @@ export function CloudQueuePanel(props: { workspaceId: string; owner: CloudQueueO
   }
   async function received(raw: unknown, original: CloudQueueControl) {
     const receipt = CloudQueueReceiptSchema.parse(raw);
-    if (receipt.workId !== original.workId || receipt.sessionId !== original.sessionId || receipt.attemptId !== original.attemptId
-      || receipt.itemId !== original.itemId || receipt.controlRequestId !== original.controlRequestId) throw Error('回执与原队列操作不符。');
+    if (!matchesCloudQueueReceipt(original, receipt)) throw Error('回执与原队列操作不符。');
+    const saved = readCloudQueueControl(localStorage, props.workspaceId);
+    if (!saved.ok || saved.data?.controlRequestId !== original.controlRequestId) throw Error('本机待确认的操作已变化，请重新连接。');
     if (!clearCloudQueueControl(localStorage, props.workspaceId)) throw Error('无法清除本机保存的原队列请求。');
     pendingRef.current = null; setPending(null); setRetryReady(false);
     if (receipt.status === 'applied' && original.action.kind === 'enqueue' && instructions.current.get(ownerKey(original)) === original.action.content) {
@@ -63,6 +68,8 @@ export function CloudQueuePanel(props: { workspaceId: string; owner: CloudQueueO
   }
   async function apply(action: CloudQueueControl['action']) {
     if (!initial.ok || !owner || !queue || pendingRef.current) return;
+    if ((action.kind === 'enqueue' || action.kind === 'edit') && new TextEncoder().encode(action.content).byteLength > 22_000)
+      throw Error('单条指令不能超过 22,000 个 UTF-8 字节。');
     const control = CloudQueueControlSchema.parse({ ...owner, controlRequestId: crypto.randomUUID(), expectedVersion: queue.version, action });
     if (!saveCloudQueueControl(localStorage, props.workspaceId, control)) throw Error('无法保存原队列请求，未提交任何操作。');
     pendingRef.current = control; setPending(control); setRetryReady(false);
@@ -81,23 +88,25 @@ export function CloudQueuePanel(props: { workspaceId: string; owner: CloudQueueO
     const ids = queue.items.map(item => item.submissionId); [ids[index], ids[target]] = [ids[target]!, ids[index]!];
     void run(() => apply({ kind: 'reorder', submissionIds: ids }));
   }
-  return <section className="panel" aria-label="云端处理队列"><h2>云端处理队列</h2>
+  return <section className="panel" aria-label="自托管处理队列"><h2>自托管处理队列</h2>
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
     {!initial.ok && <p>无法确认已保存的队列操作，原请求仍保留。</p>}
     {pending && <div className="notice"><p>原队列操作待确认。</p>
       <button type="button" disabled={busy} onClick={() => void run(() => recover())}>检查队列操作回执</button>
       {retryReady && <button type="button" disabled={busy} onClick={() => void run(() => recover(true))}>重试原队列操作</button>}</div>}
-    {!owner ? <p>请先选择有执行记录的云端事项和发票。</p> : <>
+    {owner && !queue && !error && <p role="status">正在读取原生队列…</p>}
+    {!owner ? <p>请先选择有执行记录的自托管事项和发票。</p> : <>
       <button type="button" disabled={busy} onClick={() => void run(() => load(owner))}>刷新云端队列</button>
       {queue && <><p>有 {queue.items.length} 条待处理指令</p>
+        {queue.items.length >= 100 && <p role="status">队列已满，处理或取消指令后可继续添加。</p>}
         {queue.activePhaseRequestId && <div><label className="field"><span>新增云端指令</span><textarea maxLength={22000}
           value={instruction} disabled={busy || !!pending || !initial.ok} onChange={event => {
             instructions.current.set(ownerKey(owner), event.target.value); setInstruction(event.target.value);
           }} /></label>
           <p>指令只用于当前发票和已有授权范围。</p><div className="button-row">
-            <button type="button" disabled={busy || !!pending || !initial.ok || !instruction.trim()} onClick={() => void run(() => apply({ kind: 'enqueue',
+            <button type="button" disabled={busy || !!pending || !initial.ok || queue.items.length >= 100 || !instruction.trim()} onClick={() => void run(() => apply({ kind: 'enqueue',
               phaseRequestId: queue.activePhaseRequestId!, mode: 'steer', content: instruction }))}>发送调整指令</button>
-            <button type="button" disabled={busy || !!pending || !initial.ok || !instruction.trim()} onClick={() => void run(() => apply({ kind: 'enqueue',
+            <button type="button" disabled={busy || !!pending || !initial.ok || queue.items.length >= 100 || !instruction.trim()} onClick={() => void run(() => apply({ kind: 'enqueue',
               phaseRequestId: queue.activePhaseRequestId!, mode: 'followUp', content: instruction }))}>发送补充指令</button></div></div>}
         {queue.items.map((item, index) => { const edit = edits[item.submissionId] ?? { base: item.content, text: item.content };
           const stale = edit.base !== item.content;

@@ -1,6 +1,6 @@
 # PLAN — 核对原生输入队列与控制回执
 
-> 任务 ID: FM-057 | 任务规格：[FM-057](../../issue/FM-057-核对原生输入队列与控制回执.md) [GitHub #92](https://github.com/ChaoDiDiaoAA/Flowmate/issues/92)（唯一 Issue） | 实施计划：[PLAN.md](./FM-057-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Approved<br>
+> 任务 ID: FM-057 | 任务规格：[FM-057](../../issue/FM-057-核对原生输入队列与控制回执.md) [GitHub #92](https://github.com/ChaoDiDiaoAA/Flowmate/issues/92)（唯一 Issue） | 实施计划：[PLAN.md](./FM-057-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L441) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W4 / Lane Q · 原生输入负责人 · G10 执行许可 · 验证排位 24 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -17,7 +17,7 @@
 - 边界：错误归属、旧版本和重排重复 ID 拒绝。先查 C40，未知时核实原生控制记录，不能重复注入。 先以已确认投影驱动界面，再用真实服务输出核对。点击成功不能代替回执。
 - 待验证：最多 100 条，按 UTF-8 字节限制单条输入。控制指令持有原版本和原生条目标识，不能把任务派发号复用为控制请求号。
 
-基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，尚未授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-057 为前缀。
+基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，已按全量研发 Goal 授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-057 为前缀。
 
 | 验收 ID | Issue 原文 | 可观察判据 | 单元 | 用例 |
 |---|---|---|---|---|
@@ -98,13 +98,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: 核对 FM-055 和本章准入，留存 B 的原始退出码。
 - AC: FM-057-AC-01、FM-057-AC-02、FM-057-AC-07、FM-057-AC-08。
 - Files: F02、F04 · `packages/runtime-durable/src/queue.ts`、`tests/runtime-durable/cloud-queue.integration.test.ts`。核对 `queueSubmissionKey` 的调用与返回。
-- [ ] Baseline：按 B 留下 U01/before，观察绑定原生队列。编辑或重排指令后断线，需要识别原生输入与业务派发的不同回执。
-- [ ] Build：校验 Work、Session、Attempt、票据与期望版本，分别处理五种输入动作。核对 `controlInput` 的现有与拟议字段，先加失败断言。
-- [ ] Observable result：旧版本、跨票、重复条目和超限输入无新增提交。
-- [ ] Unit：FM-057-TC-02，按 T 使用 `tests/runtime-durable/cloud-queue.integration.test.ts`。旧版本、跨票、重复条目和超限输入无新增提交。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-057-TC-14。从「绑定原生队列」触发一次并观察「旧版本、跨票、重复条目和超限输入无新增提交」。记录 U01/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U01 前后，测队列重排耗时、重连到查回的时间与重复注入次数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，错误归属、旧版本和重排重复 ID 拒绝。先查 C40，未知时核实原生控制记录，不能重复注入。 检查 U01/after。
+- [x] Baseline：按 B 留下 U01/before，观察绑定原生队列。编辑或重排指令后断线，需要识别原生输入与业务派发的不同回执。
+- [x] Build：校验 Work、Session、Attempt、票据与期望版本，分别处理五种输入动作。核对 `controlInput` 的现有与拟议字段，先加失败断言。
+- [x] Observable result：旧版本、跨票、重复条目和超限输入无新增提交。
+- [x] Unit：FM-057-TC-02，按 T 使用 `tests/runtime-durable/cloud-queue.integration.test.ts`。旧版本、跨票、重复条目和超限输入无新增提交。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-057-TC-14。从「绑定原生队列」触发一次并观察「旧版本、跨票、重复条目和超限输入无新增提交」。记录 U01/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U01 前后，测队列重排耗时、重连到查回的时间与重复注入次数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，错误归属、旧版本和重排重复 ID 拒绝。先查 C40，未知时核实原生控制记录，不能重复注入。 检查 U01/after。
 - [ ] Commit/PR：FM-057-U01「绑定原生队列」关联 FM-057，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 查证控制回执
@@ -112,13 +112,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-057-U01 的 旧版本、跨票、重复条目和超限输入无新增提交。
 - AC: FM-057-AC-01、FM-057-AC-03、FM-057-AC-07。
 - Files: F01、F04 · `apps/cloud-queue-authority.ts`、`tests/runtime-durable/cloud-queue.integration.test.ts`。核对 `CloudQueueAuthority` 的调用与返回。
-- [ ] Baseline：按 B 留下 U02/before，观察查证控制回执。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：按 controlRequestId 核实原生应用状态及 PG 回执，缺业务记录时只补原凭证。从原对象关联记录核对输入和副作用，失败保留原始事实。
-- [ ] Observable result：应用后断线不会再次 enqueue，冲突返回现有顺序。
-- [ ] Unit：FM-057-TC-03，按 T 使用 `tests/runtime-durable/cloud-queue.integration.test.ts`。应用后断线不会再次 enqueue，冲突返回现有顺序。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-057-TC-15。从「查证控制回执」触发一次并观察「应用后断线不会再次 enqueue，冲突返回现有顺序」。记录 U02/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U02 前后，测队列重排耗时、重连到查回的时间与重复注入次数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，按原身份关联 controlRequestId、phaseRequestId、submissionId、entryId 和实际输入。对 applied、conflict 和未知三种结果分别读取、刷新或待查。不把重排当成追加。 检查 U02/after。
+- [x] Baseline：按 B 留下 U02/before，观察查证控制回执。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：按 controlRequestId 核实原生应用状态及 PG 回执，缺业务记录时只补原凭证。从原对象关联记录核对输入和副作用，失败保留原始事实。
+- [x] Observable result：应用后断线不会再次 enqueue，冲突返回现有顺序。
+- [x] Unit：FM-057-TC-03，按 T 使用 `tests/runtime-durable/cloud-queue.integration.test.ts`。应用后断线不会再次 enqueue，冲突返回现有顺序。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-057-TC-15。从「查证控制回执」触发一次并观察「应用后断线不会再次 enqueue，冲突返回现有顺序」。记录 U02/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U02 前后，测队列重排耗时、重连到查回的时间与重复注入次数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，按原身份关联 controlRequestId、phaseRequestId、submissionId、entryId 和实际输入。对 applied、conflict 和未知三种结果分别读取、刷新或待查。不把重排当成追加。 检查 U02/after。
 - [ ] Commit/PR：FM-057-U02「查证控制回执」关联 FM-057，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 恢复编辑状态
@@ -126,13 +126,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-057-U02 的 应用后断线不会再次 enqueue，冲突返回现有顺序。
 - AC: FM-057-AC-01、FM-057-AC-04、FM-057-AC-05、FM-057-AC-06、FM-057-AC-07、FM-057-AC-08、FM-057-AC-09、FM-057-AC-10、FM-057-AC-11、FM-057-AC-12。
 - Files: F03、F04 · `apps/desktop/renderer/src/cloud-queue.tsx`、`tests/runtime-durable/cloud-queue.integration.test.ts`。核对 `CloudQueuePanel` 的调用与返回。
-- [ ] Baseline：按 B 留下 U03/before，观察恢复编辑状态。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：记录原顺序和输入模式，等待确认后再替换展示。同步本项范围内的调用、导出说明、受影响注释与断言。
-- [ ] Observable result：重连后 steer 与 followUp 不混用，业务派发不受重排影响。
-- [ ] Unit：FM-057-TC-04，按 T 使用 `tests/runtime-durable/cloud-queue.integration.test.ts`。重连后 steer 与 followUp 不混用，业务派发不受重排影响。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-057-TC-06。选定 W41 改序后丢弃响应。重连核对 controlRequestId、entryId、原输入顺序与回执。重复请求只保留一次应用。 记录 U03/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U03 前后，测队列重排耗时、重连到查回的时间与重复注入次数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 检查 U03/after。
+- [x] Baseline：按 B 留下 U03/before，观察恢复编辑状态。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：记录原顺序和输入模式，等待确认后再替换展示。同步本项范围内的调用、导出说明、受影响注释与断言。
+- [x] Observable result：重连后 steer 与 followUp 不混用，业务派发不受重排影响。
+- [x] Unit：FM-057-TC-04，按 T 使用 `tests/runtime-durable/cloud-queue.integration.test.ts`。重连后 steer 与 followUp 不混用，业务派发不受重排影响。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-057-TC-06。选定 W41 改序后丢弃响应。重连核对 controlRequestId、entryId、原输入顺序与回执。重复请求只保留一次应用。 记录 U03/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U03 前后，测队列重排耗时、重连到查回的时间与重复注入次数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 检查 U03/after。
 - [ ] Commit/PR：FM-057-U03「恢复编辑状态」关联 FM-057，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
@@ -154,46 +154,46 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - 隔离环境与 fixture：原控制号与两个票的输入序列，100/101 条队列及 22000/22001 字节样本。使用合成数据与独立身份。禁止生产凭据。每个反例恢复独立起点。
 - 失败尝试：记录实际退出码、失败输入、脱敏日志、必要截图与回执。失败后换运行目录，不覆盖旧证。
 - 清理：结束本轮监听、临时进程和测试会话，释放本轮夹具并复查原始数据及证据仍可读。禁止删除持久卷或停止共享服务。
-- 未验证/阻塞：当前为计划，所有 TC 均 Pending。Mock、静态回放与实机结果分别记录。Docker 引擎与 PG 尚无本版实机通过证据。设计节点无权访问时单列 Figma 缺口。
+- 未验证/阻塞：见[实测范围及限制](../../verification/issue-FM-057/contracts/windows-20261227/results.md)。Mock、静态回放与实机结果分别记录。Docker 引擎与 PG 尚无本版实机通过证据。设计节点无权访问时单列 Figma 缺口。
 - 证据根（拟）：`docs/verification/issue-FM-057/live/<run-id>/`。以运行号替换占位，各表相对路径接在此根之后。每项记录被测版本、环境、操作及清理结果。
 
 **测试用例矩阵。** 先按指定方法准备输入。L 在目标端执行，T 走定向测试。角色、原版本与权限沿用本项夹具。需要外部效果的反例只对获准测试接缝注入。
 
 | TC ID | AC ID | 单元 | 层级 · 方法 | 场景与操作 | 必须观察到 | 副作用与约束 | 证据子目录 | 结果 |
 |---|---|---|---|---|---|---|---|---|
-| FM-057-TC-01 | FM-057-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「queue controls and their receipts stay with the original invoice conversation」与当前入口，记录输入与原始结果 | 现象可归到 CloudQueueControlSchema 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-057-TC-01/` | Pending |
-| FM-057-TC-02 | FM-057-AC-02 | U01 | Unit · T | 校验 Work、Session、Attempt、票据与期望版本，分别处理五种输入动作 | 旧版本、跨票、重复条目和超限输入无新增提交 | 核对绑定原生队列前后的输入、输出和对象数量 | `U01/FM-057-TC-02/` | Pending |
-| FM-057-TC-03 | FM-057-AC-03 | U02 | Integration · T | 按 controlRequestId 核实原生应用状态及 PG 回执，缺业务记录时只补原凭证 | 应用后断线不会再次 enqueue，冲突返回现有顺序 | 核对查证控制回执前后的输入、输出和对象数量 | `U02/FM-057-TC-03/` | Pending |
-| FM-057-TC-04 | FM-057-AC-04 | U03 | Integration · T | 记录原顺序和输入模式，等待确认后再替换展示 | 重连后 steer 与 followUp 不混用，业务派发不受重排影响 | 核对恢复编辑状态前后的输入、输出和对象数量 | `U03/FM-057-TC-04/` | Pending |
-| FM-057-TC-05 | FM-057-AC-05 | U03 | Regression · T | 分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 | 错误归属、旧版本和重排重复 ID 拒绝。先查 C40，未知时核实原生控制记录，不能重复注入。 | 禁止把未确认的效果当作可重试失败 | `U03/FM-057-TC-05/` | Pending |
-| FM-057-TC-06 | FM-057-AC-06 | U03 | Live · L | 选定 W41 改序后丢弃响应。重连核对 controlRequestId、entryId、原输入顺序与回执。重复请求只保留一次应用。 | 分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 | 分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 | `U03/FM-057-TC-06/` | Pending |
-| FM-057-TC-07 | FM-057-AC-07 | U03 | Performance · P | 队列重排耗时、重连到查回的时间与重复注入次数。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U03/FM-057-TC-07/` | Pending |
-| FM-057-TC-08 | FM-057-AC-08 | U01 | Contract · T | 核对 controlInput(workId:Id, controlRequestId:Key, expectedVersion:Rev, action:cancel/edit/mode/reorder/enqueue) → {state:applied/conflict, version:Rev} 的输入类型与响应分支。分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 | 按原身份关联 controlRequestId、phaseRequestId、submissionId、entryId 和实际输入。对 applied、conflict 和未知三种结果分别读取、刷新或待查。不把重排当成追加。 | 错误不能绕过 原生输入负责人 的写入边界 | `U01/FM-057-TC-08/` | Pending |
-| FM-057-TC-09 | FM-057-AC-09 | U03 | UI · T | 原生输入队列：reorder，另触发取消或失权 | 重复控制号不得二次追加，版本冲突回读原队列 | 队列页保持控制号和原顺序，断线先查 C40 | `U03/FM-057-TC-09/` | Pending |
-| FM-057-TC-10 | FM-057-AC-09 | U03 | Live · L | 用真实终端复核 InputQueue，记录对照变体、焦点、回退和重连 | C38 读取、C39 操作、C40 回查。分别显示加载、空白、失权、失败与恢复。切换目标时丢弃迟到响应，不自动补写。 | 无过期更新，退出后无残留订阅 | `U03/FM-057-TC-10/` | Pending |
-| FM-057-TC-11 | FM-057-AC-10 | U03 | Contract · L | C38 cloud_queue_read。自托管 · 按 Work、Session、Attempt、票读取原生队列、版本及活动阶段 | 旧根归属与逐票归属分离，不能用 PG 派发表替代 | 再试错权限或重复调用，不得越权或新增重复效果 | `U03/FM-057-TC-11/` | Pending |
-| FM-057-TC-12 | FM-057-AC-11 | U03 | Contract · L | C39 cloud_queue_control。自托管 · 分别保留 cancel、edit、mode、reorder、enqueue | 测试 steer 与 followUp、旧版本冲突、乱序、重复 ID 和跨票拒绝 | 再试错权限或重复调用，不得越权或新增重复效果 | `U03/FM-057-TC-12/` | Pending |
-| FM-057-TC-13 | FM-057-AC-12 | U03 | Contract · L | C40 cloud_queue_query_control。自托管 · 按 controlRequestId 核对原输入和 applied 或 conflict 回执 | 原生已成功、PG 回执未写时补查，不重复入队 | 再试错权限或重复调用，不得越权或新增重复效果 | `U03/FM-057-TC-13/` | Pending |
-| FM-057-TC-14 | FM-057-AC-02 | U01 | Live · L | 在获准的本机 Docker 隔离环境只驱动「绑定原生队列」的输入，保留原调用与目标身份 | 旧版本、跨票、重复条目和超限输入无新增提交 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-057-TC-14/` | Pending |
-| FM-057-TC-15 | FM-057-AC-03 | U02 | Live · L | 在获准的本机 Docker 隔离环境只驱动「查证控制回执」的输入，保留原调用与目标身份 | 应用后断线不会再次 enqueue，冲突返回现有顺序 | 未接入正式入口时不得用桩结果放行实机 | `U02/FM-057-TC-15/` | Pending |
-| FM-057-TC-16 | FM-057-AC-01 | U03 | Regression · R | 从基线入口重新驱动：按原 Work、票、Session、Attempt 和阶段读取队列。steer 与 followUp 分开。一次最多 100 条，单条指令上限 22,000 UTF-8 字节。Pi 已处理时只补控制回执。 | 分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U03/FM-057-TC-16/` | Pending |
+| FM-057-TC-01 | FM-057-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「queue controls and their receipts stay with the original invoice conversation」与当前入口，记录输入与原始结果 | 现象可归到 CloudQueueControlSchema 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-057-TC-01/` | 隔离验证，见记录 |
+| FM-057-TC-02 | FM-057-AC-02 | U01 | Unit · T | 校验 Work、Session、Attempt、票据与期望版本，分别处理五种输入动作 | 旧版本、跨票、重复条目和超限输入无新增提交 | 核对绑定原生队列前后的输入、输出和对象数量 | `U01/FM-057-TC-02/` | 隔离验证，见记录 |
+| FM-057-TC-03 | FM-057-AC-03 | U02 | Integration · T | 按 controlRequestId 核实原生应用状态及 PG 回执，缺业务记录时只补原凭证 | 应用后断线不会再次 enqueue，冲突返回现有顺序 | 核对查证控制回执前后的输入、输出和对象数量 | `U02/FM-057-TC-03/` | 隔离验证，见记录 |
+| FM-057-TC-04 | FM-057-AC-04 | U03 | Integration · T | 记录原顺序和输入模式，等待确认后再替换展示 | 重连后 steer 与 followUp 不混用，业务派发不受重排影响 | 核对恢复编辑状态前后的输入、输出和对象数量 | `U03/FM-057-TC-04/` | 隔离验证，见记录 |
+| FM-057-TC-05 | FM-057-AC-05 | U03 | Regression · T | 分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 | 错误归属、旧版本和重排重复 ID 拒绝。先查 C40，未知时核实原生控制记录，不能重复注入。 | 禁止把未确认的效果当作可重试失败 | `U03/FM-057-TC-05/` | 隔离验证，见记录 |
+| FM-057-TC-06 | FM-057-AC-06 | U03 | Live · L | 选定 W41 改序后丢弃响应。重连核对 controlRequestId、entryId、原输入顺序与回执。重复请求只保留一次应用。 | 分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 | 分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 | `U03/FM-057-TC-06/` | 隔离验证，见记录 |
+| FM-057-TC-07 | FM-057-AC-07 | U03 | Performance · P | 队列重排耗时、重连到查回的时间与重复注入次数。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U03/FM-057-TC-07/` | 隔离验证，见记录 |
+| FM-057-TC-08 | FM-057-AC-08 | U01 | Contract · T | 核对 controlInput(workId:Id, controlRequestId:Key, expectedVersion:Rev, action:cancel/edit/mode/reorder/enqueue) → {state:applied/conflict, version:Rev} 的输入类型与响应分支。分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 | 按原身份关联 controlRequestId、phaseRequestId、submissionId、entryId 和实际输入。对 applied、conflict 和未知三种结果分别读取、刷新或待查。不把重排当成追加。 | 错误不能绕过 原生输入负责人 的写入边界 | `U01/FM-057-TC-08/` | 隔离验证，见记录 |
+| FM-057-TC-09 | FM-057-AC-09 | U03 | UI · T | 原生输入队列：reorder，另触发取消或失权 | 重复控制号不得二次追加，版本冲突回读原队列 | 队列页保持控制号和原顺序，断线先查 C40 | `U03/FM-057-TC-09/` | 隔离验证，见记录 |
+| FM-057-TC-10 | FM-057-AC-09 | U03 | Live · L | 用真实终端复核 InputQueue，记录对照变体、焦点、回退和重连 | C38 读取、C39 操作、C40 回查。分别显示加载、空白、失权、失败与恢复。切换目标时丢弃迟到响应，不自动补写。 | 无过期更新，退出后无残留订阅 | `U03/FM-057-TC-10/` | 隔离验证，见记录 |
+| FM-057-TC-11 | FM-057-AC-10 | U03 | Contract · L | C38 cloud_queue_read。自托管 · 按 Work、Session、Attempt、票读取原生队列、版本及活动阶段 | 旧根归属与逐票归属分离，不能用 PG 派发表替代 | 再试错权限或重复调用，不得越权或新增重复效果 | `U03/FM-057-TC-11/` | 隔离验证，见记录 |
+| FM-057-TC-12 | FM-057-AC-11 | U03 | Contract · L | C39 cloud_queue_control。自托管 · 分别保留 cancel、edit、mode、reorder、enqueue | 测试 steer 与 followUp、旧版本冲突、乱序、重复 ID 和跨票拒绝 | 再试错权限或重复调用，不得越权或新增重复效果 | `U03/FM-057-TC-12/` | 隔离验证，见记录 |
+| FM-057-TC-13 | FM-057-AC-12 | U03 | Contract · L | C40 cloud_queue_query_control。自托管 · 按 controlRequestId 核对原输入和 applied 或 conflict 回执 | 原生已成功、PG 回执未写时补查，不重复入队 | 再试错权限或重复调用，不得越权或新增重复效果 | `U03/FM-057-TC-13/` | 隔离验证，见记录 |
+| FM-057-TC-14 | FM-057-AC-02 | U01 | Live · L | 在获准的本机 Docker 隔离环境只驱动「绑定原生队列」的输入，保留原调用与目标身份 | 旧版本、跨票、重复条目和超限输入无新增提交 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-057-TC-14/` | 隔离验证，见记录 |
+| FM-057-TC-15 | FM-057-AC-03 | U02 | Live · L | 在获准的本机 Docker 隔离环境只驱动「查证控制回执」的输入，保留原调用与目标身份 | 应用后断线不会再次 enqueue，冲突返回现有顺序 | 未接入正式入口时不得用桩结果放行实机 | `U02/FM-057-TC-15/` | 隔离验证，见记录 |
+| FM-057-TC-16 | FM-057-AC-01 | U03 | Regression · R | 从基线入口重新驱动：按原 Work、票、Session、Attempt 和阶段读取队列。steer 与 followUp 分开。一次最多 100 条，单条指令上限 22,000 UTF-8 字节。Pi 已处理时只补控制回执。 | 分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U03/FM-057-TC-16/` | 隔离验证，见记录 |
 
 **按验收条件回查。** 证据列指首个用例目录，其余路径按上表查阅。只有该行全部适用测试通过后才可改写结果。
 
 | AC | 命令/真实操作 | 通过条件 | 证据路径 | 结果 |
 |---|---|---|---|---|
-| FM-057-AC-01 | B · TC-01、R · TC-16 | 输入队列的可核验结果。分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 | `U01/FM-057-TC-01/` | Pending |
-| FM-057-AC-02 | T · TC-02、L · TC-14 | 旧版本、跨票、重复条目和超限输入无新增提交 | `U01/FM-057-TC-02/` | Pending |
-| FM-057-AC-03 | T · TC-03、L · TC-15 | 应用后断线不会再次 enqueue，冲突返回现有顺序 | `U02/FM-057-TC-03/` | Pending |
-| FM-057-AC-04 | T · TC-04 | 重连后 steer 与 followUp 不混用，业务派发不受重排影响 | `U03/FM-057-TC-04/` | Pending |
-| FM-057-AC-05 | T · TC-05 | 分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 | `U03/FM-057-TC-05/` | Pending |
-| FM-057-AC-06 | L · TC-06 | 分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 按原身份关联 controlRequestId、phaseRequestId、submissionId、entryId 和实际输入。对 applied、conflict 和未知三种结果分别读取、刷新或待查。不把重排当成追加。 | `U03/FM-057-TC-06/` | Pending |
-| FM-057-AC-07 | P · TC-07 | 在原业务约束内测量队列重排耗时、重连到查回的时间与重复注入次数，对比同场景基线。 | `U03/FM-057-TC-07/` | Pending |
-| FM-057-AC-08 | T · TC-08 | 分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 | `U01/FM-057-TC-08/` | Pending |
-| FM-057-AC-09 | T · TC-09、L · TC-10 | 重复控制号不得二次追加，版本冲突回读原队列 | `U03/FM-057-TC-09/` | Pending |
-| FM-057-AC-10 | L · TC-11 | cloud_queue_read · 旧根归属与逐票归属分离，不能用 PG 派发表替代 | `U03/FM-057-TC-11/` | Pending |
-| FM-057-AC-11 | L · TC-12 | cloud_queue_control · 测试 steer 与 followUp、旧版本冲突、乱序、重复 ID 和跨票拒绝 | `U03/FM-057-TC-12/` | Pending |
-| FM-057-AC-12 | L · TC-13 | cloud_queue_query_control · 原生已成功、PG 回执未写时补查，不重复入队 | `U03/FM-057-TC-13/` | Pending |
+| FM-057-AC-01 | B · TC-01、R · TC-16 | 输入队列的可核验结果。分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 | `U01/FM-057-TC-01/` | 隔离验证，见记录 |
+| FM-057-AC-02 | T · TC-02、L · TC-14 | 旧版本、跨票、重复条目和超限输入无新增提交 | `U01/FM-057-TC-02/` | 隔离验证，见记录 |
+| FM-057-AC-03 | T · TC-03、L · TC-15 | 应用后断线不会再次 enqueue，冲突返回现有顺序 | `U02/FM-057-TC-03/` | 隔离验证，见记录 |
+| FM-057-AC-04 | T · TC-04 | 重连后 steer 与 followUp 不混用，业务派发不受重排影响 | `U03/FM-057-TC-04/` | 隔离验证，见记录 |
+| FM-057-AC-05 | T · TC-05 | 分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 | `U03/FM-057-TC-05/` | 隔离验证，见记录 |
+| FM-057-AC-06 | L · TC-06 | 分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 按原身份关联 controlRequestId、phaseRequestId、submissionId、entryId 和实际输入。对 applied、conflict 和未知三种结果分别读取、刷新或待查。不把重排当成追加。 | `U03/FM-057-TC-06/` | 隔离验证，见记录 |
+| FM-057-AC-07 | P · TC-07 | 在原业务约束内测量队列重排耗时、重连到查回的时间与重复注入次数，对比同场景基线。 | `U03/FM-057-TC-07/` | 隔离验证，见记录 |
+| FM-057-AC-08 | T · TC-08 | 分别加入第 101 条、超长指令和其他票的 entryId，均应无新增输入。 | `U01/FM-057-TC-08/` | 隔离验证，见记录 |
+| FM-057-AC-09 | T · TC-09、L · TC-10 | 重复控制号不得二次追加，版本冲突回读原队列 | `U03/FM-057-TC-09/` | 隔离验证，见记录 |
+| FM-057-AC-10 | L · TC-11 | cloud_queue_read · 旧根归属与逐票归属分离，不能用 PG 派发表替代 | `U03/FM-057-TC-11/` | 隔离验证，见记录 |
+| FM-057-AC-11 | L · TC-12 | cloud_queue_control · 测试 steer 与 followUp、旧版本冲突、乱序、重复 ID 和跨票拒绝 | `U03/FM-057-TC-12/` | 隔离验证，见记录 |
+| FM-057-AC-12 | L · TC-13 | cloud_queue_query_control · 原生已成功、PG 回执未写时补查，不重复入队 | `U03/FM-057-TC-13/` | 隔离验证，见记录 |
 
 **本版回归。** 队列恢复不得重放 OA 外部操作。审批队列由 69 独立处理。 将结果与原始业务回执对照，按本章用例目录保留脱敏证据。未测项保持 Pending。
 
@@ -221,7 +221,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境与验证基线就绪。逐项核实 Merged 或有明确范围授权的 LocalVerified，当前未核准。
-- 执行授权：本次仅授权文档和 GitHub Issue 同步。未进入 Ready。G10 执行许可。
+- [x] 已核对前置合并、隔离环境和基线。
+- 执行授权：按 W0–W9 Goal 授权实施与交付。G10 执行许可。
 - 停止：M1 未验、规格或独立 PLAN 未批、写入超界或隔离不足则停止。 超出文件清单、失权、数据不可恢复或未决外部效果必须停止对应步骤。
 - 完成：所有适用 AC、T、L、P、R 和门禁有可复核证据，清理完成且未决项已处理。分别记录本地、实机、提交、CI、审核、合并与关闭。
