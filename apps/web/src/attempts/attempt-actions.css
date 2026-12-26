@@ -1,0 +1,6 @@
+.attempt-actions { max-width: 40rem; margin: auto; color: CanvasText; font: 15px/1.6 -apple-system, "Microsoft YaHei", sans-serif; }
+.attempt-actions div { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.attempt-actions button, .attempt-actions fieldset { font: inherit; border: 1px solid color-mix(in srgb, currentColor 22%, transparent); border-radius: 10px; color: inherit; background: Canvas; padding: .6rem .9rem; min-height: 44px; }
+.attempt-actions fieldset button + button { margin-left: .4rem; }
+.attempt-actions button:disabled { opacity: .5; }
+.attempt-actions [role="status"] { min-height: 1.6em; }
