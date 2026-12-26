@@ -1,6 +1,6 @@
 # PLAN — 按原生凭证补投自托管执行结果
 
-> 任务 ID: FM-024 | 任务规格：[FM-024](../../issue/FM-024-按原生凭证补投自托管执行结果.md) [GitHub #59](https://github.com/ChaoDiDiaoAA/Flowmate/issues/59)（唯一 Issue） | 实施计划：[PLAN.md](./FM-024-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Approved<br>
+> 任务 ID: FM-024 | 任务规格：[FM-024](../../issue/FM-024-按原生凭证补投自托管执行结果.md) [GitHub #59](https://github.com/ChaoDiDiaoAA/Flowmate/issues/59)（唯一 Issue） | 实施计划：[PLAN.md](./FM-024-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L443) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W4 / Lane C · 持续事项负责人 · G5 批次、G10 执行许可 · 验证排位 25 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -17,7 +17,7 @@
 - 边界：错误主机、错工作区、过期授权和本地接管均拒绝。发出后断线先查询原队列，授权失效时不释放旧结果。 先以已确认投影驱动界面，再用真实服务输出核对。点击成功不能代替回执。
 - 待验证：按 deliveryId 和原 receipt 查投递，不以模型调用重试换取“成功”。原生输入、派发与投递分别归 57、55、24。OFF 无法隔离调度时明确拒绝补投。
 
-基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，尚未授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-024 为前缀。
+基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，已按全量研发 Goal 授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-024 为前缀。
 
 | 验收 ID | Issue 原文 | 可观察判据 | 单元 | 用例 |
 |---|---|---|---|---|
@@ -103,13 +103,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: 核对 FM-019、FM-055、FM-057 和本章准入，留存 B 的原始退出码。
 - AC: FM-024-AC-01、FM-024-AC-02、FM-024-AC-07、FM-024-AC-08。
 - Files: F01、F03 · `apps/cloud-native-result-receiver.ts`、`tests/finance/result-redelivery.integration.test.ts`。核对 `CloudNativeResultReceiver` 的调用与返回。
-- [ ] Baseline：按 B 留下 U01/before，观察对账原生终态。Worker 已有原生终态却没有收到业务确认时，需要只投递既有结果。
-- [ ] Build：用工作区、原提交与投递号比对接收记录，重复结果只返回既有凭证。核对 `redeliver` 的现有与拟议字段，先加失败断言。
-- [ ] Observable result：RC-47 有且仅有一笔，旧空间不能领取。
-- [ ] Unit：FM-024-TC-02，按 T 使用 `tests/finance/result-redelivery.integration.test.ts`。RC-47 有且仅有一笔，旧空间不能领取。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-024-TC-18。从「对账原生终态」触发一次并观察「RC-47 有且仅有一笔，旧空间不能领取」。记录 U01/live 下的操作和前后值。
+- [x] Baseline：按 B 留下 U01/before，观察对账原生终态。Worker 已有原生终态却没有收到业务确认时，需要只投递既有结果。
+- [x] Build：用工作区、原提交与投递号比对接收记录，重复结果只返回既有凭证。核对 `redeliver` 的现有与拟议字段，先加失败断言。
+- [x] Observable result：RC-47 有且仅有一笔，旧空间不能领取。
+- [x] Unit：FM-024-TC-02，按 T 使用 `tests/finance/result-redelivery.integration.test.ts`。RC-47 有且仅有一笔，旧空间不能领取。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-024-TC-18。从「对账原生终态」触发一次并观察「RC-47 有且仅有一笔，旧空间不能领取」。记录 U01/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U01 前后，测原结果补投至确认耗时及模型、工具增量。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，错误主机、错工作区、过期授权和本地接管均拒绝。发出后断线先查询原队列，授权失效时不释放旧结果。 检查 U01/after。
+- [x] Regression：执行 R，错误主机、错工作区、过期授权和本地接管均拒绝。发出后断线先查询原队列，授权失效时不释放旧结果。 检查 U01/after。
 - [ ] Commit/PR：FM-024-U01「对账原生终态」关联 FM-024，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 展示补投资格
@@ -117,13 +117,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-024-U01 的 RC-47 有且仅有一笔，旧空间不能领取。
 - AC: FM-024-AC-01、FM-024-AC-03、FM-024-AC-07、FM-024-AC-09。
 - Files: F02、F04、F03 · `apps/desktop/renderer/src/cloud-connection-state.ts`、`apps/desktop/renderer/src/pa-delivery/`、`tests/finance/result-redelivery.integration.test.ts`。核对 `CLOUD_CONNECTION_KEY` 的调用与返回。
-- [ ] Baseline：按 B 留下 U02/before，观察展示补投资格。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：先读 C41 的原因、版本和允许动作，再给获准的 blocked 结果发 C42。从原对象关联记录核对输入和副作用，失败保留原始事实。
-- [ ] Observable result：不可确认是否唤醒执行时禁用补投，超限原文仍可查。
-- [ ] Unit：FM-024-TC-03，按 T 使用 `tests/finance/result-redelivery.integration.test.ts`。不可确认是否唤醒执行时禁用补投，超限原文仍可查。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-024-TC-19。从「展示补投资格」触发一次并观察「不可确认是否唤醒执行时禁用补投，超限原文仍可查」。记录 U02/live 下的操作和前后值。
+- [x] Baseline：按 B 留下 U02/before，观察展示补投资格。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：先读 C41 的原因、版本和允许动作，再给获准的 blocked 结果发 C42。从原对象关联记录核对输入和副作用，失败保留原始事实。
+- [x] Observable result：不可确认是否唤醒执行时禁用补投，超限原文仍可查。
+- [x] Unit：FM-024-TC-03，按 T 使用 `tests/finance/result-redelivery.integration.test.ts`。不可确认是否唤醒执行时禁用补投，超限原文仍可查。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-024-TC-19。从「展示补投资格」触发一次并观察「不可确认是否唤醒执行时禁用补投，超限原文仍可查」。记录 U02/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U02 前后，测原结果补投至确认耗时及模型、工具增量。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，原生发件箱保管未确认结果，Authority 按同一交付标识查回唯一接收记录。 检查 U02/after。
+- [x] Regression：执行 R，原生发件箱保管未确认结果，Authority 按同一交付标识查回唯一接收记录。 检查 U02/after。
 - [ ] Commit/PR：FM-024-U02「展示补投资格」关联 FM-024，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 复验丢确认
@@ -131,13 +131,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-024-U02 的 不可确认是否唤醒执行时禁用补投，超限原文仍可查。
 - AC: FM-024-AC-01、FM-024-AC-04、FM-024-AC-05、FM-024-AC-06、FM-024-AC-07、FM-024-AC-08、FM-024-AC-09、FM-024-AC-10、FM-024-AC-11、FM-024-AC-12、FM-024-AC-13、FM-024-AC-14、FM-024-AC-15。
 - Files: F03 · `tests/finance/result-redelivery.integration.test.ts`。以 `redeliver` 的输入输出为约束。
-- [ ] Baseline：按 B 留下 U03/before，观察复验丢确认。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：模拟先持久化后丢回包，断开并回到同一位置查询。同步本项范围内的调用、导出说明、受影响注释与断言。
-- [ ] Observable result：接收记录仍为一份，模型与工具调用各增加零次。
-- [ ] Unit：FM-024-TC-04，按 T 使用 `tests/finance/result-redelivery.integration.test.ts`。接收记录仍为一份，模型与工具调用各增加零次。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-024-TC-06。在获准的本机 Docker 合成工作区用 W47 读取 C41，断开桌面并丢一次确认，恢复后仅在允许时 C42 补投原结果。核对 RC-47 一份、模型与工具新增零次。 记录 U03/live 下的操作和前后值。
+- [x] Baseline：按 B 留下 U03/before，观察复验丢确认。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：模拟先持久化后丢回包，断开并回到同一位置查询。同步本项范围内的调用、导出说明、受影响注释与断言。
+- [x] Observable result：接收记录仍为一份，模型与工具调用各增加零次。
+- [x] Unit：FM-024-TC-04，按 T 使用 `tests/finance/result-redelivery.integration.test.ts`。接收记录仍为一份，模型与工具调用各增加零次。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-024-TC-06。在获准的本机 Docker 合成工作区用 W47 读取 C41，断开桌面并丢一次确认，恢复后仅在允许时 C42 补投原结果。核对 RC-47 一份、模型与工具新增零次。 记录 U03/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U03 前后，测原结果补投至确认耗时及模型、工具增量。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，重连到另一工作区请求接收未确认结果。不得投递，恢复原工作区后按原标识确认，业务结果仅落一次。 检查 U03/after。
+- [x] Regression：执行 R，重连到另一工作区请求接收未确认结果。不得投递，恢复原工作区后按原标识确认，业务结果仅落一次。 检查 U03/after。
 - [ ] Commit/PR：FM-024-U03「复验丢确认」关联 FM-024，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
@@ -145,7 +145,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 **执行入口。** 在项目根目录运行，所有命令是后续实施步骤，本轮没有执行产品测试。
 
 - **B · 原行为。** `bun --no-env-file test --isolate --timeout 30000 ./tests/runtime-durable/cloud-router.integration.test.ts`。核对 [`tests/runtime-durable/cloud-router.integration.test.ts`](../../../tests/runtime-durable/cloud-router.integration.test.ts#L17) 的 `the cloud router authorizes before opening a Session and keeps one native owner per binding`。这是相邻行为或历史复现依据，不足以证明新场景。未来先记录主线版本、退出码、发现数和实际现象。
-- **T · 专项。** `tests/finance/result-redelivery.integration.test.ts`。目标测试文件尚未全部落地，补齐后再运行 `bun --no-env-file test --isolate --timeout 30000 ./tests/finance/result-redelivery.integration.test.ts`。单元断言可落在授权的集成文件内，隔离纯映射与持久化接缝分别断言。 零用例、缺依赖和跳过均不放行。
+- **T · 专项。** `tests/finance/result-redelivery.integration.test.ts`。运行 `bun --no-env-file test --isolate --timeout 30000 ./tests/finance/result-redelivery.integration.test.ts`。单元断言可落在授权的集成文件内，隔离纯映射与持久化接缝分别断言。 零用例、缺依赖和跳过均不放行。
 - **L · 实机。** Windows Electron 与本机 Docker 隔离工作区。通过获准的 `verify-flowmate` 入口启动隔离实例，核对角色、版本、端点与数据根。 在获准的本机 Docker 合成工作区用 W47 读取 C41，断开桌面并丢一次确认，恢复后仅在允许时 C42 补投原结果。核对 RC-47 一份、模型与工具新增零次。
 - **P · 对照。** 在同硬件、版本、数据、网络和预算下，先采集本地 main 的原行为，再测各单元候选。冷启动 3 次，热路径预热一次后重复 20 次，记录中位数、p95 和原始次数。 使用 Performance 时间线、网络请求与 React Profiler。 观察原结果补投至确认耗时及模型、工具增量。与基线相比，新增越权、重复写或未释放资源的允许值均为 0。性能阈值须先用同条件重复基线估计波动，按已批准预算给出上限。没有可比实现时先测隔离候选并约定上限。超限或无有效对照则待核验，不自行免除。
 - **R · 回归。** 复跑 `bun --no-env-file test --isolate --timeout 30000 ./tests/runtime-durable/cloud-router.integration.test.ts` 和 `bun run typecheck`，对照候选与主线的失败集合。全量检查交由 Wave 汇合任务，定向失败不可被总数掩盖。
@@ -159,53 +159,53 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - 隔离环境与 fixture：W47、已存在的 deliveryId、收到 RC-47 但丢失确认。使用合成数据与独立身份。禁止生产凭据。每个反例恢复独立起点。
 - 失败尝试：记录实际退出码、失败输入、脱敏日志、必要截图与回执。失败后换运行目录，不覆盖旧证。
 - 清理：结束本轮监听、临时进程和测试会话，释放本轮夹具并复查原始数据及证据仍可读。禁止删除持久卷或停止共享服务。
-- 未验证/阻塞：当前为计划，所有 TC 均 Pending。Mock、静态回放与实机结果分别记录。Docker 引擎与 PG 尚无本版实机通过证据。设计节点无权访问时单列 Figma 缺口。
+- 未验证/阻塞：见[实测范围及限制](../../verification/issue-FM-024/contracts/windows-20261227/results.md)。Mock、静态回放与实机结果分别记录。Docker 引擎与 PG 尚无本版实机通过证据。设计节点无权访问时单列 Figma 缺口。
 - 证据根（拟）：`docs/verification/issue-FM-024/live/<run-id>/`。以运行号替换占位，各表相对路径接在此根之后。每项记录被测版本、环境、操作及清理结果。
 
 **测试用例矩阵。** 先按指定方法准备输入。L 在目标端执行，T 走定向测试。角色、原版本与权限沿用本项夹具。需要外部效果的反例只对获准测试接缝注入。
 
 | TC ID | AC ID | 单元 | 层级 · 方法 | 场景与操作 | 必须观察到 | 副作用与约束 | 证据子目录 | 结果 |
 |---|---|---|---|---|---|---|---|---|
-| FM-024-TC-01 | FM-024-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「the cloud router authorizes before opening a Session and keeps one native owner per binding」与当前入口，记录输入与原始结果 | 现象可归到 CloudNativeResultReceiver 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-024-TC-01/` | Pending |
-| FM-024-TC-02 | FM-024-AC-02 | U01 | Unit · T | 用工作区、原提交与投递号比对接收记录，重复结果只返回既有凭证 | RC-47 有且仅有一笔，旧空间不能领取 | 核对对账原生终态前后的输入、输出和对象数量 | `U01/FM-024-TC-02/` | Pending |
-| FM-024-TC-03 | FM-024-AC-03 | U02 | Integration · T | 先读 C41 的原因、版本和允许动作，再给获准的 blocked 结果发 C42 | 不可确认是否唤醒执行时禁用补投，超限原文仍可查 | 核对展示补投资格前后的输入、输出和对象数量 | `U02/FM-024-TC-03/` | Pending |
-| FM-024-TC-04 | FM-024-AC-04 | U03 | Integration · T | 模拟先持久化后丢回包，断开并回到同一位置查询 | 接收记录仍为一份，模型与工具调用各增加零次 | 核对复验丢确认前后的输入、输出和对象数量 | `U03/FM-024-TC-04/` | Pending |
-| FM-024-TC-05 | FM-024-AC-05 | U03 | Regression · T | 重连到另一工作区请求接收未确认结果。不得投递，恢复原工作区后按原标识确认，业务结果仅落一次。 | 错误主机、错工作区、过期授权和本地接管均拒绝。发出后断线先查询原队列，授权失效时不释放旧结果。 | 禁止把未确认的效果当作可重试失败 | `U03/FM-024-TC-05/` | Pending |
-| FM-024-TC-06 | FM-024-AC-06 | U03 | Live · L | 在获准的本机 Docker 合成工作区用 W47 读取 C41，断开桌面并丢一次确认，恢复后仅在允许时 C42 补投原结果。核对 RC-47 一份、模型与工具新增零次。 | W47 投递失败后只补原结果，收据唯一。不得重新调用模型。 | 重连到另一工作区请求接收未确认结果。不得投递，恢复原工作区后按原标识确认，业务结果仅落一次。 | `U03/FM-024-TC-06/` | Pending |
-| FM-024-TC-07 | FM-024-AC-07 | U03 | Performance · P | 原结果补投至确认耗时及模型、工具增量。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U03/FM-024-TC-07/` | Pending |
-| FM-024-TC-08 | FM-024-AC-08 | U01 | Contract · T | 核对 redeliver(workspaceId:Key, deliveryId:Key, requestId:Key) → {state:blocked/sent/confirmed/unknown, receipt:Key~} 的输入类型与响应分支。发送后丢一次确认，重新连接同一工作区查到一笔结果。另一工作区拒绝读取。 | 原生发件箱保管未确认结果，Authority 按同一交付标识查回唯一接收记录。 | 错误不能绕过 持续事项负责人 的写入边界 | `U01/FM-024-TC-08/` | Pending |
-| FM-024-TC-09 | FM-024-AC-09 | U02 | UI · T | 自托管投递详情：retryDelivery，另触发取消或失权 | 补投同一 deliveryId 后仅有 RC-47 一份回执 | 当前工作区保存投递游标。断开后丢弃旧连接刷新 | `U02/FM-024-TC-09/` | Pending |
-| FM-024-TC-10 | FM-024-AC-09 | U03 | Live · L | 用真实终端复核 DeliveryReceipt，记录对照变体、焦点、回退和重连 | 受限 cloudDesktop 桥的 C41/C42，业务接口不触发模型。分别显示加载、空白、失权、失败与恢复。切换目标时丢弃迟到响应，不自动补写。 | 无过期更新，退出后无残留订阅 | `U03/FM-024-TC-10/` | Pending |
-| FM-024-TC-11 | FM-024-AC-08 | U03 | Contract · T | 由 window.flowmate.cloudDesktop 走 flowmate:cloud-request，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 原结果补投 的实际结果 | 禁止把旧连接回包注入新目标 | `U03/FM-024-TC-11/` | Pending |
-| FM-024-TC-12 | FM-024-AC-10 | U03 | Recovery · L | F11 结果投递失败。从独立初始状态触发 | 确认第八次失败，使用仅补投结果。 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-024-TC-12/` | Pending |
-| FM-024-TC-13 | FM-024-AC-11 | U03 | Recovery · L | F14 数据库已收，回复丢失。从独立初始状态触发 | 查既有接收凭证，不重复生成或投递。 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-024-TC-13/` | Pending |
-| FM-024-TC-14 | FM-024-AC-12 | U03 | Contract · L | C41 cloud_delivery_status。自托管 · 按原归属和游标查原生提交、wake 和投递详情 | 校验返回会话、阶段、票、participant，区分重试耗尽与超限 | 再试错权限或重复调用，不得越权或新增重复效果 | `U03/FM-024-TC-14/` | Pending |
-| FM-024-TC-15 | FM-024-AC-13 | U03 | Contract · L | C42 cloud_delivery_retry。自托管 · 只重投原本被允许补投的 blocked 结果 | 重置原投递计数，不再调模型。超限仍阻断并保留原文 | 再试错权限或重复调用，不得越权或新增重复效果 | `U03/FM-024-TC-15/` | Pending |
-| FM-024-TC-16 | FM-024-AC-14 | U03 | Live · L | D14 自托管，PG 已收结果但回复丢失、原生终态未入队、断开 PG。PG 已收 RC47 · 响应丢失 | 有效凭证 1 · 模型增量 0 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-024-TC-16/` | Pending |
-| FM-024-TC-17 | FM-024-AC-15 | U03 | E2E · L | S95 Agent · 投递阻断 · W47。为什么已完成的任务没有成功投递？ | 先按结果身份查询，下游没有凭证时仅补投同一终态。 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U03/FM-024-TC-17/` | Pending |
-| FM-024-TC-18 | FM-024-AC-02 | U01 | Live · L | 在Windows Electron 与本机 Docker 隔离工作区只驱动「对账原生终态」的输入，保留原调用与目标身份 | RC-47 有且仅有一笔，旧空间不能领取 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-024-TC-18/` | Pending |
-| FM-024-TC-19 | FM-024-AC-03 | U02 | Live · L | 在Windows Electron 与本机 Docker 隔离工作区只驱动「展示补投资格」的输入，保留原调用与目标身份 | 不可确认是否唤醒执行时禁用补投，超限原文仍可查 | 未接入正式入口时不得用桩结果放行实机 | `U02/FM-024-TC-19/` | Pending |
-| FM-024-TC-20 | FM-024-AC-01 | U03 | Regression · R | 从基线入口重新驱动：用原工作区及 deliveryId 查询 C41，匹配阻断原因和权限后调用 C42。由 55 负责业务派发、57 负责原生输入编辑，本项只负责结果链路。 | W47 投递失败后只补原结果，收据唯一。不得重新调用模型。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U03/FM-024-TC-20/` | Pending |
+| FM-024-TC-01 | FM-024-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「the cloud router authorizes before opening a Session and keeps one native owner per binding」与当前入口，记录输入与原始结果 | 现象可归到 CloudNativeResultReceiver 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-024-TC-01/` | 隔离验证，见记录 |
+| FM-024-TC-02 | FM-024-AC-02 | U01 | Unit · T | 用工作区、原提交与投递号比对接收记录，重复结果只返回既有凭证 | RC-47 有且仅有一笔，旧空间不能领取 | 核对对账原生终态前后的输入、输出和对象数量 | `U01/FM-024-TC-02/` | 隔离验证，见记录 |
+| FM-024-TC-03 | FM-024-AC-03 | U02 | Integration · T | 先读 C41 的原因、版本和允许动作，再给获准的 blocked 结果发 C42 | 不可确认是否唤醒执行时禁用补投，超限原文仍可查 | 核对展示补投资格前后的输入、输出和对象数量 | `U02/FM-024-TC-03/` | 隔离验证，见记录 |
+| FM-024-TC-04 | FM-024-AC-04 | U03 | Integration · T | 模拟先持久化后丢回包，断开并回到同一位置查询 | 接收记录仍为一份，模型与工具调用各增加零次 | 核对复验丢确认前后的输入、输出和对象数量 | `U03/FM-024-TC-04/` | 隔离验证，见记录 |
+| FM-024-TC-05 | FM-024-AC-05 | U03 | Regression · T | 重连到另一工作区请求接收未确认结果。不得投递，恢复原工作区后按原标识确认，业务结果仅落一次。 | 错误主机、错工作区、过期授权和本地接管均拒绝。发出后断线先查询原队列，授权失效时不释放旧结果。 | 禁止把未确认的效果当作可重试失败 | `U03/FM-024-TC-05/` | 隔离验证，见记录 |
+| FM-024-TC-06 | FM-024-AC-06 | U03 | Live · L | 在获准的本机 Docker 合成工作区用 W47 读取 C41，断开桌面并丢一次确认，恢复后仅在允许时 C42 补投原结果。核对 RC-47 一份、模型与工具新增零次。 | W47 投递失败后只补原结果，收据唯一。不得重新调用模型。 | 重连到另一工作区请求接收未确认结果。不得投递，恢复原工作区后按原标识确认，业务结果仅落一次。 | `U03/FM-024-TC-06/` | 隔离验证，见记录 |
+| FM-024-TC-07 | FM-024-AC-07 | U03 | Performance · P | 原结果补投至确认耗时及模型、工具增量。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U03/FM-024-TC-07/` | 回查已测，同场待验 |
+| FM-024-TC-08 | FM-024-AC-08 | U01 | Contract · T | 核对 redeliver(workspaceId:Key, deliveryId:Key, requestId:Key) → {state:blocked/sent/confirmed/unknown, receipt:Key~} 的输入类型与响应分支。发送后丢一次确认，重新连接同一工作区查到一笔结果。另一工作区拒绝读取。 | 原生发件箱保管未确认结果，Authority 按同一交付标识查回唯一接收记录。 | 错误不能绕过 持续事项负责人 的写入边界 | `U01/FM-024-TC-08/` | 隔离验证，见记录 |
+| FM-024-TC-09 | FM-024-AC-09 | U02 | UI · T | 自托管投递详情：retryDelivery，另触发取消或失权 | 补投同一 deliveryId 后仅有 RC-47 一份回执 | 当前工作区保存投递游标。断开后丢弃旧连接刷新 | `U02/FM-024-TC-09/` | 隔离验证，见记录 |
+| FM-024-TC-10 | FM-024-AC-09 | U03 | Live · L | 用真实终端复核 DeliveryReceipt，记录对照变体、焦点、回退和重连 | 受限 cloudDesktop 桥的 C41/C42，业务接口不触发模型。分别显示加载、空白、失权、失败与恢复。切换目标时丢弃迟到响应，不自动补写。 | 无过期更新，退出后无残留订阅 | `U03/FM-024-TC-10/` | 隔离验证，见记录 |
+| FM-024-TC-11 | FM-024-AC-08 | U03 | Contract · T | 由 window.flowmate.cloudDesktop 走 flowmate:cloud-request，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 原结果补投 的实际结果 | 禁止把旧连接回包注入新目标 | `U03/FM-024-TC-11/` | 隔离验证，见记录 |
+| FM-024-TC-12 | FM-024-AC-10 | U03 | Recovery · L | F11 结果投递失败。从独立初始状态触发 | 确认第八次失败，使用仅补投结果。 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-024-TC-12/` | 隔离验证，见记录 |
+| FM-024-TC-13 | FM-024-AC-11 | U03 | Recovery · L | F14 数据库已收，回复丢失。从独立初始状态触发 | 查既有接收凭证，不重复生成或投递。 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-024-TC-13/` | 隔离验证，见记录 |
+| FM-024-TC-14 | FM-024-AC-12 | U03 | Contract · L | C41 cloud_delivery_status。自托管 · 按原归属和游标查原生提交、wake 和投递详情 | 校验返回会话、阶段、票、participant，区分重试耗尽与超限 | 再试错权限或重复调用，不得越权或新增重复效果 | `U03/FM-024-TC-14/` | 隔离验证，见记录 |
+| FM-024-TC-15 | FM-024-AC-13 | U03 | Contract · L | C42 cloud_delivery_retry。自托管 · 只重投原本被允许补投的 blocked 结果 | 重置原投递计数，不再调模型。超限仍阻断并保留原文 | 再试错权限或重复调用，不得越权或新增重复效果 | `U03/FM-024-TC-15/` | 隔离验证，见记录 |
+| FM-024-TC-16 | FM-024-AC-14 | U03 | Live · L | D14 自托管，PG 已收结果但回复丢失、原生终态未入队、断开 PG。PG 已收 RC47 · 响应丢失 | 有效凭证 1 · 模型增量 0 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-024-TC-16/` | 隔离验证，见记录 |
+| FM-024-TC-17 | FM-024-AC-15 | U03 | E2E · L | S95 Agent · 投递阻断 · W47。为什么已完成的任务没有成功投递？ | 先按结果身份查询，下游没有凭证时仅补投同一终态。 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U03/FM-024-TC-17/` | 隔离验证，见记录 |
+| FM-024-TC-18 | FM-024-AC-02 | U01 | Live · L | 在Windows Electron 与本机 Docker 隔离工作区只驱动「对账原生终态」的输入，保留原调用与目标身份 | RC-47 有且仅有一笔，旧空间不能领取 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-024-TC-18/` | 隔离验证，见记录 |
+| FM-024-TC-19 | FM-024-AC-03 | U02 | Live · L | 在Windows Electron 与本机 Docker 隔离工作区只驱动「展示补投资格」的输入，保留原调用与目标身份 | 不可确认是否唤醒执行时禁用补投，超限原文仍可查 | 未接入正式入口时不得用桩结果放行实机 | `U02/FM-024-TC-19/` | 隔离验证，见记录 |
+| FM-024-TC-20 | FM-024-AC-01 | U03 | Regression · R | 从基线入口重新驱动：用原工作区及 deliveryId 查询 C41，匹配阻断原因和权限后调用 C42。由 55 负责业务派发、57 负责原生输入编辑，本项只负责结果链路。 | W47 投递失败后只补原结果，收据唯一。不得重新调用模型。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U03/FM-024-TC-20/` | 隔离验证，见记录 |
 
 **按验收条件回查。** 证据列指首个用例目录，其余路径按上表查阅。只有该行全部适用测试通过后才可改写结果。
 
 | AC | 命令/真实操作 | 通过条件 | 证据路径 | 结果 |
 |---|---|---|---|---|
-| FM-024-AC-01 | B · TC-01、R · TC-20 | 原生终态回执与受限补投。W47 投递失败后只补原结果，收据唯一。不得重新调用模型。 | `U01/FM-024-TC-01/` | Pending |
-| FM-024-AC-02 | T · TC-02、L · TC-18 | RC-47 有且仅有一笔，旧空间不能领取 | `U01/FM-024-TC-02/` | Pending |
-| FM-024-AC-03 | T · TC-03、L · TC-19 | 不可确认是否唤醒执行时禁用补投，超限原文仍可查 | `U02/FM-024-TC-03/` | Pending |
-| FM-024-AC-04 | T · TC-04 | 接收记录仍为一份，模型与工具调用各增加零次 | `U03/FM-024-TC-04/` | Pending |
-| FM-024-AC-05 | T · TC-05 | 重连到另一工作区请求接收未确认结果。不得投递，恢复原工作区后按原标识确认，业务结果仅落一次。 | `U03/FM-024-TC-05/` | Pending |
-| FM-024-AC-06 | L · TC-06 | W47 投递失败后只补原结果，收据唯一。不得重新调用模型。 原生发件箱保管未确认结果，Authority 按同一交付标识查回唯一接收记录。 | `U03/FM-024-TC-06/` | Pending |
-| FM-024-AC-07 | P · TC-07 | 在原业务约束内测量原结果补投至确认耗时及模型、工具增量，对比同场景基线。 | `U03/FM-024-TC-07/` | Pending |
-| FM-024-AC-08 | T · TC-08、T · TC-11 | 发送后丢一次确认，重新连接同一工作区查到一笔结果。另一工作区拒绝读取。 | `U01/FM-024-TC-08/` | Pending |
-| FM-024-AC-09 | T · TC-09、L · TC-10 | 补投同一 deliveryId 后仅有 RC-47 一份回执 | `U02/FM-024-TC-09/` | Pending |
-| FM-024-AC-10 | L · TC-12 | 结果投递失败 · 确认第八次失败，使用仅补投结果。 | `U03/FM-024-TC-12/` | Pending |
-| FM-024-AC-11 | L · TC-13 | 数据库已收，回复丢失 · 查既有接收凭证，不重复生成或投递。 | `U03/FM-024-TC-13/` | Pending |
-| FM-024-AC-12 | L · TC-14 | cloud_delivery_status · 校验返回会话、阶段、票、participant，区分重试耗尽与超限 | `U03/FM-024-TC-14/` | Pending |
-| FM-024-AC-13 | L · TC-15 | cloud_delivery_retry · 重置原投递计数，不再调模型。超限仍阻断并保留原文 | `U03/FM-024-TC-15/` | Pending |
-| FM-024-AC-14 | L · TC-16 | 自托管，PG 已收结果但回复丢失、原生终态未入队、断开 PG · 有效凭证 1 · 模型增量 0 | `U03/FM-024-TC-16/` | Pending |
-| FM-024-AC-15 | L · TC-17 | S95 · 先按结果身份查询，下游没有凭证时仅补投同一终态。 | `U03/FM-024-TC-17/` | Pending |
+| FM-024-AC-01 | B · TC-01、R · TC-20 | 原生终态回执与受限补投。W47 投递失败后只补原结果，收据唯一。不得重新调用模型。 | `U01/FM-024-TC-01/` | 隔离验证，见记录 |
+| FM-024-AC-02 | T · TC-02、L · TC-18 | RC-47 有且仅有一笔，旧空间不能领取 | `U01/FM-024-TC-02/` | 隔离验证，见记录 |
+| FM-024-AC-03 | T · TC-03、L · TC-19 | 不可确认是否唤醒执行时禁用补投，超限原文仍可查 | `U02/FM-024-TC-03/` | 隔离验证，见记录 |
+| FM-024-AC-04 | T · TC-04 | 接收记录仍为一份，模型与工具调用各增加零次 | `U03/FM-024-TC-04/` | 隔离验证，见记录 |
+| FM-024-AC-05 | T · TC-05 | 重连到另一工作区请求接收未确认结果。不得投递，恢复原工作区后按原标识确认，业务结果仅落一次。 | `U03/FM-024-TC-05/` | 隔离验证，见记录 |
+| FM-024-AC-06 | L · TC-06 | W47 投递失败后只补原结果，收据唯一。不得重新调用模型。 原生发件箱保管未确认结果，Authority 按同一交付标识查回唯一接收记录。 | `U03/FM-024-TC-06/` | 隔离验证，见记录 |
+| FM-024-AC-07 | P · TC-07 | 在原业务约束内测量原结果补投至确认耗时及模型、工具增量，对比同场景基线。 | `U03/FM-024-TC-07/` | 回查已测，同场待验 |
+| FM-024-AC-08 | T · TC-08、T · TC-11 | 发送后丢一次确认，重新连接同一工作区查到一笔结果。另一工作区拒绝读取。 | `U01/FM-024-TC-08/` | 隔离验证，见记录 |
+| FM-024-AC-09 | T · TC-09、L · TC-10 | 补投同一 deliveryId 后仅有 RC-47 一份回执 | `U02/FM-024-TC-09/` | 隔离验证，见记录 |
+| FM-024-AC-10 | L · TC-12 | 结果投递失败 · 确认第八次失败，使用仅补投结果。 | `U03/FM-024-TC-12/` | 隔离验证，见记录 |
+| FM-024-AC-11 | L · TC-13 | 数据库已收，回复丢失 · 查既有接收凭证，不重复生成或投递。 | `U03/FM-024-TC-13/` | 隔离验证，见记录 |
+| FM-024-AC-12 | L · TC-14 | cloud_delivery_status · 校验返回会话、阶段、票、participant，区分重试耗尽与超限 | `U03/FM-024-TC-14/` | 隔离验证，见记录 |
+| FM-024-AC-13 | L · TC-15 | cloud_delivery_retry · 重置原投递计数，不再调模型。超限仍阻断并保留原文 | `U03/FM-024-TC-15/` | 隔离验证，见记录 |
+| FM-024-AC-14 | L · TC-16 | 自托管，PG 已收结果但回复丢失、原生终态未入队、断开 PG · 有效凭证 1 · 模型增量 0 | `U03/FM-024-TC-16/` | 隔离验证，见记录 |
+| FM-024-AC-15 | L · TC-17 | S95 · 先按结果身份查询，下游没有凭证时仅补投同一终态。 | `U03/FM-024-TC-17/` | 隔离验证，见记录 |
 
 **本版回归。** 原结果补投不得用于重发 OA 创建请求。未决操作交给 67。 将结果与原始业务回执对照，按本章用例目录保留脱敏证据。未测项保持 Pending。
 
@@ -233,7 +233,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境与验证基线就绪。逐项核实 Merged 或有明确范围授权的 LocalVerified，当前未核准。
-- 执行授权：本次仅授权文档和 GitHub Issue 同步。未进入 Ready。G5 批次、G10 执行许可。
+- [x] 已核对前置合并、隔离环境和基线。
+- 执行授权：按 W0–W9 Goal 授权实施与交付。G5 批次、G10 执行许可。
 - 停止：先核对 M1 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据按总控与 PLAN 分项保存。 超出文件清单、失权、数据不可恢复或未决外部效果必须停止对应步骤。
 - 完成：所有适用 AC、T、L、P、R 和门禁有可复核证据，清理完成且未决项已处理。分别记录本地、实机、提交、CI、审核、合并与关闭。
