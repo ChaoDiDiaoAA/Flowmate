@@ -74,7 +74,10 @@ export function ExtensionsPage({ hostEpoch, ready, settings, selectedSessionId, 
       const original = view.instances.find(item => item.instanceId === unconfirmedInstance);
       if (original?.state === 'disposed') setSessionNotice('已确认会话运行资源已释放。');
       else if (original) setSessionNotice('已核对原会话状态。如需释放，请重新确认。');
-      else setSessionNotice('原扩展实例已不在当前会话中。');
+      else {
+        setSessionNotice('原实例暂时不可见，释放结果仍待确认。');
+        return;
+      }
       setUnconfirmedReleases(previous => {
         const next = { ...previous }; delete next[sessionId]; return next;
       });

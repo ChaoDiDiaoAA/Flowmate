@@ -71,3 +71,10 @@ export function createExtensionService(options: { resourceRoot: string; sdkVersi
   };
 }
 export type ExtensionService = ReturnType<typeof createExtensionService>;
+
+/** Only enabled resources with a required reference block a change to future assembly. */
+export function extensionBlockers(catalog:import('@flowmate/contracts').ResourceCatalog,
+  ref:ExtensionCatalogItem['ref']){
+  return catalog.items.filter(item=>item.enabled && item.dependencies.some(d=>
+    d.kind==='extension' && d.id===ref.id && d.version===ref.version)).map(item=>item.ref.id);
+}
