@@ -1,3 +1,4 @@
+import {hasCredentialMarker} from '../openviking/privacy.ts';
 import { z } from 'zod';
 import { ToolExecutionFailure, appError, isResearchWebUrl, RESEARCH_WEB_SEARCH_RESULTS } from '@flowmate/contracts';
 import type { ResearchStep, ToolCallContext } from '@flowmate/contracts';
@@ -40,13 +41,25 @@ async function readResponse(reply: Response) {
   }
 }
 
-export async function acquireTavilyPage(options: TavilyResearchOptions, step: WebStep, call: ToolCallContext) {
+// A confirmed step can still contain a pasted invoice identifier or credential.
+function requirePublicText(raw:string){
+  let value:string;
+  try{value=decodeURIComponent(raw.replace(/%(?![0-9a-f]{2})/gi,'%25').replace(/\+/g,' ')).normalize('NFKC');}
+  catch{throw failure('research_source_denied','The public query encoding is invalid.');}
+  if(hasCredentialMarker(value)||/(?:发票号码?|开票代码|纳税人识别号|税号|银行账号|invoice[ _-]?(?:number|no|id)|tax[ _-]?id)\s*[:=#]?\s*[a-z0-9-]{6,}/iu.test(value)
+    ||/\b\d{15,20}\b|[?&](?:token|signature|access_token|secret|key)=/iu.test(value))
+    throw failure('research_source_denied','Remove private identifiers from the public research step.');
+}
+
+export async function acquireTavilyPage(options: TavilyResearchOptions, step: WebStep, call: ToolCallContext, authorize?:()=>Promise<void>) {
   checkResearchControl(call);
   const timeout = AbortSignal.timeout(TAVILY_TIMEOUT_MS);
   const signal = AbortSignal.any([timeout, call.signal]);
   let requestId: string | null = null, credits: number | null = 0;
 
   async function post(endpoint: 'search' | 'extract', body: object) {
+    checkResearchControl(call);
+    await authorize?.();
     checkResearchControl(call);
     const payload = JSON.stringify(body);
     if (payload.includes(options.apiKey)) throw failure('research_source_denied', 'The request contains a credential.');
@@ -96,6 +109,7 @@ export async function acquireTavilyPage(options: TavilyResearchOptions, step: We
   let candidate: z.infer<typeof result> | undefined;
   let url: string;
   if (step.tool === 'search_research_web') {
+    requirePublicText(step.input.query);
     const rank = (step.input.rank ?? 1) - 1;
     const query = { query: step.input.query.trim(), time_range: step.input.timeRange, filter_by_published_date: Boolean(step.input.timeRange),
       search_depth: 'basic', max_results: RESEARCH_WEB_SEARCH_RESULTS, include_answer: false, include_published_date: true, include_usage: true };
@@ -114,6 +128,7 @@ export async function acquireTavilyPage(options: TavilyResearchOptions, step: We
     if (!isResearchWebUrl(url)) throw failure('research_source_denied', 'Only public HTTP(S) URLs can be sent to Tavily.');
   }
 
+  requirePublicText(url);
   const extraction = await post('extract', { urls: [url], format: 'text', include_published_date: true, include_usage: true });
   const page = result.safeParse(extraction.results[0]);
   if (!page.success || !isResearchWebUrl(page.data.url) || new URL(page.data.url).href !== new URL(url).href

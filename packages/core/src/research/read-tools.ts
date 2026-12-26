@@ -110,7 +110,13 @@ export function createResearchReadTools(options: { database: Pick<DbHandle, 'rea
         let data;
         if (source) data = await reuse(binding, source, call);
         else {
-          const page = await acquireTavilyPage(web, step, call);
+          const page = await acquireTavilyPage(web, step, call, async () => {
+            // Each provider request must still belong to the approved run after queueing or discovery.
+            const current = await options.database.read(store => store.research.get(binding.researchId));
+            if (!current.ok || current.data.currentRunId !== binding.rootRunId || !current.data.sourcePolicy.web
+              || current.data.currentPlanId !== binding.plan?.planId)
+              throw new ToolExecutionFailure(appError('research_source_denied', 'tool', 'The approved web step is no longer active.'));
+          });
           data = await publish(page.text, { kind: 'web', title: page.title, address: page.address,
             artifactId: null, documentId: null, publishedAt: page.publishedAt }, call, context, page.usage, name);
         }
