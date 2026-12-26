@@ -1,3 +1,4 @@
+import {AnswerSchema,type Citation} from '../../../contracts/src/answer-blocks.ts';
 import { appError, fail, ok, normalizeNativeHistoryPageRequest, normalizeSessionHistoryEntryRequest,
   NativeHistoryInspectionSchema, NativeHistoryPageResultSchema, SessionHistoryEntryResultSchema, NativeSessionEntrySchema } from '@flowmate/contracts';
 import type { AgentPort, HistoryEntryDisplayFields, HistoryEntrySummary, HistorySelectionReason, NativeHistoryPage,
@@ -75,7 +76,7 @@ export function createHistoryReader(deps: { repository: SessionRepository; agent
       const reason: HistorySelectionReason | null = history.unusable ? 'history-invalid' : loaded.blocked ? 'source-unavailable'
         : managementReason ?? (position.contextState === 'complete' ? null : position.contextState === 'empty' ? 'empty-context'
           : position.contextState === 'unsupported' ? 'context-unsupported' : 'incomplete-tool-pair');
-      const text = preview(display(entry).parts.map(part => part.text).join('\n'));
+      const text = preview(display(entry).parts.filter(part=>part.kind!=='thinking').map(part => part.text).join('\n'));
       return { sequence, entryId: entry.id, parentId: entry.parentId, type: entry.type, timestamp: entry.timestamp,
         isCurrentPath: position.isCurrentPath, isLeaf: entry.id === history.leafId, preview: text.text, truncated: text.truncated,
         originSessionId: origin.originSessionId, originRunId: origin.originRunId, canSelect: reason === null, cannotSelectReason: reason };
@@ -143,4 +144,13 @@ export function createHistoryReader(deps: { repository: SessionRepository; agent
       });
     },
   };
+}
+
+/** A stored answer has no per-cell provenance. Hide its contents if one source is no longer accessible. */
+export function replayAnswer(raw:unknown,sessionId:number,permitted:(ref:Citation)=>boolean){
+  const saved=AnswerSchema.parse(raw);
+  if(saved.sessionId!==sessionId)throw Error('foreign_history');
+  const sourceRefs=saved.sourceRefs.filter(permitted);
+  if(sourceRefs.length===saved.sourceRefs.length)return saved;
+  return {...saved,blocks:[],publicSteps:[],toolCalls:[],sourceRefs};
 }

@@ -86,6 +86,7 @@ export function SessionCompaction(props: Props) {
         onClick={() => void cancel()}>停止整理</button>
       <button className="text-button" disabled={!props.hostReady || facts.state.pending} onClick={() => void refresh()}>刷新整理状态</button>
     </div>
+    {saved && <p>整理只影响后续对话使用的上下文。原消息保留在历史记录中。</p>}
     {facts.state.pending && <p role="status">正在读取整理状态…</p>}
     {(issue || facts.state.error) && <p role="alert">{issue ?? '无法读取整理状态，请刷新后重试。'}</p>}
     {notice && <p role="status">{notice}</p>}

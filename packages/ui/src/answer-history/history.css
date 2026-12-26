@@ -1,0 +1,4 @@
+.answer-history { overflow-wrap: anywhere; padding-block: 1rem; border-bottom: 1px solid var(--border, currentColor); }
+.answer-history p { white-space: pre-wrap; }
+.answer-table { max-width: 100%; overflow-x: auto; }
+.answer-table td { padding: .4rem .6rem; border: 1px solid var(--border, currentColor); }
