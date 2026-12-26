@@ -30,6 +30,7 @@ export type CloudRuntimeSession = { storage: Storage; enqueueResult(input: Cloud
   retryResult(input: CloudNativeResult): Promise<Result<void>>; retryResultByIdentity(input: CloudResultRetryIdentity): Promise<Result<void>>;
   close(): Promise<Result<void>> };
 export type CloudRuntimeStore = {
+  inspectNative(binding: CloudRuntimeBinding, format: number, readOnly: boolean): Promise<Result<NativeInspection>>;
   openSession(binding: CloudRuntimeBinding, create: boolean): Promise<Result<CloudRuntimeSession>>;
   listBindings(): Promise<Result<Array<{ binding: CloudRuntimeBinding; state: 'allocated' | 'ready' }>>>;
   close(): Promise<Result<void>>;
@@ -105,8 +106,96 @@ async function verifyNativeOwner(storage: Storage, binding: CloudRuntimeBinding)
   }
 }
 
+function verifyNativeTables(db: Database, nativeTables: { name: string }[]) {
+  const required = ['durable_schema', 'durable_metadata', 'record_ids', 'conversations', 'entries', 'tasks', 'submissions', 'documents', 'document_revisions'];
+  if (required.some(name => !nativeTables.some(table => table.name === `fm_durable_${name}`))) throw new Error('cloud_native_schema_missing');
+  const version = db.query<{ singleton: number; version: number }, []>('SELECT singleton,version FROM fm_durable_durable_schema').all();
+  if (version.length !== 1 || version[0]?.singleton !== 1 || version[0]?.version !== 2) throw new Error('cloud_native_schema_invalid');
+  if (db.query(`SELECT 1 FROM fm_durable_tasks t LEFT JOIN fm_durable_conversations c ON c.id=t.conversation_id WHERE c.id IS NULL
+    UNION ALL SELECT 1 FROM fm_durable_entries e LEFT JOIN fm_durable_conversations c ON c.id=e.conversation_id WHERE c.id IS NULL
+    UNION ALL SELECT 1 FROM fm_durable_submissions s LEFT JOIN fm_durable_conversations c ON c.id=s.conversation_id WHERE c.id IS NULL
+    UNION ALL SELECT 1 FROM fm_durable_documents d WHERE
+      (d.scope_kind='conversation' AND NOT EXISTS (SELECT 1 FROM fm_durable_conversations c WHERE c.id=d.owner_id)) OR
+      (d.scope_kind='task' AND NOT EXISTS (SELECT 1 FROM fm_durable_tasks t WHERE t.id=d.owner_id))
+    UNION ALL SELECT 1 FROM fm_durable_document_revisions r LEFT JOIN fm_durable_documents d ON d.id=r.document_id WHERE d.id IS NULL
+    LIMIT 1`).get()) throw new Error('cloud_native_reference_invalid');
+}
+
+type NativeInspection = {
+  valid: true; pendingEffects: number; conversations: number; submissions: number; tasks: number;
+  parked: number; abortRequested: number; next: null;
+};
+
+function inspectHistory(db: Database, binding: CloudRuntimeBinding, instanceId: string): NativeInspection {
+  const registered = db.query(`SELECT 1 FROM flowmate_cloud_binding b JOIN flowmate_cloud_instance i USING(singleton)
+    WHERE b.singleton=1 AND b.state='ready' AND i.instance_id=? AND b.workspace_id=? AND b.runtime_id=? AND b.work_id=? AND b.session_id=?`)
+    .get(instanceId, binding.workspaceId, binding.cloudRuntimeId, binding.workId, binding.sessionId);
+  if (!registered) throw new RuntimeOwnerMismatch();
+  verifyNativeTables(db, db.query<{ name: string }, []>("SELECT name FROM sqlite_master WHERE type='table' AND name GLOB 'fm_durable_*'").all());
+  const invalid = (query: string) => { if (db.query(query).get()) throw Error('invalid_native_history'); };
+  invalid(`SELECT 1 WHERE NOT EXISTS (SELECT 1 FROM fm_durable_durable_metadata WHERE singleton=1
+    AND typeof(next_id)='text' AND CAST(CAST(next_id AS INTEGER) AS TEXT)=next_id
+    AND CAST(next_id AS INTEGER)>coalesce((SELECT max(id) FROM fm_durable_record_ids),1)
+    AND typeof(next_seq)='integer' AND next_seq>max(
+      coalesce((SELECT max(commit_seq) FROM fm_durable_entries),0),
+      coalesce((SELECT max(seq) FROM fm_durable_document_revisions),0),
+      coalesce((SELECT max(created_at) FROM fm_durable_documents),0)))`);
+  for (const [table, kind] of Object.entries({ conversations: 'conversation', tasks: 'task', entries: 'entry',
+    submissions: 'submission', documents: 'document' })) {
+    invalid(`SELECT 1 FROM fm_durable_${table} r LEFT JOIN fm_durable_record_ids i USING(id)
+      WHERE i.record_type IS NOT '${kind}' OR json_extract(r.record,'$.id') IS NOT r.id LIMIT 1`);
+    invalid(`SELECT 1 FROM fm_durable_record_ids i LEFT JOIN fm_durable_${table} r USING(id)
+      WHERE i.record_type='${kind}' AND r.id IS NULL LIMIT 1`);
+  }
+  invalid(`SELECT 1 FROM fm_durable_documents d WHERE NOT EXISTS
+    (SELECT 1 FROM fm_durable_document_revisions r WHERE r.document_id=d.id AND r.kind='base' AND r.seq>=d.created_at)`);
+  invalid(`SELECT 1 FROM fm_durable_submissions WHERE json_extract(record,'$.conversationId') IS NOT conversation_id
+    OR json_extract(record,'$.status') IS NOT status LIMIT 1`);
+  invalid(`SELECT 1 FROM fm_durable_tasks WHERE json_extract(record,'$.conversationId') IS NOT conversation_id
+    OR json_extract(record,'$.state.status') IS NOT status OR json_extract(record,'$.abortRequested') IS NOT abort_requested
+    OR json_extract(record,'$.background') IS NOT background
+    OR (json_type(record,'$.restarts') IS NOT NULL AND (json_type(record,'$.restarts')!='integer' OR json_extract(record,'$.restarts')<0))
+    OR status NOT IN ('pending','running','waiting','sleeping','completing','terminal') LIMIT 1`);
+  invalid(`SELECT 1 FROM fm_durable_tasks t, json_each(t.record,'$.state.on') dep
+    WHERE t.status='waiting' AND (dep.value=t.id OR NOT EXISTS (SELECT 1 FROM fm_durable_tasks WHERE id=dep.value)) LIMIT 1`);
+  const lanes = new Set<string>();
+  for (const row of db.query<{ version: number; content: string }, []>(`SELECT r.version,r.content
+    FROM fm_durable_conversations c LEFT JOIN fm_durable_documents d ON d.owner_id=c.id AND d.scope_kind='conversation'
+      AND json_extract(d.record,'$.kind')='flowmate.runtime.binding' AND d.retired_at IS NULL
+    LEFT JOIN fm_durable_document_revisions r ON r.document_id=d.id AND r.seq=(SELECT max(seq) FROM fm_durable_document_revisions WHERE document_id=d.id)
+    WHERE c.owner_conversation_id IS NULL`).iterate()) {
+    const value = JSON.parse(row.content);
+    if (!value || value.workId !== binding.workId || value.sessionId !== binding.sessionId) throw new RuntimeOwnerMismatch();
+    const lane = cloudNativeLane({ version: row.version, value });
+    if (!lane || lanes.has(JSON.stringify(lane))) throw new RuntimeOwnerMismatch();
+    lanes.add(JSON.stringify(lane));
+  }
+  invalid(`WITH RECURSIVE tree(id) AS (
+    SELECT id FROM fm_durable_conversations WHERE owner_conversation_id IS NULL AND owner_task_id IS NULL
+    UNION SELECT c.id FROM fm_durable_conversations c JOIN tree p ON c.owner_conversation_id=p.id
+      JOIN fm_durable_tasks t ON t.id=c.owner_task_id AND t.conversation_id=p.id)
+    SELECT id FROM fm_durable_conversations EXCEPT SELECT id FROM tree`);
+  // The pinned Pi 1.4.0 scheduler uses its default limit of five. Aborts bypass parking.
+  const counts = db.query<Omit<NativeInspection,'valid'|'next'>, []>(`SELECT count(*) tasks,
+    count(*) FILTER (WHERE abort_requested=1) AS abortRequested,
+    count(*) FILTER (WHERE status='pending' AND abort_requested=0 AND json_extract(record,'$.restarts')>=5) AS parked,
+    (SELECT count(*) FROM fm_durable_conversations) conversations,
+    (SELECT count(*) FROM fm_durable_submissions) submissions,
+    (SELECT count(*) FROM flowmate_cloud_results WHERE state!='delivered') pendingEffects FROM fm_durable_tasks`).get();
+  if (!counts) throw Error('native_counts_missing');
+  return { valid: true, ...counts, next: null };
+}
+
+function checkInstallation(db: Database, instanceId: string | undefined) {
+  const pinned = db.query("SELECT 1 FROM sqlite_master WHERE type='table' AND name='flowmate_cloud_instance'").get();
+  if (pinned ? !instanceId || !db.query('SELECT 1 FROM flowmate_cloud_instance WHERE singleton=1 AND instance_id=?').get(instanceId)
+    : instanceId !== undefined) throw new RuntimeOwnerMismatch();
+}
+
 /** Opens native Session stores in an existing private root; it does not open or resume a Harness. */
-export async function openCloudRuntimeStore(root: string): Promise<Result<CloudRuntimeStore>> {
+export async function openCloudRuntimeStore(root: string, instanceId?: string, executionPermitted?: () => boolean): Promise<Result<CloudRuntimeStore>> {
+  if (instanceId !== undefined && !CloudRuntimeIdSchema.safeParse(instanceId).success)
+    return failure('cloud_runtime_owner_conflict', 'The installation identifier is invalid.');
   const paths = resolveProductPaths(root); if (!paths.ok) return paths;
   const productPaths = paths.data;
   let boundary: string;
@@ -149,6 +238,11 @@ export async function openCloudRuntimeStore(root: string): Promise<Result<CloudR
       if (!exists && !create) return failure('cloud_runtime_session_not_found', 'The original cloud session is unavailable.');
       if (exists) {
         verifyDatabaseFile(file);
+        if (instanceId) {
+          const original = new Database(file, { readonly: true });
+          try { original.exec('BEGIN'); inspectHistory(original, binding, instanceId); }
+          finally { original.close(); }
+        }
       } else {
         const fd = openSync(file, 'wx', 0o600); closeSync(fd);
       }
@@ -178,8 +272,13 @@ export async function openCloudRuntimeStore(root: string): Promise<Result<CloudR
         db.exec("CREATE TRIGGER cloud_result_attempt_preserved BEFORE DELETE ON flowmate_cloud_result_attempts BEGIN SELECT RAISE(ABORT,'cloud_result_attempt_preserved'); END");
         db.query("INSERT INTO flowmate_cloud_binding VALUES (1,?,?,?,?,'allocated')")
           .run(binding.workspaceId, binding.cloudRuntimeId, binding.workId, binding.sessionId);
+        if (instanceId) {
+          db.exec('CREATE TABLE flowmate_cloud_instance(singleton INTEGER PRIMARY KEY CHECK(singleton=1),instance_id TEXT NOT NULL)');
+          db.query('INSERT INTO flowmate_cloud_instance VALUES(1,?)').run(instanceId);
+        }
         db.exec('COMMIT');
       }
+      checkInstallation(db, instanceId);
       const saved = db.query<{ workspace_id: string; runtime_id: string; work_id: number; session_id: number; state: string }, []>(
         'SELECT workspace_id,runtime_id,work_id,session_id,state FROM flowmate_cloud_binding WHERE singleton=1').get();
       if (!saved || !isDeepStrictEqual({ workspaceId: saved.workspace_id, cloudRuntimeId: saved.runtime_id,
@@ -195,20 +294,7 @@ export async function openCloudRuntimeStore(root: string): Promise<Result<CloudR
       db.exec('INSERT OR IGNORE INTO flowmate_cloud_observation(singleton,revision) VALUES(1,0)');
       const nativeTables = db.query<{ name: string }, []>("SELECT name FROM sqlite_master WHERE type='table' AND name GLOB 'fm_durable_*'").all();
       if (saved.state !== 'ready' && (saved.state !== 'allocated' || !create)) throw new Error('cloud_native_initialization_unconfirmed');
-      if (saved.state === 'ready' || nativeTables.length > 0) {
-        const required = ['durable_schema', 'durable_metadata', 'record_ids', 'conversations', 'entries', 'tasks', 'submissions', 'documents', 'document_revisions'];
-        if (required.some(name => !nativeTables.some(table => table.name === `fm_durable_${name}`))) throw new Error('cloud_native_schema_missing');
-        const version = db.query<{ singleton: number; version: number }, []>('SELECT singleton,version FROM fm_durable_durable_schema').all();
-        if (version.length !== 1 || version[0]?.singleton !== 1 || version[0]?.version !== 2) throw new Error('cloud_native_schema_invalid');
-        if (db.query(`SELECT 1 FROM fm_durable_tasks t LEFT JOIN fm_durable_conversations c ON c.id=t.conversation_id WHERE c.id IS NULL
-          UNION ALL SELECT 1 FROM fm_durable_entries e LEFT JOIN fm_durable_conversations c ON c.id=e.conversation_id WHERE c.id IS NULL
-          UNION ALL SELECT 1 FROM fm_durable_submissions s LEFT JOIN fm_durable_conversations c ON c.id=s.conversation_id WHERE c.id IS NULL
-          UNION ALL SELECT 1 FROM fm_durable_documents d WHERE
-            (d.scope_kind='conversation' AND NOT EXISTS (SELECT 1 FROM fm_durable_conversations c WHERE c.id=d.owner_id)) OR
-            (d.scope_kind='task' AND NOT EXISTS (SELECT 1 FROM fm_durable_tasks t WHERE t.id=d.owner_id))
-          UNION ALL SELECT 1 FROM fm_durable_document_revisions r LEFT JOIN fm_durable_documents d ON d.id=r.document_id WHERE d.id IS NULL
-          LIMIT 1`).get()) throw new Error('cloud_native_reference_invalid');
-      }
+      if (!instanceId && (saved.state === 'ready' || nativeTables.length > 0)) verifyNativeTables(db, nativeTables);
       if (saved.state === 'allocated' && nativeTables.length > 0 && db.query('SELECT id FROM fm_durable_record_ids LIMIT 1').get()) {
         throw new Error('cloud_native_initialization_unconfirmed');
       }
@@ -509,6 +595,20 @@ export async function openCloudRuntimeStore(root: string): Promise<Result<CloudR
   }
 
   return ok({
+    async inspectNative(raw, format, readOnly) {
+      if (closing || entries.size || ownerUnconfirmed || !instanceId || format !== 2 || readOnly !== true)
+        return failure('native_inspection_denied', 'Inspection requires an idle, registered format 2 store.');
+      try {
+        const binding = CloudRuntimeBindingSchema.parse(raw);
+        const sessions = join(boundary, 'sessions'), directory = join(sessions, binding.cloudRuntimeId);
+        verifyDirectory(boundary); verifyDirectory(sessions); verifyDirectory(directory);
+        const file = join(directory, 'runtime.sqlite');
+        verifyDatabaseFile(file);
+        const db = new Database(file, { readonly: true });
+        try { db.exec('BEGIN'); return ok(inspectHistory(db, binding, instanceId)); }
+        finally { db.close(); }
+      } catch { return failure('native_history_invalid', 'Check the original volume and runtime binding.'); }
+    },
     async listBindings() {
       if (closing || entries.size || ownerUnconfirmed) return failure('cloud_runtime_busy', 'Cloud Session discovery requires the unopened Runtime owner.');
       try {
@@ -524,6 +624,7 @@ export async function openCloudRuntimeStore(root: string): Promise<Result<CloudR
           verifyDatabaseFile(file);
           const database = new Database(file, { readonly: true });
           try {
+            checkInstallation(database, instanceId);
             const row = database.query<{ workspace_id: string; runtime_id: string; work_id: number; session_id: number; state: string }, []>(
               'SELECT workspace_id,runtime_id,work_id,session_id,state FROM flowmate_cloud_binding WHERE singleton=1').get();
             if (!row || row.runtime_id !== name || row.state !== 'allocated' && row.state !== 'ready') throw new RuntimeOwnerMismatch();
@@ -537,6 +638,8 @@ export async function openCloudRuntimeStore(root: string): Promise<Result<CloudR
         'Cloud Session discovery could not verify its original bindings.'); }
     },
     openSession(raw, create) {
+      if ((instanceId !== undefined || process.env.PA_START_MODE === 'locked') && executionPermitted?.() !== true)
+        return Promise.resolve(failure('execution_locked', 'Execution is off.'));
       const parsed = CloudRuntimeBindingSchema.safeParse(raw);
       if (!parsed.success || typeof create !== 'boolean')
         return Promise.resolve(failure('input_invalid', 'Cloud session identity is invalid.'));
