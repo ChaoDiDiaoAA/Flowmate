@@ -1,0 +1,12 @@
+.fm-evidence { min-width: 0; color: inherit; }
+.fm-evidence header { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+.fm-evidence strong { flex: 1 1 180px; }
+.fm-evidence button { font: inherit; color: inherit; background: transparent; min-height: 44px; padding: 0 12px; border-radius: 8px; border: 1px solid #8998ae85; cursor: pointer; }
+.fm-evidence button:disabled { opacity: .5; }
+.evidence-sheet { max-height: 66vh; overflow: auto; padding: 14px; border-radius: 12px; border: 1px solid #8f9cb44a; }
+.evidence-sheet img { width: 100%; display: block; }
+.evidence-sheet p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.65; }
+.evidence-box { position: absolute; outline: 2px solid #175fc4; background: #307cff22; pointer-events: none; }
+.citation-list { max-height: 68vh; overflow-y: auto; }
+.citation-list button { display: block; width: 100%; padding: 16px; background: transparent; color: inherit; border: 0; border-bottom: 1px solid #8f9cb44a; text-align: left; font: inherit; cursor: pointer; overflow-wrap: anywhere; }
+.citation-list button:hover { background: #3978de12; }
