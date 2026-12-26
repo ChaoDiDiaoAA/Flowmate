@@ -1,6 +1,6 @@
 # FM-041 按原会话核对扩展停用和实例释放
 
-[#76](https://github.com/ChaoDiDiaoAA/Flowmate/issues/76) · [计划](../../plans/v2.2/FM-041-PLAN.md) · 2422a7c 上的候选 · Windows · Bun 1.4.5
+[#76](https://github.com/ChaoDiDiaoAA/Flowmate/issues/76) · [计划](../../../../plans/v2.2/FM-041-PLAN.md) · 2422a7c 上的候选 · Windows · Bun 1.4.5
 
 ## 配置和实例分别核对
 

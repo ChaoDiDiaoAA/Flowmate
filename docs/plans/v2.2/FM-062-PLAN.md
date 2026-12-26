@@ -1,6 +1,6 @@
 # PLAN — 按原票和处置凭证核定可报销费用
 
-> 任务 ID: FM-062 | 任务规格：[FM-062](../../issue/FM-062-按原票和处置凭证核定可报销费用.md) [GitHub #97](https://github.com/ChaoDiDiaoAA/Flowmate/issues/97)（唯一 Issue） | 实施计划：[FM-062-PLAN.md](./FM-062-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified
+> 任务 ID: FM-062 | 任务规格：[FM-062](../../issue/FM-062-按原票和处置凭证核定可报销费用.md) [GitHub #97](https://github.com/ChaoDiDiaoAA/Flowmate/issues/97)（唯一 Issue） | 实施计划：[FM-062-PLAN.md](./FM-062-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #161](https://github.com/ChaoDiDiaoAA/Flowmate/pull/161) · 2dc9f66
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md) | 验证 Skill: [verify-flowmate](../../../.agents/skills/verify-flowmate/SKILL.md)
 > M2 / W4 / Lane A · 接入与契约协调者 · G12 来源与存储 · 验证排位 24 · 企业 OA · FM22-01
 
@@ -55,7 +55,7 @@ flowchart TD
 - [x] Live：launch → doctor → drive → evidence → cleanup。双工作区和已处置样票，已接受 226 元候选且已处置时返回 22600 分。提交的自报金额不参与计算。 记录在 `docs/verification/issue-FM-062/oa/U01/`。
 - [ ] Perf：核定资格查询耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
 - [x] Regression：本地交接响应丢失时仅按 transferId 查询，未确认接收前不能送审。原会话和 Pi 根不迁移。 检查原记录仍可追溯，额外外发为零。
-- [ ] Commit/PR：FM-062 第 1 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
+- [x] Commit/PR：FM-062 第 1 单元已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 绑定权益和可信交接
 - Depends on: U01 交付契约及隔离基线，核对版本和授权。
@@ -68,7 +68,7 @@ flowchart TD
 - [x] Live：launch → doctor → drive → evidence → cleanup。双工作区和已处置样票，仅接受候选却没有处置凭证，拒绝建草稿。跨区只返回不可见，不泄露已占用信息。 记录在 `docs/verification/issue-FM-062/oa/U02/`。
 - [ ] Perf：核定资格查询耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
 - [x] Regression：仅接受候选却没有处置凭证，拒绝建草稿。跨区只返回不可见，不泄露已占用信息。 检查原记录仍可追溯，额外外发为零。
-- [ ] Commit/PR：FM-062 第 2 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
+- [x] Commit/PR：FM-062 第 2 单元已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -99,8 +99,8 @@ flowchart TD
 
 - Feature Map 影响：来源资格。Wave 或大功能完成后进入 Source Wave → Live Pass → Triage。核对 来源资格 的失败记录、恢复步骤和权限变化。 同版复验并回写地图、缺口和 G12 来源与存储，缺陷另立 Issue。
 - Doc Drift / Harness Gap：按真实配方更正并重跑。Product Gap：单独登记缺陷，外环不修产品。
-- [ ] 将结果、证据与剩余风险同步到 [FM-062](../../issue/FM-062-按原票和处置凭证核定可报销费用.md) [#97](https://github.com/ChaoDiDiaoAA/Flowmate/issues/97) 和 [总控](../../architecture/DEVELOP.md)，核对下游 63、68 的解锁条件。
-- [ ] 分别记录本地、实机、OCR、提交、PR、CI、主线合并和关单。未来执行须按有效授权办理，不执行远程 CI。
+- [x] 将结果、证据与剩余风险同步到 [FM-062](../../issue/FM-062-按原票和处置凭证核定可报销费用.md) [#97](https://github.com/ChaoDiDiaoAA/Flowmate/issues/97) 和 [总控](../../architecture/DEVELOP.md)，核对下游 63、68 的解锁条件。
+- [x] 分别记录本地、实机、OCR、提交、PR、CI、主线合并和关单。未来执行须按有效授权办理，不执行远程 CI。
 
 ## 6. 风险、迁移与回滚
 

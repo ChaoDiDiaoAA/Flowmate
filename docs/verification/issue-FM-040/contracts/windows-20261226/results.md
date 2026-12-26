@@ -1,6 +1,6 @@
 # FM-040 按授权版本隔离试用十七个技能样例
 
-[#75](https://github.com/ChaoDiDiaoAA/Flowmate/issues/75) · [计划](../../plans/v2.2/FM-040-PLAN.md) · 8f96c28 上的候选 · Windows · Bun 1.4.5
+[#75](https://github.com/ChaoDiDiaoAA/Flowmate/issues/75) · [计划](../../../../plans/v2.2/FM-040-PLAN.md) · 8f96c28 上的候选 · Windows · Bun 1.4.5
 
 ## 权限、样例与真实装配
 

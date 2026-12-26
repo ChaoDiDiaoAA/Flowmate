@@ -1,6 +1,6 @@
 # FM-058 按原资源版本和服务端确认偏移续传
 
-[#93](https://github.com/ChaoDiDiaoAA/Flowmate/issues/93) · [计划](../../plans/v2.2/FM-058-PLAN.md) · 7f535ae 上的候选 · Windows · Bun 1.4.5
+[#93](https://github.com/ChaoDiDiaoAA/Flowmate/issues/93) · [计划](../../../../plans/v2.2/FM-058-PLAN.md) · 7f535ae 上的候选 · Windows · Bun 1.4.5
 
 ## 断开位置和写入结果
 

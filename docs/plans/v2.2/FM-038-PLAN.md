@@ -1,6 +1,6 @@
 # PLAN — 按用途管理模型连接与新请求配置
 
-> 任务 ID: FM-038 | 任务规格：[FM-038](../../issue/FM-038-按用途管理模型连接与新请求配置.md) [GitHub #73](https://github.com/ChaoDiDiaoAA/Flowmate/issues/73)（唯一 Issue） | 实施计划：[PLAN.md](./FM-038-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
+> 任务 ID: FM-038 | 任务规格：[FM-038](../../issue/FM-038-按用途管理模型连接与新请求配置.md) [GitHub #73](https://github.com/ChaoDiDiaoAA/Flowmate/issues/73)（唯一 Issue） | 实施计划：[PLAN.md](./FM-038-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #154](https://github.com/ChaoDiDiaoAA/Flowmate/pull/154) · 2422a7c<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L435) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W4 / Lane C · 资源与执行负责人 · 随 W4 汇合（FM-027） · 验证排位 21 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -120,7 +120,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-038-TC-24。从「校验用途配置」触发一次并观察「网页与日志均无原始密钥，诊断失败不覆盖默认」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测诊断响应时间、同一端点探测次数与旧模型误切换数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，地址或模型变化后重新核验凭据。失败或取消不得覆盖上一个有效连接。浏览器、日志和证据中不出现原始密钥。 检查 U01/after。
-- [ ] Commit/PR：FM-038-U01「校验用途配置」关联 FM-038，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-038-U01「校验用途配置」关联 FM-038，高风险，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 固定执行快照
 
@@ -134,7 +134,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-038-TC-25。从「固定执行快照」触发一次并观察「旧 Work 保持原模型，不自动换用新默认」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测诊断响应时间、同一端点探测次数与旧模型误切换数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，凭据只传引用，默认值和原运行版本分别核验，历史用量不补造。 检查 U02/after。
-- [ ] Commit/PR：FM-038-U02「固定执行快照」关联 FM-038，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-038-U02「固定执行快照」关联 FM-038，高风险，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U03 — 拒绝过期诊断
 
@@ -148,7 +148,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-038-TC-06。用获准测试端点分别运行普通问答、执行任务和隔离评分，运行中切换默认模型。核对原运行记录保持、新请求使用新版本、失效凭据被拒绝。没有真实端点时单列未验项。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测诊断响应时间、同一端点探测次数与旧模型误切换数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，仅使评分凭据失效。评分诊断失败，普通问答和执行模型的有效设置不变，页面与日志没有密钥。 检查 U03/after。
-- [ ] Commit/PR：FM-038-U03「拒绝过期诊断」关联 FM-038，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-038-U03「拒绝过期诊断」关联 FM-038，常规，建议第 3 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -230,8 +230,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。复查停止、审批、交付与处置。拒绝候选不等于条目终结，仍有在途写入时不得结项。另查 17 项技能及模型、指令、扩展旧版本。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-045](../../issue/FM-045-让桌面和团队端按真实分母核验评测结果.md) [#80](https://github.com/ChaoDiDiaoAA/Flowmate/issues/80) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 已按研发 Goal 在本地检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 

@@ -1,6 +1,6 @@
 # FM-038 隔离三类模型默认配置并核对原诊断结果
 
-[#73](https://github.com/ChaoDiDiaoAA/Flowmate/issues/73) · [计划](../../plans/v2.2/FM-038-PLAN.md) · e986ebb 上的候选 · Windows · Bun 1.4.5
+[#73](https://github.com/ChaoDiDiaoAA/Flowmate/issues/73) · [计划](../../../../plans/v2.2/FM-038-PLAN.md) · e986ebb 上的候选 · Windows · Bun 1.4.5
 
 ## 三类模型的运行和配置
 

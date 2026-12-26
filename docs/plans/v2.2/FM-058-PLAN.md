@@ -1,6 +1,6 @@
 # PLAN — 按原版本续传提示词与技能资源
 
-> 任务 ID: FM-058 | 任务规格：[FM-058](../../issue/FM-058-按原版本续传提示词与技能资源.md) [GitHub #93](https://github.com/ChaoDiDiaoAA/Flowmate/issues/93)（唯一 Issue） | 实施计划：[PLAN.md](./FM-058-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
+> 任务 ID: FM-058 | 任务规格：[FM-058](../../issue/FM-058-按原版本续传提示词与技能资源.md) [GitHub #93](https://github.com/ChaoDiDiaoAA/Flowmate/issues/93)（唯一 Issue） | 实施计划：[PLAN.md](./FM-058-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #157](https://github.com/ChaoDiDiaoAA/Flowmate/pull/157) · 0487f0c<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L438) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W4 / Lane P · 资源传输负责人 · G5 批次 · 验证排位 22 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -102,7 +102,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-058-TC-14。从「核对清单与偏移」触发一次并观察「错误偏移及清单外路径拒绝，未完成不可装配」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测重传字节数、确认偏移单调性及传输峰值内存。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，只读原始资源版本。路径越界、偏移错误、同名异版或依赖不可用不得宣告完成。 检查 U01/after。
-- [ ] Commit/PR：FM-058-U01「核对清单与偏移」关联 FM-058，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-058-U01「核对清单与偏移」关联 FM-058，高风险，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 从服务端确认点重传
 
@@ -116,7 +116,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-058-TC-05。合成 Prompt 和 Skill 分块后断线，查 C36 再续传。完成前不装配，成功后查回原引用及授权。 记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测重传字节数、确认偏移单调性及传输峰值内存。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，在完成前切换默认版本，原上传不替换为新版。重放结束操作不得生成第二个资源。 检查 U02/after。
-- [ ] Commit/PR：FM-058-U02「从服务端确认点重传」关联 FM-058，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-058-U02「从服务端确认点重传」关联 FM-058，常规，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -186,8 +186,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。复查停止、审批、交付与处置。拒绝候选不等于条目终结，仍有在途写入时不得结项。另查 17 项技能及模型、指令、扩展旧版本。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-027](../../issue/FM-027-联验批次07从两票交接到经办人领取结果.md) [#62](https://github.com/ChaoDiDiaoAA/Flowmate/issues/62)、[FM-060](../../issue/FM-060-联验百票冷启动与未知外部效果.md) [#95](https://github.com/ChaoDiDiaoAA/Flowmate/issues/95) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 已按研发 Goal 在本地检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 

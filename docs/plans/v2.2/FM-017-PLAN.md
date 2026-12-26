@@ -1,6 +1,6 @@
 # PLAN — 按已接受版本交付并让经办人领取结果
 
-> 任务 ID: FM-017 | 任务规格：[FM-017](../../issue/FM-017-按已接受版本交付并让经办人领取结果.md) [GitHub #52](https://github.com/ChaoDiDiaoAA/Flowmate/issues/52)（唯一 Issue） | 实施计划：[PLAN.md](./FM-017-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
+> 任务 ID: FM-017 | 任务规格：[FM-017](../../issue/FM-017-按已接受版本交付并让经办人领取结果.md) [GitHub #52](https://github.com/ChaoDiDiaoAA/Flowmate/issues/52)（唯一 Issue） | 实施计划：[PLAN.md](./FM-017-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #158](https://github.com/ChaoDiDiaoAA/Flowmate/pull/158) · 4ca091b<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L439) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W4 / Lane I · 发票业务负责人 · G5 批次 · 验证排位 23 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -118,7 +118,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-017-TC-21。从「发布获准版本」触发一次并观察「三种格式均只含所选版本，未接受时无产物」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测导出到可读的耗时、实际文件长度、临时下载对象残留。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，未接受、撤权、旧版本、无关经办人及产物不可读时禁止领取。重复查回不另导出，不把已生成当成已送达。 检查 U01/after。
-- [ ] Commit/PR：FM-017-U01「发布获准版本」关联 FM-017，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-017-U01「发布获准版本」关联 FM-017，高风险，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 按本人资格领取
 
@@ -132,7 +132,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-017-TC-22。从「按本人资格领取」触发一次并观察「撤权后旧 URL 不返回字节，重复领取不生成新版」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测导出到可读的耗时、实际文件长度、临时下载对象残留。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，产物绑定接受版本和导出记录，下载前再次验证当前权限。 检查 U02/after。
-- [ ] Commit/PR：FM-017-U02「按本人资格领取」关联 FM-017，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-017-U02「按本人资格领取」关联 FM-017，高风险，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U03 — 区分导出与送达
 
@@ -146,7 +146,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-017-TC-06。对 B-002 先未接受后接受，逐种导出并核对版本、字段和回执。另一浏览器领取，再撤权重试旧下载。对 A-001 仅保存补件，仍不得下载。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测导出到可读的耗时、实际文件长度、临时下载对象残留。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，将已接受版本的领取地址交给另一名经办人，并替换末尾版本。两次请求均应被拒绝，不能暴露文件内容或本机路径。 检查 U03/after。
-- [ ] Commit/PR：FM-017-U03「区分导出与送达」关联 FM-017，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-017-U03「区分导出与送达」关联 FM-017，常规，建议第 3 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -222,8 +222,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。复查停止、审批、交付与处置。拒绝候选不等于条目终结，仍有在途写入时不得结项。另查 17 项技能及模型、指令、扩展旧版本。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-027](../../issue/FM-027-联验批次07从两票交接到经办人领取结果.md) [#62](https://github.com/ChaoDiDiaoAA/Flowmate/issues/62) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 已按研发 Goal 在本地检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 

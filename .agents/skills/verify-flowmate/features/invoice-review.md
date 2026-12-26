@@ -55,3 +55,9 @@ bun --no-env-file test --isolate --timeout 30000 ./tests/core/storage/invoice-ed
 4. [复核](../../../../docs/verification/issue-FM-016/contracts/windows-20261226/results.md)。两个窗口复核同一版。旧窗口保留草稿且不产生决定。保存后待复核，接受或拒绝不能替代事项处置。
 
 Web 阅读器、核查与复核组件使用隔离装配。分别核对其数据源和真实主导航接线，不能从组件通过推断生产入口可用。
+
+## W4 两票交接
+
+在新建的隔离 PG 与临时 SQLite 中运行 [batch-handoff.e2e.test.ts](../../../../tests/journeys/batch-handoff.e2e.test.ts)。按 [实测记录](../../../../docs/verification/issue-FM-027/contracts/windows-20261227/results.md) 核实测试库及角色。财务注册两票，触控端提交待办 71 并在落库后断网，电脑和 Electron 按原请求号查回。重复提交后只有一条补料。票面合计 339 元、税 39 元，处置 B 前可交付 0 元，处置后为 226 元。领取文件必须与接受版本一致。另测撤权后原链接不可读。
+
+三轮独立数据库和主线复验均通过。Chrome 触控视口和 Electron 隔离窗口使用合成身份。两票处置完成但仍有执行在途时不结项。保留原生停止、拒绝重放和实体手机验收要求。

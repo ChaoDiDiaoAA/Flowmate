@@ -1,6 +1,6 @@
 # PLAN — 为网页读取和桌面操作落实单次人工审批
 
-> 任务 ID: FM-025 | 任务规格：[FM-025](../../issue/FM-025-为网页读取和桌面操作落实单次人工审批.md) [GitHub #60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60)（唯一 Issue） | 实施计划：[PLAN.md](./FM-025-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
+> 任务 ID: FM-025 | 任务规格：[FM-025](../../issue/FM-025-为网页读取和桌面操作落实单次人工审批.md) [GitHub #60](https://github.com/ChaoDiDiaoAA/Flowmate/issues/60)（唯一 Issue） | 实施计划：[PLAN.md](./FM-025-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #151](https://github.com/ChaoDiDiaoAA/Flowmate/pull/151) · d6b1a37<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L432) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W4 / Lane D · 持续事项负责人 · G5 批次 · 验证排位 19 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -127,7 +127,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-025-TC-30。从「限定批准对象」触发一次并观察「切窗、换连接、跨源或过期均不得执行」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测单次审批等待时间与重复设备调用次数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，目标窗口变化、断开、拒绝、过期或重放时禁止执行。只读网页授权不得升级成表单写入，网页文字不能扩权。 检查 U01/after。
-- [ ] Commit/PR：FM-025-U01「限定批准对象」关联 FM-025，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-025-U01「限定批准对象」关联 FM-025，高风险，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 受理一次设备动作
 
@@ -141,7 +141,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-025-TC-31。从「受理一次设备动作」触发一次并观察「一次确认至多一次实际动作，拒绝为零」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测单次审批等待时间与重复设备调用次数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，授权范围绑定设备、目标和尝试，动作回执与模型请求分开核对。 检查 U02/after。
-- [ ] Commit/PR：FM-025-U02「受理一次设备动作」关联 FM-025，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-025-U02「受理一次设备动作」关联 FM-025，高风险，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U03 — 保持非桌面只读
 
@@ -155,7 +155,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-025-TC-06。使用无敏感信息的本地样例页和专用测试窗口。先在手机尝试批准，再在桌面切换目标并重放过期请求。新授权仅允许一次指定动作，保留批准、拒绝和实际执行回执。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测单次审批等待时间与重复设备调用次数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，审批后、执行前切换窗口目标或设备。拒绝旧授权，实际动作数为零。手机端只允许查看或转交桌面。 检查 U03/after。
-- [ ] Commit/PR：FM-025-U03「保持非桌面只读」关联 FM-025，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-025-U03「保持非桌面只读」关联 FM-025，常规，建议第 3 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -251,8 +251,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。复查停止、审批、交付与处置。拒绝候选不等于条目终结，仍有在途写入时不得结项。另查 17 项技能及模型、指令、扩展旧版本。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-027](../../issue/FM-027-联验批次07从两票交接到经办人领取结果.md) [#62](https://github.com/ChaoDiDiaoAA/Flowmate/issues/62) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 已按研发 Goal 在本地检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 

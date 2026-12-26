@@ -1,6 +1,6 @@
 # FM-039 预览和发布业务指令并保留原运行版本
 
-[#74](https://github.com/ChaoDiDiaoAA/Flowmate/issues/74) · [计划](../../plans/v2.2/FM-039-PLAN.md) · d6b1a37 上的候选 · Windows · Bun 1.4.5
+[#74](https://github.com/ChaoDiDiaoAA/Flowmate/issues/74) · [计划](../../../../plans/v2.2/FM-039-PLAN.md) · d6b1a37 上的候选 · Windows · Bun 1.4.5
 
 ## 两个编辑者从同一版本发布
 

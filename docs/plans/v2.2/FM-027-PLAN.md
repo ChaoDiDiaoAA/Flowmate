@@ -1,6 +1,6 @@
 # PLAN — 联验批次 07 从两票交接到经办人领取结果
 
-> 任务 ID: FM-027 | 任务规格：[FM-027](../../issue/FM-027-联验批次07从两票交接到经办人领取结果.md) [GitHub #62](https://github.com/ChaoDiDiaoAA/Flowmate/issues/62)（唯一 Issue） | 实施计划：[PLAN.md](./FM-027-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
+> 任务 ID: FM-027 | 任务规格：[FM-027](../../issue/FM-027-联验批次07从两票交接到经办人领取结果.md) [GitHub #62](https://github.com/ChaoDiDiaoAA/Flowmate/issues/62)（唯一 Issue） | 实施计划：[PLAN.md](./FM-027-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #163](https://github.com/ChaoDiDiaoAA/Flowmate/pull/163) · d31d22a<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L444) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W4 / Lane V · 验证协调者 · G5 批次、G6 四端 · 验证排位 26 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -107,7 +107,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-027-TC-11。从「绑定四端样本」触发一次并观察「各端从服务查询到同一票组且只见获准字段」。记录 U01/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U01 前后，测写后到另一终端可见的时间、全链路重复效果数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，在补料落库和执行结果投递后分别断线，插入一次越权读取和一次重复提交。检查无漏票、无错投、无多发，不以刷新页面替代查回。 检查 U01/after。
-- [ ] Commit/PR：FM-027-U01「绑定四端样本」关联 FM-027，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-027-U01「绑定四端样本」关联 FM-027，高风险，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 交叉办理与断线
 
@@ -121,7 +121,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-027-TC-12。从「交叉办理与断线」触发一次并观察「补件一笔、只有 B 可领 226 元，A 未处置不结项」。记录 U02/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U02 前后，测写后到另一终端可见的时间、全链路重复效果数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，沿同一 workId、itemId、todoId、requestId 和版本串联证据，不接受各端各自造成功数据。 检查 U02/after。
-- [ ] Commit/PR：FM-027-U02「交叉办理与断线」关联 FM-027，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-027-U02「交叉办理与断线」关联 FM-027，高风险，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U03 — 核对交付凭据
 
@@ -135,7 +135,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-027-TC-06。B 端创建批次，桌面确认 A 缺件、B 独立完成。手机提交待办 71 后断网，电脑 C 查原回执，B 端只见一次补料。先核对初始票面 339、税额 39、候选 226、交付 0 元。恢复 A，接受并关联 B，验证仅 B 可交付时为 226 元，再由经办人领取并校验 B 的获准版本，完成逐票处置。对照四端回执和最终结项状态。另起一组撤销经办人权限，核对原下载被拒绝，越权、错投、重复写入均为零。 另新建仅登记的事项，在 B 端授权 C 与手机、桌面撤权，复验本人列表与旧深链同步失效。 记录 U03/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U03 前后，测写后到另一终端可见的时间、全链路重复效果数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，在手机提交已落库但未响应时，让经办人电脑再点提交。核对只有一份回执，补料本身不提升交付金额。 检查 U03/after。
-- [ ] Commit/PR：FM-027-U03「核对交付凭据」关联 FM-027，高风险，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-027-U03「核对交付凭据」关联 FM-027，高风险，建议第 3 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -196,8 +196,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。复查停止、审批、交付与处置。拒绝候选不等于条目终结，仍有在途写入时不得结项。另查 17 项技能及模型、指令、扩展旧版本。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-049](../../issue/FM-049-按四端实机证据复核全量场景和外环缺口.md) [#84](https://github.com/ChaoDiDiaoAA/Flowmate/issues/84)、[FM-060](../../issue/FM-060-联验百票冷启动与未知外部效果.md) [#95](https://github.com/ChaoDiDiaoAA/Flowmate/issues/95) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 已按研发 Goal 在本地检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 

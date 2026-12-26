@@ -1,6 +1,6 @@
 # FM-017 按当前领取权限交付已接受版本的三种文件
 
-[#52](https://github.com/ChaoDiDiaoAA/Flowmate/issues/52) · [计划](../../plans/v2.2/FM-017-PLAN.md) · 0487f0c 上的候选 · Windows · Bun 1.4.5
+[#52](https://github.com/ChaoDiDiaoAA/Flowmate/issues/52) · [计划](../../../../plans/v2.2/FM-017-PLAN.md) · 0487f0c 上的候选 · Windows · Bun 1.4.5
 
 ## 正式产物与领取资格
 

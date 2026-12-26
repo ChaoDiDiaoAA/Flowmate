@@ -1,6 +1,6 @@
 # FM-026 核实原接受凭据和未决写入后再结项
 
-[#61](https://github.com/ChaoDiDiaoAA/Flowmate/issues/61) · [计划](../../plans/v2.2/FM-026-PLAN.md) · 342cfd5 上的候选 · Windows · Bun 1.4.5
+[#61](https://github.com/ChaoDiDiaoAA/Flowmate/issues/61) · [计划](../../../../plans/v2.2/FM-026-PLAN.md) · 342cfd5 上的候选 · Windows · Bun 1.4.5
 
 ## U01 原始接受凭据
 
