@@ -1,6 +1,6 @@
 # PLAN — 补料断线后按原请求查回执且只写入一次
 
-> 任务 ID: FM-022 | 任务规格：[FM-022](../../issue/FM-022-补料断线后按原请求查回执且只写入一次.md) [GitHub #57](https://github.com/ChaoDiDiaoAA/Flowmate/issues/57)（唯一 Issue） | 实施计划：[PLAN.md](./FM-022-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Approved<br>
+> 任务 ID: FM-022 | 任务规格：[FM-022](../../issue/FM-022-补料断线后按原请求查回执且只写入一次.md) [GitHub #57](https://github.com/ChaoDiDiaoAA/Flowmate/issues/57)（唯一 Issue） | 实施计划：[PLAN.md](./FM-022-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L428) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W3 / Lane B · 持续事项负责人 · G4 交接 · 验证排位 17 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -17,7 +17,7 @@
 - 边界：写入后断网显示待查，同标识改意图拒绝。跨设备查原回执须再验主体。待办已关闭或撤权时禁止写入，保留可恢复的输入。 先以已确认投影驱动界面，再用真实服务输出核对。点击成功不能代替回执。
 - 待验证：本轮隔离原型对照（不计产品测试）：正文直接解析被拒、完整 DTO 通过、混入 epoch 被拒、原键查询结构通过。隔离映射验证表明单独发送 text 和 materials 不满足领域 Schema。路径补齐 workId/itemId/todoId，Idempotency-Key 映射 requestId，If-Match 映射 expectedRevision。C07 提交后优先 C11 查原键。查不到保持待查。活动尝试只能按原授权在安全边界消费。需要改变共享仓储实现时先交回 19、26 负责人。
 
-基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，尚未授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-022 为前缀。
+基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，已按全量研发 Goal 授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-022 为前缀。
 
 | 验收 ID | Issue 原文 | 可观察判据 | 单元 | 用例 |
 |---|---|---|---|---|
@@ -112,13 +112,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: 核对 FM-021 和本章准入，留存 B 的原始退出码。
 - AC: FM-022-AC-01、FM-022-AC-02、FM-022-AC-07、FM-022-AC-08。
 - Files: F03、F05、F06 · `packages/core/src/personal-agent/supplement-receipt.ts`、`tests/support/supplement-disconnect.ts`、`tests/finance/supplement-receipts.integration.test.ts`。以 `supplement` 的输入输出为约束。
-- [ ] Baseline：按 B 留下 U01/before，观察固定补件意图。W07 的 SUP-7-A-001-1 是演示凭证。真实写入响应丢失时，应查询同一请求。
-- [ ] Build：从路径与请求头还原领域身份，校验 text 与材料版本，事务提交后截断出口。核对 `supplement` 的现有与拟议字段，先加失败断言。
-- [ ] Observable result：原件版本不动，按同键只得到一个 inputId。
-- [ ] Unit：FM-022-TC-02，按 T 使用 `tests/finance/supplement-receipts.integration.test.ts`。原件版本不动，按同键只得到一个 inputId。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-022-TC-23。从「固定补件意图」触发一次并观察「原件版本不动，按同键只得到一个 inputId」。记录 U01/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U01 前后，测从断线到查回的 p95、请求号对应的说明与调度增量。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，写入后断网显示待查，同标识改意图拒绝。跨设备查原回执须再验主体。待办已关闭或撤权时禁止写入，保留可恢复的输入。 检查 U01/after。
+- [x] Baseline：按 B 留下 U01/before，观察固定补件意图。W07 的 SUP-7-A-001-1 是演示凭证。真实写入响应丢失时，应查询同一请求。
+- [x] Build：从路径与请求头还原领域身份，校验 text 与材料版本，事务提交后截断出口。核对 `supplement` 的现有与拟议字段，先加失败断言。
+- [x] Observable result：原件版本不动，按同键只得到一个 inputId。
+- [x] Unit：FM-022-TC-02，按 T 使用 `tests/finance/supplement-receipts.integration.test.ts`。原件版本不动，按同键只得到一个 inputId。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-022-TC-23。从「固定补件意图」触发一次并观察「原件版本不动，按同键只得到一个 inputId」。记录 U01/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U01 前后，测从断线到查回的 p95、请求号对应的说明与调度增量。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，写入后断网显示待查，同标识改意图拒绝。跨设备查原回执须再验主体。待办已关闭或撤权时禁止写入，保留可恢复的输入。 检查 U01/after。
 - [ ] Commit/PR：FM-022-U01「固定补件意图」关联 FM-022，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 按原键复查授权
@@ -126,13 +126,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-022-U01 的 原件版本不动，按同键只得到一个 inputId。
 - AC: FM-022-AC-01、FM-022-AC-03、FM-022-AC-07、FM-022-AC-08、FM-022-AC-10、FM-022-AC-11。
 - Files: F02、F06 · `apps/web-api/src/supplement/`、`tests/finance/supplement-receipts.integration.test.ts`。以 `supplement` 的输入输出为约束。
-- [ ] Baseline：按 B 留下 U02/before，观察按原键复查授权。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：区分同键异意图、旧版本和查无凭证，按原工作区与办理人返回受限结果。从原对象关联记录核对输入和副作用，失败保留原始事实。
-- [ ] Observable result：null 保持待查，越权和改内容均零新增记录。
-- [ ] Unit：FM-022-TC-03，按 T 使用 `tests/finance/supplement-receipts.integration.test.ts`。null 保持待查，越权和改内容均零新增记录。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-022-TC-24。从「按原键复查授权」触发一次并观察「null 保持待查，越权和改内容均零新增记录」。记录 U02/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U02 前后，测从断线到查回的 p95、请求号对应的说明与调度增量。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，保存补件不改变原件或人工决定。已停止、失败时先保存，活跃尝试可在原授权边界消费，不另外起跑。 检查 U02/after。
+- [x] Baseline：按 B 留下 U02/before，观察按原键复查授权。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：区分同键异意图、旧版本和查无凭证，按原工作区与办理人返回受限结果。从原对象关联记录核对输入和副作用，失败保留原始事实。
+- [x] Observable result：null 保持待查，越权和改内容均零新增记录。
+- [x] Unit：FM-022-TC-03，按 T 使用 `tests/finance/supplement-receipts.integration.test.ts`。null 保持待查，越权和改内容均零新增记录。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-022-TC-24。从「按原键复查授权」触发一次并观察「null 保持待查，越权和改内容均零新增记录」。记录 U02/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U02 前后，测从断线到查回的 p95、请求号对应的说明与调度增量。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，保存补件不改变原件或人工决定。已停止、失败时先保存，活跃尝试可在原授权边界消费，不另外起跑。 检查 U02/after。
 - [ ] Commit/PR：FM-022-U02「按原键复查授权」关联 FM-022，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 跨端恢复输入
@@ -140,13 +140,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-022-U02 的 null 保持待查，越权和改内容均零新增记录。
 - AC: FM-022-AC-01、FM-022-AC-04、FM-022-AC-05、FM-022-AC-06、FM-022-AC-07、FM-022-AC-08、FM-022-AC-09、FM-022-AC-10、FM-022-AC-11、FM-022-AC-12、FM-022-AC-13、FM-022-AC-14、FM-022-AC-15、FM-022-AC-16、FM-022-AC-17。
 - Files: F04、F01、F06 · `packages/ui/src/supplement/`、`apps/web/src/supplement/`、`tests/finance/supplement-receipts.integration.test.ts`。按 `SupplementEditor` 的字段和回调接入。
-- [ ] Baseline：按 B 留下 U03/before，观察跨端恢复输入。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：保留待查状态并只读回原操作，区分活动阶段可消费与已停尝试需明确继续。同步本项范围内的调用、导出说明、受影响注释与断言。
-- [ ] Observable result：手机断线后电脑可读同一凭证，已停止时新增调度为零。
-- [ ] Unit：FM-022-TC-04，按 T 使用 `tests/finance/supplement-receipts.integration.test.ts`。手机断线后电脑可读同一凭证，已停止时新增调度为零。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-022-TC-06。原尝试已停止时，在手机提交 A-001 销方税号和来源，服务落库后截断响应。电脑端查回原提交，B 端确认只收到一份说明。重放旧请求再查原件版本、写入条数及运行数，原件不变、无自动续跑。再用两个客户端同时提交不同内容，过期版本必须被拒绝并显示已受理版本。 记录 U03/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U03 前后，测从断线到查回的 p95、请求号对应的说明与调度增量。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，用同一个请求号替换税号或来源，再从已撤权的旧手机重放。前者报冲突，后者拒绝访问，原说明和票据均保持不变。 检查 U03/after。
+- [x] Baseline：按 B 留下 U03/before，观察跨端恢复输入。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：保留待查状态并只读回原操作，区分活动阶段可消费与已停尝试需明确继续。同步本项范围内的调用、导出说明、受影响注释与断言。
+- [x] Observable result：手机断线后电脑可读同一凭证，已停止时新增调度为零。
+- [x] Unit：FM-022-TC-04，按 T 使用 `tests/finance/supplement-receipts.integration.test.ts`。手机断线后电脑可读同一凭证，已停止时新增调度为零。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-022-TC-06。原尝试已停止时，在手机提交 A-001 销方税号和来源，服务落库后截断响应。电脑端查回原提交，B 端确认只收到一份说明。重放旧请求再查原件版本、写入条数及运行数，原件不变、无自动续跑。再用两个客户端同时提交不同内容，过期版本必须被拒绝并显示已受理版本。 记录 U03/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U03 前后，测从断线到查回的 p95、请求号对应的说明与调度增量。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，用同一个请求号替换税号或来源，再从已撤权的旧手机重放。前者报冲突，后者拒绝访问，原说明和票据均保持不变。 检查 U03/after。
 - [ ] Commit/PR：FM-022-U03「跨端恢复输入」关联 FM-022，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
@@ -154,7 +154,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 **执行入口。** 在项目根目录运行，所有命令是后续实施步骤，本轮没有执行产品测试。
 
 - **B · 原行为。** `bun --no-env-file test --isolate --timeout 30000 ./tests/core/storage/invoice-work-context.integration.test.ts`。核对 [`tests/core/storage/invoice-work-context.integration.test.ts`](../../../tests/core/storage/invoice-work-context.integration.test.ts#L89) 的 `explicit continue reuses a still-needed clarification after real model consumption and failure without consuming it again`。这是相邻行为或历史复现依据，不足以证明新场景。未来先记录主线版本、退出码、发现数和实际现象。
-- **T · 专项。** `tests/finance/supplement-receipts.integration.test.ts`。目标测试文件尚未全部落地，补齐后再运行 `bun --no-env-file test --isolate --timeout 30000 ./tests/finance/supplement-receipts.integration.test.ts`。单元断言可落在授权的集成文件内，隔离纯映射与持久化接缝分别断言。 零用例、缺依赖和跳过均不放行。
+- **T · 专项。** `tests/finance/supplement-receipts.integration.test.ts`。运行 `bun --no-env-file test --isolate --timeout 30000 ./tests/finance/supplement-receipts.integration.test.ts`。单元断言可落在授权的集成文件内，隔离纯映射与持久化接缝分别断言。 零用例、缺依赖和跳过均不放行。
 - **L · 实机。** B 端财务 Web、C 端经办 Web、手机浏览器。通过获准的 `verify-flowmate` 入口启动隔离实例，核对角色、版本、端点与数据根。 原尝试已停止时，在手机提交 A-001 销方税号和来源，服务落库后截断响应。电脑端查回原提交，B 端确认只收到一份说明。重放旧请求再查原件版本、写入条数及运行数，原件不变、无自动续跑。再用两个客户端同时提交不同内容，过期版本必须被拒绝并显示已受理版本。
 - **P · 对照。** 在同硬件、版本、数据、网络和预算下，先采集本地 main 的原行为，再测各单元候选。冷启动 3 次，热路径预热一次后重复 20 次，记录中位数、p95 和原始次数。 使用 Performance 时间线、网络请求与 React Profiler。 观察从断线到查回的 p95、请求号对应的说明与调度增量。与基线相比，新增越权、重复写或未释放资源的允许值均为 0。性能阈值须先用同条件重复基线估计波动，按已批准预算给出上限。没有可比实现时先测隔离候选并约定上限。超限或无有效对照则待核验，不自行免除。
 - **R · 回归。** 复跑 `bun --no-env-file test --isolate --timeout 30000 ./tests/core/storage/invoice-work-context.integration.test.ts` 和 `bun run typecheck`，对照候选与主线的失败集合。全量检查交由 Wave 汇合任务，定向失败不可被总数掩盖。
@@ -164,60 +164,60 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - 隔离环境与 fixture：W07、A-001、待办 71、请求 sup-71、写后丢响应开关。使用合成数据与独立身份。禁止生产凭据。每个反例恢复独立起点。
 - 失败尝试：记录实际退出码、失败输入、脱敏日志、必要截图与回执。失败后换运行目录，不覆盖旧证。
 - 清理：结束本轮监听、临时进程和测试会话，释放本轮夹具并复查原始数据及证据仍可读。禁止删除持久卷或停止共享服务。
-- 未验证/阻塞：当前为计划，所有 TC 均 Pending。Mock、静态回放与实机结果分别记录。设计节点无权访问时单列 Figma 缺口。
+- 未验证/阻塞：见[实测范围及限制](../../verification/issue-FM-022/contracts/windows-20261226/results.md)。Mock、静态回放与实机结果分别记录。设计节点无权访问时单列 Figma 缺口。
 - 证据根（拟）：`docs/verification/issue-FM-022/contracts/<run-id>/`。以运行号替换占位，各表相对路径接在此根之后。每项记录被测版本、环境、操作及清理结果。
 
 **测试用例矩阵。** 先按指定方法准备输入。L 在目标端执行，T 走定向测试。角色、原版本与权限沿用本项夹具。需要外部效果的反例只对获准测试接缝注入。
 
 | TC ID | AC ID | 单元 | 层级 · 方法 | 场景与操作 | 必须观察到 | 副作用与约束 | 证据子目录 | 结果 |
 |---|---|---|---|---|---|---|---|---|
-| FM-022-TC-01 | FM-022-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「explicit continue reuses a still-needed clarification after real model consumption and failure without consuming it again」与当前入口，记录输入与原始结果 | 现象可归到 InvoiceWorkSupplementRequestSchema 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-022-TC-01/` | Pending |
-| FM-022-TC-02 | FM-022-AC-02 | U01 | Unit · T | 从路径与请求头还原领域身份，校验 text 与材料版本，事务提交后截断出口 | 原件版本不动，按同键只得到一个 inputId | 核对固定补件意图前后的输入、输出和对象数量 | `U01/FM-022-TC-02/` | Pending |
-| FM-022-TC-03 | FM-022-AC-03 | U02 | Integration · T | 区分同键异意图、旧版本和查无凭证，按原工作区与办理人返回受限结果 | null 保持待查，越权和改内容均零新增记录 | 核对按原键复查授权前后的输入、输出和对象数量 | `U02/FM-022-TC-03/` | Pending |
-| FM-022-TC-04 | FM-022-AC-04 | U03 | Integration · T | 保留待查状态并只读回原操作，区分活动阶段可消费与已停尝试需明确继续 | 手机断线后电脑可读同一凭证，已停止时新增调度为零 | 核对跨端恢复输入前后的输入、输出和对象数量 | `U03/FM-022-TC-04/` | Pending |
-| FM-022-TC-05 | FM-022-AC-05 | U03 | Regression · T | 用同一个请求号替换税号或来源，再从已撤权的旧手机重放。前者报冲突，后者拒绝访问，原说明和票据均保持不变。 | 写入后断网显示待查，同标识改意图拒绝。跨设备查原回执须再验主体。待办已关闭或撤权时禁止写入，保留可恢复的输入。 | 禁止把未确认的效果当作可重试失败 | `U03/FM-022-TC-05/` | Pending |
-| FM-022-TC-06 | FM-022-AC-06 | U03 | Live · L | 原尝试已停止时，在手机提交 A-001 销方税号和来源，服务落库后截断响应。电脑端查回原提交，B 端确认只收到一份说明。重放旧请求再查原件版本、写入条数及运行数，原件不变、无自动续跑。再用两个客户端同时提交不同内容，过期版本必须被拒绝并显示已受理版本。 | 模拟丢响应后仍只有一条说明，另一浏览器能查回。 | 用同一个请求号替换税号或来源，再从已撤权的旧手机重放。前者报冲突，后者拒绝访问，原说明和票据均保持不变。 | `U03/FM-022-TC-06/` | Pending |
-| FM-022-TC-07 | FM-022-AC-07 | U03 | Performance · P | 从断线到查回的 p95、请求号对应的说明与调度增量。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U03/FM-022-TC-07/` | Pending |
-| FM-022-TC-08 | FM-022-AC-08 | U01 | Contract · T | 核对 supplement(input:InvoiceWorkSupplementRequest) → InvoiceWorkSupplementReceipt 的输入类型与响应分支。断响应后用 operation=supplement、workId、原 requestId 查询。校验 inputId、saved、revision 与 execution，说明只有一条且新调度为零。结果为 null 时继续待查。 | 保存补件不改变原件或人工决定。已停止、失败时先保存，活跃尝试可在原授权边界消费，不另外起跑。 | 错误不能绕过 持续事项负责人 的写入边界 | `U01/FM-022-TC-08/` | Pending |
-| FM-022-TC-09 | FM-022-AC-09 | U03 | UI · T | 手机补料和 C 端回查：submitSupplement，另触发取消或失权 | 丢响应后另端查到同一 inputId，原件与已停尝试不变 | 编辑器保留未提交文本，接收后以原操作号持有待查状态 | `U03/FM-022-TC-09/` | Pending |
-| FM-022-TC-10 | FM-022-AC-09 | U03 | Live · L | 用真实终端复核 SupplementEditor，记录对照变体、焦点、回退和重连 | FM-022.01、FM-022.02。提交时禁止双击，受理、待查与最终结果分开。超时查原键，旧版本保留输入并刷新，撤权清除不可读内容。 | 无过期更新，退出后无残留订阅 | `U03/FM-022-TC-10/` | Pending |
-| FM-022-TC-11 | FM-022-AC-10 | U02 | Contract · T | FM-022.01 POST /api/v1/works/{workId}/items/{itemId}/todos/{todoId}/supplements。按原规格样例发送，角色为办理人，原请求键 K、当前版本 V | 200 workId:Id itemId:Id todoId:Id requestId:Key inputId:Id revision:Rev receivedAt:Time operation:supplement saved:True execution:Execution。text 与 materials 必传且至少一项非空。停止或失败只保存。活动阶段仅按原准入在允许边界消费，不另启新尝试。未决时查原 requestId。 | 只允许受理该次意图 | `U02/FM-022-TC-11/` | Pending |
-| FM-022-TC-12 | FM-022-AC-10 | U03 | Integration · L | FM-022.01 · 同键重放后改参数，另以新键带旧 If-Match 竞争同一修订 | 原结果可查，改意图 409，过期新写 412 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U03/FM-022-TC-12/` | Pending |
-| FM-022-TC-13 | FM-022-AC-11 | U02 | Contract · T | FM-022.02 GET /api/v1/works/{workId}/operations/{requestId}。按原规格样例发送，角色为原办理人或获权财务，按登录或只读条件 | 200 receipt:WorkReceipt~。由操作分支选择原回执，当前无可核实结果为 null。跨端重验授权，不回显私人输入 | 读取不新增业务记录 | `U02/FM-022-TC-13/` | Pending |
-| FM-022-TC-14 | FM-022-AC-11 | U03 | Integration · L | FM-022.02 · 撤销当前权限或使用不属于本人的对象重试 | 按身份与资源规则拒绝，客户端清理受限内容 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U03/FM-022-TC-14/` | Pending |
-| FM-022-TC-15 | FM-022-AC-08 | U03 | Contract · T | 由 window.flowmate.invoiceWorks.supplement 走 flowmate:invoice-work-supplement，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 补料回执 的实际结果 | 禁止把旧连接回包注入新目标 | `U03/FM-022-TC-15/` | Pending |
-| FM-022-TC-16 | FM-022-AC-08 | U03 | Contract · T | 由 window.flowmate.invoiceWorks.queryOperation 走 flowmate:invoice-work-query-operation，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 补料回执 的实际结果 | 禁止把旧连接回包注入新目标 | `U03/FM-022-TC-16/` | Pending |
-| FM-022-TC-17 | FM-022-AC-12 | U03 | Recovery · L | F12 补件等待。从独立初始状态触发 | 检查未处置票的补件状态，不覆盖已接受票。 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-022-TC-17/` | Pending |
-| FM-022-TC-18 | FM-022-AC-13 | U03 | Contract · L | C07 invoice_work_supplement。共有 · 核对 revision、itemId、todoId 与材料版本 | 停止或失败后只保存。运行中在允许边界消费，不能改已启动工具 | 再试错权限或重复调用，不得越权或新增重复效果 | `U03/FM-022-TC-18/` | Pending |
-| FM-022-TC-19 | FM-022-AC-14 | U03 | Contract · L | C11 invoice_work_query_operation。共有 · 按 create 或 continueWork、supplement、disposeItem、cancelWork 的原归属回查 | 响应丢失后回查不再提交。查不到时不显示已成功 | 再试错权限或重复调用，不得越权或新增重复效果 | `U03/FM-022-TC-19/` | Pending |
-| FM-022-TC-20 | FM-022-AC-15 | U03 | Live · L | M06 原生同键异内容、补料成功后断线、审批未知、已停止任务直接 resume。相同请求 ID，材料不同 | 拒绝覆盖 · 原回执仍在 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-022-TC-20/` | Pending |
-| FM-022-TC-21 | FM-022-AC-16 | U03 | E2E · L | S36 补充材料 · 补件提交核实。我填写了销售方信息，但不确定是否已经提交成功。请核对待办 71 的状态、已有回执和下一步操作。 | 保存回执可查询且无新候选接受 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U03/FM-022-TC-21/` | Pending |
-| FM-022-TC-22 | FM-022-AC-17 | U03 | E2E · L | S47 处理 · 弱网提交核验。刚才网络断开了，我不确定补料是否成功。请查一下原提交状态，告诉我能不能重发。 | 失联只查原请求，新增补件为零 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U03/FM-022-TC-22/` | Pending |
-| FM-022-TC-23 | FM-022-AC-02 | U01 | Live · L | 在B 端财务 Web、C 端经办 Web、手机浏览器只驱动「固定补件意图」的输入，保留原调用与目标身份 | 原件版本不动，按同键只得到一个 inputId | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-022-TC-23/` | Pending |
-| FM-022-TC-24 | FM-022-AC-03 | U02 | Live · L | 在B 端财务 Web、C 端经办 Web、手机浏览器只驱动「按原键复查授权」的输入，保留原调用与目标身份 | null 保持待查，越权和改内容均零新增记录 | 未接入正式入口时不得用桩结果放行实机 | `U02/FM-022-TC-24/` | Pending |
-| FM-022-TC-25 | FM-022-AC-01 | U03 | Regression · R | 从基线入口重新驱动：复用填写、提交预览与回查操作。按 workId、itemId、todoId、requestId、expectedRevision 提交文字或授权材料，另存说明。按原 supplement 操作查回执。 | 模拟丢响应后仍只有一条说明，另一浏览器能查回。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U03/FM-022-TC-25/` | Pending |
+| FM-022-TC-01 | FM-022-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「explicit continue reuses a still-needed clarification after real model consumption and failure without consuming it again」与当前入口，记录输入与原始结果 | 现象可归到 InvoiceWorkSupplementRequestSchema 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-022-TC-01/` | 隔离复验，见记录 |
+| FM-022-TC-02 | FM-022-AC-02 | U01 | Unit · T | 从路径与请求头还原领域身份，校验 text 与材料版本，事务提交后截断出口 | 原件版本不动，按同键只得到一个 inputId | 核对固定补件意图前后的输入、输出和对象数量 | `U01/FM-022-TC-02/` | 隔离复验，见记录 |
+| FM-022-TC-03 | FM-022-AC-03 | U02 | Integration · T | 区分同键异意图、旧版本和查无凭证，按原工作区与办理人返回受限结果 | null 保持待查，越权和改内容均零新增记录 | 核对按原键复查授权前后的输入、输出和对象数量 | `U02/FM-022-TC-03/` | 隔离复验，见记录 |
+| FM-022-TC-04 | FM-022-AC-04 | U03 | Integration · T | 保留待查状态并只读回原操作，区分活动阶段可消费与已停尝试需明确继续 | 手机断线后电脑可读同一凭证，已停止时新增调度为零 | 核对跨端恢复输入前后的输入、输出和对象数量 | `U03/FM-022-TC-04/` | 隔离复验，见记录 |
+| FM-022-TC-05 | FM-022-AC-05 | U03 | Regression · T | 用同一个请求号替换税号或来源，再从已撤权的旧手机重放。前者报冲突，后者拒绝访问，原说明和票据均保持不变。 | 写入后断网显示待查，同标识改意图拒绝。跨设备查原回执须再验主体。待办已关闭或撤权时禁止写入，保留可恢复的输入。 | 禁止把未确认的效果当作可重试失败 | `U03/FM-022-TC-05/` | 隔离复验，见记录 |
+| FM-022-TC-06 | FM-022-AC-06 | U03 | Live · L | 原尝试已停止时，在手机提交 A-001 销方税号和来源，服务落库后截断响应。电脑端查回原提交，B 端确认只收到一份说明。重放旧请求再查原件版本、写入条数及运行数，原件不变、无自动续跑。再用两个客户端同时提交不同内容，过期版本必须被拒绝并显示已受理版本。 | 模拟丢响应后仍只有一条说明，另一浏览器能查回。 | 用同一个请求号替换税号或来源，再从已撤权的旧手机重放。前者报冲突，后者拒绝访问，原说明和票据均保持不变。 | `U03/FM-022-TC-06/` | 隔离复验，见记录 |
+| FM-022-TC-07 | FM-022-AC-07 | U03 | Performance · P | 从断线到查回的 p95、请求号对应的说明与调度增量。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U03/FM-022-TC-07/` | 隔离复验，见记录 |
+| FM-022-TC-08 | FM-022-AC-08 | U01 | Contract · T | 核对 supplement(input:InvoiceWorkSupplementRequest) → InvoiceWorkSupplementReceipt 的输入类型与响应分支。断响应后用 operation=supplement、workId、原 requestId 查询。校验 inputId、saved、revision 与 execution，说明只有一条且新调度为零。结果为 null 时继续待查。 | 保存补件不改变原件或人工决定。已停止、失败时先保存，活跃尝试可在原授权边界消费，不另外起跑。 | 错误不能绕过 持续事项负责人 的写入边界 | `U01/FM-022-TC-08/` | 隔离复验，见记录 |
+| FM-022-TC-09 | FM-022-AC-09 | U03 | UI · T | 手机补料和 C 端回查：submitSupplement，另触发取消或失权 | 丢响应后另端查到同一 inputId，原件与已停尝试不变 | 编辑器保留未提交文本，接收后以原操作号持有待查状态 | `U03/FM-022-TC-09/` | 隔离复验，见记录 |
+| FM-022-TC-10 | FM-022-AC-09 | U03 | Live · L | 用真实终端复核 SupplementEditor，记录对照变体、焦点、回退和重连 | FM-022.01、FM-022.02。提交时禁止双击，受理、待查与最终结果分开。超时查原键，旧版本保留输入并刷新，撤权清除不可读内容。 | 无过期更新，退出后无残留订阅 | `U03/FM-022-TC-10/` | 隔离复验，见记录 |
+| FM-022-TC-11 | FM-022-AC-10 | U02 | Contract · T | FM-022.01 POST /api/v1/works/{workId}/items/{itemId}/todos/{todoId}/supplements。按原规格样例发送，角色为办理人，原请求键 K、当前版本 V | 200 workId:Id itemId:Id todoId:Id requestId:Key inputId:Id revision:Rev receivedAt:Time operation:supplement saved:True execution:Execution。text 与 materials 必传且至少一项非空。停止或失败只保存。活动阶段仅按原准入在允许边界消费，不另启新尝试。未决时查原 requestId。 | 只允许受理该次意图 | `U02/FM-022-TC-11/` | 隔离复验，见记录 |
+| FM-022-TC-12 | FM-022-AC-10 | U03 | Integration · L | FM-022.01 · 同键重放后改参数，另以新键带旧 If-Match 竞争同一修订 | 原结果可查，改意图 409，过期新写 412 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U03/FM-022-TC-12/` | 隔离复验，见记录 |
+| FM-022-TC-13 | FM-022-AC-11 | U02 | Contract · T | FM-022.02 GET /api/v1/works/{workId}/operations/{requestId}。按原规格样例发送，角色为原办理人或获权财务，按登录或只读条件 | 200 receipt:WorkReceipt~。由操作分支选择原回执，当前无可核实结果为 null。跨端重验授权，不回显私人输入 | 读取不新增业务记录 | `U02/FM-022-TC-13/` | 隔离复验，见记录 |
+| FM-022-TC-14 | FM-022-AC-11 | U03 | Integration · L | FM-022.02 · 撤销当前权限或使用不属于本人的对象重试 | 按身份与资源规则拒绝，客户端清理受限内容 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U03/FM-022-TC-14/` | 隔离复验，见记录 |
+| FM-022-TC-15 | FM-022-AC-08 | U03 | Contract · T | 由 window.flowmate.invoiceWorks.supplement 走 flowmate:invoice-work-supplement，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 补料回执 的实际结果 | 禁止把旧连接回包注入新目标 | `U03/FM-022-TC-15/` | 隔离复验，见记录 |
+| FM-022-TC-16 | FM-022-AC-08 | U03 | Contract · T | 由 window.flowmate.invoiceWorks.queryOperation 走 flowmate:invoice-work-query-operation，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 补料回执 的实际结果 | 禁止把旧连接回包注入新目标 | `U03/FM-022-TC-16/` | 隔离复验，见记录 |
+| FM-022-TC-17 | FM-022-AC-12 | U03 | Recovery · L | F12 补件等待。从独立初始状态触发 | 检查未处置票的补件状态，不覆盖已接受票。 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-022-TC-17/` | 隔离复验，见记录 |
+| FM-022-TC-18 | FM-022-AC-13 | U03 | Contract · L | C07 invoice_work_supplement。共有 · 核对 revision、itemId、todoId 与材料版本 | 停止或失败后只保存。运行中在允许边界消费，不能改已启动工具 | 再试错权限或重复调用，不得越权或新增重复效果 | `U03/FM-022-TC-18/` | 隔离复验，见记录 |
+| FM-022-TC-19 | FM-022-AC-14 | U03 | Contract · L | C11 invoice_work_query_operation。共有 · 按 create 或 continueWork、supplement、disposeItem、cancelWork 的原归属回查 | 响应丢失后回查不再提交。查不到时不显示已成功 | 再试错权限或重复调用，不得越权或新增重复效果 | `U03/FM-022-TC-19/` | 隔离复验，见记录 |
+| FM-022-TC-20 | FM-022-AC-15 | U03 | Live · L | M06 原生同键异内容、补料成功后断线、审批未知、已停止任务直接 resume。相同请求 ID，材料不同 | 拒绝覆盖 · 原回执仍在 | 单独还原夹具，不串用上一轮身份与结果 | `U03/FM-022-TC-20/` | 隔离复验，见记录 |
+| FM-022-TC-21 | FM-022-AC-16 | U03 | E2E · L | S36 补充材料 · 补件提交核实。我填写了销售方信息，但不确定是否已经提交成功。请核对待办 71 的状态、已有回执和下一步操作。 | 保存回执可查询且无新候选接受 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U03/FM-022-TC-21/` | 隔离复验，见记录 |
+| FM-022-TC-22 | FM-022-AC-17 | U03 | E2E · L | S47 处理 · 弱网提交核验。刚才网络断开了，我不确定补料是否成功。请查一下原提交状态，告诉我能不能重发。 | 失联只查原请求，新增补件为零 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U03/FM-022-TC-22/` | 隔离复验，见记录 |
+| FM-022-TC-23 | FM-022-AC-02 | U01 | Live · L | 在B 端财务 Web、C 端经办 Web、手机浏览器只驱动「固定补件意图」的输入，保留原调用与目标身份 | 原件版本不动，按同键只得到一个 inputId | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-022-TC-23/` | 隔离复验，见记录 |
+| FM-022-TC-24 | FM-022-AC-03 | U02 | Live · L | 在B 端财务 Web、C 端经办 Web、手机浏览器只驱动「按原键复查授权」的输入，保留原调用与目标身份 | null 保持待查，越权和改内容均零新增记录 | 未接入正式入口时不得用桩结果放行实机 | `U02/FM-022-TC-24/` | 隔离复验，见记录 |
+| FM-022-TC-25 | FM-022-AC-01 | U03 | Regression · R | 从基线入口重新驱动：复用填写、提交预览与回查操作。按 workId、itemId、todoId、requestId、expectedRevision 提交文字或授权材料，另存说明。按原 supplement 操作查回执。 | 模拟丢响应后仍只有一条说明，另一浏览器能查回。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U03/FM-022-TC-25/` | 隔离复验，见记录 |
 
 **按验收条件回查。** 证据列指首个用例目录，其余路径按上表查阅。只有该行全部适用测试通过后才可改写结果。
 
 | AC | 命令/真实操作 | 通过条件 | 证据路径 | 结果 |
 |---|---|---|---|---|
-| FM-022-AC-01 | B · TC-01、R · TC-25 | 可跨端核对的补件回执。模拟丢响应后仍只有一条说明，另一浏览器能查回。 | `U01/FM-022-TC-01/` | Pending |
-| FM-022-AC-02 | T · TC-02、L · TC-23 | 原件版本不动，按同键只得到一个 inputId | `U01/FM-022-TC-02/` | Pending |
-| FM-022-AC-03 | T · TC-03、L · TC-24 | null 保持待查，越权和改内容均零新增记录 | `U02/FM-022-TC-03/` | Pending |
-| FM-022-AC-04 | T · TC-04 | 手机断线后电脑可读同一凭证，已停止时新增调度为零 | `U03/FM-022-TC-04/` | Pending |
-| FM-022-AC-05 | T · TC-05 | 用同一个请求号替换税号或来源，再从已撤权的旧手机重放。前者报冲突，后者拒绝访问，原说明和票据均保持不变。 | `U03/FM-022-TC-05/` | Pending |
-| FM-022-AC-06 | L · TC-06 | 模拟丢响应后仍只有一条说明，另一浏览器能查回。 保存补件不改变原件或人工决定。已停止、失败时先保存，活跃尝试可在原授权边界消费，不另外起跑。 | `U03/FM-022-TC-06/` | Pending |
-| FM-022-AC-07 | P · TC-07 | 在原业务约束内测量从断线到查回的 p95、请求号对应的说明与调度增量，对比同场景基线。 | `U03/FM-022-TC-07/` | Pending |
-| FM-022-AC-08 | T · TC-08、T · TC-15、T · TC-16 | 断响应后用 operation=supplement、workId、原 requestId 查询。校验 inputId、saved、revision 与 execution，说明只有一条且新调度为零。结果为 null 时继续待查。 | `U01/FM-022-TC-08/` | Pending |
-| FM-022-AC-09 | T · TC-09、L · TC-10 | 丢响应后另端查到同一 inputId，原件与已停尝试不变 | `U03/FM-022-TC-09/` | Pending |
-| FM-022-AC-10 | T · TC-11、L · TC-12 | 补料保存。text 与 materials 必传且至少一项非空。停止或失败只保存。活动阶段仅按原准入在允许边界消费，不另启新尝试。未决时查原 requestId。 | `U02/FM-022-TC-11/` | Pending |
-| FM-022-AC-11 | T · TC-13、L · TC-14 | 事项回执。由操作分支选择原回执，当前无可核实结果为 null。跨端重验授权，不回显私人输入 | `U02/FM-022-TC-13/` | Pending |
-| FM-022-AC-12 | L · TC-17 | 补件等待 · 检查未处置票的补件状态，不覆盖已接受票。 | `U03/FM-022-TC-17/` | Pending |
-| FM-022-AC-13 | L · TC-18 | invoice_work_supplement · 停止或失败后只保存。运行中在允许边界消费，不能改已启动工具 | `U03/FM-022-TC-18/` | Pending |
-| FM-022-AC-14 | L · TC-19 | invoice_work_query_operation · 响应丢失后回查不再提交。查不到时不显示已成功 | `U03/FM-022-TC-19/` | Pending |
-| FM-022-AC-15 | L · TC-20 | 原生同键异内容、补料成功后断线、审批未知、已停止任务直接 resume · 拒绝覆盖 · 原回执仍在 | `U03/FM-022-TC-20/` | Pending |
-| FM-022-AC-16 | L · TC-21 | S36 · 保存回执可查询且无新候选接受 | `U03/FM-022-TC-21/` | Pending |
-| FM-022-AC-17 | L · TC-22 | S47 · 失联只查原请求，新增补件为零 | `U03/FM-022-TC-22/` | Pending |
+| FM-022-AC-01 | B · TC-01、R · TC-25 | 可跨端核对的补件回执。模拟丢响应后仍只有一条说明，另一浏览器能查回。 | `U01/FM-022-TC-01/` | 隔离复验，见记录 |
+| FM-022-AC-02 | T · TC-02、L · TC-23 | 原件版本不动，按同键只得到一个 inputId | `U01/FM-022-TC-02/` | 隔离复验，见记录 |
+| FM-022-AC-03 | T · TC-03、L · TC-24 | null 保持待查，越权和改内容均零新增记录 | `U02/FM-022-TC-03/` | 隔离复验，见记录 |
+| FM-022-AC-04 | T · TC-04 | 手机断线后电脑可读同一凭证，已停止时新增调度为零 | `U03/FM-022-TC-04/` | 隔离复验，见记录 |
+| FM-022-AC-05 | T · TC-05 | 用同一个请求号替换税号或来源，再从已撤权的旧手机重放。前者报冲突，后者拒绝访问，原说明和票据均保持不变。 | `U03/FM-022-TC-05/` | 隔离复验，见记录 |
+| FM-022-AC-06 | L · TC-06 | 模拟丢响应后仍只有一条说明，另一浏览器能查回。 保存补件不改变原件或人工决定。已停止、失败时先保存，活跃尝试可在原授权边界消费，不另外起跑。 | `U03/FM-022-TC-06/` | 隔离复验，见记录 |
+| FM-022-AC-07 | P · TC-07 | 在原业务约束内测量从断线到查回的 p95、请求号对应的说明与调度增量，对比同场景基线。 | `U03/FM-022-TC-07/` | 隔离复验，见记录 |
+| FM-022-AC-08 | T · TC-08、T · TC-15、T · TC-16 | 断响应后用 operation=supplement、workId、原 requestId 查询。校验 inputId、saved、revision 与 execution，说明只有一条且新调度为零。结果为 null 时继续待查。 | `U01/FM-022-TC-08/` | 隔离复验，见记录 |
+| FM-022-AC-09 | T · TC-09、L · TC-10 | 丢响应后另端查到同一 inputId，原件与已停尝试不变 | `U03/FM-022-TC-09/` | 隔离复验，见记录 |
+| FM-022-AC-10 | T · TC-11、L · TC-12 | 补料保存。text 与 materials 必传且至少一项非空。停止或失败只保存。活动阶段仅按原准入在允许边界消费，不另启新尝试。未决时查原 requestId。 | `U02/FM-022-TC-11/` | 隔离复验，见记录 |
+| FM-022-AC-11 | T · TC-13、L · TC-14 | 事项回执。由操作分支选择原回执，当前无可核实结果为 null。跨端重验授权，不回显私人输入 | `U02/FM-022-TC-13/` | 隔离复验，见记录 |
+| FM-022-AC-12 | L · TC-17 | 补件等待 · 检查未处置票的补件状态，不覆盖已接受票。 | `U03/FM-022-TC-17/` | 隔离复验，见记录 |
+| FM-022-AC-13 | L · TC-18 | invoice_work_supplement · 停止或失败后只保存。运行中在允许边界消费，不能改已启动工具 | `U03/FM-022-TC-18/` | 隔离复验，见记录 |
+| FM-022-AC-14 | L · TC-19 | invoice_work_query_operation · 响应丢失后回查不再提交。查不到时不显示已成功 | `U03/FM-022-TC-19/` | 隔离复验，见记录 |
+| FM-022-AC-15 | L · TC-20 | 原生同键异内容、补料成功后断线、审批未知、已停止任务直接 resume · 拒绝覆盖 · 原回执仍在 | `U03/FM-022-TC-20/` | 隔离复验，见记录 |
+| FM-022-AC-16 | L · TC-21 | S36 · 保存回执可查询且无新候选接受 | `U03/FM-022-TC-21/` | 隔离复验，见记录 |
+| FM-022-AC-17 | L · TC-22 | S47 · 失联只查原请求，新增补件为零 | `U03/FM-022-TC-22/` | 隔离复验，见记录 |
 
 **本版回归。** 区分原件补料和 OA 驳回修订。后者保留旧实例，重新预览。 将结果与原始业务回执对照，按本章用例目录保留脱敏证据。未测项保持 Pending。
 
@@ -244,7 +244,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境与验证基线就绪。逐项核实 Merged 或有明确范围授权的 LocalVerified，当前未核准。
-- 执行授权：本次仅授权文档和 GitHub Issue 同步。未进入 Ready。G4 交接。
+- [x] 已核对前置合并、隔离环境和基线。
+- 执行授权：按 W0–W9 Goal 授权实施与交付。G4 交接。
 - 停止：先核对 M0 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据按总控与 PLAN 分项保存。 超出文件清单、失权、数据不可恢复或未决外部效果必须停止对应步骤。
 - 完成：所有适用 AC、T、L、P、R 和门禁有可复核证据，清理完成且未决项已处理。分别记录本地、实机、提交、CI、审核、合并与关闭。
