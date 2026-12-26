@@ -1,0 +1,8 @@
+.bound-composer { min-width:0; font:inherit; overflow-wrap:anywhere; }
+.bound-composer p { white-space:pre-wrap; margin:.5rem 0; }
+.bound-composer article { padding:.75rem 0; border-bottom:1px solid color-mix(in srgb,currentColor 14%,transparent); }
+.bound-composer article p:first-child { font-weight:600; }
+.bound-composer summary,.bound-composer button { min-height:44px; cursor:pointer; }
+.bound-composer textarea { display:block; box-sizing:border-box; width:100%; margin:.4rem 0; resize:vertical; font:inherit; color:inherit; background:transparent; border:1px solid color-mix(in srgb,currentColor 30%,transparent); border-radius:.5rem; padding:.65rem; }
+.bound-composer button { font:inherit; color:white; background:#1c6149; border-radius:.5rem; border:none; padding:.4rem 1rem; }
+.bound-composer button:disabled { opacity:.55; }

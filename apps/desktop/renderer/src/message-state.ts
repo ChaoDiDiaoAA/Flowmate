@@ -24,11 +24,11 @@ export function messageViewsForDisplay(state: MessageViewState): SessionMessageV
 
 export function applyMessageUpsert(state: MessageViewState,
   event: Extract<AgentRunEvent, { type: 'message_upsert' }>): MessageMergeResult {
-  const next = copyState(state);
   const parsed = MessageUpsertEventSchema.safeParse(event);
-  if (!parsed.success) return { state: next, queryRequired: true };
+  if (!parsed.success) return { state, queryRequired: true };
   const update = parsed.data;
-  if (update.sessionId !== state.sessionId) return { state: next, queryRequired: false };
+  if (update.sessionId !== state.sessionId) return { state, queryRequired: false };
+  const next = copyState(state);
   const view = update.message;
   // The event schema validates these against the trusted envelope. The app also
   // checks the actual Run/native Session binding before entering this reducer.

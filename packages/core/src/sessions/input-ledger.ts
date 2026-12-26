@@ -452,3 +452,47 @@ export function recoverSessionInputs(db: Database, at: string,
     if (row.status === 'completed') markUnusableInTransaction(db, row.session_id);
   }
 }
+
+export type MessageAddress={folderId:number;sessionId:number};
+export type BoundInput=MessageAddress&{clientSequence:number;clientMessageId:string;text:string;mode:'prompt'};
+export class MessageError extends Error {
+  constructor(readonly status:number,code:string){super(code);}
+}
+
+/** Reserve a native sequence once. The original key stays queryable even if admission loses its reply. */
+export function bindMessage(db:Database,actor:import('@flowmate/contracts').Principal,address:MessageAddress,
+  key:string,text?:string){
+  const {orgId,userId}=actor;
+  const {folderId,sessionId}=address;
+  const folder=db.query<{folder:string;native:string}>(`SELECT f.folder_id folder,s.native_session_id native
+    FROM scoped_folders f JOIN scoped_sessions b USING(org_id,user_id,folder_id) JOIN sessions s ON s.id=b.session_id
+    WHERE f.org_id=? AND f.user_id=? AND f.id=? AND f.name IS NOT NULL AND s.id=? AND s.runtime_kind='agent_session'
+      AND s.hidden_at IS NULL AND s.status='active' AND coalesce(json_extract(s.metadata_json,'$.delete_pending'),0)=0`)
+    .get(orgId,userId,folderId,sessionId);
+  if(!folder)throw new MessageError(404,'not_found');
+  const previous=db.query<{folder_id:string;intent:string;receipt:string}>(`SELECT folder_id,intent,receipt
+    FROM scoped_folder_requests WHERE org_id=? AND user_id=? AND request_id=?`).get(orgId,userId,key);
+  if(previous){
+    const intent=JSON.parse(previous.intent),receipt=JSON.parse(previous.receipt);
+    if(intent?.kind!=='prompt'||previous.folder_id!==folder.folder||intent.native!==folder.native||
+        intent.sessionId!==sessionId||intent.folderId!==folderId||text!==undefined&&intent.text!==text){
+      if(text===undefined)throw new MessageError(404,'not_found');
+      throw new MessageError(409,'intent_conflict');
+    }
+    if(!Number.isSafeInteger(receipt.clientSequence)||receipt.clientSequence<1)throw new MessageError(503,'input_unknown');
+    const input:BoundInput={folderId,sessionId,clientMessageId:key,text:intent.text,clientSequence:receipt.clientSequence,mode:'prompt'};
+    return {input,fresh:false};
+  }
+  if(text===undefined)return null;
+  const native=createSessionInputLedger(db).query({sessionId});
+  if(!native.ok||native.data.nextClientSequence===null)throw new MessageError(409,'sequence_unavailable');
+  const previousSequence=db.query<{last:number}>(`SELECT coalesce(max(json_extract(receipt,'$.clientSequence')),0) last
+    FROM scoped_folder_requests WHERE org_id=? AND user_id=? AND folder_id=? AND json_extract(intent,'$.native')=?`)
+    .get(orgId,userId,folder.folder,folder.native)!.last;
+  const clientSequence=Math.max(previousSequence+1,native.data.nextClientSequence);
+  if(!Number.isSafeInteger(clientSequence))throw new MessageError(409,'sequence_unavailable');
+  const input:BoundInput={folderId,sessionId,clientMessageId:key,text,clientSequence,mode:'prompt'};
+  db.query('INSERT INTO scoped_folder_requests VALUES(?,?,?,?,?,?)').run(orgId,userId,key,folder.folder,
+    JSON.stringify({kind:'prompt',native:folder.native,folderId,sessionId,text}),JSON.stringify({clientSequence}));
+  return {input,fresh:true};
+}

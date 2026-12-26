@@ -161,6 +161,7 @@ function CopilotVerification({ run, sessionId, onInspect }: { run: RunSnapshot |
   const [tools, setTools] = useState<RuntimeToolView[] | null>(null);
   const [sources, setSources] = useState<SourceItem[] | null>(null);
   const [toolError, setToolError] = useState(false), [sourceError, setSourceError] = useState(false);
+  const [loadingMore,setLoadingMore]=useState(false);
   const [moreTools, setMoreTools] = useState<number | null>(null);
   const runId = run?.runId;
   const runStatus = run?.status;
@@ -182,9 +183,11 @@ function CopilotVerification({ run, sessionId, onInspect }: { run: RunSnapshot |
     return () => { live = false; };
   }, [run, sessionId, sourcesOpen]);
   async function loadMore() {
-    if (!runId || sessionId === null || moreTools === null) return;
+    if (!runId || sessionId === null || moreTools === null || loadingMore) return;
+    setLoadingMore(true);
     const result = await window.flowmate.listRunToolCalls({ sessionId, runId, beforeId: moreTools, limit: 30 }).catch(() => null);
-    if (result?.ok) { setTools(previous => [...(previous ?? []), ...result.data.items]); setMoreTools(result.data.nextBeforeId); }
+    setLoadingMore(false);
+    if (result?.ok) { setToolError(false); setTools(previous => [...(previous ?? []), ...result.data.items]); setMoreTools(result.data.nextBeforeId); }
     else setToolError(true);
   }
   return <div className="copilot-verification">
@@ -194,7 +197,7 @@ function CopilotVerification({ run, sessionId, onInspect }: { run: RunSnapshot |
       {run && tools === null && !toolError && <small>正在读取已保存的回执…</small>}
       {tools?.length === 0 && <p>本轮没有工具调用。</p>}
       {tools?.map(call => <ToolRow key={call.toolCallId} call={call} onInspect={onInspect && runId ? () => onInspect(runId) : undefined} />)}
-      {moreTools !== null && <button type="button" className="text-button" onClick={() => void loadMore()}>更多工具活动</button>}
+      {moreTools !== null && <button type="button" className="text-button" disabled={loadingMore} onClick={() => void loadMore()}>更多工具活动</button>}
     </details>
     <details onToggle={event => setSourcesOpen(event.currentTarget.open)}><summary>来源检查器{sources ? ` · ${sources.length} 条已载入` : ''}<span>查看</span></summary>
       {!run && <p>来源记录未取得。</p>}

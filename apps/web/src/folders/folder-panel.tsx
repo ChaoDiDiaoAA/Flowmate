@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { FolderSessions } from '../session-directory/folder-sessions.tsx';
 import { folderPage, folderReceipt } from '../../../../packages/contracts/src/private-folder.ts';
 import { FolderSelector, type FolderPort } from '../../../../packages/ui/src/folders/folder-selector.tsx';
@@ -27,10 +27,12 @@ function client(csrf: string): FolderPort {
     }
   };
 }
-export function FolderPanel({ scope, csrf }: { scope: string; csrf: string }) {
+type Session={scope:string;folderId:number;sessionId:number};
+export function FolderPanel({ scope, csrf, active, onSession }: {
+  scope:string;csrf:string;active?:Session;onSession?(value:Session|undefined):void;
+}) {
   const port = useMemo(() => client(csrf), [csrf]);
   const selected = history.state?.folder;
-  const [active,setActive]=useState<{scope:string;folderId:number;sessionId:number}>();
   return <FolderSelector key={scope} port={port} initial={selected?.scope === scope ? selected.id : undefined}
     changeFolder={id => history.replaceState({ ...history.state, folder: { scope, id } }, '')}>
     {folder=><>
@@ -38,11 +40,11 @@ export function FolderPanel({ scope, csrf }: { scope: string; csrf: string }) {
       <FolderSessions scope={scope} folderId={folder.id} csrf={csrf} unbind={id=>{
         if(active?.scope!==scope||active.folderId!==folder.id||active.sessionId!==id)return;
         history.replaceState({...history.state,session:null},'');
-        setActive(undefined);
+        onSession?.(undefined);
       }} open={sessionId=>{
         const session={scope,folderId:folder.id,sessionId};
         history.replaceState({...history.state,session},'');
-        setActive(session);
+        onSession?.(session);
       }}/>
     </>}
   </FolderSelector>;

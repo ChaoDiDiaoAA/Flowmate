@@ -4,6 +4,7 @@ import { locationEntry, menus, resolveEntry, type EntryKey } from '../navigation
 import { EntryIcon } from '../navigation/entry-icon';
 import { usePreferences } from '../account/use-preferences';
 import { Preferences } from '../account/preferences';
+import { SessionAssistant } from '../assistant/session-assistant.tsx';
 import { FolderPanel } from '../folders/folder-panel';
 import { WorkHandoff } from './work-handoff.tsx';
 
@@ -15,6 +16,7 @@ export function Brand() {
 }
 
 export function Workspace({ scope, roles, account, csrf }: { scope: string; roles: string[]; account?: ReactNode; csrf?: string }) {
+  const [session,setSession]=useState<{scope:string;folderId:number;sessionId:number}>();
   const [path, setPath] = useState(location.pathname + location.hash);
   const [narrow, setNarrow] = useState(() => innerWidth < 724);
   const preferences = usePreferences(scope);
@@ -59,6 +61,7 @@ export function Workspace({ scope, roles, account, csrf }: { scope: string; role
   const mobile = surface === 'mobile' || narrow;
   const handoff = csrf && surface !== 'b' && ['todos','matters','supplement','process'].includes(view);
   const primary = surface === 'b' ? ['home', 'work', 'oa', 'account'] : ['todos', 'result', 'assistant', 'account'];
+  const assistant=csrf?<SessionAssistant scope={scope} csrf={csrf} address={session?.scope===scope?session:null}/>:null;
   const content = <>
     <header className="work-header">
       {mobile ? <Brand /> : <span>{surface === 'b' ? '财务工作台' : '个人工作台'}</span>}
@@ -71,14 +74,17 @@ export function Workspace({ scope, roles, account, csrf }: { scope: string; role
     <div className="work-content" key={view}>
       <h1 tabIndex={-1} ref={title}>{name}</h1>
       {view === 'account' && <Preferences {...preferences} />}
-      {view === 'workspace' && csrf && <FolderPanel scope={scope} csrf={csrf} />}
+      {view === 'workspace' && csrf && <FolderPanel scope={scope} csrf={csrf} active={session} onSession={value=>{
+        setSession(value);
+        if(value&&mobile&&surface!=='b')navigate('assistant');
+      }}/>}
       {handoff && csrf && <WorkHandoff scope={scope} csrf={csrf} />}
-      {!handoff && view !== 'account' && !(view === 'workspace' && csrf) &&
+      {!handoff && view !== 'assistant' && view !== 'account' && !(view === 'workspace' && csrf) &&
         <div className="unavailable"><p>此功能尚未接入</p><button onClick={() => navigate('account')}>个人设置</button></div>}
     </div>
   </>;
   if (mobile) return <div className="fm-frame mobile-workspace" data-theme={preferences.settings.theme}>
-    <main>{content}</main>
+    <main>{content}<div hidden={view!=='assistant'&&surface!=='b'}>{assistant}</div></main>
     <nav aria-label="主要功能">{menu.filter(item => primary.includes(item.key)).map(item =>
       <button key={item.key} aria-current={view === item.key ? 'page' : undefined} onClick={() => navigate(item.key)}>
         <EntryIcon name={item.key} />{item.label}
@@ -86,7 +92,7 @@ export function Workspace({ scope, roles, account, csrf }: { scope: string; role
   </div>;
   return <PanelFrame theme={preferences.settings.theme}
     navigation={<div className="work-nav"><Brand />{links}</div>}
-    assistant={<section className="work-assistant"><h2>{surface === 'b' ? '企业助手' : '经办助手'}</h2><p>助手尚未接入</p></section>}>
+    assistant={<section className="work-assistant"><h2>{surface === 'b' ? '企业助手' : '经办助手'}</h2>{assistant}</section>}>
     {content}
   </PanelFrame>;
 }
