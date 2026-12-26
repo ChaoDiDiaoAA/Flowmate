@@ -344,6 +344,7 @@ export function PersonalConfiguration({ api, models, modelThinkingLevels, cloudW
                   {draft.modelId && !selectedModel && <option value={draft.modelId} disabled>已选模型不可用</option>}
                   {selectableModels.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}
                 </select></label>}
+              {!cloud && draft.modelId && !selectedModel && <p role="alert">原模型不可用。请核对原连接，已有事项不会自动改用其他模型。</p>}
               <label className="field"><span id="invoice-config-thinking">事项思考强度</span><select aria-labelledby="invoice-config-thinking" value={draft.thinkingLevel} disabled={busy || !levels?.length}
                 onChange={event => {
                   const thinkingLevel = levels?.find(level => level === event.target.value);

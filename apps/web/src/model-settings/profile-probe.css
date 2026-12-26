@@ -1,0 +1,6 @@
+.profile-probe { max-width:38rem; margin:1rem auto; color:CanvasText; font:15px/1.6 "Microsoft YaHei", sans-serif; }
+.profile-probe select, .profile-probe button { font:inherit; color:inherit; margin:.5rem .5rem .5rem 0; padding:.5rem .8rem; background:Canvas; border-radius:.6rem; min-height:44px; border:1px solid color-mix(in srgb,currentColor 28%,transparent); }
+.profile-probe select { display:block; width:100%; }
+.profile-probe button:disabled { opacity:.5; }
+.profile-probe button:enabled:hover { color:white; background:#21573f; }
+.profile-probe [role="status"] { min-height:1.6em; }

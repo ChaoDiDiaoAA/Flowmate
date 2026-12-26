@@ -304,7 +304,7 @@ export function ModelManager(props: Props) {
         {confirmationError && <p role="alert">操作未完成，请核对配置后重试。</p>}
         <section className="model-manager-section model-check" aria-labelledby="model-check-heading">
           <h3 id="model-check-heading">连接检查</h3>
-          <p>检查连接会发送一次模型请求，可能产生费用。</p>
+          <p>检查连接会发送一次模型请求，可能产生费用。超时后请先核对原请求。新对话默认模型不会替换进行中的事项模型。</p>
           <p role="status">{connectionText}</p>
           {checking ? <button type="button" className="secondary-button" onClick={props.onStopCheck} disabled={props.stoppingCheck}>停止检查</button>
             : <button type="button" className="secondary-button" onClick={props.onCheck} disabled={formBusy || !props.canTest}>检查连接</button>}
