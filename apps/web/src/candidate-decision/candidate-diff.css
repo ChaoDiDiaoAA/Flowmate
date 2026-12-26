@@ -1,0 +1,11 @@
+.candidate-diff { color:inherit; overflow-wrap:anywhere; }
+.candidate-diff fieldset { border:0; margin:12px 0; padding:0; min-width:0; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,198px),1fr)); gap:12px; }
+.candidate-diff .candidate-lines { display:block; }
+.candidate-diff legend { font-weight:600; padding:8px 0; }
+.candidate-diff input,.candidate-diff textarea { width:100%; border:1px solid #8998ae85; border-radius:8px; min-height:44px; padding:9px; box-sizing:border-box; display:block; font:inherit; color:inherit; background:transparent; }
+.candidate-diff small { color:#1b5bab; }
+.candidate-diff footer { display:flex; flex-wrap:wrap; gap:10px; margin-top:18px; }
+.candidate-diff button { color:inherit; background:transparent; font:inherit; min-height:44px; border:1px solid #8798ac; border-radius:8px; padding:10px 14px; }
+.candidate-diff button:nth-child(2) { background:#155bd5; border-color:#155bd5; color:#fff; }
+.candidate-diff button:disabled { opacity:.52; }
+.candidate-diff [role=alert] { color:#a2410c; margin:12px 0; }

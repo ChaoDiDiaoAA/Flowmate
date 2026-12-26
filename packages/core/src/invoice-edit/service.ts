@@ -10,6 +10,7 @@ import type { ValidateHumanInvoice } from '../storage/repositories.ts';
 import type { DbHandle, SqlDatabaseStore } from '../storage/database.ts';
 import type { FileStore } from '../storage/file-store.ts';
 import { MAX_INVOICE_EXPORT_BYTES } from '../storage/file-store.ts';
+import { addDecimal, parseDecimal } from '@flowmate/shared';
 
 export type InvoiceEditServiceOptions = {
   database: Pick<DbHandle, 'read' | 'transaction'>;
@@ -20,6 +21,54 @@ export type InvoiceEditServiceOptions = {
 
 export class InvoiceEditService {
   public constructor(private readonly options: InvoiceEditServiceOptions) {}
+
+  /** Recheck the review grant inside the owner queue, including receipt lookups. */
+  public async decideCandidate(jobId: number, candidateId: number, raw: unknown,
+    permitted: (store: SqlDatabaseStore) => boolean): Promise<Result<SaveInvoiceCandidateResponse>> {
+    const denied = () => fail(appError('candidate_not_found', 'input', '无法读取目标。'));
+    if (raw === null) return this.read(store => {
+      if (!permitted(store)) return denied();
+      const item = store.candidates.readByJob({ jobId, candidateId });
+      if (!item.ok) return item;
+      const current = store.workspace.read(this.options.now());
+      if (!current.ok) return current;
+      return ok({ candidate: item.data.candidate, changed: false, workspace: current.data });
+    });
+    const parsed = InvoiceCandidateOperationQuerySchema.safeParse(raw);
+    if (!parsed.success || parsed.data.kind === 'export') return fail(appError('input_invalid', 'input', '候选决定参数无效。'));
+    const command = parsed.data;
+    if (command.request.expectedCandidateId !== candidateId || command.request.jobId !== jobId ||
+      (command.kind === 'save' ? command.request.basedOnCandidateId : command.request.candidateId) !== candidateId) return denied();
+    return this.write<SaveInvoiceCandidateResponse>(store => {
+      if (!permitted(store)) return denied();
+      const at = this.options.now();
+      const prior = store.candidates.queryOperation({ ...command, at });
+      if (!prior.ok) return prior;
+      if (prior.data && 'candidate' in prior.data) return ok({ candidate: prior.data.candidate,
+        workspace: prior.data.workspace, changed: 'changed' in prior.data && prior.data.changed });
+      if (command.kind === 'reject') {
+        const original = store.candidates.readByJob({ jobId, candidateId });
+        if (!original.ok) return original;
+        const amount = original.data.candidate.fields.totalAmount.normalized;
+        if (!amount || !parseDecimal(amount)) return fail(appError('input_invalid', 'input', '请核对价税合计。'));
+      }
+      const validate: ValidateHumanInvoice = (draft,ref) => {
+        const {sellerTaxId,netAmount,taxAmount,totalAmount} = draft.fields;
+        const net=netAmount.normalized,tax=taxAmount.normalized,total=totalAmount.normalized;
+        if (!total || !parseDecimal(total)) return fail(appError('input_invalid','input','请核对价税合计。'));
+        if (command.kind==='accept' && (!net || !tax || !parseDecimal(net) || !parseDecimal(tax)
+          || addDecimal([net,tax,total.startsWith('-') ? total.slice(1) : '-'+total])!=='0'
+          || sellerTaxId.state!=='not_applicable' && (sellerTaxId.state!=='present'||!sellerTaxId.normalized?.trim())))
+          return fail(appError('input_invalid','input','请核对金额差异和销售方税号。'));
+        return this.options.validate(draft,ref,store);
+      };
+      if (command.kind==='save') return store.candidates.saveHuman({...command.request,at,validate});
+      const result = command.kind==='accept' ? store.candidates.accept({...command.request,at,validate})
+        : store.candidates.reject({...command.request,at});
+      if (!result.ok) return result;
+      return ok({candidate:result.data.candidate,workspace:result.data.workspace,changed:false});
+    });
+  }
 
   private async read<T>(operation: (store: SqlDatabaseStore) => Result<T>): Promise<Result<T>> {
     try { return await this.options.database.read(operation); }

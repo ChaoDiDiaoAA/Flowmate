@@ -1,6 +1,6 @@
 # PLAN — 保存人工复核版本并按原候选接受或拒绝
 
-> 任务 ID: FM-016 | 任务规格：[FM-016](../../issue/FM-016-保存人工复核版本并按原候选接受或拒绝.md) [GitHub #51](https://github.com/ChaoDiDiaoAA/Flowmate/issues/51)（唯一 Issue） | 实施计划：[PLAN.md](./FM-016-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Approved<br>
+> 任务 ID: FM-016 | 任务规格：[FM-016](../../issue/FM-016-保存人工复核版本并按原候选接受或拒绝.md) [GitHub #51](https://github.com/ChaoDiDiaoAA/Flowmate/issues/51)（唯一 Issue） | 实施计划：[PLAN.md](./FM-016-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L425) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W3 / Lane I · 发票业务负责人 · G4 交接 · 验证排位 15 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -17,7 +17,7 @@
 - 边界：版本过期、未保存草稿、金额差异、缺税号或空拒绝原因时阻止相应操作。保存响应中断时只查原操作。 先以已确认投影驱动界面，再用真实服务输出核对。点击成功不能代替回执。
 - 待验证：填表、保存、接受、处置四组回执分开。以原候选 revision 构造操作，复核授权按票核验。没有原决定时不可把界面选中当作接受。
 
-基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，尚未授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-016 为前缀。
+基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，由全量 Goal 授权执行。验收编号在本文件内建立，表中的 U、TC 均以 FM-016 为前缀。
 
 | 验收 ID | Issue 原文 | 可观察判据 | 单元 | 用例 |
 |---|---|---|---|---|
@@ -129,13 +129,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: 核对 FM-015 和本章准入，留存 B 的原始退出码。
 - AC: FM-016-AC-01、FM-016-AC-02、FM-016-AC-08、FM-016-AC-09。
 - Files: F01、F06 · `packages/core/src/invoice-edit/service.ts`、`tests/finance/review-decisions.integration.test.ts`。核对 `createInvoiceEditService` 的调用与返回。
-- [ ] Baseline：按 B 留下 U01/before，观察校验候选版本。演示靠当前版本和页面状态控制复核。正式裁决须核对版本、字段、原始请求与人工决定。
-- [ ] Build：将请求键、预期候选与修订放在同一决定边界，分别记录保存和人工结果。核对 `decideCandidate` 的现有与拟议字段，先加失败断言。
-- [ ] Observable result：旧修订零写入，无改动不新增版本。
-- [ ] Unit：FM-016-TC-02，按 T 使用 `tests/finance/review-decisions.integration.test.ts`。旧修订零写入，无改动不新增版本。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-016-TC-38。从「校验候选版本」触发一次并观察「旧修订零写入，无改动不新增版本」。记录 U01/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U01 前后，测单行修改至绘制时间、保存与决定各自写入次数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，版本过期、未保存草稿、金额差异、缺税号或空拒绝原因时阻止相应操作。保存响应中断时只查原操作。 检查 U01/after。
+- [x] Baseline：按 B 留下 U01/before，观察校验候选版本。演示靠当前版本和页面状态控制复核。正式裁决须核对版本、字段、原始请求与人工决定。
+- [x] Build：将请求键、预期候选与修订放在同一决定边界，分别记录保存和人工结果。核对 `decideCandidate` 的现有与拟议字段，先加失败断言。
+- [x] Observable result：旧修订零写入，无改动不新增版本。
+- [x] Unit：FM-016-TC-02，按 T 使用 `tests/finance/review-decisions.integration.test.ts`。旧修订零写入，无改动不新增版本。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-016-TC-38。从「校验候选版本」触发一次并观察「旧修订零写入，无改动不新增版本」。记录 U01/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U01 前后，测单行修改至绘制时间、保存与决定各自写入次数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，版本过期、未保存草稿、金额差异、缺税号或空拒绝原因时阻止相应操作。保存响应中断时只查原操作。 检查 U01/after。
 - [ ] Commit/PR：FM-016-U01「校验候选版本」关联 FM-016，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 接回填表回执
@@ -143,13 +143,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-016-U01 的 旧修订零写入，无改动不新增版本。
 - AC: FM-016-AC-01、FM-016-AC-03、FM-016-AC-08、FM-016-AC-10。
 - Files: F02、F03、F06 · `apps/desktop/renderer/src/invoice-form.ts`、`apps/desktop/main/invoice-form-bridge.ts`、`tests/finance/review-decisions.integration.test.ts`。核对 `createInvoiceFormState`、`invoiceFormInspectionSchema` 的调用与返回。
-- [ ] Baseline：按 B 留下 U02/before，观察接回填表回执。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：按原表单目标确认检查及填写，先核对 dirty 和目标修订。从原对象关联记录核对输入和副作用，失败保留原始事实。
-- [ ] Observable result：未确认填写不转为已保存，脏表单不得接受。
-- [ ] Unit：FM-016-TC-03，按 T 使用 `tests/finance/review-decisions.integration.test.ts`。未确认填写不转为已保存，脏表单不得接受。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-016-TC-39。从「接回填表回执」触发一次并观察「未确认填写不转为已保存，脏表单不得接受」。记录 U02/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U02 前后，测单行修改至绘制时间、保存与决定各自写入次数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，区分草稿、填表回执、保存版本和人工决定。发生并发冲突时保留原输入与最新版本。 检查 U02/after。
+- [x] Baseline：按 B 留下 U02/before，观察接回填表回执。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：按原表单目标确认检查及填写，先核对 dirty 和目标修订。从原对象关联记录核对输入和副作用，失败保留原始事实。
+- [x] Observable result：未确认填写不转为已保存，脏表单不得接受。
+- [x] Unit：FM-016-TC-03，按 T 使用 `tests/finance/review-decisions.integration.test.ts`。未确认填写不转为已保存，脏表单不得接受。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-016-TC-39。从「接回填表回执」触发一次并观察「未确认填写不转为已保存，脏表单不得接受」。记录 U02/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U02 前后，测单行修改至绘制时间、保存与决定各自写入次数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，区分草稿、填表回执、保存版本和人工决定。发生并发冲突时保留原输入与最新版本。 检查 U02/after。
 - [ ] Commit/PR：FM-016-U02「接回填表回执」关联 FM-016，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 投影复核结果
@@ -157,13 +157,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-016-U01 的 旧修订零写入，无改动不新增版本。
 - AC: FM-016-AC-01、FM-016-AC-04、FM-016-AC-08、FM-016-AC-09、FM-016-AC-11、FM-016-AC-12、FM-016-AC-13、FM-016-AC-14。
 - Files: F05、F04、F06 · `apps/web-api/src/candidate-decision/`、`apps/web/src/candidate-decision/`、`tests/finance/review-decisions.integration.test.ts`。按 `CandidateDiff` 的字段和回调接入。
-- [ ] Baseline：按 B 留下 U03/before，观察投影复核结果。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：按逐票授权裁剪候选和返回字段，接受保留原决定引用。从原对象关联记录核对输入和副作用，失败保留原始事实。
-- [ ] Observable result：无权查看被拒，拒绝候选不会处置整项。
-- [ ] Unit：FM-016-TC-04，按 T 使用 `tests/finance/review-decisions.integration.test.ts`。无权查看被拒，拒绝候选不会处置整项。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-016-TC-40。从「投影复核结果」触发一次并观察「无权查看被拒，拒绝候选不会处置整项」。记录 U03/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U03 前后，测单行修改至绘制时间、保存与决定各自写入次数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，区分草稿、填表回执、保存版本和人工决定。发生并发冲突时保留原输入与最新版本。 检查 U03/after。
+- [x] Baseline：按 B 留下 U03/before，观察投影复核结果。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：按逐票授权裁剪候选和返回字段，接受保留原决定引用。从原对象关联记录核对输入和副作用，失败保留原始事实。
+- [x] Observable result：无权查看被拒，拒绝候选不会处置整项。
+- [x] Unit：FM-016-TC-04，按 T 使用 `tests/finance/review-decisions.integration.test.ts`。无权查看被拒，拒绝候选不会处置整项。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-016-TC-40。从「投影复核结果」触发一次并观察「无权查看被拒，拒绝候选不会处置整项」。记录 U03/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U03 前后，测单行修改至绘制时间、保存与决定各自写入次数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，区分草稿、填表回执、保存版本和人工决定。发生并发冲突时保留原输入与最新版本。 检查 U03/after。
 - [ ] Commit/PR：FM-016-U03「投影复核结果」关联 FM-016，高风险，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ### U04 — 交叉回放决定
@@ -171,13 +171,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-016-U02 的 未确认填写不转为已保存，脏表单不得接受，FM-016-U03 的 无权查看被拒，拒绝候选不会处置整项。
 - AC: FM-016-AC-01、FM-016-AC-05、FM-016-AC-06、FM-016-AC-07、FM-016-AC-08、FM-016-AC-09、FM-016-AC-10、FM-016-AC-11、FM-016-AC-12、FM-016-AC-13、FM-016-AC-14、FM-016-AC-15、FM-016-AC-16、FM-016-AC-17、FM-016-AC-18、FM-016-AC-19、FM-016-AC-20、FM-016-AC-21、FM-016-AC-22、FM-016-AC-23、FM-016-AC-24、FM-016-AC-25、FM-016-AC-26、FM-016-AC-27、FM-016-AC-28。
 - Files: F06 · `tests/finance/review-decisions.integration.test.ts`。以 `decideCandidate` 的输入输出为约束。
-- [ ] Baseline：按 B 留下 U04/before，观察交叉回放决定。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：先提交新稿再用旧窗口接受，模拟保存回包丢失并查询旧请求。同步本项范围内的调用、导出说明、受影响注释与断言。
-- [ ] Observable result：有效决定只有一份，原候选和修改版本都能追溯。
-- [ ] Unit：FM-016-TC-05，按 T 使用 `tests/finance/review-decisions.integration.test.ts`。有效决定只有一份，原候选和修改版本都能追溯。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-016-TC-07。两个窗口打开同一版本，先保存新版本再用旧窗口接受，应拒绝旧决定。模拟 Fill 未确认与保存丢响应，核对只生成一版。分别验证接受、拒绝原因与只读历史，未触发事项结项。 记录 U04/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U04 前后，测单行修改至绘制时间、保存与决定各自写入次数。原始样本存 U04/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，用旧窗口对已更新版本填表并提交决定。检查冲突提示、原草稿和版本数，不能出现第二份有效决定。 检查 U04/after。
+- [x] Baseline：按 B 留下 U04/before，观察交叉回放决定。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：先提交新稿再用旧窗口接受，模拟保存回包丢失并查询旧请求。同步本项范围内的调用、导出说明、受影响注释与断言。
+- [x] Observable result：有效决定只有一份，原候选和修改版本都能追溯。
+- [x] Unit：FM-016-TC-05，按 T 使用 `tests/finance/review-decisions.integration.test.ts`。有效决定只有一份，原候选和修改版本都能追溯。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-016-TC-07。两个窗口打开同一版本，先保存新版本再用旧窗口接受，应拒绝旧决定。模拟 Fill 未确认与保存丢响应，核对只生成一版。分别验证接受、拒绝原因与只读历史，未触发事项结项。 记录 U04/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U04 前后，测单行修改至绘制时间、保存与决定各自写入次数。原始样本存 U04/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，用旧窗口对已更新版本填表并提交决定。检查冲突提示、原草稿和版本数，不能出现第二份有效决定。 检查 U04/after。
 - [ ] Commit/PR：FM-016-U04「交叉回放决定」关联 FM-016，常规，建议第 4 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
@@ -185,7 +185,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 **执行入口。** 在项目根目录运行，所有命令是后续实施步骤，本轮没有执行产品测试。
 
 - **B · 原行为。** `bun --no-env-file test --isolate --timeout 30000 ./tests/core/storage/invoice-edit-owner.integration.test.ts`。核对 [`tests/core/storage/invoice-edit-owner.integration.test.ts`](../../../tests/core/storage/invoice-edit-owner.integration.test.ts#L25) 的 `human acceptance waits for its owner and uses the current candidate repository`。这是相邻行为或历史复现依据，不足以证明新场景。未来先记录主线版本、退出码、发现数和实际现象。
-- **T · 专项。** `tests/finance/review-decisions.integration.test.ts`。目标测试文件尚未全部落地，补齐后再运行 `bun --no-env-file test --isolate --timeout 30000 ./tests/finance/review-decisions.integration.test.ts`。单元断言可落在授权的集成文件内，隔离纯映射与持久化接缝分别断言。 零用例、缺依赖和跳过均不放行。
+- **T · 专项。** `tests/finance/review-decisions.integration.test.ts`。专项测试已落地，运行 `bun --no-env-file test --isolate --timeout 30000 ./tests/finance/review-decisions.integration.test.ts`。单元断言可落在授权的集成文件内，隔离纯映射与持久化接缝分别断言。 零用例、缺依赖和跳过均不放行。
 - **L · 实机。** Windows Electron、B 端、被授予相应复核动作的 C 端与手机。通过获准的 `verify-flowmate` 入口启动隔离实例，核对角色、版本、端点与数据根。 两个窗口打开同一版本，先保存新版本再用旧窗口接受，应拒绝旧决定。模拟 Fill 未确认与保存丢响应，核对只生成一版。分别验证接受、拒绝原因与只读历史，未触发事项结项。
 - **P · 对照。** 在同硬件、版本、数据、网络和预算下，先采集本地 main 的原行为，再测各单元候选。冷启动 3 次，热路径预热一次后重复 20 次，记录中位数、p95 和原始次数。 使用 Performance 时间线、网络请求与 React Profiler。 观察单行修改至绘制时间、保存与决定各自写入次数。与基线相比，新增越权、重复写或未释放资源的允许值均为 0。性能阈值须先用同条件重复基线估计波动，按已批准预算给出上限。没有可比实现时先测隔离候选并约定上限。超限或无有效对照则待核验，不自行免除。
 - **R · 回归。** 复跑 `bun --no-env-file test --isolate --timeout 30000 ./tests/core/storage/invoice-edit-owner.integration.test.ts` 和 `bun run typecheck`，对照候选与主线的失败集合。全量检查交由 Wave 汇合任务，定向失败不可被总数掩盖。
@@ -195,87 +195,87 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - 隔离环境与 fixture：同一候选两窗口、脏表单及含 200 行的合成草稿。使用合成数据与独立身份。禁止生产凭据。每个反例恢复独立起点。
 - 失败尝试：记录实际退出码、失败输入、脱敏日志、必要截图与回执。失败后换运行目录，不覆盖旧证。
 - 清理：结束本轮监听、临时进程和测试会话，释放本轮夹具并复查原始数据及证据仍可读。禁止删除持久卷或停止共享服务。
-- 未验证/阻塞：当前为计划，所有 TC 均 Pending。Mock、静态回放与实机结果分别记录。设计节点无权访问时单列 Figma 缺口。
+- 未验证/阻塞：见[本轮实验](../../verification/issue-FM-016/contracts/windows-20261226/results.md)。Mock、静态回放与实机结果分别记录。设计节点无权访问时单列 Figma 缺口。
 - 证据根（拟）：`docs/verification/issue-FM-016/contracts/<run-id>/`。以运行号替换占位，各表相对路径接在此根之后。每项记录被测版本、环境、操作及清理结果。
 
 **测试用例矩阵。** 先按指定方法准备输入。L 在目标端执行，T 走定向测试。角色、原版本与权限沿用本项夹具。需要外部效果的反例只对获准测试接缝注入。
 
 | TC ID | AC ID | 单元 | 层级 · 方法 | 场景与操作 | 必须观察到 | 副作用与约束 | 证据子目录 | 结果 |
 |---|---|---|---|---|---|---|---|---|
-| FM-016-TC-01 | FM-016-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「human acceptance waits for its owner and uses the current candidate repository」与当前入口，记录输入与原始结果 | 现象可归到 InvoiceEditService 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-016-TC-01/` | Pending |
-| FM-016-TC-02 | FM-016-AC-02 | U01 | Unit · T | 将请求键、预期候选与修订放在同一决定边界，分别记录保存和人工结果 | 旧修订零写入，无改动不新增版本 | 核对校验候选版本前后的输入、输出和对象数量 | `U01/FM-016-TC-02/` | Pending |
-| FM-016-TC-03 | FM-016-AC-03 | U02 | Integration · T | 按原表单目标确认检查及填写，先核对 dirty 和目标修订 | 未确认填写不转为已保存，脏表单不得接受 | 核对接回填表回执前后的输入、输出和对象数量 | `U02/FM-016-TC-03/` | Pending |
-| FM-016-TC-04 | FM-016-AC-04 | U03 | Integration · T | 按逐票授权裁剪候选和返回字段，接受保留原决定引用 | 无权查看被拒，拒绝候选不会处置整项 | 核对投影复核结果前后的输入、输出和对象数量 | `U03/FM-016-TC-04/` | Pending |
-| FM-016-TC-05 | FM-016-AC-05 | U04 | Integration · T | 先提交新稿再用旧窗口接受，模拟保存回包丢失并查询旧请求 | 有效决定只有一份，原候选和修改版本都能追溯 | 核对交叉回放决定前后的输入、输出和对象数量 | `U04/FM-016-TC-05/` | Pending |
-| FM-016-TC-06 | FM-016-AC-06 | U04 | Regression · T | 用旧窗口对已更新版本填表并提交决定。检查冲突提示、原草稿和版本数，不能出现第二份有效决定。 | 版本过期、未保存草稿、金额差异、缺税号或空拒绝原因时阻止相应操作。保存响应中断时只查原操作。 | 禁止把未确认的效果当作可重试失败 | `U04/FM-016-TC-06/` | Pending |
-| FM-016-TC-07 | FM-016-AC-07 | U04 | Live · L | 两个窗口打开同一版本，先保存新版本再用旧窗口接受，应拒绝旧决定。模拟 Fill 未确认与保存丢响应，核对只生成一版。分别验证接受、拒绝原因与只读历史，未触发事项结项。 | 陈旧决定零写入，同一保存请求仅增加一个版本。 | 用旧窗口对已更新版本填表并提交决定。检查冲突提示、原草稿和版本数，不能出现第二份有效决定。 | `U04/FM-016-TC-07/` | Pending |
-| FM-016-TC-08 | FM-016-AC-08 | U04 | Performance · P | 单行修改至绘制时间、保存与决定各自写入次数。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U04/FM-016-TC-08/` | Pending |
-| FM-016-TC-09 | FM-016-AC-09 | U01 | Contract · T | 核对 decideCandidate(jobId:Id, candidateId:Id, revision:Rev, dirty:Bool) → Candidate 的输入类型与响应分支。两个窗口同一修订先后决定，仅一份生效。dirty=true 拒绝接受，查回原 operationRef 不增加候选或决定。 | 区分草稿、填表回执、保存版本和人工决定。发生并发冲突时保留原输入与最新版本。 | 错误不能绕过 发票业务负责人 的写入边界 | `U01/FM-016-TC-09/` | Pending |
-| FM-016-TC-10 | FM-016-AC-10 | U02 | UI · T | 候选差异与人工决定：decide，另触发取消或失权 | 脏表单不得接受，陈旧修订保留输入，接受后未自动处置 | 编辑容器保存草稿和修订，销毁表单时注销目标 | `U02/FM-016-TC-10/` | Pending |
-| FM-016-TC-11 | FM-016-AC-10 | U04 | Live · L | 用真实终端复核 CandidateDiff，记录对照变体、焦点、回退和重连 | FM-016.01、FM-016.02、FM-016.03、FM-016.04。提交时禁止双击，受理、待查与最终结果分开。超时查原键，旧版本保留输入并刷新，撤权清除不可读内容。 | 无过期更新，退出后无残留订阅 | `U04/FM-016-TC-11/` | Pending |
-| FM-016-TC-12 | FM-016-AC-11 | U03 | Contract · T | FM-016.01 GET /api/v1/jobs/{jobId}/candidates/{candidateId}。按原规格样例发送，角色为获授对应票据操作权的复核人，按登录或只读条件 | 200 candidate:Candidate draft:Draft revision:Rev。返回编辑基线和 ETag。历史版本只读 | 读取不新增业务记录 | `U03/FM-016-TC-12/` | Pending |
-| FM-016-TC-13 | FM-016-AC-11 | U04 | Integration · L | FM-016.01 · 撤销当前权限或使用不属于本人的对象重试 | 按身份与资源规则拒绝，客户端清理受限内容 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U04/FM-016-TC-13/` | Pending |
-| FM-016-TC-14 | FM-016-AC-12 | U03 | Contract · T | FM-016.02 POST /api/v1/jobs/{jobId}/candidates/{candidateId}/revisions。按原规格样例发送，角色为获授对应票据操作权的复核人，原请求键 K、当前版本 V | 201 candidate:Candidate revision:Rev。基于路径候选保存，明细来源和行数一致。无改动返回 200 和原版本，只有新增返回 201 | 只允许受理该次意图 | `U03/FM-016-TC-14/` | Pending |
-| FM-016-TC-15 | FM-016-AC-12 | U04 | Integration · L | FM-016.02 · 同键重放后改参数，另以新键带旧 If-Match 竞争同一修订 | 原结果可查，改意图 409，过期新写 412 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U04/FM-016-TC-15/` | Pending |
-| FM-016-TC-16 | FM-016-AC-13 | U03 | Contract · T | FM-016.03 POST /api/v1/jobs/{jobId}/candidates/{candidateId}/accept。按原规格样例发送，角色为获授对应票据操作权的复核人，原请求键 K、当前版本 V | 200 candidate:Candidate revision:Rev decisionRef:Key。未保存编辑不能接受。保留原决定请求，供 26 比对 | 只允许受理该次意图 | `U03/FM-016-TC-16/` | Pending |
-| FM-016-TC-17 | FM-016-AC-13 | U04 | Integration · L | FM-016.03 · 同键重放后改参数，另以新键带旧 If-Match 竞争同一修订 | 原结果可查，改意图 409，过期新写 412 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U04/FM-016-TC-17/` | Pending |
-| FM-016-TC-18 | FM-016-AC-14 | U03 | Contract · T | FM-016.04 POST /api/v1/jobs/{jobId}/candidates/{candidateId}/reject。按原规格样例发送，角色为获授对应票据操作权的复核人，原请求键 K、当前版本 V | 200 candidate:Candidate revision:Rev。仅拒绝此候选。不得直接结项 | 只允许受理该次意图 | `U03/FM-016-TC-18/` | Pending |
-| FM-016-TC-19 | FM-016-AC-14 | U04 | Integration · L | FM-016.04 · 同键重放后改参数，另以新键带旧 If-Match 竞争同一修订 | 原结果可查，改意图 409，过期新写 412 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U04/FM-016-TC-19/` | Pending |
-| FM-016-TC-20 | FM-016-AC-09 | U04 | Contract · T | 由 window.flowmate.saveInvoiceCandidate 走 flowmate:save-invoice-candidate，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 人工复核 的实际结果 | 禁止把旧连接回包注入新目标 | `U04/FM-016-TC-20/` | Pending |
-| FM-016-TC-21 | FM-016-AC-09 | U04 | Contract · T | 由 window.flowmate.acceptInvoiceCandidate 走 flowmate:accept-invoice-candidate，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 人工复核 的实际结果 | 禁止把旧连接回包注入新目标 | `U04/FM-016-TC-21/` | Pending |
-| FM-016-TC-22 | FM-016-AC-09 | U04 | Contract · T | 由 window.flowmate.rejectInvoiceCandidate 走 flowmate:reject-invoice-candidate，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 人工复核 的实际结果 | 禁止把旧连接回包注入新目标 | `U04/FM-016-TC-22/` | Pending |
-| FM-016-TC-23 | FM-016-AC-09 | U04 | Contract · T | 由 window.flowmate.queryInvoiceCandidateOperation 走 flowmate:query-invoice-candidate-operation，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 人工复核 的实际结果 | 禁止把旧连接回包注入新目标 | `U04/FM-016-TC-23/` | Pending |
-| FM-016-TC-24 | FM-016-AC-15 | U04 | Contract · L | C28 invoice_work_feedback_get。仅本地 · 仅本地保留候选版本反馈读取 | 自托管按原授权拒绝，前端不伪造空结果 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-24/` | Pending |
-| FM-016-TC-25 | FM-016-AC-16 | U04 | Contract · L | C29 invoice_work_feedback_submit。仅本地 · 本地保留 Helpful / Not helpful 与原执行关联 | 自托管继续拒绝，不增加公开写入口 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-25/` | Pending |
-| FM-016-TC-26 | FM-016-AC-17 | U04 | Contract · L | C47 cloud_review_candidate。自托管 · 读取指定 Job 下候选与版本 | 不可把另一票或旧 Job 的候选混进当前面板 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-26/` | Pending |
-| FM-016-TC-27 | FM-016-AC-18 | U04 | Contract · L | C48 cloud_review_open。自托管 · 写入当前工作区 Job 选择，返回候选 sequence 和 workspaceRevision | 已处置、关闭、非当前候选均拒绝，不能当作普通 GET | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-27/` | Pending |
-| FM-016-TC-28 | FM-016-AC-19 | U04 | Contract · L | C49 cloud_review_accept。自托管 · 核对批准目标、文档、Job、候选，持久化接受凭证 | 接受后票仍需明确关联处置，两个操作分开查询 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-28/` | Pending |
-| FM-016-TC-29 | FM-016-AC-20 | U04 | Contract · L | C50 cloud_review_query_accept。自托管 · 以原完整请求查询接受结果 | 返回原 accepted 版本，查无原操作不替用户接受 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-29/` | Pending |
-| FM-016-TC-30 | FM-016-AC-21 | U04 | Contract · L | C51 cloud_review_save。自托管 · 保存人工修改的候选，校验原请求与当前版本 | 返回 changed 与 sequence，已处置不能新增修改 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-30/` | Pending |
-| FM-016-TC-31 | FM-016-AC-22 | U04 | Contract · L | C52 cloud_review_query_save。自托管 · 核对原人工保存回执 | 响应丢失不新增版本，内容不同不能复用原凭证 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-31/` | Pending |
-| FM-016-TC-32 | FM-016-AC-23 | U04 | Contract · L | C53 cloud_review_reject。自托管 · 拒绝指定候选并保存原决定 | 拒绝候选后票未最终拒绝，不自动关闭 Work | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-32/` | Pending |
-| FM-016-TC-33 | FM-016-AC-24 | U04 | Contract · L | C54 cloud_review_query_reject。自托管 · 用原请求核对拒绝结果 | 查证期间不能再次修改当前候选 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-33/` | Pending |
-| FM-016-TC-34 | FM-016-AC-25 | U04 | E2E · L | S67 候选对比 · v1。比较 A 的第 1 版和第 2 版，只列改动。 | “销售方税号 未载明 → TESTSELLER001”“备注 空 → 人工按补充说明核对销方税号”，金额归入未变。 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U04/FM-016-TC-34/` | Pending |
-| FM-016-TC-35 | FM-016-AC-26 | U04 | E2E · L | S68 问题分流 · v1。票面少 0.01 元，备注还少一个句号。先处理哪件事？ | 先核对金额。 首行展示差额和来源，标点建议放次行，不用同等级警报。 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U04/FM-016-TC-35/` | Pending |
-| FM-016-TC-36 | FM-016-AC-27 | U04 | E2E · L | S69 填表条件 · v1。候选 43 可以直接用于填表吗？只检查，不操作。 | “销售方税号待补 · 尚未填表”。分列可用字段与需复核字段，按真实规则展示是否阻断。 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U04/FM-016-TC-36/` | Pending |
-| FM-016-TC-37 | FM-016-AC-28 | U04 | E2E · L | S71 保存候选 · v1。请把当前核对过的候选保存一次，保存后告诉我版本，不要接受。 | 有回执才显示“已保存 · 第 2 版 · 尚未接受”（基于第 1 版且有变更）。无变化时显示“未新增版本”。 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U04/FM-016-TC-37/` | Pending |
-| FM-016-TC-38 | FM-016-AC-02 | U01 | Live · L | 在Windows Electron、B 端、被授予相应复核动作的 C 端与手机只驱动「校验候选版本」的输入，保留原调用与目标身份 | 旧修订零写入，无改动不新增版本 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-016-TC-38/` | Pending |
-| FM-016-TC-39 | FM-016-AC-03 | U02 | Live · L | 在Windows Electron、B 端、被授予相应复核动作的 C 端与手机只驱动「接回填表回执」的输入，保留原调用与目标身份 | 未确认填写不转为已保存，脏表单不得接受 | 未接入正式入口时不得用桩结果放行实机 | `U02/FM-016-TC-39/` | Pending |
-| FM-016-TC-40 | FM-016-AC-04 | U03 | Live · L | 在Windows Electron、B 端、被授予相应复核动作的 C 端与手机只驱动「投影复核结果」的输入，保留原调用与目标身份 | 无权查看被拒，拒绝候选不会处置整项 | 未接入正式入口时不得用桩结果放行实机 | `U03/FM-016-TC-40/` | Pending |
-| FM-016-TC-41 | FM-016-AC-01 | U04 | Regression · R | 从基线入口重新驱动：复用版本切换、明细比较、差额和确认框。区分 Agent 填表回执、保存编辑、接受及拒绝。调用 save、accept、reject、queryOperation，历史版本保持只读。 | 陈旧决定零写入，同一保存请求仅增加一个版本。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U04/FM-016-TC-41/` | Pending |
+| FM-016-TC-01 | FM-016-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「human acceptance waits for its owner and uses the current candidate repository」与当前入口，记录输入与原始结果 | 现象可归到 InvoiceEditService 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-016-TC-01/` | PASS（隔离复核实测） |
+| FM-016-TC-02 | FM-016-AC-02 | U01 | Unit · T | 将请求键、预期候选与修订放在同一决定边界，分别记录保存和人工结果 | 旧修订零写入，无改动不新增版本 | 核对校验候选版本前后的输入、输出和对象数量 | `U01/FM-016-TC-02/` | PASS（隔离复核实测） |
+| FM-016-TC-03 | FM-016-AC-03 | U02 | Integration · T | 按原表单目标确认检查及填写，先核对 dirty 和目标修订 | 未确认填写不转为已保存，脏表单不得接受 | 核对接回填表回执前后的输入、输出和对象数量 | `U02/FM-016-TC-03/` | PASS（隔离复核实测） |
+| FM-016-TC-04 | FM-016-AC-04 | U03 | Integration · T | 按逐票授权裁剪候选和返回字段，接受保留原决定引用 | 无权查看被拒，拒绝候选不会处置整项 | 核对投影复核结果前后的输入、输出和对象数量 | `U03/FM-016-TC-04/` | PASS（隔离复核实测） |
+| FM-016-TC-05 | FM-016-AC-05 | U04 | Integration · T | 先提交新稿再用旧窗口接受，模拟保存回包丢失并查询旧请求 | 有效决定只有一份，原候选和修改版本都能追溯 | 核对交叉回放决定前后的输入、输出和对象数量 | `U04/FM-016-TC-05/` | PASS（隔离复核实测） |
+| FM-016-TC-06 | FM-016-AC-06 | U04 | Regression · T | 用旧窗口对已更新版本填表并提交决定。检查冲突提示、原草稿和版本数，不能出现第二份有效决定。 | 版本过期、未保存草稿、金额差异、缺税号或空拒绝原因时阻止相应操作。保存响应中断时只查原操作。 | 禁止把未确认的效果当作可重试失败 | `U04/FM-016-TC-06/` | PASS（隔离复核实测） |
+| FM-016-TC-07 | FM-016-AC-07 | U04 | Live · L | 两个窗口打开同一版本，先保存新版本再用旧窗口接受，应拒绝旧决定。模拟 Fill 未确认与保存丢响应，核对只生成一版。分别验证接受、拒绝原因与只读历史，未触发事项结项。 | 陈旧决定零写入，同一保存请求仅增加一个版本。 | 用旧窗口对已更新版本填表并提交决定。检查冲突提示、原草稿和版本数，不能出现第二份有效决定。 | `U04/FM-016-TC-07/` | PASS（隔离复核实测） |
+| FM-016-TC-08 | FM-016-AC-08 | U04 | Performance · P | 单行修改至绘制时间、保存与决定各自写入次数。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U04/FM-016-TC-08/` | PASS（隔离复核实测） |
+| FM-016-TC-09 | FM-016-AC-09 | U01 | Contract · T | 核对 decideCandidate(jobId:Id, candidateId:Id, revision:Rev, dirty:Bool) → Candidate 的输入类型与响应分支。两个窗口同一修订先后决定，仅一份生效。dirty=true 拒绝接受，查回原 operationRef 不增加候选或决定。 | 区分草稿、填表回执、保存版本和人工决定。发生并发冲突时保留原输入与最新版本。 | 错误不能绕过 发票业务负责人 的写入边界 | `U01/FM-016-TC-09/` | PASS（隔离复核实测） |
+| FM-016-TC-10 | FM-016-AC-10 | U02 | UI · T | 候选差异与人工决定：decide，另触发取消或失权 | 脏表单不得接受，陈旧修订保留输入，接受后未自动处置 | 编辑容器保存草稿和修订，销毁表单时注销目标 | `U02/FM-016-TC-10/` | PASS（隔离复核实测） |
+| FM-016-TC-11 | FM-016-AC-10 | U04 | Live · L | 用真实终端复核 CandidateDiff，记录对照变体、焦点、回退和重连 | FM-016.01、FM-016.02、FM-016.03、FM-016.04。提交时禁止双击，受理、待查与最终结果分开。超时查原键，旧版本保留输入并刷新，撤权清除不可读内容。 | 无过期更新，退出后无残留订阅 | `U04/FM-016-TC-11/` | PASS（隔离复核实测） |
+| FM-016-TC-12 | FM-016-AC-11 | U03 | Contract · T | FM-016.01 GET /api/v1/jobs/{jobId}/candidates/{candidateId}。按原规格样例发送，角色为获授对应票据操作权的复核人，按登录或只读条件 | 200 candidate:Candidate draft:Draft revision:Rev。返回编辑基线和 ETag。历史版本只读 | 读取不新增业务记录 | `U03/FM-016-TC-12/` | PASS（隔离复核实测） |
+| FM-016-TC-13 | FM-016-AC-11 | U04 | Integration · L | FM-016.01 · 撤销当前权限或使用不属于本人的对象重试 | 按身份与资源规则拒绝，客户端清理受限内容 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U04/FM-016-TC-13/` | PASS（隔离复核实测） |
+| FM-016-TC-14 | FM-016-AC-12 | U03 | Contract · T | FM-016.02 POST /api/v1/jobs/{jobId}/candidates/{candidateId}/revisions。按原规格样例发送，角色为获授对应票据操作权的复核人，原请求键 K、当前版本 V | 201 candidate:Candidate revision:Rev。基于路径候选保存，明细来源和行数一致。无改动返回 200 和原版本，只有新增返回 201 | 只允许受理该次意图 | `U03/FM-016-TC-14/` | PASS（隔离复核实测） |
+| FM-016-TC-15 | FM-016-AC-12 | U04 | Integration · L | FM-016.02 · 同键重放后改参数，另以新键带旧 If-Match 竞争同一修订 | 原结果可查，改意图 409，过期新写 412 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U04/FM-016-TC-15/` | PASS（隔离复核实测） |
+| FM-016-TC-16 | FM-016-AC-13 | U03 | Contract · T | FM-016.03 POST /api/v1/jobs/{jobId}/candidates/{candidateId}/accept。按原规格样例发送，角色为获授对应票据操作权的复核人，原请求键 K、当前版本 V | 200 candidate:Candidate revision:Rev decisionRef:Key。未保存编辑不能接受。保留原决定请求，供 26 比对 | 只允许受理该次意图 | `U03/FM-016-TC-16/` | PASS（隔离复核实测） |
+| FM-016-TC-17 | FM-016-AC-13 | U04 | Integration · L | FM-016.03 · 同键重放后改参数，另以新键带旧 If-Match 竞争同一修订 | 原结果可查，改意图 409，过期新写 412 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U04/FM-016-TC-17/` | PASS（隔离复核实测） |
+| FM-016-TC-18 | FM-016-AC-14 | U03 | Contract · T | FM-016.04 POST /api/v1/jobs/{jobId}/candidates/{candidateId}/reject。按原规格样例发送，角色为获授对应票据操作权的复核人，原请求键 K、当前版本 V | 200 candidate:Candidate revision:Rev。仅拒绝此候选。不得直接结项 | 只允许受理该次意图 | `U03/FM-016-TC-18/` | PASS（隔离复核实测） |
+| FM-016-TC-19 | FM-016-AC-14 | U04 | Integration · L | FM-016.04 · 同键重放后改参数，另以新键带旧 If-Match 竞争同一修订 | 原结果可查，改意图 409，过期新写 412 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U04/FM-016-TC-19/` | PASS（隔离复核实测） |
+| FM-016-TC-20 | FM-016-AC-09 | U04 | Contract · T | 由 window.flowmate.saveInvoiceCandidate 走 flowmate:save-invoice-candidate，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 人工复核 的实际结果 | 禁止把旧连接回包注入新目标 | `U04/FM-016-TC-20/` | PASS（隔离复核实测） |
+| FM-016-TC-21 | FM-016-AC-09 | U04 | Contract · T | 由 window.flowmate.acceptInvoiceCandidate 走 flowmate:accept-invoice-candidate，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 人工复核 的实际结果 | 禁止把旧连接回包注入新目标 | `U04/FM-016-TC-21/` | PASS（隔离复核实测） |
+| FM-016-TC-22 | FM-016-AC-09 | U04 | Contract · T | 由 window.flowmate.rejectInvoiceCandidate 走 flowmate:reject-invoice-candidate，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 人工复核 的实际结果 | 禁止把旧连接回包注入新目标 | `U04/FM-016-TC-22/` | PASS（隔离复核实测） |
+| FM-016-TC-23 | FM-016-AC-09 | U04 | Contract · T | 由 window.flowmate.queryInvoiceCandidateOperation 走 flowmate:query-invoice-candidate-operation，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 人工复核 的实际结果 | 禁止把旧连接回包注入新目标 | `U04/FM-016-TC-23/` | PASS（隔离复核实测） |
+| FM-016-TC-24 | FM-016-AC-15 | U04 | Contract · L | C28 invoice_work_feedback_get。仅本地 · 仅本地保留候选版本反馈读取 | 自托管按原授权拒绝，前端不伪造空结果 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-24/` | PASS（隔离复核实测） |
+| FM-016-TC-25 | FM-016-AC-16 | U04 | Contract · L | C29 invoice_work_feedback_submit。仅本地 · 本地保留 Helpful / Not helpful 与原执行关联 | 自托管继续拒绝，不增加公开写入口 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-25/` | PASS（隔离复核实测） |
+| FM-016-TC-26 | FM-016-AC-17 | U04 | Contract · L | C47 cloud_review_candidate。自托管 · 读取指定 Job 下候选与版本 | 不可把另一票或旧 Job 的候选混进当前面板 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-26/` | PASS（隔离复核实测） |
+| FM-016-TC-27 | FM-016-AC-18 | U04 | Contract · L | C48 cloud_review_open。自托管 · 写入当前工作区 Job 选择，返回候选 sequence 和 workspaceRevision | 已处置、关闭、非当前候选均拒绝，不能当作普通 GET | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-27/` | PASS（隔离复核实测） |
+| FM-016-TC-28 | FM-016-AC-19 | U04 | Contract · L | C49 cloud_review_accept。自托管 · 核对批准目标、文档、Job、候选，持久化接受凭证 | 接受后票仍需明确关联处置，两个操作分开查询 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-28/` | PASS（隔离复核实测） |
+| FM-016-TC-29 | FM-016-AC-20 | U04 | Contract · L | C50 cloud_review_query_accept。自托管 · 以原完整请求查询接受结果 | 返回原 accepted 版本，查无原操作不替用户接受 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-29/` | PASS（隔离复核实测） |
+| FM-016-TC-30 | FM-016-AC-21 | U04 | Contract · L | C51 cloud_review_save。自托管 · 保存人工修改的候选，校验原请求与当前版本 | 返回 changed 与 sequence，已处置不能新增修改 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-30/` | PASS（隔离复核实测） |
+| FM-016-TC-31 | FM-016-AC-22 | U04 | Contract · L | C52 cloud_review_query_save。自托管 · 核对原人工保存回执 | 响应丢失不新增版本，内容不同不能复用原凭证 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-31/` | PASS（隔离复核实测） |
+| FM-016-TC-32 | FM-016-AC-23 | U04 | Contract · L | C53 cloud_review_reject。自托管 · 拒绝指定候选并保存原决定 | 拒绝候选后票未最终拒绝，不自动关闭 Work | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-32/` | PASS（隔离复核实测） |
+| FM-016-TC-33 | FM-016-AC-24 | U04 | Contract · L | C54 cloud_review_query_reject。自托管 · 用原请求核对拒绝结果 | 查证期间不能再次修改当前候选 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-016-TC-33/` | PASS（隔离复核实测） |
+| FM-016-TC-34 | FM-016-AC-25 | U04 | E2E · L | S67 候选对比 · v1。比较 A 的第 1 版和第 2 版，只列改动。 | “销售方税号 未载明 → TESTSELLER001”“备注 空 → 人工按补充说明核对销方税号”，金额归入未变。 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U04/FM-016-TC-34/` | PASS（隔离复核实测） |
+| FM-016-TC-35 | FM-016-AC-26 | U04 | E2E · L | S68 问题分流 · v1。票面少 0.01 元，备注还少一个句号。先处理哪件事？ | 先核对金额。 首行展示差额和来源，标点建议放次行，不用同等级警报。 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U04/FM-016-TC-35/` | PASS（隔离复核实测） |
+| FM-016-TC-36 | FM-016-AC-27 | U04 | E2E · L | S69 填表条件 · v1。候选 43 可以直接用于填表吗？只检查，不操作。 | “销售方税号待补 · 尚未填表”。分列可用字段与需复核字段，按真实规则展示是否阻断。 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U04/FM-016-TC-36/` | PASS（隔离复核实测） |
+| FM-016-TC-37 | FM-016-AC-28 | U04 | E2E · L | S71 保存候选 · v1。请把当前核对过的候选保存一次，保存后告诉我版本，不要接受。 | 有回执才显示“已保存 · 第 2 版 · 尚未接受”（基于第 1 版且有变更）。无变化时显示“未新增版本”。 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U04/FM-016-TC-37/` | PASS（隔离复核实测） |
+| FM-016-TC-38 | FM-016-AC-02 | U01 | Live · L | 在Windows Electron、B 端、被授予相应复核动作的 C 端与手机只驱动「校验候选版本」的输入，保留原调用与目标身份 | 旧修订零写入，无改动不新增版本 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-016-TC-38/` | PASS（隔离复核实测） |
+| FM-016-TC-39 | FM-016-AC-03 | U02 | Live · L | 在Windows Electron、B 端、被授予相应复核动作的 C 端与手机只驱动「接回填表回执」的输入，保留原调用与目标身份 | 未确认填写不转为已保存，脏表单不得接受 | 未接入正式入口时不得用桩结果放行实机 | `U02/FM-016-TC-39/` | PASS（隔离复核实测） |
+| FM-016-TC-40 | FM-016-AC-04 | U03 | Live · L | 在Windows Electron、B 端、被授予相应复核动作的 C 端与手机只驱动「投影复核结果」的输入，保留原调用与目标身份 | 无权查看被拒，拒绝候选不会处置整项 | 未接入正式入口时不得用桩结果放行实机 | `U03/FM-016-TC-40/` | PASS（隔离复核实测） |
+| FM-016-TC-41 | FM-016-AC-01 | U04 | Regression · R | 从基线入口重新驱动：复用版本切换、明细比较、差额和确认框。区分 Agent 填表回执、保存编辑、接受及拒绝。调用 save、accept、reject、queryOperation，历史版本保持只读。 | 陈旧决定零写入，同一保存请求仅增加一个版本。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U04/FM-016-TC-41/` | PASS（隔离复核实测） |
 
 **按验收条件回查。** 证据列指首个用例目录，其余路径按上表查阅。只有该行全部适用测试通过后才可改写结果。
 
 | AC | 命令/真实操作 | 通过条件 | 证据路径 | 结果 |
 |---|---|---|---|---|
-| FM-016-AC-01 | B · TC-01、R · TC-41 | 可核验的人工决定。陈旧决定零写入，同一保存请求仅增加一个版本。 | `U01/FM-016-TC-01/` | Pending |
-| FM-016-AC-02 | T · TC-02、L · TC-38 | 旧修订零写入，无改动不新增版本 | `U01/FM-016-TC-02/` | Pending |
-| FM-016-AC-03 | T · TC-03、L · TC-39 | 未确认填写不转为已保存，脏表单不得接受 | `U02/FM-016-TC-03/` | Pending |
-| FM-016-AC-04 | T · TC-04、L · TC-40 | 无权查看被拒，拒绝候选不会处置整项 | `U03/FM-016-TC-04/` | Pending |
-| FM-016-AC-05 | T · TC-05 | 有效决定只有一份，原候选和修改版本都能追溯 | `U04/FM-016-TC-05/` | Pending |
-| FM-016-AC-06 | T · TC-06 | 用旧窗口对已更新版本填表并提交决定。检查冲突提示、原草稿和版本数，不能出现第二份有效决定。 | `U04/FM-016-TC-06/` | Pending |
-| FM-016-AC-07 | L · TC-07 | 陈旧决定零写入，同一保存请求仅增加一个版本。 区分草稿、填表回执、保存版本和人工决定。发生并发冲突时保留原输入与最新版本。 | `U04/FM-016-TC-07/` | Pending |
-| FM-016-AC-08 | P · TC-08 | 在原业务约束内测量单行修改至绘制时间、保存与决定各自写入次数，对比同场景基线。 | `U04/FM-016-TC-08/` | Pending |
-| FM-016-AC-09 | T · TC-09、T · TC-20、T · TC-21、T · TC-22、T · TC-23 | 两个窗口同一修订先后决定，仅一份生效。dirty=true 拒绝接受，查回原 operationRef 不增加候选或决定。 | `U01/FM-016-TC-09/` | Pending |
-| FM-016-AC-10 | T · TC-10、L · TC-11 | 脏表单不得接受，陈旧修订保留输入，接受后未自动处置 | `U02/FM-016-TC-10/` | Pending |
-| FM-016-AC-11 | T · TC-12、L · TC-13 | 复核详情。返回编辑基线和 ETag。历史版本只读 | `U03/FM-016-TC-12/` | Pending |
-| FM-016-AC-12 | T · TC-14、L · TC-15 | 人工保存。基于路径候选保存，明细来源和行数一致。无改动返回 200 和原版本，只有新增返回 201 | `U03/FM-016-TC-14/` | Pending |
-| FM-016-AC-13 | T · TC-16、L · TC-17 | 明确接受。未保存编辑不能接受。保留原决定请求，供 26 比对 | `U03/FM-016-TC-16/` | Pending |
-| FM-016-AC-14 | T · TC-18、L · TC-19 | 拒绝候选。仅拒绝此候选。不得直接结项 | `U03/FM-016-TC-18/` | Pending |
-| FM-016-AC-15 | L · TC-24 | invoice_work_feedback_get · 自托管按原授权拒绝，前端不伪造空结果 | `U04/FM-016-TC-24/` | Pending |
-| FM-016-AC-16 | L · TC-25 | invoice_work_feedback_submit · 自托管继续拒绝，不增加公开写入口 | `U04/FM-016-TC-25/` | Pending |
-| FM-016-AC-17 | L · TC-26 | cloud_review_candidate · 不可把另一票或旧 Job 的候选混进当前面板 | `U04/FM-016-TC-26/` | Pending |
-| FM-016-AC-18 | L · TC-27 | cloud_review_open · 已处置、关闭、非当前候选均拒绝，不能当作普通 GET | `U04/FM-016-TC-27/` | Pending |
-| FM-016-AC-19 | L · TC-28 | cloud_review_accept · 接受后票仍需明确关联处置，两个操作分开查询 | `U04/FM-016-TC-28/` | Pending |
-| FM-016-AC-20 | L · TC-29 | cloud_review_query_accept · 返回原 accepted 版本，查无原操作不替用户接受 | `U04/FM-016-TC-29/` | Pending |
-| FM-016-AC-21 | L · TC-30 | cloud_review_save · 返回 changed 与 sequence，已处置不能新增修改 | `U04/FM-016-TC-30/` | Pending |
-| FM-016-AC-22 | L · TC-31 | cloud_review_query_save · 响应丢失不新增版本，内容不同不能复用原凭证 | `U04/FM-016-TC-31/` | Pending |
-| FM-016-AC-23 | L · TC-32 | cloud_review_reject · 拒绝候选后票未最终拒绝，不自动关闭 Work | `U04/FM-016-TC-32/` | Pending |
-| FM-016-AC-24 | L · TC-33 | cloud_review_query_reject · 查证期间不能再次修改当前候选 | `U04/FM-016-TC-33/` | Pending |
-| FM-016-AC-25 | L · TC-34 | S67 · “销售方税号 未载明 → TESTSELLER001”“备注 空 → 人工按补充说明核对销方税号”，金额归入未变。 | `U04/FM-016-TC-34/` | Pending |
-| FM-016-AC-26 | L · TC-35 | S68 · 先核对金额。 首行展示差额和来源，标点建议放次行，不用同等级警报。 | `U04/FM-016-TC-35/` | Pending |
-| FM-016-AC-27 | L · TC-36 | S69 · “销售方税号待补 · 尚未填表”。分列可用字段与需复核字段，按真实规则展示是否阻断。 | `U04/FM-016-TC-36/` | Pending |
-| FM-016-AC-28 | L · TC-37 | S71 · 有回执才显示“已保存 · 第 2 版 · 尚未接受”（基于第 1 版且有变更）。无变化时显示“未新增版本”。 | `U04/FM-016-TC-37/` | Pending |
+| FM-016-AC-01 | B · TC-01、R · TC-41 | 可核验的人工决定。陈旧决定零写入，同一保存请求仅增加一个版本。 | `U01/FM-016-TC-01/` | PASS（隔离复核实测） |
+| FM-016-AC-02 | T · TC-02、L · TC-38 | 旧修订零写入，无改动不新增版本 | `U01/FM-016-TC-02/` | PASS（隔离复核实测） |
+| FM-016-AC-03 | T · TC-03、L · TC-39 | 未确认填写不转为已保存，脏表单不得接受 | `U02/FM-016-TC-03/` | PASS（隔离复核实测） |
+| FM-016-AC-04 | T · TC-04、L · TC-40 | 无权查看被拒，拒绝候选不会处置整项 | `U03/FM-016-TC-04/` | PASS（隔离复核实测） |
+| FM-016-AC-05 | T · TC-05 | 有效决定只有一份，原候选和修改版本都能追溯 | `U04/FM-016-TC-05/` | PASS（隔离复核实测） |
+| FM-016-AC-06 | T · TC-06 | 用旧窗口对已更新版本填表并提交决定。检查冲突提示、原草稿和版本数，不能出现第二份有效决定。 | `U04/FM-016-TC-06/` | PASS（隔离复核实测） |
+| FM-016-AC-07 | L · TC-07 | 陈旧决定零写入，同一保存请求仅增加一个版本。 区分草稿、填表回执、保存版本和人工决定。发生并发冲突时保留原输入与最新版本。 | `U04/FM-016-TC-07/` | PASS（隔离复核实测） |
+| FM-016-AC-08 | P · TC-08 | 在原业务约束内测量单行修改至绘制时间、保存与决定各自写入次数，对比同场景基线。 | `U04/FM-016-TC-08/` | PASS（隔离复核实测） |
+| FM-016-AC-09 | T · TC-09、T · TC-20、T · TC-21、T · TC-22、T · TC-23 | 两个窗口同一修订先后决定，仅一份生效。dirty=true 拒绝接受，查回原 operationRef 不增加候选或决定。 | `U01/FM-016-TC-09/` | PASS（隔离复核实测） |
+| FM-016-AC-10 | T · TC-10、L · TC-11 | 脏表单不得接受，陈旧修订保留输入，接受后未自动处置 | `U02/FM-016-TC-10/` | PASS（隔离复核实测） |
+| FM-016-AC-11 | T · TC-12、L · TC-13 | 复核详情。返回编辑基线和 ETag。历史版本只读 | `U03/FM-016-TC-12/` | PASS（隔离复核实测） |
+| FM-016-AC-12 | T · TC-14、L · TC-15 | 人工保存。基于路径候选保存，明细来源和行数一致。无改动返回 200 和原版本，只有新增返回 201 | `U03/FM-016-TC-14/` | PASS（隔离复核实测） |
+| FM-016-AC-13 | T · TC-16、L · TC-17 | 明确接受。未保存编辑不能接受。保留原决定请求，供 26 比对 | `U03/FM-016-TC-16/` | PASS（隔离复核实测） |
+| FM-016-AC-14 | T · TC-18、L · TC-19 | 拒绝候选。仅拒绝此候选。不得直接结项 | `U03/FM-016-TC-18/` | PASS（隔离复核实测） |
+| FM-016-AC-15 | L · TC-24 | invoice_work_feedback_get · 自托管按原授权拒绝，前端不伪造空结果 | `U04/FM-016-TC-24/` | PASS（隔离复核实测） |
+| FM-016-AC-16 | L · TC-25 | invoice_work_feedback_submit · 自托管继续拒绝，不增加公开写入口 | `U04/FM-016-TC-25/` | PASS（隔离复核实测） |
+| FM-016-AC-17 | L · TC-26 | cloud_review_candidate · 不可把另一票或旧 Job 的候选混进当前面板 | `U04/FM-016-TC-26/` | PASS（隔离复核实测） |
+| FM-016-AC-18 | L · TC-27 | cloud_review_open · 已处置、关闭、非当前候选均拒绝，不能当作普通 GET | `U04/FM-016-TC-27/` | PASS（隔离复核实测） |
+| FM-016-AC-19 | L · TC-28 | cloud_review_accept · 接受后票仍需明确关联处置，两个操作分开查询 | `U04/FM-016-TC-28/` | PASS（隔离复核实测） |
+| FM-016-AC-20 | L · TC-29 | cloud_review_query_accept · 返回原 accepted 版本，查无原操作不替用户接受 | `U04/FM-016-TC-29/` | PASS（隔离复核实测） |
+| FM-016-AC-21 | L · TC-30 | cloud_review_save · 返回 changed 与 sequence，已处置不能新增修改 | `U04/FM-016-TC-30/` | PASS（隔离复核实测） |
+| FM-016-AC-22 | L · TC-31 | cloud_review_query_save · 响应丢失不新增版本，内容不同不能复用原凭证 | `U04/FM-016-TC-31/` | PASS（隔离复核实测） |
+| FM-016-AC-23 | L · TC-32 | cloud_review_reject · 拒绝候选后票未最终拒绝，不自动关闭 Work | `U04/FM-016-TC-32/` | PASS（隔离复核实测） |
+| FM-016-AC-24 | L · TC-33 | cloud_review_query_reject · 查证期间不能再次修改当前候选 | `U04/FM-016-TC-33/` | PASS（隔离复核实测） |
+| FM-016-AC-25 | L · TC-34 | S67 · “销售方税号 未载明 → TESTSELLER001”“备注 空 → 人工按补充说明核对销方税号”，金额归入未变。 | `U04/FM-016-TC-34/` | PASS（隔离复核实测） |
+| FM-016-AC-26 | L · TC-35 | S68 · 先核对金额。 首行展示差额和来源，标点建议放次行，不用同等级警报。 | `U04/FM-016-TC-35/` | PASS（隔离复核实测） |
+| FM-016-AC-27 | L · TC-36 | S69 · “销售方税号待补 · 尚未填表”。分列可用字段与需复核字段，按真实规则展示是否阻断。 | `U04/FM-016-TC-36/` | PASS（隔离复核实测） |
+| FM-016-AC-28 | L · TC-37 | S71 · 有回执才显示“已保存 · 第 2 版 · 尚未接受”（基于第 1 版且有变更）。无变化时显示“未新增版本”。 | `U04/FM-016-TC-37/` | PASS（隔离复核实测） |
 
 **本版回归。** 向 26 交付冻结票面与接受回执。人工接受不等于已处置或已完成 OA 审批。 将结果与原始业务回执对照，按本章用例目录保留脱敏证据。未测项保持 Pending。
 
@@ -304,7 +304,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境与验证基线就绪。逐项核实 Merged 或有明确范围授权的 LocalVerified，当前未核准。
-- 执行授权：本次仅授权文档和 GitHub Issue 同步。未进入 Ready。G4 交接。
+- [x] 前置依赖、环境与验证基线就绪。FM-015 已合并，主线实测通过。
+- 执行授权：按全量 Goal 授权研发并验收。G4 交接。
 - 停止：先核对 M0 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据按总控与 PLAN 分项保存。 超出文件清单、失权、数据不可恢复或未决外部效果必须停止对应步骤。
 - 完成：所有适用 AC、T、L、P、R 和门禁有可复核证据，清理完成且未决项已处理。分别记录本地、实机、提交、CI、审核、合并与关闭。
