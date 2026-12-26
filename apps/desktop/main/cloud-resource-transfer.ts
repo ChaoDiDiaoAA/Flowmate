@@ -31,7 +31,7 @@ export function createHostCloudResourceExport(host: Pick<HostClient | ServiceCli
   };
 }
 
-/** Re-send the original chunks so Authority compares the already received bytes. */
+/** Resume the original manifest from the per-file offsets confirmed by the Authority. */
 export async function uploadCloudResource(input: { workspaceId: string; ref: ResourceRef },
   local: Pick<CloudResourceExport, 'prepare' | 'chunk' | 'complete'>,
   remote: Pick<CloudSshSession, 'request'>): Promise<Result<CloudResourceReceipt>> {
@@ -49,9 +49,14 @@ export async function uploadCloudResource(input: { workspaceId: string; ref: Res
     return !current || current.offset > file.bytes || current.offset < file.bytes && current.offset % CLOUD_RESOURCE_CHUNK_BYTES !== 0
       || status.data.status === 'completed' && current.offset !== file.bytes;
   })) return fail(appError('state_conflict', 'input', 'The original resource upload progress differs.'));
-  for (const file of manifest.manifest.files) for (let offset = 0; offset < file.bytes; offset += CLOUD_RESOURCE_CHUNK_BYTES) {
-    const chunk = await local.chunk({ ...key, path: file.path, offset }); if (!chunk.ok) return chunk;
-    const sent = await request({ type: 'cloud_resource_append', input: chunk.data }); if (!sent.ok) return sent;
+  if (status.data.receipt && !isDeepStrictEqual(status.data.receipt.ref, manifest.ref))
+    return fail(appError('state_conflict', 'input', 'The original resource version differs.'));
+  for (const file of manifest.manifest.files) {
+    const confirmed = status.data.files.find(item => item.path === file.path)!;
+    for (let offset = confirmed.offset; offset < file.bytes; offset += CLOUD_RESOURCE_CHUNK_BYTES) {
+      const chunk = await local.chunk({ ...key, path: file.path, offset }); if (!chunk.ok) return chunk;
+      const sent = await request({ type: 'cloud_resource_append', input: chunk.data }); if (!sent.ok) return sent;
+    }
   }
   const finished = await request({ type: 'cloud_resource_finish', input: key }); if (!finished.ok) return finished;
   const receipt = CloudResourceReceiptSchema.safeParse(finished.data);
