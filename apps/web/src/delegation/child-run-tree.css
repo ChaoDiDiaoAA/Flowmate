@@ -1,0 +1,7 @@
+.child-run-tree { margin:auto; max-width:56rem; padding:1rem; font:15px/1.55 "Microsoft YaHei",sans-serif; color:CanvasText; background:Canvas; }
+.child-run-tree header { display:flex; align-items:center; justify-content:space-between; gap:.5rem; }
+.child-run-tree details { padding:.8rem; margin-bottom:.65rem; overflow-wrap:anywhere; border:1px solid color-mix(in srgb,currentColor 20%, transparent); border-radius:.65rem; }
+.child-run-tree details[open] { background:color-mix(in srgb,currentColor 4%, transparent); }
+.child-run-tree summary { padding:.4rem; cursor:pointer; font-weight:600; }
+.child-run-tree button { background:Canvas; color:CanvasText; border:1px solid color-mix(in srgb,currentColor 30%, transparent); font:inherit; min-height:42px; border-radius:.5rem; padding:.4rem .7rem; }
+.child-run-tree button:disabled { opacity:.6; }
