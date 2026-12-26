@@ -4,10 +4,17 @@ import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildCloudSshLaunch, registeredBridge } from '../../apps/desktop/main/cloud-ssh-launch.ts';
-import { inspectEnvironment, pinnedHost } from '../../deploy/self-hosted/environment.ts';
+import { inspectEnvironment, pinnedHost, sameCompose } from '../../deploy/self-hosted/environment.ts';
 import { mkdtempSync } from '../support/resources.ts';
 
 const windows = test.skipIf(process.platform !== 'win32');
+test('Windows checkout line endings do not hide a changed port binding', () => {
+  const original = 'ports:\n  - 127.0.0.1:2222:22\n';
+  const checkout = original.replaceAll('\n', '\r\n');
+  expect(sameCompose(checkout, original)).toBe(true);
+  expect(sameCompose(checkout, original.replace('127.0.0.1', '0.0.0.0'))).toBe(false);
+  expect(sameCompose(checkout, original.replace('  -', ' -'))).toBe(false);
+});
 test('the deployment has two control services and one isolated worker with external stores', async () => {
   const config = Bun.YAML.parse(await Bun.file(join(import.meta.dir, '../../deploy/self-hosted/compose.yaml')).text()) as {
     services: Record<string, { profiles: string[]; volumes: string[]; restart: string; network_mode?: string; ports?: string[] }>;

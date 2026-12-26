@@ -34,6 +34,10 @@ export function readRegistration() {
 
 export function pinnedHost(key: string) { return '[127.0.0.1]:2222 ' + key; }
 
+export function sameCompose(source: string, deployed: string) {
+  return source.replaceAll('\r\n', '\n') === deployed.replaceAll('\r\n', '\n');
+}
+
 export async function inspectEnvironment(context: string, profile: 'control' | 'execution') {
   const report = { local: false, stores: [] as string[], blockers: [] as string[] };
   try {

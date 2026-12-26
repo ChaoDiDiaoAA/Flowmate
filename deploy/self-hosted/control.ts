@@ -1,14 +1,14 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { deploymentRoot, inspectEnvironment, localContext, localDocker } from './environment.ts';
+import { deploymentRoot, inspectEnvironment, localContext, localDocker, sameCompose } from './environment.ts';
 
 // Only the Windows operator can start the locked services. Execution requires a separate grant.
 const action = process.argv[2];
 if (!['start-control', 'stop'].includes(action ?? '') || process.argv.length !== 3
   || !await localContext('desktop-linux')) throw Error('local_operator_required');
-const source = readFileSync(fileURLToPath(new URL('./compose.yaml', import.meta.url)));
-if (!source.equals(readFileSync(join(deploymentRoot, 'compose.yaml')))) throw Error('compose_mismatch');
+const source = readFileSync(fileURLToPath(new URL('./compose.yaml', import.meta.url)), 'utf8');
+if (!sameCompose(source, readFileSync(join(deploymentRoot, 'compose.yaml'), 'utf8'))) throw Error('compose_mismatch');
 const compose = ['compose', '-p', 'flowmate-pa', '-f', join(deploymentRoot, 'compose.yaml')];
 const existing = await localDocker('ps', '-a', '--filter', 'label=com.docker.compose.project=flowmate-pa',
   '--format', '{{.Names}}|{{.Label "com.docker.compose.project.config_files"}}');
