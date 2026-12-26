@@ -1,0 +1,7 @@
+.disposition-panel { max-width: 40rem; margin: auto; color: CanvasText; font: 15px/1.6 -apple-system, "Microsoft YaHei", sans-serif; overflow-wrap: anywhere; }
+.disposition-panel fieldset, .disposition-panel button, .disposition-panel textarea { box-sizing: border-box; font: inherit; color: inherit; background: Canvas; padding: .7rem; margin: .5rem 0; border-radius: 10px; border: 1px solid color-mix(in srgb, currentColor 20%, transparent); }
+.disposition-panel fieldset { min-width: 0; }
+.disposition-panel label { display: block; min-height: 44px; }
+.disposition-panel button, .disposition-panel textarea { width: 100%; min-height: 44px; }
+.disposition-panel > button { background: #2355bb; color: white; }
+.disposition-panel button:disabled { opacity: .55; }

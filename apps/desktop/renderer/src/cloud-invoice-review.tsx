@@ -47,6 +47,7 @@ export function CloudInvoiceReview(props: Props) {
   async function request(command: CloudDesktopUserCommand): Promise<unknown> {
     const token = generation.current;
     const result = await window.flowmate.cloudDesktop.request({ workspaceId: props.workspaceId, command });
+    if (token !== generation.current) throw Error('复核对象已切换，请核对原回执。');
     if (!result.ok) {
       if (token === generation.current && (result.error.code === 'cloud_workspace_unavailable' || result.error.code === 'cloud_transport_result_unknown'))
         props.onConnectionLost?.();
@@ -119,7 +120,11 @@ export function CloudInvoiceReview(props: Props) {
       if (!persist(next)) return;
       await loadCandidate(next.candidateId, next); setMessage(receipt.changed ? '已保存发票修改。' : '发票结果没有变更。');
     } else if (pending.type === 'cloud_review_accept') {
-      CloudReviewAcceptReceiptSchema.parse(value);
+      const receipt = CloudReviewAcceptReceiptSchema.parse(value);
+      if (receipt.workId !== target.workId || receipt.itemId !== target.itemId ||
+          receipt.documentRef.id !== target.documentRef.id || receipt.documentRef.version !== target.documentRef.version ||
+          receipt.jobId !== target.jobId || receipt.candidateId !== saved.candidateId || receipt.sequence !== saved.sequence)
+        throw Error('回执与当前票据或候选版本不符，请核对原回执。');
       if (persist({ ...saved, workspaceRevision: null, pending: null })) props.onClose();
     } else {
       CloudReviewRejectReceiptSchema.parse(value);
@@ -183,6 +188,7 @@ export function CloudInvoiceReview(props: Props) {
     </section>
     {target.jobId === null || target.candidateRef === null ? <section data-review-pane="fields"><p>这张发票暂时没有已保存的结果。</p></section> : candidate && current && <section className="panel" data-review-pane="fields">
       <h2>复核结果 <span className="invoice-work-badge" data-state={candidate.status}>{{ generated: '待复核', accepted: '已通过', rejected: '已拒绝' }[candidate.status]}</span></h2>
+      <p>复核后仍需单独确认本票的最终处置。</p>
       {current.pending ? <div className="notice"><p>原复核操作待确认。</p>
         <button type="button" disabled={busy} onClick={() => void run(() => recover())}>检查原回执</button>
         {retryReady && <button type="button" disabled={busy} onClick={() => void run(() => recover(true))}>重试原请求</button>}</div> : <>
