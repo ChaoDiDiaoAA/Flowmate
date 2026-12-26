@@ -1,5 +1,7 @@
 import { existsSync, mkdirSync, readdirSync, renameSync, unlinkSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import type { SqlDatabaseStore } from './storage/database.ts';
+import { resourceRefKey, canonicalResourceManifest, ResourceManifestSchema } from '@flowmate/contracts';
 import { randomUUID } from 'node:crypto';
 import { appError, fail, ok, InputDefinitionIdSchema, GetSubagentDefinitionSchema, SaveSubagentDefinitionSchema,
   SubagentDefinitionSchema, FrozenInputDefinitionsSchema } from '@flowmate/contracts';
@@ -105,3 +107,61 @@ export function createInputDefinitions(options: { resourceRoot: string; runtimeR
   };
 }
 export type InputDefinitions = ReturnType<typeof createInputDefinitions>;
+
+type PromptEdition = {version:string;rev:number;body:string};
+
+/** The authenticated data root owns the catalog. Read the exact version recorded with each input. */
+export function promptEditions(store:SqlDatabaseStore, importedRoot:string, id:string, original:string) {
+  const {contents,db}=store;
+  const source=(version:string,relativePath:string)=>{
+    const ownerId=resourceRefKey({kind:'prompt',id,version});
+    const raw=contents.read({ownerKind:'resource-author',ownerId,relativePath});
+    if(!raw) throw Error('resource_file_unavailable');
+    return raw;
+  };
+  const history={ownerKind:'prompt-edition',ownerId:id};
+  const latest=Number(db.query<{rev:number},[string]>(`SELECT coalesce(max(CAST(relative_path AS INTEGER)),1) rev
+    FROM managed_file_contents WHERE owner_kind='prompt-edition' AND owner_id=?`).get(id)?.rev);
+  function edition(rev:number):PromptEdition {
+    const version=rev===1 ? original : decoder.decode(contents.read({...history,relativePath:String(rev)})??new Uint8Array());
+    if(!version) throw Error('missing_prompt_edition');
+    return {version,rev,body:decoder.decode(source(version,'prompt.md'))};
+  }
+  function publishPrompt(previous:PromptEdition,body:string,requestOwner:string) {
+    const version='published-'+randomUUID(), rev=previous.rev+1;
+    const ownerId=resourceRefKey({kind:'prompt',id,version});
+    const old=ResourceManifestSchema.parse(JSON.parse(decoder.decode(source(previous.version,'resource.json'))));
+    if(old.kind!=='prompt' || old.id!==id || old.version!==previous.version) throw Error('wrong_prompt');
+    const text=Buffer.from(body);
+    const manifest=ResourceManifestSchema.parse({...old,version,
+      files:old.files.map(file=>file.path===old.bodyFile ? {...file,bytes:text.length} : file)});
+    const raw=Buffer.from(canonicalResourceManifest(manifest));
+    const author={ownerKind:'resource-author',ownerId};
+    // Stage outside the discoverable version directory. Only a complete package is renamed into view.
+    mkdirSync(importedRoot,{recursive:true});
+    directory(importedRoot);
+    let parent=importedRoot;
+    for(const segment of ['prompts',id]){
+      parent=join(parent,segment);
+      if(!existsSync(parent)) mkdirSync(parent);
+      directory(parent);
+    }
+    const stage=join(importedRoot,'.draft-'+version);
+    mkdirSync(stage,{mode:0o700});
+    for(const file of manifest.files){
+      const content=file.path===manifest.bodyFile ? text : source(previous.version,file.path);
+      const target=join(stage,file.path);
+      mkdirSync(dirname(target),{recursive:true});
+      writeSynced(target,content);
+      contents.remember({...author,relativePath:file.path},content);
+    }
+    writeSynced(join(stage,'resource.json'),raw);
+    contents.remember({...author,relativePath:'resource.json'},raw);
+    contents.remember({ownerKind:'cloud-resource-manifest',ownerId,relativePath:'resource.json'},raw);
+    contents.remember({...history,relativePath:String(rev)},Buffer.from(version));
+    contents.remember({ownerKind:'prompt-publish',ownerId:requestOwner,relativePath:'receipt'},Buffer.from(JSON.stringify({id,rev})));
+    renameSync(stage,join(parent,version));
+    return {version,rev};
+  }
+  return {latest,edition,publishPrompt};
+}

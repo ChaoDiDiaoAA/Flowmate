@@ -1,0 +1,5 @@
+.prompt-versions { max-width: 48rem; padding: 1rem; color: CanvasText; font: 15px/1.6 "Microsoft YaHei", sans-serif; }
+.prompt-versions textarea, .prompt-versions pre { display:block; box-sizing:border-box; width:100%; min-height:9rem; max-height:20rem; padding:1rem; overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; color:inherit; background:Canvas; border-radius: .6rem; border:1px solid color-mix(in srgb, currentColor 30%, transparent); }
+.prompt-versions footer { display:flex; gap:.65rem; justify-content:flex-end; flex-wrap:wrap; }
+.prompt-versions button { min-height:44px; padding:.5rem 1rem; border-radius:.5rem; font:inherit; }
+.prompt-versions footer button:last-child:enabled { background:#24553f; border:1px solid #24553f; color:white; }
