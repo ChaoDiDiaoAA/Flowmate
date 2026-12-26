@@ -1,0 +1,33 @@
+.work-composer { max-width: 54rem; margin: auto; padding: 1rem; font: 15px/1.55 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; overflow-wrap: anywhere; color: CanvasText; background: Canvas; }
+.work-composer header, .work-composer .work-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.work-composer h2, .work-composer h3 { margin: .5rem auto .5rem 0; }
+.work-composer fieldset { border: none; padding: 0; margin: 0; min-width: 0; }
+.work-composer dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; }
+.work-composer dd { margin: 0; }
+.work-composer textarea { display: block; width: 100%; padding: .65rem; font: inherit; box-sizing: border-box; margin: .4rem 0 1rem; border-radius: 10px; }
+.work-composer .work-choices { max-height: 18rem; overflow: auto; margin-top: .6rem; }
+.work-composer .work-choices label { display: flex; align-items: center; padding: .55rem; gap: .55rem; border-bottom: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.work-composer .work-choices small { margin-left: auto; }
+.work-composer button { padding: .6rem .9rem; border-radius: 10px; font: inherit; background: transparent; color: inherit; border: 1px solid currentColor; cursor: pointer; }
+.work-composer button[type="submit"] { background: #2456bc; color: white; border-color: transparent; }
+.work-composer button:disabled { cursor: not-allowed; opacity: .55; }
+.work-composer [role="alert"] { font-weight: 600; }
+.work-composer { --line: color-mix(in srgb, currentColor 14%, transparent); --wash: color-mix(in srgb, #467bbb 8%, Canvas); }
+.work-composer header { border-bottom: 1px solid var(--line); margin-bottom: 1rem; }
+.work-composer header span, .work-composer [data-state] { background: var(--wash); border-radius: 8px; padding: .2rem .6rem; font-size: .9em; }
+.work-composer section { padding: .5rem 1rem; margin-bottom: 1rem; border-radius: 12px; background: var(--wash); }
+.work-composer section p, .work-composer dt, .work-composer small { color: color-mix(in srgb, currentColor 72%, Canvas); }
+.work-composer section p { margin: .5rem 0; }
+.work-composer .work-actions strong { margin-right: auto; }
+.work-composer .work-actions:last-child { justify-content: end; }
+.work-composer .work-choices { border: 1px solid var(--line); border-radius: 10px; }
+.work-composer .work-choices label:has(:checked) { background: var(--wash); }
+.work-composer input { width: 1rem; height: 1rem; accent-color: #2456bc; }
+.work-composer > label, .work-composer li { display: flex; align-items: center; gap: .6rem; min-height: 44px; }
+.work-composer ol { padding: 0; }
+.work-composer li { justify-content: space-between; border-bottom: 1px solid var(--line); }
+.work-composer [data-state="pending"] { background: color-mix(in srgb, #159760 16%, Canvas); }
+.work-composer [data-state="waiting"] { background: color-mix(in srgb, #d88c00 16%, Canvas); }
+@media (min-width: 760px) {
+  .work-composer dl { grid-template-columns: repeat(2, max-content minmax(0, 1fr)); }
+}

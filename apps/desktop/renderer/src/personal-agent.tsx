@@ -784,6 +784,9 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
   }
   const writeDisabled = !props.ready || saving || loading || draft.pending !== null || draftError !== null;
   const eligible = documents.filter(document => !document.isHidden && document.status === 'available');
+  const selectedVersions = useMemo(() => new Map(draft.documents.map(ref => [ref.id, ref.version])), [draft.documents]);
+  const changedSelection = !(cloud && draft.source) && eligible.some(doc => selectedVersions.has(doc.documentRef.id)
+    && selectedVersions.get(doc.documentRef.id) !== doc.documentRef.version);
   const action = (kind: 'continue' | 'stop' | 'cancel') => work?.actions.find(value => value.kind === kind);
   function displayDocument(id: number): string {
     const name = cloud ? undefined : documents.find(document => document.documentRef.id === id)?.displayName;
@@ -934,6 +937,7 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
     {cloud && props.ready && progressError && <div className="notice" role="alert">{progressError} <button type="button" onClick={() => setProgressRetry(value => value + 1)}>重新读取进度</button></div>}
     {!cloud && progressError && <p role="alert" className="notice">{progressError}</p>}
     {creating && agent ? <form className="personal-create" onSubmit={event => { event.preventDefault(); void operate(async () => {
+      if (changedSelection) throw Error('发票版本已变化，请重新选择。');
       const text = cloud ? draft.cloudTimeoutSeconds?.trim() : undefined, seconds = text ? Number(text) : undefined;
       if (text && (!/^\d+$/.test(text) || !Number.isSafeInteger(seconds) || seconds! < 1 || seconds! > CLOUD_WORK_TIMEOUT_MS_MAX / 1000))
         throw Error('云端执行时限须为 1 至 86400 之间的整数秒。');
@@ -950,7 +954,7 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
           checked={draft.documents.some(ref => ref.id === item.documentRef.id && ref.version === item.documentRef.version)} onChange={event => persist({ documents: event.target.checked
             ? [...draft.documents.filter(ref => ref.id !== item.documentRef.id), item.documentRef] : draft.documents.filter(ref => ref.id !== item.documentRef.id) })} />
           第 {index + 1} 张发票</label>) : eligible.map(document => <label key={document.documentRef.id} className="personal-document-option"><input type="checkbox"
-          checked={draft.documents.some(ref => ref.id === document.documentRef.id)} onChange={event => persist({ documents: event.target.checked
+          checked={selectedVersions.get(document.documentRef.id) === document.documentRef.version} onChange={event => persist({ documents: event.target.checked
             ? [...draft.documents.filter(ref => ref.id !== document.documentRef.id), document.documentRef] : draft.documents.filter(ref => ref.id !== document.documentRef.id) })} />
           {document.displayName}</label>)}
         {!eligible.length && !(cloud && draft.source) && <div className="invoice-work-empty compact"><p>还没有可选发票。</p>
@@ -963,7 +967,10 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
         setDocumentCursor(result.nextBeforeId);
       })}>更多发票</button>}</fieldset>
       <div className="invoice-work-scope"><h3>提交范围</h3>
-        <p>{cloud ? `提交后会将选中的 ${draft.documents.length} 张发票交给当前云端工作区。发票资料和处理反馈可能发送给云端模型。`
+        <p>{cloud ? '自托管工作区' : '本地工作区'} · {agent.configuration.modelId ?? '未选择模型'} · 思考级别 {agent.configuration.thinkingLevel}</p>
+        <p>创建后固定发票版本和办理位置。新增发票需另建事项。</p>
+        {changedSelection && <p role="alert">发票版本已变化，请重新选择。</p>}
+        <p>{cloud ? `提交后会将选中的 ${draft.documents.length} 张发票交给当前自托管工作区。发票资料和处理反馈可能发送给所选模型。`
           : `将使用选中的 ${draft.documents.length} 张发票。所选模型将读取办理事项所需的发票资料。`}</p>
         {cloud && <details><summary>处理时限</summary><label className="field"><span>云端执行时限（秒）</span><input type="number" min={1} max={CLOUD_WORK_TIMEOUT_MS_MAX / 1000} step={1}
           placeholder="120" value={draft.cloudTimeoutSeconds ?? ''} disabled={writeDisabled} onChange={event => persist({ cloudTimeoutSeconds: event.target.value })} />
@@ -972,7 +979,7 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
       <div className="personal-form-actions">
         <span>已选 {draft.documents.length} 张发票</span><div className="button-row">
           <button type="button" disabled={saving} onClick={() => { setCreating(false); if (props.workbenchEntry?.kind === 'create') props.onReturnToWorkbench?.(); }}>保留草稿并关闭</button>
-          <button type="submit" className="primary-button" disabled={writeDisabled || !draft.goal.trim() || draft.documents.length === 0}>提交事项</button></div>
+          <button type="submit" className="primary-button" disabled={writeDisabled || changedSelection || !draft.goal.trim() || draft.documents.length === 0}>提交事项</button></div>
       </div></form> : null}
     {showingList && <section className="invoice-work-list" aria-label="事项列表" aria-busy={loading}>
       <div className="invoice-work-segment" role="group" aria-label="按事项状态筛选">{workFilters.map(([value, label]) => <button key={value} type="button"

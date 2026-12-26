@@ -80,9 +80,13 @@ const uniqueIds = (values: readonly number[]) => new Set(values).size === values
 const bounded = <T extends z.ZodTypeAny>(schema: T): z.ZodEffects<T, z.output<T>, z.input<T>> => schema.refine(value =>
   new TextEncoder().encode(JSON.stringify(value)).byteLength <= wireBytes, 'Personal Agent payload exceeds its UTF-8 limit.');
 
-export const InvoiceWorkCreateRequestSchema = bounded(z.object({
+const invoiceGroup = z.object({
   personalAgentId: id, expectedAgentRevision: revision, requestId, goal: requiredText,
   documents: z.array(DocumentRefSchema).min(1).refine(values => uniqueIds(values.map(value => value.id)), 'Invoice membership must be unique.'),
+}).strict();
+// Team registration cannot supply a source Work or override an execution budget.
+export const InvoiceGroupRegistrationSchema = bounded(invoiceGroup);
+export const InvoiceWorkCreateRequestSchema = bounded(invoiceGroup.extend({
   source: z.object({ workId: id, items: z.array(sourceItem).min(1) }).strict().optional(),
   cloudTimeoutMs: z.number().int().min(RUNTIME_CONFIG.ranges.timeoutMs.min).max(CLOUD_WORK_TIMEOUT_MS_MAX).optional(),
 }).strict());
