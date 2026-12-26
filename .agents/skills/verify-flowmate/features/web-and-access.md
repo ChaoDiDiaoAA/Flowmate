@@ -29,6 +29,14 @@ node node_modules/@playwright/test/cli.js test tests/desktop/service-mode.e2e.te
 
 身份测试使用受控授权。跨组织授权不能替代研究资料、私有历史及每个业务写入点的独立核验。原件与解析不能靠同名配对。旧库归属只在专属副本中试迁移，不对当前产品库运行。正式部署未配置企业身份源时，不能把页面拒绝状态记成真实登录通过。
 
+## W3 固定票组、指派与补件回执
+
+在 44cdecf 上完成 G4。先检查隔离用户和组织，再打开电脑和手机的本人待办。将甲的待办 71 转给乙，刷新列表，核对甲无法再读取票号或写入。让乙在手机上提交说明和原件引用。提交后丢弃响应，电脑只查询原号。核对 PG 只有一份输入，未新增尝试。切换到其他身份和撤权后的原手机，均应拒绝查询。
+
+- [固定票组](../../../../docs/verification/issue-FM-019/contracts/windows-20261226/results.md)和[逐票进度](../../../../docs/verification/issue-FM-020/contracts/windows-20261226/results.md)。核对相同请求不扩大票组，旧尝试不替换新状态。对照原生候选和待办，不能只读界面标签。
+- [终端指派](../../../../docs/verification/issue-FM-021/contracts/windows-20261226/results.md)及[原号查询](../../../../docs/verification/issue-FM-022/contracts/windows-20261226/results.md)。团队登记、指派、查证使用受控身份和独立 PG 测试库。无专用库时依赖它的用例会跳过。
+- 实际 Web 构建由 createWebApi 识别会话，工作区使用 createWorkHandoff 绑定受信终端。测试使用合成账号和仅限回环的身份源。入口、身份过滤和防伪校验见 tests/web/work-handoff.integration.test.ts。
+
 ## W2 与 W3 补充验证
 
 - [私有目录](../../../../docs/verification/issue-FM-028/contracts/windows-20261226/results.md)。在已接入本人目录处理器的隔离 Web 站点进入工作区。两个组织使用相同目录名，刷新确认各自 ID 和计数。切换前输入未保存名称，返回原目录核对草稿已清除。撤权后不保留目录卡片。
