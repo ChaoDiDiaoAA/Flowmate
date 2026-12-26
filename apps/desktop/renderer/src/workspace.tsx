@@ -5,6 +5,7 @@ import type { CandidateJobDetail, CandidateSummary, DocumentOriginalImage, Docum
 import { invoiceFieldLabels as labels, sameWorkspaceSelection, type WorkspaceState } from './workspace-state.ts';
 
 import './workspace-page.css';
+import { PrivateFolders, type DesktopFolders } from './folders/private-folders.tsx';
 
 const fieldStates = { present: '已识别', missing: '缺失', ambiguous: '需要核对', unreadable: '无法识别', not_applicable: '不适用' } as const;
 
@@ -156,6 +157,7 @@ export function workspaceIssueLabel(issue: InvoiceIssue): string {
 }
 
 export function WorkspacePage(props: {
+  folders?: DesktopFolders;
   state: WorkspaceState; workspace: WorkspaceSnapshot | null; document: DocumentSnapshot | null;
   job: JobSnapshot | null; candidate: CandidateJobDetail | null;
   candidateLoading: boolean; candidateError: string | null;
@@ -316,6 +318,7 @@ export function WorkspacePage(props: {
   </table>;
 
   return <section className="page-content workspace-page" data-testid="workspace-page">
+    {props.folders && <PrivateFolders {...props.folders} />}
     <header className="workspace-object-header">
       <div className="workspace-heading-row">
         <div><h1>{workspace?.documentRef ? document?.displayName ?? '正在读取发票…' : '本地工作区'}</h1>

@@ -4,6 +4,7 @@ import { locationEntry, menus, resolveEntry, type EntryKey } from '../navigation
 import { EntryIcon } from '../navigation/entry-icon';
 import { usePreferences } from '../account/use-preferences';
 import { Preferences } from '../account/preferences';
+import { FolderPanel } from '../folders/folder-panel';
 
 export function Brand() {
   return <div className="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
@@ -12,7 +13,7 @@ export function Brand() {
   </svg>Flowmate</div>;
 }
 
-export function Workspace({ scope, roles, account }: { scope: string; roles: string[]; account?: ReactNode }) {
+export function Workspace({ scope, roles, account, csrf }: { scope: string; roles: string[]; account?: ReactNode; csrf?: string }) {
   const [path, setPath] = useState(location.pathname + location.hash);
   const [narrow, setNarrow] = useState(() => innerWidth < 724);
   const preferences = usePreferences(scope);
@@ -67,7 +68,9 @@ export function Workspace({ scope, roles, account }: { scope: string; roles: str
     </dialog>
     <div className="work-content" key={view}>
       <h1 tabIndex={-1} ref={title}>{name}</h1>
-      {view === 'account' ? <Preferences {...preferences} /> :
+      {view === 'account' && <Preferences {...preferences} />}
+      {view === 'workspace' && csrf && <FolderPanel scope={scope} csrf={csrf} />}
+      {view !== 'account' && !(view === 'workspace' && csrf) &&
         <div className="unavailable"><p>此功能尚未接入</p><button onClick={() => navigate('account')}>个人设置</button></div>}
     </div>
   </>;

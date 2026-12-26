@@ -23,8 +23,16 @@ export function migrateScope(copy: Database, bindings: readonly SessionOwner[]) 
     if (versions.length === base) {
       copy.exec(`
         CREATE TABLE scoped_folders (
+          id INTEGER PRIMARY KEY AUTOINCREMENT,
           org_id TEXT NOT NULL, user_id TEXT NOT NULL, folder_id TEXT NOT NULL,
-          PRIMARY KEY(org_id,user_id,folder_id)
+          name TEXT CHECK(length(name) BETWEEN 1 AND 32), revision INTEGER NOT NULL DEFAULT 1 CHECK(revision>0),
+          UNIQUE(org_id,user_id,folder_id), UNIQUE(org_id,user_id,name)
+        ) STRICT;
+        CREATE TABLE scoped_folder_requests (
+          org_id TEXT NOT NULL, user_id TEXT NOT NULL, request_id TEXT NOT NULL,
+          folder_id TEXT NOT NULL, intent TEXT NOT NULL, receipt TEXT NOT NULL CHECK(json_valid(receipt)),
+          PRIMARY KEY(org_id,user_id,request_id),
+          FOREIGN KEY(org_id,user_id,folder_id) REFERENCES scoped_folders(org_id,user_id,folder_id)
         ) STRICT;
         CREATE TABLE scoped_sessions (
           org_id TEXT NOT NULL, user_id TEXT NOT NULL, folder_id TEXT NOT NULL,
@@ -43,7 +51,7 @@ export function migrateScope(copy: Database, bindings: readonly SessionOwner[]) 
           WHERE NOT EXISTS (SELECT 1 FROM scoped_sessions WHERE session_id=sessions.id);
       `);
     }
-    const folder = copy.query('INSERT OR IGNORE INTO scoped_folders VALUES(?,?,?)');
+    const folder = copy.query('INSERT OR IGNORE INTO scoped_folders(org_id,user_id,folder_id) VALUES(?,?,?)');
     const session = copy.query('INSERT INTO scoped_sessions VALUES(?,?,?,?)');
     const bound = copy.query<{ org_id: string; user_id: string; folder_id: string }, [number]>(
       'SELECT org_id,user_id,folder_id FROM scoped_sessions WHERE session_id=?');

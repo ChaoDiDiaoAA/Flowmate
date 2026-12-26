@@ -1,0 +1,17 @@
+.fm-folders { width: 100%; min-width: 0; color: inherit; }
+.fm-folders h2 { margin: 0 0 14px; font-size: 19px; }
+.fm-folders form { display: flex; flex-wrap: wrap; gap: 8px; }
+.fm-folders button, .fm-folders input { color: inherit; background: transparent; border-radius: 9px; border: 1px solid #8895a859; min-height: 44px; padding: 8px 14px; font: inherit; }
+.fm-folders input { min-width: 0; flex: 1 1 160px; }
+.fm-folders button { cursor: pointer; }
+.fm-folders .folder-save { color: #fff; background: #155bd5; border-color: #155bd5; }
+.fm-folders [role=status] { font-size: 14px; margin-top: 8px; }
+.fm-folders ul { list-style: none; display: grid; gap: 12px; padding: 0; grid-template-columns: repeat(auto-fill,minmax(min(100%,260px),1fr)); }
+.fm-folders li { display: flex; border: 1px solid #8895a85e; border-radius: 12px; padding: 6px; align-items: center; }
+.fm-folders li:has([aria-pressed=true]) { border-color: #3978de; background: #3978de0e; }
+.fm-folders li button { border: none; }
+.fm-folders li button:first-child { text-align: left; flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.fm-folders li button:last-child { font-size: 14px; }
+.fm-folders small { display: block; margin-top: 4px; opacity: .8; }
+.fm-folders button:hover { box-shadow: inset 0 0 0 1px #3978de; }
+.fm-folders button:disabled { opacity: .6; cursor: wait; }
