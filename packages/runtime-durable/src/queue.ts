@@ -2,7 +2,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { BACKGROUND_CONTEXT } from '@earendil-works/chord/context';
 import { defineDoc, defineDocFamily, InboxDoc, type ConversationId, type Harness, type InboxItem, type Tx } from '@earendil-works/pi-durable';
 import { z } from 'zod';
-import { appError, CloudQueueControlQuerySchema, CloudQueueControlSchema, CloudQueueOwnerSchema, CloudQueueReceiptSchema,
+import { matchesCloudQueueReceipt, appError, CloudQueueControlQuerySchema, CloudQueueControlSchema, CloudQueueOwnerSchema, CloudQueueReceiptSchema,
   CloudQueueViewSchema, fail, ok, type CloudQueueControl, type CloudQueueControlQuery, type CloudQueueOwner,
   type CloudQueueReceipt, type CloudQueueView, type Result } from '@flowmate/contracts';
 
@@ -81,7 +81,8 @@ export function createDurableQueueController(options: { harness: Harness; resolv
       if (!saved) return null;
       if (!saved.request || !saved.receipt) throw Error('state_conflict');
       const original = CloudQueueControlSchema.parse(JSON.parse(saved.request)), receipt = CloudQueueReceiptSchema.parse(JSON.parse(saved.receipt));
-      if (original.workId !== owner.workId || original.sessionId !== owner.sessionId || original.attemptId !== owner.attemptId
+      if (original.controlRequestId !== input.controlRequestId || !matchesCloudQueueReceipt(original, receipt)
+        || original.workId !== owner.workId || original.sessionId !== owner.sessionId || original.attemptId !== owner.attemptId
         || original.itemId !== owner.itemId || receipt.workId !== owner.workId || receipt.sessionId !== owner.sessionId
         || receipt.itemId !== owner.itemId || receipt.attemptId !== owner.attemptId
         || receipt.controlRequestId !== input.controlRequestId) throw Error('state_conflict');
@@ -105,7 +106,7 @@ export function createDurableQueueController(options: { harness: Harness; resolv
         const action = input.action;
         if (applied) {
           if (action.kind === 'enqueue') {
-            applied = !!options.activePhase && await options.activePhase(tx, id, owner, action.phaseRequestId);
+            applied = items.length < 100 && !!options.activePhase && await options.activePhase(tx, id, owner, action.phaseRequestId);
             if (applied) {
               const requestId = queueSubmissionKey(owner.attemptId, input.controlRequestId);
               if (await tx.submissionByRequest(id, requestId)) throw Error('state_conflict');

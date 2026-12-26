@@ -1,3 +1,9 @@
+import { SQL } from 'bun';
+import { randomUUID } from 'node:crypto';
+import { migrateAuthority } from '../../packages/core/src/storage/self-hosted/migration.ts';
+import { migrateControl, controlStorage } from '../../apps/pa-control/postgres.ts';
+import { migrateDispatch } from '../../packages/core/src/self-hosted/dispatch/claims.ts';
+import { createHostedQueue } from '../../apps/cloud-queue-authority.ts';
 import { expect, test } from 'bun:test';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -184,3 +190,119 @@ test('an authorized running phase can enqueue one original steer or follow-up wi
     expect(need(await queue.read(owner)).items).toHaveLength(1);
   } finally { await harness.close(BACKGROUND_CONTEXT); need(await session.close()); need(await store.close()); }
 }, 15_000);
+
+test('the hundredth input can be reordered and a rejected overflow never changes the native queue', async () => {
+  const harness = await Harness.open(new MemoryStorage(), { models: models(), registry: createRegistry() }, BACKGROUND_CONTEXT);
+  try {
+    const invoice = { ...owner, itemId: 11 };
+    const conversation = await harness.commit(tx => tx.createConversation({ ownership: { kind: 'ownerless' } }), BACKGROUND_CONTEXT);
+    const queue = createDurableQueueController({ harness, resolve: async () => conversation.id, activePhase: async () => true });
+    const enqueue = (index: number, expectedVersion: number, content: string) => ({ ...invoice, expectedVersion,
+      controlRequestId: 'input-' + index, action: { kind: 'enqueue' as const, phaseRequestId: 'phase',
+        mode: index % 2 ? 'steer' as const : 'followUp' as const, content } });
+    const limit = '票'.repeat(7333) + 'x';
+    let version = need(await queue.read(invoice)).version;
+    expect(await queue.apply(enqueue(0, version, limit + 'x'))).toMatchObject({ ok: false });
+    for (let index = 0; index < 100; index++) {
+      const receipt = need(await queue.apply(enqueue(index, version, index === 0 ? limit : String(index))));
+      expect(receipt.status).toBe('applied');
+      version = receipt.version;
+    }
+    const full = need(await queue.read(invoice));
+    const ids = full.items.map(item => item.submissionId).reverse();
+    const command = { ...invoice, expectedVersion: version, controlRequestId: 'reorder',
+      action: { kind: 'reorder' as const, submissionIds: ids } };
+    expect(await queue.apply({ ...command, action: { kind: 'reorder', submissionIds: [ids[0]!, ids[0]!] } })).toMatchObject({ ok: false });
+    const receipt = need(await queue.apply(command));
+    expect(receipt.status).toBe('applied');
+    expect(need(await queue.apply(command))).toEqual(receipt);
+    const extra = enqueue(100, receipt.version, 'extra');
+    const refused = need(await queue.apply(extra));
+    expect(refused).toMatchObject({ status: 'conflict', version: receipt.version });
+    expect(refused.submissionId).toBeUndefined();
+    expect(need(await queue.queryControl({ ...invoice, controlRequestId: extra.controlRequestId }))).toEqual(refused);
+    expect(need(await queue.read(invoice)).items).toEqual([...full.items].reverse());
+  } finally { await harness.close(BACKGROUND_CONTEXT); }
+}, 30000);
+
+const database = process.env.FM_TEST_DB;
+test.skipIf(!database)('a reconnect records the original Pi reply in PostgreSQL without injecting another input', async () => {
+  const instanceId = randomUUID(), workspaceId = randomUUID();
+  if (!database || !/^flowmate_pa_test_[a-f0-9]{12}$/.test(database)) throw Error('test database required');
+  const connection = { adapter: 'postgres' as const, hostname: process.platform==='linux'?'host.docker.internal':'127.0.0.1', port:54321, database, max: 3 };
+  const migration = new SQL({ ...connection, username: database + '_migrator', password: process.env.FM_TEST_MIGRATOR! });
+  const sql = new SQL({ ...connection, username: database + '_app', password: process.env.FM_TEST_PASS! });
+  const caller = { instanceId, workspaceId, userId: 'operator' };
+  const invoice = {workId:41,itemId:1,attemptId:3,sessionId:12};
+  const store = need(await openCloudRuntimeStore(mkdtempSync(join(tmpdir(),'flowmate-hosted-queue-'))));
+  const location = { ...binding, workspaceId, workId: invoice.workId, sessionId: invoice.sessionId };
+  let session = need(await store.openSession(location, true));
+  const initial = need(await createDurableRuntime({ storage: session.storage, readApiKey: () => undefined,
+    verifyModelUse: () => ok(undefined), reserveModelRequest: () => ok(undefined) }));
+  const conversationId = need(await initial.openConversation({workId:41, sessionId:12, itemId:1})).nativeConversationId as ConversationId;
+  need(await initial.close());
+  need(await session.close());
+  session = need(await store.openSession(location, false));
+  const open = () => Harness.open(session.storage, {models:models(),registry:createRegistry()}, BACKGROUND_CONTEXT);
+  let harness = await open();
+  try {
+    await migrateAuthority(migration,database);
+    await migrateControl(migration,database,caller);
+    await migrateDispatch(migration,database);
+    const db = await controlStorage(sql,caller);
+    await migration.begin(async tx=>{
+      await tx.unsafe('SET LOCAL ROLE '+database+'_owner');
+      const ids=tx`${instanceId},${workspaceId},41`;
+      await tx`INSERT INTO pa.works VALUES(${ids},'team','operator',8,'open','{"current_attempt_id":3}')`;
+      await tx`INSERT INTO pa.items VALUES(${ids},1,'unresolved','{}',null)`;
+      await tx`INSERT INTO pa.attempts VALUES(${ids},3,'{"run_id":12}')`;
+      await tx`INSERT INTO pa.dispatches(instance_id,workspace_id,work_id,dispatch_id,item_id,attempt_id,revision,
+        request_id,query,valid_until,state,native_conversation_id,native_submission_id)
+        VALUES(${ids},17,1,3,8,'P17','{"sessionId":12}',now()+interval '1 hour','linked',${conversationId},1)`;
+    });
+    let calls=0;
+    const controller=()=>createDurableQueueController({harness,resolve:async target=>target.itemId===1?conversationId:undefined,activePhase:async()=>true});
+    let native=controller();
+    const connect=()=>createHostedQueue({db,caller,orgId:'team',authorize:async()=>ok(undefined),runtime:{...native,
+      async apply(command){
+        calls++;
+        const reply=await native.apply(command);
+        if(command.action.kind==='reorder')throw Error('lost reply');
+        return reply;
+      }}});
+    const queue=connect();
+    const view=need(await queue.read(invoice));
+    expect(view.activePhaseRequestId).toBe('P17');
+    const first=need(await queue.apply({...invoice,controlRequestId:'first',expectedVersion:view.version,
+      action:{kind:'enqueue',mode:'steer',phaseRequestId:'P17',content:'Check tax.'}}));
+    const second=need(await queue.apply({...invoice,controlRequestId:'second',expectedVersion:first.version,
+      action:{kind:'enqueue',mode:'followUp',phaseRequestId:'P17',content:'Check total.'}}));
+    const key={...invoice,controlRequestId:'reorder'};
+    const command={...key,expectedVersion:second.version,
+      action:{kind:'reorder' as const,submissionIds:[second.submissionId!,first.submissionId!]}};
+    expect(await queue.apply(command)).toMatchObject({ok:false,error:{code:'operation_result_unknown'}});
+    await harness.close(BACKGROUND_CONTEXT);
+    need(await session.close());
+    session=need(await store.openSession(location,false));
+    harness=await open();
+    native=controller();
+    const resumed=connect();
+    expect((await resumed.queryControl({...key,itemId:2})).ok).toBe(false);
+    const reply=need(await resumed.queryControl(key));
+    if(!reply)throw Error('missing original receipt');
+    expect(reply).toMatchObject({status:'applied',version:second.version+1});
+    const foreign = { ...command, controlRequestId:'foreign', entryId:second.submissionId };
+    expect((await resumed.apply(foreign)).ok).toBe(false);
+    expect(need(await resumed.apply(command))).toEqual(reply);
+    expect((await resumed.apply({...command,expectedVersion:0})).ok).toBe(false);
+    expect(need(await resumed.read(invoice)).items.map(i=>[i.mode,i.content])).toEqual([
+      ['followUp','Check total.'],['steer','Check tax.']]);
+    expect(calls).toBe(3);
+    expect(await db.transaction(async tx=>(await tx`SELECT * FROM pa.operations WHERE receipt->>'status'='applied'`).length)).toBe(3);
+  } finally {
+    await harness.close(BACKGROUND_CONTEXT);
+    need(await session.close());
+    need(await store.close());
+    await Promise.all([sql.close(),migration.close()]);
+  }
+},30000);
