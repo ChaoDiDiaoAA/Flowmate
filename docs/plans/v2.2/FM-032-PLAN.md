@@ -1,6 +1,6 @@
 # PLAN — 让已确认偏好只在本人同一目录跨会话生效
 
-> 任务 ID: FM-032 | 任务规格：[FM-032](../../issue/FM-032-让已确认偏好只在本人同一目录跨会话生效.md) [GitHub #67](https://github.com/ChaoDiDiaoAA/Flowmate/issues/67)（唯一 Issue） | 实施计划：[PLAN.md](./FM-032-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
+> 任务 ID: FM-032 | 任务规格：[FM-032](../../issue/FM-032-让已确认偏好只在本人同一目录跨会话生效.md) [GitHub #67](https://github.com/ChaoDiDiaoAA/Flowmate/issues/67)（唯一 Issue） | 实施计划：[PLAN.md](./FM-032-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #172](https://github.com/ChaoDiDiaoAA/Flowmate/pull/172) · 6adf95a<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L452) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W5 / Lane W · 工作区与记忆负责人 · 随 W5 汇合（FM-037） · 验证排位 30 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -121,7 +121,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-032-TC-26。从「分开手动与消息来源」触发一次并观察「未确认不保存，手动记录不伪造聊天来源」。记录 U01/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U01 前后，测确认到可召回耗时、注入条数与越权命中数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，未确认只存当前会话。暂停、遗忘、删除来源、越界、服务不可用均不注入。新会话不可读旧消息全文。已有历史按原授权读取。 检查 U01/after。
-- [ ] Commit/PR：FM-032-U01「分开手动与消息来源」关联 FM-032，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-032-U01「分开手动与消息来源」关联 FM-032，高风险，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 限制召回
 
@@ -135,7 +135,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-032-TC-27。从「限制召回」触发一次并观察「新会话只获准读偏好，不得到原全文、草稿或工具回执」。记录 U02/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U02 前后，测确认到可召回耗时、注入条数与越权命中数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，保存 consentAt、来源会话和来源消息，手动项单独标明。暂停与遗忘分别处理。 检查 U02/after。
-- [ ] Commit/PR：FM-032-U02「限制召回」关联 FM-032，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-032-U02「限制召回」关联 FM-032，高风险，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U03 — 管理偏好生命周期
 
@@ -149,7 +149,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-032-TC-06。先在会话甲说出偏好，不确认时乙查询为空。确认后乙只读到偏好与来源。换文件夹、换同名异主、暂停恢复和遗忘后逐次检查脱敏模型输入、引用和计数。团队共享票据不增加私人可见范围。 记录 U03/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U03 前后，测确认到可召回耗时、注入条数与越权命中数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，确认偏好后撤销来源消息的读取权。重新搜索并触发同目录召回，列表、命中数、引用和模型输入都不能泄露该项。 检查 U03/after。
-- [ ] Commit/PR：FM-032-U03「管理偏好生命周期」关联 FM-032，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-032-U03「管理偏好生命周期」关联 FM-032，常规，建议第 3 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -233,8 +233,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。查引文、活动和原始调用，验证跨位置误召回为零，过期授权无法注入。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-033](../../issue/FM-033-保持Native与OpenViking的原绑定并验证撤权.md) [#68](https://github.com/ChaoDiDiaoAA/Flowmate/issues/68) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 已按研发 Goal 在本地检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 

@@ -45,6 +45,12 @@ node node_modules/@playwright/test/cli.js test tests/desktop/service-mode.e2e.te
 - [费用来源](../../../../docs/verification/issue-FM-062/oa/windows-20261227/results.md)以临时 PG 和受控登记服务验证。撤权后查不到原交接。只接受候选没有处置凭证时拒绝申请。禁止触发企业审批。
 - 这些用例的 PG 分支需要隔离测试库和分权角色。核对实际运行数，跳过不计通过。常驻宿主、Figma 节点及真实移动设备继续单列。
 
+## W5 私有目录与记忆
+
+- 用两个隔离客户端查看同一目录。确认删除后，另一端重读应无原 ID。按操作号查清理状态，关闭弹窗后轮询停止。重建同名目录，旧事件不得出现在新会话。待原业务引用解除后只重试未完成的清理。见[目录删除](../../../../tests/workspace/folder-removal.integration.test.ts)。
+- 在[文件夹偏好](../../../../tests/workspace/folder-preferences.integration.test.ts)中核对未确认、暂停、来源修订变化和遗忘。切换[默认记忆引擎](../../../../tests/workspace/memory-provider-scope.integration.test.ts)后检查旧会话保持原绑定。检索后撤权，正文读取与模型注入均应停止。
+- [事项记忆](../../../../tests/core/application/pa-work-memory.integration.test.ts)需要独立 PG 测试库与受控服务。按原卷和阶段检查位置，禁止复用生产库。上述 Web 配方均使用隔离装配，常驻宿主和实体手机另验。
+
 ## W2 与 W3 补充验证
 
 - [私有目录](../../../../docs/verification/issue-FM-028/contracts/windows-20261226/results.md)。在已接入本人目录处理器的隔离 Web 站点进入工作区。两个组织使用相同目录名，刷新确认各自 ID 和计数。切换前输入未保存名称，返回原目录核对草稿已清除。撤权后不保留目录卡片。

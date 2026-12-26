@@ -24,6 +24,10 @@ if ($LASTEXITCODE -ne 0) { throw '研究验收失败，保留诊断。' }
 
 2026-12-26 在 27257aa 上执行 `tests/desktop/research.e2e.test.ts` 的全部四条路径。除上述报告测试外，核对两份研究草稿与普通聊天互不覆盖、网页搜索默认关闭且移除配置后仍能停用、重启后仅在点击继续时采集未完成步骤。使用受控凭据与本地响应。
 
+## 中断恢复和引用权限
+
+第二步采集时停止，确认已保存的首份快照可查。关闭后重开，只有确认停止且仍有预算和来源权限时才继续。运行 [采集恢复](../../../../tests/research/research-recovery.integration.test.ts) 和 [报告授权](../../../../tests/research/research-reports.integration.test.ts)。核对 339 元与税额 39 元的原件版本。撤下第二份证据，个人页保留第一条，显示部分结果。摘录身份不能下载全文。
+
 ## Gotchas
 
 2026-12-15 在 Node.js 24.23.0、Bun 1.4.4 下实际通过。已检查研究截图及 PDF，副本在 `test-results/wave0-9f1ob84s/proof/`。Markdown 导出由测试检查后随临时 userData 清理；PDF 与截图保留在输出目录。

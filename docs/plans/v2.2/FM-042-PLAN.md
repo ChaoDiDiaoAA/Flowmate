@@ -1,6 +1,6 @@
 # PLAN — 限制子助手委派范围并核验预算与停止收口
 
-> 任务 ID: FM-042 | 任务规格：[FM-042](../../issue/FM-042-限制子助手委派范围并核验预算与停止收口.md) [GitHub #77](https://github.com/ChaoDiDiaoAA/Flowmate/issues/77)（唯一 Issue） | 实施计划：[PLAN.md](./FM-042-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
+> 任务 ID: FM-042 | 任务规格：[FM-042](../../issue/FM-042-限制子助手委派范围并核验预算与停止收口.md) [GitHub #77](https://github.com/ChaoDiDiaoAA/Flowmate/issues/77)（唯一 Issue） | 实施计划：[PLAN.md](./FM-042-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #169](https://github.com/ChaoDiDiaoAA/Flowmate/pull/169) · 1e8c001<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L449) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W5 / Lane K · 资源与执行负责人 · G6 四端 · 验证排位 29 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -120,7 +120,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-042-TC-23。从「裁剪子任务权限」触发一次并观察「越权读票和嵌套委派被拒绝，写工具不可用」。记录 U01/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U01 前后，测父子运行预算占位、停止确认和报告交接耗时。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，越权读票、未授权写入、超预算和违规嵌套均拒绝。一个子执行停止待查时不得释放其名额或标全部完成。 检查 U01/after。
-- [ ] Commit/PR：FM-042-U01「裁剪子任务权限」关联 FM-042，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-042-U01「裁剪子任务权限」关联 FM-042，高风险，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 等待真实终态
 
@@ -134,7 +134,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-042-TC-24。从「等待真实终态」触发一次并观察「四个中一个未停稳时不错误释放名额，不能凭父取消认定子已停」。记录 U02/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U02 前后，测父子运行预算占位、停止确认和报告交接耗时。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，按实际授权、资源与预算取交集，父任务收到可验证的终态后才回收。 检查 U02/after。
-- [ ] Commit/PR：FM-042-U02「等待真实终态」关联 FM-042，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-042-U02「等待真实终态」关联 FM-042，高风险，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U03 — 核对执行树
 
@@ -148,7 +148,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-042-TC-06。用两张隔离票委派只读取证。让其中一个子执行停在等待停止，尝试新增委派并核对预算。对照父子调用、终止回执和保存记录，不能产生候选写入。 记录 U03/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U03 前后，测父子运行预算占位、停止确认和报告交接耗时。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，让只读子执行请求保存候选，再请求嵌套委派。两项均应拒绝，保留原预算使用量和父任务可核对的拒绝原因。 检查 U03/after。
-- [ ] Commit/PR：FM-042-U03「核对执行树」关联 FM-042，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-042-U03「核对执行树」关联 FM-042，常规，建议第 3 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -229,8 +229,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。查引文、活动和原始调用，验证跨位置误召回为零，过期授权无法注入。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-049](../../issue/FM-049-按四端实机证据复核全量场景和外环缺口.md) [#84](https://github.com/ChaoDiDiaoAA/Flowmate/issues/84)、[FM-060](../../issue/FM-060-联验百票冷启动与未知外部效果.md) [#95](https://github.com/ChaoDiDiaoAA/Flowmate/issues/95) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 已按研发 Goal 在本地检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 

@@ -1,6 +1,6 @@
 # PLAN — 迁移审批账本并隔离执行与读写许可
 
-> 任务 ID: FM-063 | 任务规格：[FM-063](../../issue/FM-063-迁移审批账本并隔离执行与读写许可.md) [GitHub #98](https://github.com/ChaoDiDiaoAA/Flowmate/issues/98)（唯一 Issue） | 实施计划：[FM-063-PLAN.md](./FM-063-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified
+> 任务 ID: FM-063 | 任务规格：[FM-063](../../issue/FM-063-迁移审批账本并隔离执行与读写许可.md) [GitHub #98](https://github.com/ChaoDiDiaoAA/Flowmate/issues/98)（唯一 Issue） | 实施计划：[FM-063-PLAN.md](./FM-063-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #168](https://github.com/ChaoDiDiaoAA/Flowmate/pull/168) · 2942dd8
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md) | 验证 Skill: [verify-flowmate](../../../.agents/skills/verify-flowmate/SKILL.md)
 > M2 / W5 / Lane S · 存储与目录负责人 · G12 来源与存储 · 验证排位 28 · 企业 OA · FM22-02
 
@@ -52,7 +52,7 @@ flowchart TD
 - [x] Live：launch → doctor → drive → evidence → cleanup。Windows 隔离 PG 副本和测试卷，空库及旧库副本迁移两次，原回执可读。重启三个开关均为 OFF。 记录在 `docs/verification/issue-FM-063/oa/U01/`。
 - [ ] Perf：隔离库启动耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
 - [x] Regression：写入 outbox 前抛错，申请和意图一起回滚。回退旧程序仍保留未决记录。 检查原记录仍可追溯，额外外发为零。
-- [ ] Commit/PR：FM-063 第 1 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
+- [x] Commit/PR：FM-063 第 1 单元已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 验证启动许可与回退
 - Depends on: U01 交付契约及隔离基线，核对版本和授权。
@@ -65,7 +65,7 @@ flowchart TD
 - [x] Live：launch → doctor → drive → evidence → cleanup。Windows 隔离 PG 副本和测试卷，PG 失联或原生卷缺失时阻断新写，禁止新建空卷或自动接管。 记录在 `docs/verification/issue-FM-063/oa/U02/`。
 - [ ] Perf：隔离库启动耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
 - [x] Regression：PG 失联或原生卷缺失时阻断新写，禁止新建空卷或自动接管。 检查原记录仍可追溯，额外外发为零。
-- [ ] Commit/PR：FM-063 第 2 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
+- [x] Commit/PR：FM-063 第 2 单元已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -94,8 +94,8 @@ flowchart TD
 
 - Feature Map 影响：事务与许可。Wave 或大功能完成后进入 Source Wave → Live Pass → Triage。核对 事务与许可 的失败记录、恢复步骤和权限变化。 同版复验并回写地图、缺口和 G12 来源与存储，缺陷另立 Issue。
 - Doc Drift / Harness Gap：按真实配方更正并重跑。Product Gap：单独登记缺陷，外环不修产品。
-- [ ] 将结果、证据与剩余风险同步到 [FM-063](../../issue/FM-063-迁移审批账本并隔离执行与读写许可.md) [#98](https://github.com/ChaoDiDiaoAA/Flowmate/issues/98) 和 [总控](../../architecture/DEVELOP.md)，核对下游 64 的解锁条件。
-- [ ] 分别记录本地、实机、OCR、提交、PR、CI、主线合并和关单。未来执行须按有效授权办理，不执行远程 CI。
+- [x] 将结果、证据与剩余风险同步到 [FM-063](../../issue/FM-063-迁移审批账本并隔离执行与读写许可.md) [#98](https://github.com/ChaoDiDiaoAA/Flowmate/issues/98) 和 [总控](../../architecture/DEVELOP.md)，核对下游 64 的解锁条件。
+- [x] 分别记录本地、实机、OCR、提交、PR、CI、主线合并和关单。未来执行须按有效授权办理，不执行远程 CI。
 
 ## 6. 风险、迁移与回滚
 

@@ -1,6 +1,6 @@
 # PLAN — 删除私人目录时立即失效并防止同名重建串读
 
-> 任务 ID: FM-034 | 任务规格：[FM-034](../../issue/FM-034-删除私人目录时立即失效并防止同名重建串读.md) [GitHub #69](https://github.com/ChaoDiDiaoAA/Flowmate/issues/69)（唯一 Issue） | 实施计划：[PLAN.md](./FM-034-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
+> 任务 ID: FM-034 | 任务规格：[FM-034](../../issue/FM-034-删除私人目录时立即失效并防止同名重建串读.md) [GitHub #69](https://github.com/ChaoDiDiaoAA/Flowmate/issues/69)（唯一 Issue） | 实施计划：[PLAN.md](./FM-034-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #175](https://github.com/ChaoDiDiaoAA/Flowmate/pull/175) · 0b590b2 · 补充修复 [PR #177](https://github.com/ChaoDiDiaoAA/Flowmate/pull/177) · 1349c16<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L455) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W5 / Lane W · 工作区与记忆负责人 · G6 四端 · 验证排位 32 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -113,7 +113,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-034-TC-16。从「先撤销可见性」触发一次并观察「202 后所有旧入口立即不可读，重复删除只查原号」。记录 U01/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U01 前后，测提交至不可见耗时、清理积压数量及重试次数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，删除最后目录后生成新空目录。重试不能按名称定位。清理中断仍须拒绝读取，独立业务台账中的原件不被级联删除。 检查 U01/after。
-- [ ] Commit/PR：FM-034-U01「先撤销可见性」关联 FM-034，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-034-U01「先撤销可见性」关联 FM-034，高风险，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 按原绑定清理
 
@@ -127,7 +127,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-034-TC-17。从「按原绑定清理」触发一次并观察「重建同名目录不被旧清理命中，业务原件未删除」。记录 U02/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U02 前后，测提交至不可见耗时、清理积压数量及重试次数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，先撤销可见性再物理清理。后台只处理原目录 ID 和失效版本。 检查 U02/after。
-- [ ] Commit/PR：FM-034-U02「按原绑定清理」关联 FM-034，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-034-U02「按原绑定清理」关联 FM-034，高风险，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U03 — 展示异步进度
 
@@ -141,7 +141,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-034-TC-06。两个客户端同时打开旧目录，触发删除并暂停外部清理。核对 202、操作号、引用与计数立即失效。同名重建后注入迟到回包并恢复清理，检查新目录不受影响、原件仍按业务权限可查。 记录 U03/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U03 前后，测提交至不可见耗时、清理积压数量及重试次数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，旧目录删除后用旧版本请求重命名，同时重建同名目录。旧请求不能恢复可见性，后台清理不删除新目录。 检查 U03/after。
-- [ ] Commit/PR：FM-034-U03「展示异步进度」关联 FM-034，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-034-U03「展示异步进度」关联 FM-034，常规，建议第 3 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -209,8 +209,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。查引文、活动和原始调用，验证跨位置误召回为零，过期授权无法注入。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-049](../../issue/FM-049-按四端实机证据复核全量场景和外环缺口.md) [#84](https://github.com/ChaoDiDiaoAA/Flowmate/issues/84) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 已按研发 Goal 在本地检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 
