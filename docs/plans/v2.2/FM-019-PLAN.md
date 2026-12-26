@@ -1,6 +1,6 @@
 # PLAN — 固定票组并创建可独立追踪的持续事项
 
-> 任务 ID: FM-019 | 任务规格：[FM-019](../../issue/FM-019-固定票组并创建可独立追踪的持续事项.md) [GitHub #54](https://github.com/ChaoDiDiaoAA/Flowmate/issues/54)（唯一 Issue） | 实施计划：[PLAN.md](./FM-019-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Approved<br>
+> 任务 ID: FM-019 | 任务规格：[FM-019](../../issue/FM-019-固定票组并创建可独立追踪的持续事项.md) [GitHub #54](https://github.com/ChaoDiDiaoAA/Flowmate/issues/54)（唯一 Issue） | 实施计划：[PLAN.md](./FM-019-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L423) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W3 / Lane B · 持续事项负责人 · 随 W3 汇合（FM-022） · 验证排位 13 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -129,13 +129,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: 核对 FM-013、FM-054 和本章准入，留存 B 的原始退出码。
 - AC: FM-019-AC-01、FM-019-AC-02、FM-019-AC-08、FM-019-AC-09。
 - Files: F04、F07 · `packages/contracts/src/personal-agent.ts`、`tests/finance/work-admission.integration.test.ts`。核对 `InvoiceWorkSupplementRequestSchema` 的调用与返回。
-- [ ] Baseline：按 B 留下 U01/before，观察限定创建输入。前端通过样例掩码选择两张票，正式创建需固定文档版本、目标、归属和逐票标识。
-- [ ] Build：校验资料版本、重复 ID、个人代理修订与来源事项。核对 `create` 的现有与拟议字段，先加失败断言。
-- [ ] Observable result：同一票不重复入组，草稿不创建执行。
-- [ ] Unit：FM-019-TC-02，按 T 使用 `tests/finance/work-admission.integration.test.ts`。同一票不重复入组，草稿不创建执行。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-019-TC-34。从「限定创建输入」触发一次并观察「同一票不重复入组，草稿不创建执行」。记录 U01/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U01 前后，测100 票选择至受理时间、同键重复创建数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，空目标、跨组织资料、未绑定解析或重复提交不产生额外 Work。新票另建事项，不影响已固定的集合。 检查 U01/after。
+- [x] Baseline：按 B 留下 U01/before，观察限定创建输入。前端通过样例掩码选择两张票，正式创建需固定文档版本、目标、归属和逐票标识。
+- [x] Build：校验资料版本、重复 ID、个人代理修订与来源事项。核对 `create` 的现有与拟议字段，先加失败断言。
+- [x] Observable result：同一票不重复入组，草稿不创建执行。
+- [x] Unit：FM-019-TC-02，按 T 使用 `tests/finance/work-admission.integration.test.ts`。同一票不重复入组，草稿不创建执行。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-019-TC-34。从「限定创建输入」触发一次并观察「同一票不重复入组，草稿不创建执行」。记录 U01/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U01 前后，测100 票选择至受理时间、同键重复创建数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，空目标、跨组织资料、未绑定解析或重复提交不产生额外 Work。新票另建事项，不影响已固定的集合。 检查 U01/after。
 - [ ] Commit/PR：FM-019-U01「限定创建输入」关联 FM-019，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 持久化固定集合
@@ -143,13 +143,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-019-U01 的 同一票不重复入组，草稿不创建执行。
 - AC: FM-019-AC-01、FM-019-AC-03、FM-019-AC-08。
 - Files: F01、F02、F07 · `packages/core/src/personal-agent/invoice-work.ts`、`packages/core/src/personal-agent/admission.ts`、`tests/finance/work-admission.integration.test.ts`。核对 `InvoiceWorkService`、`DurableInvoiceGovernor` 的调用与返回。
-- [ ] Baseline：按 B 留下 U02/before，观察持久化固定集合。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：按 personalAgentId 和请求号核对原意图，保存模型、工具、预算及创建决定。从原对象关联记录核对输入和副作用，失败保留原始事实。
-- [ ] Observable result：同键重放返回原 Work，改票组冲突。
-- [ ] Unit：FM-019-TC-03，按 T 使用 `tests/finance/work-admission.integration.test.ts`。同键重放返回原 Work，改票组冲突。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-019-TC-35。从「持久化固定集合」触发一次并观察「同键重放返回原 Work，改票组冲突」。记录 U02/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U02 前后，测100 票选择至受理时间、同键重复创建数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，业务目标、材料版本、所属执行环境和条目不可因当前选票改变。 检查 U02/after。
+- [x] Baseline：按 B 留下 U02/before，观察持久化固定集合。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：按 personalAgentId 和请求号核对原意图，保存模型、工具、预算及创建决定。从原对象关联记录核对输入和副作用，失败保留原始事实。
+- [x] Observable result：同键重放返回原 Work，改票组冲突。
+- [x] Unit：FM-019-TC-03，按 T 使用 `tests/finance/work-admission.integration.test.ts`。同键重放返回原 Work，改票组冲突。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-019-TC-35。从「持久化固定集合」触发一次并观察「同键重放返回原 Work，改票组冲突」。记录 U02/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U02 前后，测100 票选择至受理时间、同键重复创建数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，业务目标、材料版本、所属执行环境和条目不可因当前选票改变。 检查 U02/after。
 - [ ] Commit/PR：FM-019-U02「持久化固定集合」关联 FM-019，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 约束团队登记
@@ -157,13 +157,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-019-U02 的 同键重放返回原 Work，改票组冲突。
 - AC: FM-019-AC-01、FM-019-AC-04、FM-019-AC-08、FM-019-AC-09、FM-019-AC-10、FM-019-AC-11、FM-019-AC-12、FM-019-AC-13、FM-019-AC-14。
 - Files: F06、F05、F08、F07 · `apps/web-api/src/works/`、`apps/web/src/works/`、`apps/web/src/work-config/`、`tests/finance/work-admission.integration.test.ts`。按 `WorkComposer` 的字段和回调接入。
-- [ ] Baseline：按 B 留下 U03/before，观察约束团队登记。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：分开新建和开跑，组织成员授权由 21 的接口另行处理。从原对象关联记录核对输入和副作用，失败保留原始事实。
-- [ ] Observable result：B 端登记不自动派发，第三张票不改变历史组。
-- [ ] Unit：FM-019-TC-04，按 T 使用 `tests/finance/work-admission.integration.test.ts`。B 端登记不自动派发，第三张票不改变历史组。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-019-TC-36。从「约束团队登记」触发一次并观察「B 端登记不自动派发，第三张票不改变历史组」。记录 U03/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U03 前后，测100 票选择至受理时间、同键重复创建数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，业务目标、材料版本、所属执行环境和条目不可因当前选票改变。 检查 U03/after。
+- [x] Baseline：按 B 留下 U03/before，观察约束团队登记。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：分开新建和开跑，组织成员授权由 21 的接口另行处理。从原对象关联记录核对输入和副作用，失败保留原始事实。
+- [x] Observable result：B 端登记不自动派发，第三张票不改变历史组。
+- [x] Unit：FM-019-TC-04，按 T 使用 `tests/finance/work-admission.integration.test.ts`。B 端登记不自动派发，第三张票不改变历史组。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-019-TC-36。从「约束团队登记」触发一次并观察「B 端登记不自动派发，第三张票不改变历史组」。记录 U03/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U03 前后，测100 票选择至受理时间、同键重复创建数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，业务目标、材料版本、所属执行环境和条目不可因当前选票改变。 检查 U03/after。
 - [ ] Commit/PR：FM-019-U03「约束团队登记」关联 FM-019，高风险，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ### U04 — 保持桌面位置
@@ -171,13 +171,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-019-U03 的 B 端登记不自动派发，第三张票不改变历史组。
 - AC: FM-019-AC-01、FM-019-AC-05、FM-019-AC-06、FM-019-AC-07、FM-019-AC-08、FM-019-AC-09、FM-019-AC-10、FM-019-AC-11、FM-019-AC-12、FM-019-AC-13、FM-019-AC-14、FM-019-AC-15、FM-019-AC-16、FM-019-AC-17、FM-019-AC-18、FM-019-AC-19、FM-019-AC-20、FM-019-AC-21、FM-019-AC-22、FM-019-AC-23、FM-019-AC-24、FM-019-AC-25、FM-019-AC-26。
 - Files: F03、F07 · `apps/desktop/renderer/src/personal-agent.tsx`、`tests/finance/work-admission.integration.test.ts`。核对 `PersonalAgentPage` 的调用与返回。
-- [ ] Baseline：按 B 留下 U04/before，观察保持桌面位置。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：在两种模式查看同号事项，配置切换后重新读取原版本。同步本项范围内的调用、导出说明、受影响注释与断言。
-- [ ] Observable result：原 Work 不改变位置，旧模型不可用时明确阻塞。
-- [ ] Unit：FM-019-TC-05，按 T 使用 `tests/finance/work-admission.integration.test.ts`。原 Work 不改变位置，旧模型不可用时明确阻塞。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-019-TC-07。在本地和本机 Docker 授权入口各建一组隔离事项。只存草稿核对无执行，确认两票后查到一个事项与两个唯一条目。重送标识并新增第三张票，原条目和资料版本保持不变。预算不足时确认界面必须说明阻塞原因，运行数保持不变。 记录 U04/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U04 前后，测100 票选择至受理时间、同键重复创建数。原始样本存 U04/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，提交后改选其他票重放创建标识。应提示意图冲突，原票组、原事项目标和条目数保持不变。 检查 U04/after。
+- [x] Baseline：按 B 留下 U04/before，观察保持桌面位置。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：在两种模式查看同号事项，配置切换后重新读取原版本。同步本项范围内的调用、导出说明、受影响注释与断言。
+- [x] Observable result：原 Work 不改变位置，旧模型不可用时明确阻塞。
+- [x] Unit：FM-019-TC-05，按 T 使用 `tests/finance/work-admission.integration.test.ts`。原 Work 不改变位置，旧模型不可用时明确阻塞。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-019-TC-07。在本地和本机 Docker 授权入口各建一组隔离事项。只存草稿核对无执行，确认两票后查到一个事项与两个唯一条目。重送标识并新增第三张票，原条目和资料版本保持不变。预算不足时确认界面必须说明阻塞原因，运行数保持不变。 记录 U04/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U04 前后，测100 票选择至受理时间、同键重复创建数。原始样本存 U04/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，提交后改选其他票重放创建标识。应提示意图冲突，原票组、原事项目标和条目数保持不变。 检查 U04/after。
 - [ ] Commit/PR：FM-019-U04「保持桌面位置」关联 FM-019，常规，建议第 4 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
@@ -185,7 +185,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 **执行入口。** 在项目根目录运行，所有命令是后续实施步骤，本轮没有执行产品测试。
 
 - **B · 原行为。** `bun --no-env-file test --isolate --timeout 30000 ./tests/core/application/invoice-work-service.integration.test.ts`。核对 [`tests/core/application/invoice-work-service.integration.test.ts`](../../../tests/core/application/invoice-work-service.integration.test.ts#L60) 的 `new Work freezes explicit runtime defaults once and later settings or reopening cannot replace its budget`。这是相邻行为或历史复现依据，不足以证明新场景。未来先记录主线版本、退出码、发现数和实际现象。
-- **T · 专项。** `tests/finance/work-admission.integration.test.ts`。目标测试文件尚未全部落地，补齐后再运行 `bun --no-env-file test --isolate --timeout 30000 ./tests/finance/work-admission.integration.test.ts`。单元断言可落在授权的集成文件内，隔离纯映射与持久化接缝分别断言。 零用例、缺依赖和跳过均不放行。
+- **T · 专项。** `tests/finance/work-admission.integration.test.ts`。在隔离库中运行 `bun --no-env-file test --isolate --timeout 30000 ./tests/finance/work-admission.integration.test.ts`。单元断言可落在授权的集成文件内，隔离纯映射与持久化接缝分别断言。 零用例、缺依赖和跳过均不放行。
 - **L · 实机。** Windows Electron、B 端财务 Web、手机浏览器。通过获准的 `verify-flowmate` 入口启动隔离实例，核对角色、版本、端点与数据根。 在本地和本机 Docker 授权入口各建一组隔离事项。只存草稿核对无执行，确认两票后查到一个事项与两个唯一条目。重送标识并新增第三张票，原条目和资料版本保持不变。预算不足时确认界面必须说明阻塞原因，运行数保持不变。
 - **P · 对照。** 在同硬件、版本、数据、网络和预算下，先采集本地 main 的原行为，再测各单元候选。冷启动 3 次，热路径预热一次后重复 20 次，记录中位数、p95 和原始次数。 使用 Performance 时间线、网络请求与 React Profiler。 观察100 票选择至受理时间、同键重复创建数。与基线相比，新增越权、重复写或未释放资源的允许值均为 0。性能阈值须先用同条件重复基线估计波动，按已批准预算给出上限。没有可比实现时先测隔离候选并约定上限。超限或无有效对照则待核验，不自行免除。
 - **R · 回归。** 复跑 `bun --no-env-file test --isolate --timeout 30000 ./tests/core/application/invoice-work-service.integration.test.ts` 和 `bun run typecheck`，对照候选与主线的失败集合。全量检查交由 Wave 汇合任务，定向失败不可被总数掩盖。
@@ -195,81 +195,81 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - 隔离环境与 fixture：两张已授权原件、第三张后加入材料及两份同名 Work。使用合成数据与独立身份。禁止生产凭据。每个反例恢复独立起点。
 - 失败尝试：记录实际退出码、失败输入、脱敏日志、必要截图与回执。失败后换运行目录，不覆盖旧证。
 - 清理：结束本轮监听、临时进程和测试会话，释放本轮夹具并复查原始数据及证据仍可读。禁止删除持久卷或停止共享服务。
-- 未验证/阻塞：当前为计划，所有 TC 均 Pending。Mock、静态回放与实机结果分别记录。设计节点无权访问时单列 Figma 缺口。
+- 未验证/阻塞：本轮[隔离实测记录](../../verification/issue-FM-019/contracts/windows-20261226/results.md)。Mock、静态回放与实机结果分别记录。设计节点无权访问时单列 Figma 缺口。
 - 证据根（拟）：`docs/verification/issue-FM-019/contracts/<run-id>/`。以运行号替换占位，各表相对路径接在此根之后。每项记录被测版本、环境、操作及清理结果。
 
 **测试用例矩阵。** 先按指定方法准备输入。L 在目标端执行，T 走定向测试。角色、原版本与权限沿用本项夹具。需要外部效果的反例只对获准测试接缝注入。
 
 | TC ID | AC ID | 单元 | 层级 · 方法 | 场景与操作 | 必须观察到 | 副作用与约束 | 证据子目录 | 结果 |
 |---|---|---|---|---|---|---|---|---|
-| FM-019-TC-01 | FM-019-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「new Work freezes explicit runtime defaults once and later settings or reopening cannot replace its budget」与当前入口，记录输入与原始结果 | 现象可归到 InvoiceWorkCreateRequestSchema 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-019-TC-01/` | Pending |
-| FM-019-TC-02 | FM-019-AC-02 | U01 | Unit · T | 校验资料版本、重复 ID、个人代理修订与来源事项 | 同一票不重复入组，草稿不创建执行 | 核对限定创建输入前后的输入、输出和对象数量 | `U01/FM-019-TC-02/` | Pending |
-| FM-019-TC-03 | FM-019-AC-03 | U02 | Integration · T | 按 personalAgentId 和请求号核对原意图，保存模型、工具、预算及创建决定 | 同键重放返回原 Work，改票组冲突 | 核对持久化固定集合前后的输入、输出和对象数量 | `U02/FM-019-TC-03/` | Pending |
-| FM-019-TC-04 | FM-019-AC-04 | U03 | Integration · T | 分开新建和开跑，组织成员授权由 21 的接口另行处理 | B 端登记不自动派发，第三张票不改变历史组 | 核对约束团队登记前后的输入、输出和对象数量 | `U03/FM-019-TC-04/` | Pending |
-| FM-019-TC-05 | FM-019-AC-05 | U04 | Integration · T | 在两种模式查看同号事项，配置切换后重新读取原版本 | 原 Work 不改变位置，旧模型不可用时明确阻塞 | 核对保持桌面位置前后的输入、输出和对象数量 | `U04/FM-019-TC-05/` | Pending |
-| FM-019-TC-06 | FM-019-AC-06 | U04 | Regression · T | 提交后改选其他票重放创建标识。应提示意图冲突，原票组、原事项目标和条目数保持不变。 | 空目标、跨组织资料、未绑定解析或重复提交不产生额外 Work。新票另建事项，不影响已固定的集合。 | 禁止把未确认的效果当作可重试失败 | `U04/FM-019-TC-06/` | Pending |
-| FM-019-TC-07 | FM-019-AC-07 | U04 | Live · L | 在本地和本机 Docker 授权入口各建一组隔离事项。只存草稿核对无执行，确认两票后查到一个事项与两个唯一条目。重送标识并新增第三张票，原条目和资料版本保持不变。预算不足时确认界面必须说明阻塞原因，运行数保持不变。 | 重复创建只返回原 Work，历史材料集合不扩大。 | 提交后改选其他票重放创建标识。应提示意图冲突，原票组、原事项目标和条目数保持不变。 | `U04/FM-019-TC-07/` | Pending |
-| FM-019-TC-08 | FM-019-AC-08 | U04 | Performance · P | 100 票选择至受理时间、同键重复创建数。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U04/FM-019-TC-08/` | Pending |
-| FM-019-TC-09 | FM-019-AC-09 | U01 | Contract · T | 核对 create(input:InvoiceWorkCreateRequest) → InvoiceWorkCreateReceipt 的输入类型与响应分支。重发同键得到同一 workId，替换任一材料版本重放应冲突。同一事项只含两张原票。 | 业务目标、材料版本、所属执行环境和条目不可因当前选票改变。 | 错误不能绕过 持续事项负责人 的写入边界 | `U01/FM-019-TC-09/` | Pending |
-| FM-019-TC-10 | FM-019-AC-10 | U03 | UI · T | Personal Agent 配置与创建：confirmWork，另触发取消或失权 | B 端确认只登记，切模式不迁移，重放键不改变已定票组 | 表单独立保存位置草稿，显示模型、思考级别、预算、子任务上限和设备互斥 | `U03/FM-019-TC-10/` | Pending |
-| FM-019-TC-11 | FM-019-AC-10 | U04 | Live · L | 用真实终端复核 WorkComposer，记录对照变体、焦点、回退和重连 | FM-019.01、FM-019.02、FM-019.03、FM-019.04。提交时禁止双击，受理、待查与最终结果分开。超时查原键，旧版本保留输入并刷新，撤权清除不可读内容。 | 无过期更新，退出后无残留订阅 | `U04/FM-019-TC-11/` | Pending |
-| FM-019-TC-12 | FM-019-AC-11 | U03 | Contract · T | FM-019.01 POST /api/v1/works。按原规格样例发送，角色为财务，原请求键 K | 201 workId:Id sessionId:Id revision:Rev execution:Execution。固定已授权票组与配置。B 端创建只登记不自动执行。当前许可与选定条件另验 | 只允许受理该次意图 | `U03/FM-019-TC-12/` | Pending |
-| FM-019-TC-13 | FM-019-AC-11 | U04 | Integration · L | FM-019.01 · 丢弃第一次响应，复用原键查证并用不同参数重放 | 不重复执行。改意图 409，未证实时保持待查 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U04/FM-019-TC-13/` | Pending |
-| FM-019-TC-14 | FM-019-AC-12 | U03 | Contract · T | FM-019.02 GET /api/v1/works。按原规格样例发送，角色为财务，按登录或只读条件 | 200 items:Work[] next:Cursor~。只查当前获准环境 | 读取不新增业务记录 | `U03/FM-019-TC-14/` | Pending |
-| FM-019-TC-15 | FM-019-AC-12 | U04 | Integration · L | FM-019.02 · 撤销当前权限或使用不属于本人的对象重试 | 按身份与资源规则拒绝，客户端清理受限内容 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U04/FM-019-TC-15/` | Pending |
-| FM-019-TC-16 | FM-019-AC-13 | U03 | Contract · T | FM-019.03 GET /api/v1/works/{workId}。按原规格样例发送，角色为财务，按登录或只读条件 | 200 work:Work items:Item[]。返回事项 ETag 与实际尝试号，后加材料不扩充原集合 | 读取不新增业务记录 | `U03/FM-019-TC-16/` | Pending |
-| FM-019-TC-17 | FM-019-AC-13 | U04 | Integration · L | FM-019.03 · 撤销当前权限或使用不属于本人的对象重试 | 按身份与资源规则拒绝，客户端清理受限内容 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U04/FM-019-TC-17/` | Pending |
-| FM-019-TC-18 | FM-019-AC-14 | U03 | Contract · T | FM-019.04 PATCH /api/v1/works/{workId}。按原规格样例发送，角色为财务，原请求键 K、当前版本 V | 200 title:Title revision:Rev。只改名称，不改票组、位置、预算或模型 | 只允许受理该次意图 | `U03/FM-019-TC-18/` | Pending |
-| FM-019-TC-19 | FM-019-AC-14 | U04 | Integration · L | FM-019.04 · 同键重放后改参数，另以新键带旧 If-Match 竞争同一修订 | 原结果可查，改意图 409，过期新写 412 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U04/FM-019-TC-19/` | Pending |
-| FM-019-TC-20 | FM-019-AC-09 | U04 | Contract · T | 由 window.flowmate.invoiceWorks.create 走 flowmate:invoice-work-create，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 固定票组 的实际结果 | 禁止把旧连接回包注入新目标 | `U04/FM-019-TC-20/` | Pending |
-| FM-019-TC-21 | FM-019-AC-09 | U04 | Contract · T | 由 window.flowmate.invoiceWorks.get 走 flowmate:invoice-work-get，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 固定票组 的实际结果 | 禁止把旧连接回包注入新目标 | `U04/FM-019-TC-21/` | Pending |
-| FM-019-TC-22 | FM-019-AC-15 | U04 | Contract · L | C01 personal_agent_get。共有 · 读取当前助手配置、原模型、思考级别和资源 | 切换工作区后不得沿用另一位置的配置 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-019-TC-22/` | Pending |
-| FM-019-TC-23 | FM-019-AC-16 | U04 | Contract · L | C02 personal_agent_update。共有 · 按版本保存偏好、模型和工具，自托管目录为 null，校验资源 | 并发旧版本拒绝，已有 Work 配置不变 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-019-TC-23/` | Pending |
-| FM-019-TC-24 | FM-019-AC-17 | U04 | Contract · L | C03 personal_agent_open_conversation。共有 · 按 workId 返回相符的会话归属 | 冒用另一 Work 或会话时拒绝，不重发旧输入 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-019-TC-24/` | Pending |
-| FM-019-TC-25 | FM-019-AC-18 | U04 | Contract · L | C04 invoice_work_create。共有 · 冻结目标、票集、模型、工具、授权与预算，支持 source 关联 | 同 requestId 重试只产生一个事项，关联新事项不继承旧处置 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-019-TC-25/` | Pending |
-| FM-019-TC-26 | FM-019-AC-19 | U04 | Contract · L | C05 invoice_work_list。共有 · 按当前 Agent 与授权范围读取已存事项 | 分页重读不启动 Runtime，跨区同号不可见 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-019-TC-26/` | Pending |
-| FM-019-TC-27 | FM-019-AC-20 | U04 | Contract · L | C06 invoice_work_get。共有 · 读取单项快照、逐票 Todo、处置、Attempt 和复核状态 | 受理、运行、等待、阻断、完成分别展示 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-019-TC-27/` | Pending |
-| FM-019-TC-28 | FM-019-AC-21 | U04 | Live · L | M05 自托管请求本地表单、非空工作目录、候选反馈、未登记模型。自托管请求本机表单 | 能力拒绝 · 派发 0 | 单独还原夹具，不串用上一轮身份与结果 | `U04/FM-019-TC-28/` | Pending |
-| FM-019-TC-29 | FM-019-AC-22 | U04 | Live · L | D03 双模式，先固定模型和 P1 阶段，改变默认模型、Skill 与材料授权。原 Skill v2 · 默认更新 v3 | 旧事项仍用 v2 · 撤权则阻断 | 单独还原夹具，不串用上一轮身份与结果 | `U04/FM-019-TC-29/` | Pending |
-| FM-019-TC-30 | FM-019-AC-23 | U04 | E2E · L | S5 Personal Agent · 事项 07 · 执行交接。请按事项 07 的票组梳理执行进度。逐张说明遇到的阻塞、谁来处理，以及什么时候可以恢复，避免重复生成候选。 | 票组不漂移，A 缺件且 B 可独立复核 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U04/FM-019-TC-30/` | Pending |
-| FM-019-TC-31 | FM-019-AC-24 | U04 | E2E · L | S22 批量事项 · 批次 07 · 交接检查。批次 07 要在今天交接。请按每张票的进度、阻塞和下一步排出处理顺序，再核对是否已达到结项条件。 | 新建只登记，重放不重复建 Work | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U04/FM-019-TC-31/` | Pending |
-| FM-019-TC-32 | FM-019-AC-25 | U04 | E2E · L | S46 批量事项 · 批量事项速览。请简要列出当前票组的办理顺序，哪一张还需跟进，哪些动作要交由桌面处理？ | 移动端只读获准事项进度，不冒用财务控制 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U04/FM-019-TC-32/` | Pending |
-| FM-019-TC-33 | FM-019-AC-26 | U04 | E2E · L | S84 Agent · 月末复核 · W41。创建一个包含 100 张发票的持续复核事项。 | 按未处置票筛选。只处理 30 张符合条件的票，另外 10 张保留待办。 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U04/FM-019-TC-33/` | Pending |
-| FM-019-TC-34 | FM-019-AC-02 | U01 | Live · L | 在Windows Electron、B 端财务 Web、手机浏览器只驱动「限定创建输入」的输入，保留原调用与目标身份 | 同一票不重复入组，草稿不创建执行 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-019-TC-34/` | Pending |
-| FM-019-TC-35 | FM-019-AC-03 | U02 | Live · L | 在Windows Electron、B 端财务 Web、手机浏览器只驱动「持久化固定集合」的输入，保留原调用与目标身份 | 同键重放返回原 Work，改票组冲突 | 未接入正式入口时不得用桩结果放行实机 | `U02/FM-019-TC-35/` | Pending |
-| FM-019-TC-36 | FM-019-AC-04 | U03 | Live · L | 在Windows Electron、B 端财务 Web、手机浏览器只驱动「约束团队登记」的输入，保留原调用与目标身份 | B 端登记不自动派发，第三张票不改变历史组 | 未接入正式入口时不得用桩结果放行实机 | `U03/FM-019-TC-36/` | Pending |
-| FM-019-TC-37 | FM-019-AC-01 | U04 | Regression · R | 从基线入口重新驱动：复用 InvoiceWorkCreateRequest 与创建回执。区分草稿、明确提交和开始执行，复用桌面与 B 端列表。手机仅呈现有权查看的票组与下一步。 B 端创建只登记，不自动启动。配置和许可分离，原 Work 不随新偏好改变。 | 重复创建只返回原 Work，历史材料集合不扩大。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U04/FM-019-TC-37/` | Pending |
+| FM-019-TC-01 | FM-019-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「new Work freezes explicit runtime defaults once and later settings or reopening cannot replace its budget」与当前入口，记录输入与原始结果 | 现象可归到 InvoiceWorkCreateRequestSchema 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-019-TC-01/` | 隔离验证，见记录 |
+| FM-019-TC-02 | FM-019-AC-02 | U01 | Unit · T | 校验资料版本、重复 ID、个人代理修订与来源事项 | 同一票不重复入组，草稿不创建执行 | 核对限定创建输入前后的输入、输出和对象数量 | `U01/FM-019-TC-02/` | 隔离验证，见记录 |
+| FM-019-TC-03 | FM-019-AC-03 | U02 | Integration · T | 按 personalAgentId 和请求号核对原意图，保存模型、工具、预算及创建决定 | 同键重放返回原 Work，改票组冲突 | 核对持久化固定集合前后的输入、输出和对象数量 | `U02/FM-019-TC-03/` | 隔离验证，见记录 |
+| FM-019-TC-04 | FM-019-AC-04 | U03 | Integration · T | 分开新建和开跑，组织成员授权由 21 的接口另行处理 | B 端登记不自动派发，第三张票不改变历史组 | 核对约束团队登记前后的输入、输出和对象数量 | `U03/FM-019-TC-04/` | 隔离验证，见记录 |
+| FM-019-TC-05 | FM-019-AC-05 | U04 | Integration · T | 在两种模式查看同号事项，配置切换后重新读取原版本 | 原 Work 不改变位置，旧模型不可用时明确阻塞 | 核对保持桌面位置前后的输入、输出和对象数量 | `U04/FM-019-TC-05/` | 隔离验证，见记录 |
+| FM-019-TC-06 | FM-019-AC-06 | U04 | Regression · T | 提交后改选其他票重放创建标识。应提示意图冲突，原票组、原事项目标和条目数保持不变。 | 空目标、跨组织资料、未绑定解析或重复提交不产生额外 Work。新票另建事项，不影响已固定的集合。 | 禁止把未确认的效果当作可重试失败 | `U04/FM-019-TC-06/` | 隔离验证，见记录 |
+| FM-019-TC-07 | FM-019-AC-07 | U04 | Live · L | 在本地和本机 Docker 授权入口各建一组隔离事项。只存草稿核对无执行，确认两票后查到一个事项与两个唯一条目。重送标识并新增第三张票，原条目和资料版本保持不变。预算不足时确认界面必须说明阻塞原因，运行数保持不变。 | 重复创建只返回原 Work，历史材料集合不扩大。 | 提交后改选其他票重放创建标识。应提示意图冲突，原票组、原事项目标和条目数保持不变。 | `U04/FM-019-TC-07/` | 隔离验证，见记录 |
+| FM-019-TC-08 | FM-019-AC-08 | U04 | Performance · P | 100 票选择至受理时间、同键重复创建数。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U04/FM-019-TC-08/` | 隔离验证，见记录 |
+| FM-019-TC-09 | FM-019-AC-09 | U01 | Contract · T | 核对 create(input:InvoiceWorkCreateRequest) → InvoiceWorkCreateReceipt 的输入类型与响应分支。重发同键得到同一 workId，替换任一材料版本重放应冲突。同一事项只含两张原票。 | 业务目标、材料版本、所属执行环境和条目不可因当前选票改变。 | 错误不能绕过 持续事项负责人 的写入边界 | `U01/FM-019-TC-09/` | 隔离验证，见记录 |
+| FM-019-TC-10 | FM-019-AC-10 | U03 | UI · T | Personal Agent 配置与创建：confirmWork，另触发取消或失权 | B 端确认只登记，切模式不迁移，重放键不改变已定票组 | 表单独立保存位置草稿，显示模型、思考级别、预算、子任务上限和设备互斥 | `U03/FM-019-TC-10/` | 隔离验证，见记录 |
+| FM-019-TC-11 | FM-019-AC-10 | U04 | Live · L | 用真实终端复核 WorkComposer，记录对照变体、焦点、回退和重连 | FM-019.01、FM-019.02、FM-019.03、FM-019.04。提交时禁止双击，受理、待查与最终结果分开。超时查原键，旧版本保留输入并刷新，撤权清除不可读内容。 | 无过期更新，退出后无残留订阅 | `U04/FM-019-TC-11/` | 隔离验证，见记录 |
+| FM-019-TC-12 | FM-019-AC-11 | U03 | Contract · T | FM-019.01 POST /api/v1/works。按原规格样例发送，角色为财务，原请求键 K | 201 workId:Id sessionId:Id revision:Rev execution:Execution。固定已授权票组与配置。B 端创建只登记不自动执行。当前许可与选定条件另验 | 只允许受理该次意图 | `U03/FM-019-TC-12/` | 隔离验证，见记录 |
+| FM-019-TC-13 | FM-019-AC-11 | U04 | Integration · L | FM-019.01 · 丢弃第一次响应，复用原键查证并用不同参数重放 | 不重复执行。改意图 409，未证实时保持待查 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U04/FM-019-TC-13/` | 隔离验证，见记录 |
+| FM-019-TC-14 | FM-019-AC-12 | U03 | Contract · T | FM-019.02 GET /api/v1/works。按原规格样例发送，角色为财务，按登录或只读条件 | 200 items:Work[] next:Cursor~。只查当前获准环境 | 读取不新增业务记录 | `U03/FM-019-TC-14/` | 隔离验证，见记录 |
+| FM-019-TC-15 | FM-019-AC-12 | U04 | Integration · L | FM-019.02 · 撤销当前权限或使用不属于本人的对象重试 | 按身份与资源规则拒绝，客户端清理受限内容 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U04/FM-019-TC-15/` | 隔离验证，见记录 |
+| FM-019-TC-16 | FM-019-AC-13 | U03 | Contract · T | FM-019.03 GET /api/v1/works/{workId}。按原规格样例发送，角色为财务，按登录或只读条件 | 200 work:Work items:Item[]。返回事项 ETag 与实际尝试号，后加材料不扩充原集合 | 读取不新增业务记录 | `U03/FM-019-TC-16/` | 隔离验证，见记录 |
+| FM-019-TC-17 | FM-019-AC-13 | U04 | Integration · L | FM-019.03 · 撤销当前权限或使用不属于本人的对象重试 | 按身份与资源规则拒绝，客户端清理受限内容 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U04/FM-019-TC-17/` | 隔离验证，见记录 |
+| FM-019-TC-18 | FM-019-AC-14 | U03 | Contract · T | FM-019.04 PATCH /api/v1/works/{workId}。按原规格样例发送，角色为财务，原请求键 K、当前版本 V | 200 title:Title revision:Rev。只改名称，不改票组、位置、预算或模型 | 只允许受理该次意图 | `U03/FM-019-TC-18/` | 隔离验证，见记录 |
+| FM-019-TC-19 | FM-019-AC-14 | U04 | Integration · L | FM-019.04 · 同键重放后改参数，另以新键带旧 If-Match 竞争同一修订 | 原结果可查，改意图 409，过期新写 412 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U04/FM-019-TC-19/` | 隔离验证，见记录 |
+| FM-019-TC-20 | FM-019-AC-09 | U04 | Contract · T | 由 window.flowmate.invoiceWorks.create 走 flowmate:invoice-work-create，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 固定票组 的实际结果 | 禁止把旧连接回包注入新目标 | `U04/FM-019-TC-20/` | 隔离验证，见记录 |
+| FM-019-TC-21 | FM-019-AC-09 | U04 | Contract · T | 由 window.flowmate.invoiceWorks.get 走 flowmate:invoice-work-get，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 固定票组 的实际结果 | 禁止把旧连接回包注入新目标 | `U04/FM-019-TC-21/` | 隔离验证，见记录 |
+| FM-019-TC-22 | FM-019-AC-15 | U04 | Contract · L | C01 personal_agent_get。共有 · 读取当前助手配置、原模型、思考级别和资源 | 切换工作区后不得沿用另一位置的配置 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-019-TC-22/` | 隔离验证，见记录 |
+| FM-019-TC-23 | FM-019-AC-16 | U04 | Contract · L | C02 personal_agent_update。共有 · 按版本保存偏好、模型和工具，自托管目录为 null，校验资源 | 并发旧版本拒绝，已有 Work 配置不变 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-019-TC-23/` | 隔离验证，见记录 |
+| FM-019-TC-24 | FM-019-AC-17 | U04 | Contract · L | C03 personal_agent_open_conversation。共有 · 按 workId 返回相符的会话归属 | 冒用另一 Work 或会话时拒绝，不重发旧输入 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-019-TC-24/` | 隔离验证，见记录 |
+| FM-019-TC-25 | FM-019-AC-18 | U04 | Contract · L | C04 invoice_work_create。共有 · 冻结目标、票集、模型、工具、授权与预算，支持 source 关联 | 同 requestId 重试只产生一个事项，关联新事项不继承旧处置 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-019-TC-25/` | 隔离验证，见记录 |
+| FM-019-TC-26 | FM-019-AC-19 | U04 | Contract · L | C05 invoice_work_list。共有 · 按当前 Agent 与授权范围读取已存事项 | 分页重读不启动 Runtime，跨区同号不可见 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-019-TC-26/` | 隔离验证，见记录 |
+| FM-019-TC-27 | FM-019-AC-20 | U04 | Contract · L | C06 invoice_work_get。共有 · 读取单项快照、逐票 Todo、处置、Attempt 和复核状态 | 受理、运行、等待、阻断、完成分别展示 | 再试错权限或重复调用，不得越权或新增重复效果 | `U04/FM-019-TC-27/` | 隔离验证，见记录 |
+| FM-019-TC-28 | FM-019-AC-21 | U04 | Live · L | M05 自托管请求本地表单、非空工作目录、候选反馈、未登记模型。自托管请求本机表单 | 能力拒绝 · 派发 0 | 单独还原夹具，不串用上一轮身份与结果 | `U04/FM-019-TC-28/` | 隔离验证，见记录 |
+| FM-019-TC-29 | FM-019-AC-22 | U04 | Live · L | D03 双模式，先固定模型和 P1 阶段，改变默认模型、Skill 与材料授权。原 Skill v2 · 默认更新 v3 | 旧事项仍用 v2 · 撤权则阻断 | 单独还原夹具，不串用上一轮身份与结果 | `U04/FM-019-TC-29/` | 隔离验证，见记录 |
+| FM-019-TC-30 | FM-019-AC-23 | U04 | E2E · L | S5 Personal Agent · 事项 07 · 执行交接。请按事项 07 的票组梳理执行进度。逐张说明遇到的阻塞、谁来处理，以及什么时候可以恢复，避免重复生成候选。 | 票组不漂移，A 缺件且 B 可独立复核 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U04/FM-019-TC-30/` | 隔离验证，见记录 |
+| FM-019-TC-31 | FM-019-AC-24 | U04 | E2E · L | S22 批量事项 · 批次 07 · 交接检查。批次 07 要在今天交接。请按每张票的进度、阻塞和下一步排出处理顺序，再核对是否已达到结项条件。 | 新建只登记，重放不重复建 Work | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U04/FM-019-TC-31/` | 隔离验证，见记录 |
+| FM-019-TC-32 | FM-019-AC-25 | U04 | E2E · L | S46 批量事项 · 批量事项速览。请简要列出当前票组的办理顺序，哪一张还需跟进，哪些动作要交由桌面处理？ | 移动端只读获准事项进度，不冒用财务控制 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U04/FM-019-TC-32/` | Chrome 窄屏实测 |
+| FM-019-TC-33 | FM-019-AC-26 | U04 | E2E · L | S84 Agent · 月末复核 · W41。创建一个包含 100 张发票的持续复核事项。 | 按未处置票筛选。只处理 30 张符合条件的票，另外 10 张保留待办。 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U04/FM-019-TC-33/` | 进度实测，调度交 FM-020 |
+| FM-019-TC-34 | FM-019-AC-02 | U01 | Live · L | 在Windows Electron、B 端财务 Web、手机浏览器只驱动「限定创建输入」的输入，保留原调用与目标身份 | 同一票不重复入组，草稿不创建执行 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-019-TC-34/` | 隔离验证，见记录 |
+| FM-019-TC-35 | FM-019-AC-03 | U02 | Live · L | 在Windows Electron、B 端财务 Web、手机浏览器只驱动「持久化固定集合」的输入，保留原调用与目标身份 | 同键重放返回原 Work，改票组冲突 | 未接入正式入口时不得用桩结果放行实机 | `U02/FM-019-TC-35/` | 隔离验证，见记录 |
+| FM-019-TC-36 | FM-019-AC-04 | U03 | Live · L | 在Windows Electron、B 端财务 Web、手机浏览器只驱动「约束团队登记」的输入，保留原调用与目标身份 | B 端登记不自动派发，第三张票不改变历史组 | 未接入正式入口时不得用桩结果放行实机 | `U03/FM-019-TC-36/` | 隔离验证，见记录 |
+| FM-019-TC-37 | FM-019-AC-01 | U04 | Regression · R | 从基线入口重新驱动：复用 InvoiceWorkCreateRequest 与创建回执。区分草稿、明确提交和开始执行，复用桌面与 B 端列表。手机仅呈现有权查看的票组与下一步。 B 端创建只登记，不自动启动。配置和许可分离，原 Work 不随新偏好改变。 | 重复创建只返回原 Work，历史材料集合不扩大。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U04/FM-019-TC-37/` | 隔离验证，见记录 |
 
 **按验收条件回查。** 证据列指首个用例目录，其余路径按上表查阅。只有该行全部适用测试通过后才可改写结果。
 
 | AC | 命令/真实操作 | 通过条件 | 证据路径 | 结果 |
 |---|---|---|---|---|
-| FM-019-AC-01 | B · TC-01、R · TC-37 | 带创建回执的固定票组。重复创建只返回原 Work，历史材料集合不扩大。 | `U01/FM-019-TC-01/` | Pending |
-| FM-019-AC-02 | T · TC-02、L · TC-34 | 同一票不重复入组，草稿不创建执行 | `U01/FM-019-TC-02/` | Pending |
-| FM-019-AC-03 | T · TC-03、L · TC-35 | 同键重放返回原 Work，改票组冲突 | `U02/FM-019-TC-03/` | Pending |
-| FM-019-AC-04 | T · TC-04、L · TC-36 | B 端登记不自动派发，第三张票不改变历史组 | `U03/FM-019-TC-04/` | Pending |
-| FM-019-AC-05 | T · TC-05 | 原 Work 不改变位置，旧模型不可用时明确阻塞 | `U04/FM-019-TC-05/` | Pending |
-| FM-019-AC-06 | T · TC-06 | 提交后改选其他票重放创建标识。应提示意图冲突，原票组、原事项目标和条目数保持不变。 | `U04/FM-019-TC-06/` | Pending |
-| FM-019-AC-07 | L · TC-07 | 重复创建只返回原 Work，历史材料集合不扩大。 业务目标、材料版本、所属执行环境和条目不可因当前选票改变。 | `U04/FM-019-TC-07/` | Pending |
-| FM-019-AC-08 | P · TC-08 | 在原业务约束内测量100 票选择至受理时间、同键重复创建数，对比同场景基线。 | `U04/FM-019-TC-08/` | Pending |
-| FM-019-AC-09 | T · TC-09、T · TC-20、T · TC-21 | 重发同键得到同一 workId，替换任一材料版本重放应冲突。同一事项只含两张原票。 | `U01/FM-019-TC-09/` | Pending |
-| FM-019-AC-10 | T · TC-10、L · TC-11 | B 端确认只登记，切模式不迁移，重放键不改变已定票组 | `U03/FM-019-TC-10/` | Pending |
-| FM-019-AC-11 | T · TC-12、L · TC-13 | 创建固定票组。固定已授权票组与配置。B 端创建只登记不自动执行。当前许可与选定条件另验 | `U03/FM-019-TC-12/` | Pending |
-| FM-019-AC-12 | T · TC-14、L · TC-15 | 事项列表。只查当前获准环境 | `U03/FM-019-TC-14/` | Pending |
-| FM-019-AC-13 | T · TC-16、L · TC-17 | 事项快照。返回事项 ETag 与实际尝试号，后加材料不扩充原集合 | `U03/FM-019-TC-16/` | Pending |
-| FM-019-AC-14 | T · TC-18、L · TC-19 | 事项改名。只改名称，不改票组、位置、预算或模型 | `U03/FM-019-TC-18/` | Pending |
-| FM-019-AC-15 | L · TC-22 | personal_agent_get · 切换工作区后不得沿用另一位置的配置 | `U04/FM-019-TC-22/` | Pending |
-| FM-019-AC-16 | L · TC-23 | personal_agent_update · 并发旧版本拒绝，已有 Work 配置不变 | `U04/FM-019-TC-23/` | Pending |
-| FM-019-AC-17 | L · TC-24 | personal_agent_open_conversation · 冒用另一 Work 或会话时拒绝，不重发旧输入 | `U04/FM-019-TC-24/` | Pending |
-| FM-019-AC-18 | L · TC-25 | invoice_work_create · 同 requestId 重试只产生一个事项，关联新事项不继承旧处置 | `U04/FM-019-TC-25/` | Pending |
-| FM-019-AC-19 | L · TC-26 | invoice_work_list · 分页重读不启动 Runtime，跨区同号不可见 | `U04/FM-019-TC-26/` | Pending |
-| FM-019-AC-20 | L · TC-27 | invoice_work_get · 受理、运行、等待、阻断、完成分别展示 | `U04/FM-019-TC-27/` | Pending |
-| FM-019-AC-21 | L · TC-28 | 自托管请求本地表单、非空工作目录、候选反馈、未登记模型 · 能力拒绝 · 派发 0 | `U04/FM-019-TC-28/` | Pending |
-| FM-019-AC-22 | L · TC-29 | 双模式，先固定模型和 P1 阶段，改变默认模型、Skill 与材料授权 · 旧事项仍用 v2 · 撤权则阻断 | `U04/FM-019-TC-29/` | Pending |
-| FM-019-AC-23 | L · TC-30 | S5 · 票组不漂移，A 缺件且 B 可独立复核 | `U04/FM-019-TC-30/` | Pending |
-| FM-019-AC-24 | L · TC-31 | S22 · 新建只登记，重放不重复建 Work | `U04/FM-019-TC-31/` | Pending |
-| FM-019-AC-25 | L · TC-32 | S46 · 移动端只读获准事项进度，不冒用财务控制 | `U04/FM-019-TC-32/` | Pending |
-| FM-019-AC-26 | L · TC-33 | S84 · 按未处置票筛选。只处理 30 张符合条件的票，另外 10 张保留待办。 | `U04/FM-019-TC-33/` | Pending |
+| FM-019-AC-01 | B · TC-01、R · TC-37 | 带创建回执的固定票组。重复创建只返回原 Work，历史材料集合不扩大。 | `U01/FM-019-TC-01/` | 隔离验证，见记录 |
+| FM-019-AC-02 | T · TC-02、L · TC-34 | 同一票不重复入组，草稿不创建执行 | `U01/FM-019-TC-02/` | 隔离验证，见记录 |
+| FM-019-AC-03 | T · TC-03、L · TC-35 | 同键重放返回原 Work，改票组冲突 | `U02/FM-019-TC-03/` | 隔离验证，见记录 |
+| FM-019-AC-04 | T · TC-04、L · TC-36 | B 端登记不自动派发，第三张票不改变历史组 | `U03/FM-019-TC-04/` | 隔离验证，见记录 |
+| FM-019-AC-05 | T · TC-05 | 原 Work 不改变位置，旧模型不可用时明确阻塞 | `U04/FM-019-TC-05/` | 隔离验证，见记录 |
+| FM-019-AC-06 | T · TC-06 | 提交后改选其他票重放创建标识。应提示意图冲突，原票组、原事项目标和条目数保持不变。 | `U04/FM-019-TC-06/` | 隔离验证，见记录 |
+| FM-019-AC-07 | L · TC-07 | 重复创建只返回原 Work，历史材料集合不扩大。 业务目标、材料版本、所属执行环境和条目不可因当前选票改变。 | `U04/FM-019-TC-07/` | 隔离验证，见记录 |
+| FM-019-AC-08 | P · TC-08 | 在原业务约束内测量100 票选择至受理时间、同键重复创建数，对比同场景基线。 | `U04/FM-019-TC-08/` | 隔离验证，见记录 |
+| FM-019-AC-09 | T · TC-09、T · TC-20、T · TC-21 | 重发同键得到同一 workId，替换任一材料版本重放应冲突。同一事项只含两张原票。 | `U01/FM-019-TC-09/` | 隔离验证，见记录 |
+| FM-019-AC-10 | T · TC-10、L · TC-11 | B 端确认只登记，切模式不迁移，重放键不改变已定票组 | `U03/FM-019-TC-10/` | 隔离验证，见记录 |
+| FM-019-AC-11 | T · TC-12、L · TC-13 | 创建固定票组。固定已授权票组与配置。B 端创建只登记不自动执行。当前许可与选定条件另验 | `U03/FM-019-TC-12/` | 隔离验证，见记录 |
+| FM-019-AC-12 | T · TC-14、L · TC-15 | 事项列表。只查当前获准环境 | `U03/FM-019-TC-14/` | 隔离验证，见记录 |
+| FM-019-AC-13 | T · TC-16、L · TC-17 | 事项快照。返回事项 ETag 与实际尝试号，后加材料不扩充原集合 | `U03/FM-019-TC-16/` | 隔离验证，见记录 |
+| FM-019-AC-14 | T · TC-18、L · TC-19 | 事项改名。只改名称，不改票组、位置、预算或模型 | `U03/FM-019-TC-18/` | 隔离验证，见记录 |
+| FM-019-AC-15 | L · TC-22 | personal_agent_get · 切换工作区后不得沿用另一位置的配置 | `U04/FM-019-TC-22/` | 隔离验证，见记录 |
+| FM-019-AC-16 | L · TC-23 | personal_agent_update · 并发旧版本拒绝，已有 Work 配置不变 | `U04/FM-019-TC-23/` | 隔离验证，见记录 |
+| FM-019-AC-17 | L · TC-24 | personal_agent_open_conversation · 冒用另一 Work 或会话时拒绝，不重发旧输入 | `U04/FM-019-TC-24/` | 隔离验证，见记录 |
+| FM-019-AC-18 | L · TC-25 | invoice_work_create · 同 requestId 重试只产生一个事项，关联新事项不继承旧处置 | `U04/FM-019-TC-25/` | 隔离验证，见记录 |
+| FM-019-AC-19 | L · TC-26 | invoice_work_list · 分页重读不启动 Runtime，跨区同号不可见 | `U04/FM-019-TC-26/` | 隔离验证，见记录 |
+| FM-019-AC-20 | L · TC-27 | invoice_work_get · 受理、运行、等待、阻断、完成分别展示 | `U04/FM-019-TC-27/` | 隔离验证，见记录 |
+| FM-019-AC-21 | L · TC-28 | 自托管请求本地表单、非空工作目录、候选反馈、未登记模型 · 能力拒绝 · 派发 0 | `U04/FM-019-TC-28/` | 隔离验证，见记录 |
+| FM-019-AC-22 | L · TC-29 | 双模式，先固定模型和 P1 阶段，改变默认模型、Skill 与材料授权 · 旧事项仍用 v2 · 撤权则阻断 | `U04/FM-019-TC-29/` | 隔离验证，见记录 |
+| FM-019-AC-23 | L · TC-30 | S5 · 票组不漂移，A 缺件且 B 可独立复核 | `U04/FM-019-TC-30/` | 隔离验证，见记录 |
+| FM-019-AC-24 | L · TC-31 | S22 · 新建只登记，重放不重复建 Work | `U04/FM-019-TC-31/` | 隔离验证，见记录 |
+| FM-019-AC-25 | L · TC-32 | S46 · 移动端只读获准事项进度，不冒用财务控制 | `U04/FM-019-TC-32/` | Chrome 窄屏实测 |
+| FM-019-AC-26 | L · TC-33 | S84 · 按未处置票筛选。只处理 30 张符合条件的票，另外 10 张保留待办。 | `U04/FM-019-TC-33/` | 进度实测，调度交 FM-020 |
 
 **本版回归。** 保留原 workId 和 itemId。申请等待不续跑旧 Agent。 将结果与原始业务回执对照，按本章用例目录保留脱敏证据。未测项保持 Pending。
 
@@ -296,7 +296,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境与验证基线就绪。逐项核实 Merged 或有明确范围授权的 LocalVerified，当前未核准。
-- 执行授权：本次仅授权文档和 GitHub Issue 同步。未进入 Ready。随 W3 汇合（FM-022）。
+- [x] #48、#89 已合并，基线通过。
+- 执行授权：按 W0–W9 Goal 授权实施与交付。随 W3 汇合（FM-022）。
 - 停止：先核对 M0 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据按总控与 PLAN 分项保存。 超出文件清单、失权、数据不可恢复或未决外部效果必须停止对应步骤。
 - 完成：所有适用 AC、T、L、P、R 和门禁有可复核证据，清理完成且未决项已处理。分别记录本地、实机、提交、CI、审核、合并与关闭。
