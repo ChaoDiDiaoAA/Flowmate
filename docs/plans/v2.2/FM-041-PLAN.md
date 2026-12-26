@@ -1,6 +1,6 @@
 # PLAN — 按扩展依赖和实例状态控制启用停用与释放
 
-> 任务 ID: FM-041 | 任务规格：[FM-041](../../issue/FM-041-按扩展依赖和实例状态控制启用停用与释放.md) [GitHub #76](https://github.com/ChaoDiDiaoAA/Flowmate/issues/76)（唯一 Issue） | 实施计划：[PLAN.md](./FM-041-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Approved<br>
+> 任务 ID: FM-041 | 任务规格：[FM-041](../../issue/FM-041-按扩展依赖和实例状态控制启用停用与释放.md) [GitHub #76](https://github.com/ChaoDiDiaoAA/Flowmate/issues/76)（唯一 Issue） | 实施计划：[PLAN.md](./FM-041-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L436) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W4 / Lane K · 资源与执行负责人 · 随 W4 汇合（FM-027） · 验证排位 21 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -17,7 +17,7 @@
 - 边界：存在必需依赖时拒绝停用并列出阻塞技能。未确认停止时不释放，不以卸载页面充当停机。 先以已确认投影驱动界面，再用真实服务输出核对。点击成功不能代替回执。
 - 待验证：用“含强依赖的扩展、一个已启动实例、一次丢失的释放回执”复核 disposeExtension 能否满足原规格。配置修改不代替停止回执。保留旧实例身份到释放确认。
 
-基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，尚未授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-041 为前缀。
+基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，已按全量研发 Goal 授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-041 为前缀。
 
 | 验收 ID | Issue 原文 | 可观察判据 | 单元 | 用例 |
 |---|---|---|---|---|
@@ -105,13 +105,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: 核对 FM-040 和本章准入，留存 B 的原始退出码。
 - AC: FM-041-AC-01、FM-041-AC-02、FM-041-AC-06、FM-041-AC-07、FM-041-AC-09、FM-041-AC-10、FM-041-AC-11。
 - Files: F01、F05、F06 · `packages/core/src/extensions/service.ts`、`apps/web-api/src/extensions/`、`tests/resources/extension-lifecycle.integration.test.ts`。核对 `createExtensionService` 的调用与返回。
-- [ ] Baseline：按 B 留下 U01/before，观察分开选择与运行。演示可切换开关，正式系统必须区分后续装配与当前实例是否实际停止。
-- [ ] Build：检查当前技能的强依赖，按版本更新选择，不代替旧实例停止。核对 `disposeExtension` 的现有与拟议字段，先加失败断言。
-- [ ] Observable result：仍有依赖时拒绝停用，解除后新请求不再装配。
-- [ ] Unit：FM-041-TC-02，按 T 使用 `tests/resources/extension-lifecycle.integration.test.ts`。仍有依赖时拒绝停用，解除后新请求不再装配。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-041-TC-20。从「分开选择与运行」触发一次并观察「仍有依赖时拒绝停用，解除后新请求不再装配」。记录 U01/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U01 前后，测配置切换延迟、停止到确认时间与残存实例数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，存在必需依赖时拒绝停用并列出阻塞技能。未确认停止时不释放，不以卸载页面充当停机。 检查 U01/after。
+- [x] Baseline：按 B 留下 U01/before，观察分开选择与运行。演示可切换开关，正式系统必须区分后续装配与当前实例是否实际停止。
+- [x] Build：检查当前技能的强依赖，按版本更新选择，不代替旧实例停止。核对 `disposeExtension` 的现有与拟议字段，先加失败断言。
+- [x] Observable result：仍有依赖时拒绝停用，解除后新请求不再装配。
+- [x] Unit：FM-041-TC-02，按 T 使用 `tests/resources/extension-lifecycle.integration.test.ts`。仍有依赖时拒绝停用，解除后新请求不再装配。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-041-TC-20。从「分开选择与运行」触发一次并观察「仍有依赖时拒绝停用，解除后新请求不再装配」。记录 U01/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U01 前后，测配置切换延迟、停止到确认时间与残存实例数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，存在必需依赖时拒绝停用并列出阻塞技能。未确认停止时不释放，不以卸载页面充当停机。 检查 U01/after。
 - [ ] Commit/PR：FM-041-U01「分开选择与运行」关联 FM-041，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 按实例确认释放
@@ -119,13 +119,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-041-U01 的 仍有依赖时拒绝停用，解除后新请求不再装配。
 - AC: FM-041-AC-01、FM-041-AC-03、FM-041-AC-04、FM-041-AC-05、FM-041-AC-06、FM-041-AC-07、FM-041-AC-08、FM-041-AC-09、FM-041-AC-10、FM-041-AC-11、FM-041-AC-12。
 - Files: F02、F03、F04、F06 · `apps/desktop/renderer/src/extensions.tsx`、`apps/desktop/renderer/src/extensions.css`、`apps/web/src/extensions/`、`tests/resources/extension-lifecycle.integration.test.ts`。核对 `ExtensionsPage`、`.extensions-workbench` 的调用与返回。
-- [ ] Baseline：按 B 留下 U02/before，观察按实例确认释放。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：原实例请求停止后断线并重读，分别显示配置与实例状态。同步本项范围内的调用、导出说明、受影响注释与断言。
-- [ ] Observable result：收到确认前仍显示占用，重复释放不产生第二个实例。
-- [ ] Unit：FM-041-TC-03，按 T 使用 `tests/resources/extension-lifecycle.integration.test.ts`。收到确认前仍显示占用，重复释放不产生第二个实例。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-041-TC-05。在测试会话加载发票核对扩展，尝试带依赖停用。解除依赖后确认新请求不再装配。旧实例停止时中断连接，查回停止结果前不得显示已释放。 记录 U02/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U02 前后，测配置切换延迟、停止到确认时间与残存实例数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，保留依赖该扩展的已授权技能并申请停用。应说明阻塞关系。断开停止回执后不得提前释放实例。 检查 U02/after。
+- [x] Baseline：按 B 留下 U02/before，观察按实例确认释放。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：原实例请求停止后断线并重读，分别显示配置与实例状态。同步本项范围内的调用、导出说明、受影响注释与断言。
+- [x] Observable result：收到确认前仍显示占用，重复释放不产生第二个实例。
+- [x] Unit：FM-041-TC-03，按 T 使用 `tests/resources/extension-lifecycle.integration.test.ts`。收到确认前仍显示占用，重复释放不产生第二个实例。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-041-TC-05。在测试会话加载发票核对扩展，尝试带依赖停用。解除依赖后确认新请求不再装配。旧实例停止时中断连接，查回停止结果前不得显示已释放。 记录 U02/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U02 前后，测配置切换延迟、停止到确认时间与残存实例数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，保留依赖该扩展的已授权技能并申请停用。应说明阻塞关系。断开停止回执后不得提前释放实例。 检查 U02/after。
 - [ ] Commit/PR：FM-041-U02「按实例确认释放」关联 FM-041，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
@@ -133,7 +133,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 **执行入口。** 在项目根目录运行，所有命令是后续实施步骤，本轮没有执行产品测试。
 
 - **B · 原行为。** `bun --no-env-file test --isolate --timeout 30000 ./tests/core/extensions/extensions.integration.test.ts`。核对 [`tests/core/extensions/extensions.integration.test.ts`](../../../tests/core/extensions/extensions.integration.test.ts#L38) 的 `requires actual invoice extension selection and eligibility for an evaluation Hook profile`。这是相邻行为或历史复现依据，不足以证明新场景。未来先记录主线版本、退出码、发现数和实际现象。
-- **T · 专项。** `tests/resources/extension-lifecycle.integration.test.ts`。目标测试文件尚未全部落地，补齐后再运行 `bun --no-env-file test --isolate --timeout 30000 ./tests/resources/extension-lifecycle.integration.test.ts`。单元断言可落在授权的集成文件内，隔离纯映射与持久化接缝分别断言。 零用例、缺依赖和跳过均不放行。
+- **T · 专项。** `tests/resources/extension-lifecycle.integration.test.ts`。运行 `bun --no-env-file test --isolate --timeout 30000 ./tests/resources/extension-lifecycle.integration.test.ts`。单元断言可落在授权的集成文件内，隔离纯映射与持久化接缝分别断言。 零用例、缺依赖和跳过均不放行。
 - **L · 实机。** Windows Electron、B 端财务 Web。通过获准的 `verify-flowmate` 入口启动隔离实例，核对角色、版本、端点与数据根。 在测试会话加载发票核对扩展，尝试带依赖停用。解除依赖后确认新请求不再装配。旧实例停止时中断连接，查回停止结果前不得显示已释放。
 - **P · 对照。** 在同硬件、版本、数据、网络和预算下，先采集本地 main 的原行为，再测各单元候选。冷启动 3 次，热路径预热一次后重复 20 次，记录中位数、p95 和原始次数。 使用 Performance 时间线、网络请求与 React Profiler。 观察配置切换延迟、停止到确认时间与残存实例数。与基线相比，新增越权、重复写或未释放资源的允许值均为 0。性能阈值须先用同条件重复基线估计波动，按已批准预算给出上限。没有可比实现时先测隔离候选并约定上限。超限或无有效对照则待核验，不自行免除。
 - **R · 回归。** 复跑 `bun --no-env-file test --isolate --timeout 30000 ./tests/core/extensions/extensions.integration.test.ts` 和 `bun run typecheck`，对照候选与主线的失败集合。全量检查交由 Wave 汇合任务，定向失败不可被总数掩盖。
@@ -143,51 +143,51 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - 隔离环境与 fixture：含强依赖的扩展、一个已启动实例、一次丢失的释放回执。使用合成数据与独立身份。禁止生产凭据。每个反例恢复独立起点。
 - 失败尝试：记录实际退出码、失败输入、脱敏日志、必要截图与回执。失败后换运行目录，不覆盖旧证。
 - 清理：结束本轮监听、临时进程和测试会话，释放本轮夹具并复查原始数据及证据仍可读。禁止删除持久卷或停止共享服务。
-- 未验证/阻塞：当前为计划，所有 TC 均 Pending。Mock、静态回放与实机结果分别记录。设计节点无权访问时单列 Figma 缺口。
+- 未验证/阻塞：见[实测范围及限制](../../verification/issue-FM-041/contracts/windows-20261226/results.md)。Mock、静态回放与实机结果分别记录。设计节点无权访问时单列 Figma 缺口。
 - 证据根（拟）：`docs/verification/issue-FM-041/live/<run-id>/`。以运行号替换占位，各表相对路径接在此根之后。每项记录被测版本、环境、操作及清理结果。
 
 **测试用例矩阵。** 先按指定方法准备输入。L 在目标端执行，T 走定向测试。角色、原版本与权限沿用本项夹具。需要外部效果的反例只对获准测试接缝注入。
 
 | TC ID | AC ID | 单元 | 层级 · 方法 | 场景与操作 | 必须观察到 | 副作用与约束 | 证据子目录 | 结果 |
 |---|---|---|---|---|---|---|---|---|
-| FM-041-TC-01 | FM-041-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「requires actual invoice extension selection and eligibility for an evaluation Hook profile」与当前入口，记录输入与原始结果 | 现象可归到 createExtensionService 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-041-TC-01/` | Pending |
-| FM-041-TC-02 | FM-041-AC-02 | U01 | Unit · T | 检查当前技能的强依赖，按版本更新选择，不代替旧实例停止 | 仍有依赖时拒绝停用，解除后新请求不再装配 | 核对分开选择与运行前后的输入、输出和对象数量 | `U01/FM-041-TC-02/` | Pending |
-| FM-041-TC-03 | FM-041-AC-03 | U02 | Integration · T | 原实例请求停止后断线并重读，分别显示配置与实例状态 | 收到确认前仍显示占用，重复释放不产生第二个实例 | 核对按实例确认释放前后的输入、输出和对象数量 | `U02/FM-041-TC-03/` | Pending |
-| FM-041-TC-04 | FM-041-AC-04 | U02 | Regression · T | 保留依赖该扩展的已授权技能并申请停用。应说明阻塞关系。断开停止回执后不得提前释放实例。 | 存在必需依赖时拒绝停用并列出阻塞技能。未确认停止时不释放，不以卸载页面充当停机。 | 禁止把未确认的效果当作可重试失败 | `U02/FM-041-TC-04/` | Pending |
-| FM-041-TC-05 | FM-041-AC-05 | U02 | Live · L | 在测试会话加载发票核对扩展，尝试带依赖停用。解除依赖后确认新请求不再装配。旧实例停止时中断连接，查回停止结果前不得显示已释放。 | 依赖检查可复现，未确认停止的实例不会提前消失。 | 保留依赖该扩展的已授权技能并申请停用。应说明阻塞关系。断开停止回执后不得提前释放实例。 | `U02/FM-041-TC-05/` | Pending |
-| FM-041-TC-06 | FM-041-AC-06 | U02 | Performance · P | 配置切换延迟、停止到确认时间与残存实例数。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U02/FM-041-TC-06/` | Pending |
-| FM-041-TC-07 | FM-041-AC-07 | U01 | Contract · T | 核对 disposeExtension(instanceId:Key, rev:Rev) → {state:stopping/released} 的输入类型与响应分支。保留活动依赖时停用拒绝。断开回执后显示停止待查，实例未消失。 | 配置修改不代替停止回执。保留旧实例身份到释放确认。 | 错误不能绕过 资源与执行负责人 的写入边界 | `U01/FM-041-TC-07/` | Pending |
-| FM-041-TC-08 | FM-041-AC-08 | U02 | UI · T | 扩展实例管理：disposeInstance，另触发取消或失权 | 丢失停止回执时不得提前显示已释放 | 实例列表区分配置和实际状态，释放后停止订阅 | `U02/FM-041-TC-08/` | Pending |
-| FM-041-TC-09 | FM-041-AC-08 | U02 | Live · L | 用真实终端复核 ExtensionStatus，记录对照变体、焦点、回退和重连 | FM-041.01、FM-041.02、FM-041.03。提交时禁止双击，受理、待查与最终结果分开。超时查原键，旧版本保留输入并刷新，撤权清除不可读内容。 | 无过期更新，退出后无残留订阅 | `U02/FM-041-TC-09/` | Pending |
-| FM-041-TC-10 | FM-041-AC-09 | U01 | Contract · T | FM-041.01 GET /api/v1/extensions。按原规格样例发送，角色为配置员，按登录或只读条件 | 200 items:Extension[] next:Cursor~。同时展示已配置版本和在用实例 | 读取不新增业务记录 | `U01/FM-041-TC-10/` | Pending |
-| FM-041-TC-11 | FM-041-AC-09 | U02 | Integration · L | FM-041.01 · 撤销当前权限或使用不属于本人的对象重试 | 按身份与资源规则拒绝，客户端清理受限内容 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U02/FM-041-TC-11/` | Pending |
-| FM-041-TC-12 | FM-041-AC-10 | U01 | Contract · T | FM-041.02 PATCH /api/v1/extensions/{extensionId}。按原规格样例发送，角色为配置员，原请求键 K、当前版本 V | 200 enabled:Bool rev:Rev。仍被强依赖时拒绝，旧实例不提前释放 | 只允许受理该次意图 | `U01/FM-041-TC-12/` | Pending |
-| FM-041-TC-13 | FM-041-AC-10 | U02 | Integration · L | FM-041.02 · 同键重放后改参数，另以新键带旧 If-Match 竞争同一修订 | 原结果可查，改意图 409，过期新写 412 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U02/FM-041-TC-13/` | Pending |
-| FM-041-TC-14 | FM-041-AC-11 | U01 | Contract · T | FM-041.03 POST /api/v1/extensions/{extensionId}/instances/{instanceId}/dispose。按原规格样例发送，角色为配置员，原请求键 K、当前版本 V | 202 state:stopping/released。按原实例查终态，丢回执不得重复释放 | 只允许受理该次意图 | `U01/FM-041-TC-14/` | Pending |
-| FM-041-TC-15 | FM-041-AC-11 | U02 | Integration · L | FM-041.03 · 同键重放后改参数，另以新键带旧 If-Match 竞争同一修订 | 原结果可查，改意图 409，过期新写 412 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U02/FM-041-TC-15/` | Pending |
-| FM-041-TC-16 | FM-041-AC-07 | U02 | Contract · T | 由 window.flowmate.listExtensions 走 flowmate:list-extensions，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 扩展实例 的实际结果 | 禁止把旧连接回包注入新目标 | `U02/FM-041-TC-16/` | Pending |
-| FM-041-TC-17 | FM-041-AC-07 | U02 | Contract · T | 由 window.flowmate.updateExtensionSelection 走 flowmate:update-extension-selection，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 扩展实例 的实际结果 | 禁止把旧连接回包注入新目标 | `U02/FM-041-TC-17/` | Pending |
-| FM-041-TC-18 | FM-041-AC-07 | U02 | Contract · T | 由 window.flowmate.disposeSessionExtensions 走 flowmate:dispose-session-extensions，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 扩展实例 的实际结果 | 禁止把旧连接回包注入新目标 | `U02/FM-041-TC-18/` | Pending |
-| FM-041-TC-19 | FM-041-AC-12 | U02 | E2E · L | S16 扩展 · 扩展变更影响单。我要停用发票核对扩展。请分别说明对已运行会话、下次请求和所依赖技能的影响，并列出安全操作顺序。 | 停用不消除在途实例，强依赖可查 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U02/FM-041-TC-19/` | Pending |
-| FM-041-TC-20 | FM-041-AC-02 | U01 | Live · L | 在Windows Electron、B 端财务 Web只驱动「分开选择与运行」的输入，保留原调用与目标身份 | 仍有依赖时拒绝停用，解除后新请求不再装配 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-041-TC-20/` | Pending |
-| FM-041-TC-21 | FM-041-AC-01 | U02 | Regression · R | 从基线入口重新驱动：复用扩展清单，先查依赖技能与实际权限。启停影响后续请求，当前实例按请求停止、核验停止、释放依次处理。展示目标版本与处理结果。 | 依赖检查可复现，未确认停止的实例不会提前消失。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U02/FM-041-TC-21/` | Pending |
+| FM-041-TC-01 | FM-041-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「requires actual invoice extension selection and eligibility for an evaluation Hook profile」与当前入口，记录输入与原始结果 | 现象可归到 createExtensionService 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-041-TC-01/` | 隔离验证，见记录 |
+| FM-041-TC-02 | FM-041-AC-02 | U01 | Unit · T | 检查当前技能的强依赖，按版本更新选择，不代替旧实例停止 | 仍有依赖时拒绝停用，解除后新请求不再装配 | 核对分开选择与运行前后的输入、输出和对象数量 | `U01/FM-041-TC-02/` | 隔离验证，见记录 |
+| FM-041-TC-03 | FM-041-AC-03 | U02 | Integration · T | 原实例请求停止后断线并重读，分别显示配置与实例状态 | 收到确认前仍显示占用，重复释放不产生第二个实例 | 核对按实例确认释放前后的输入、输出和对象数量 | `U02/FM-041-TC-03/` | 隔离验证，见记录 |
+| FM-041-TC-04 | FM-041-AC-04 | U02 | Regression · T | 保留依赖该扩展的已授权技能并申请停用。应说明阻塞关系。断开停止回执后不得提前释放实例。 | 存在必需依赖时拒绝停用并列出阻塞技能。未确认停止时不释放，不以卸载页面充当停机。 | 禁止把未确认的效果当作可重试失败 | `U02/FM-041-TC-04/` | 隔离验证，见记录 |
+| FM-041-TC-05 | FM-041-AC-05 | U02 | Live · L | 在测试会话加载发票核对扩展，尝试带依赖停用。解除依赖后确认新请求不再装配。旧实例停止时中断连接，查回停止结果前不得显示已释放。 | 依赖检查可复现，未确认停止的实例不会提前消失。 | 保留依赖该扩展的已授权技能并申请停用。应说明阻塞关系。断开停止回执后不得提前释放实例。 | `U02/FM-041-TC-05/` | 隔离验证，见记录 |
+| FM-041-TC-06 | FM-041-AC-06 | U02 | Performance · P | 配置切换延迟、停止到确认时间与残存实例数。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U02/FM-041-TC-06/` | 隔离验证，见记录 |
+| FM-041-TC-07 | FM-041-AC-07 | U01 | Contract · T | 核对 disposeExtension(instanceId:Key, rev:Rev) → {state:stopping/released} 的输入类型与响应分支。保留活动依赖时停用拒绝。断开回执后显示停止待查，实例未消失。 | 配置修改不代替停止回执。保留旧实例身份到释放确认。 | 错误不能绕过 资源与执行负责人 的写入边界 | `U01/FM-041-TC-07/` | 隔离验证，见记录 |
+| FM-041-TC-08 | FM-041-AC-08 | U02 | UI · T | 扩展实例管理：disposeInstance，另触发取消或失权 | 丢失停止回执时不得提前显示已释放 | 实例列表区分配置和实际状态，释放后停止订阅 | `U02/FM-041-TC-08/` | 隔离验证，见记录 |
+| FM-041-TC-09 | FM-041-AC-08 | U02 | Live · L | 用真实终端复核 ExtensionStatus，记录对照变体、焦点、回退和重连 | FM-041.01、FM-041.02、FM-041.03。提交时禁止双击，受理、待查与最终结果分开。超时查原键，旧版本保留输入并刷新，撤权清除不可读内容。 | 无过期更新，退出后无残留订阅 | `U02/FM-041-TC-09/` | 隔离验证，见记录 |
+| FM-041-TC-10 | FM-041-AC-09 | U01 | Contract · T | FM-041.01 GET /api/v1/extensions。按原规格样例发送，角色为配置员，按登录或只读条件 | 200 items:Extension[] next:Cursor~。同时展示已配置版本和在用实例 | 读取不新增业务记录 | `U01/FM-041-TC-10/` | 隔离验证，见记录 |
+| FM-041-TC-11 | FM-041-AC-09 | U02 | Integration · L | FM-041.01 · 撤销当前权限或使用不属于本人的对象重试 | 按身份与资源规则拒绝，客户端清理受限内容 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U02/FM-041-TC-11/` | 隔离验证，见记录 |
+| FM-041-TC-12 | FM-041-AC-10 | U01 | Contract · T | FM-041.02 PATCH /api/v1/extensions/{extensionId}。按原规格样例发送，角色为配置员，原请求键 K、当前版本 V | 200 enabled:Bool rev:Rev。仍被强依赖时拒绝，旧实例不提前释放 | 只允许受理该次意图 | `U01/FM-041-TC-12/` | 隔离验证，见记录 |
+| FM-041-TC-13 | FM-041-AC-10 | U02 | Integration · L | FM-041.02 · 同键重放后改参数，另以新键带旧 If-Match 竞争同一修订 | 原结果可查，改意图 409，过期新写 412 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U02/FM-041-TC-13/` | 隔离验证，见记录 |
+| FM-041-TC-14 | FM-041-AC-11 | U01 | Contract · T | FM-041.03 POST /api/v1/extensions/{extensionId}/instances/{instanceId}/dispose。按原规格样例发送，角色为配置员，原请求键 K、当前版本 V | 202 state:stopping/released。按原实例查终态，丢回执不得重复释放 | 只允许受理该次意图 | `U01/FM-041-TC-14/` | 隔离验证，见记录 |
+| FM-041-TC-15 | FM-041-AC-11 | U02 | Integration · L | FM-041.03 · 同键重放后改参数，另以新键带旧 If-Match 竞争同一修订 | 原结果可查，改意图 409，过期新写 412 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U02/FM-041-TC-15/` | 隔离验证，见记录 |
+| FM-041-TC-16 | FM-041-AC-07 | U02 | Contract · T | 由 window.flowmate.listExtensions 走 flowmate:list-extensions，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 扩展实例 的实际结果 | 禁止把旧连接回包注入新目标 | `U02/FM-041-TC-16/` | 隔离验证，见记录 |
+| FM-041-TC-17 | FM-041-AC-07 | U02 | Contract · T | 由 window.flowmate.updateExtensionSelection 走 flowmate:update-extension-selection，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 扩展实例 的实际结果 | 禁止把旧连接回包注入新目标 | `U02/FM-041-TC-17/` | 隔离验证，见记录 |
+| FM-041-TC-18 | FM-041-AC-07 | U02 | Contract · T | 由 window.flowmate.disposeSessionExtensions 走 flowmate:dispose-session-extensions，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 扩展实例 的实际结果 | 禁止把旧连接回包注入新目标 | `U02/FM-041-TC-18/` | 隔离验证，见记录 |
+| FM-041-TC-19 | FM-041-AC-12 | U02 | E2E · L | S16 扩展 · 扩展变更影响单。我要停用发票核对扩展。请分别说明对已运行会话、下次请求和所依赖技能的影响，并列出安全操作顺序。 | 停用不消除在途实例，强依赖可查 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U02/FM-041-TC-19/` | 隔离验证，见记录 |
+| FM-041-TC-20 | FM-041-AC-02 | U01 | Live · L | 在Windows Electron、B 端财务 Web只驱动「分开选择与运行」的输入，保留原调用与目标身份 | 仍有依赖时拒绝停用，解除后新请求不再装配 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-041-TC-20/` | 隔离验证，见记录 |
+| FM-041-TC-21 | FM-041-AC-01 | U02 | Regression · R | 从基线入口重新驱动：复用扩展清单，先查依赖技能与实际权限。启停影响后续请求，当前实例按请求停止、核验停止、释放依次处理。展示目标版本与处理结果。 | 依赖检查可复现，未确认停止的实例不会提前消失。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U02/FM-041-TC-21/` | 隔离验证，见记录 |
 
 **按验收条件回查。** 证据列指首个用例目录，其余路径按上表查阅。只有该行全部适用测试通过后才可改写结果。
 
 | AC | 命令/真实操作 | 通过条件 | 证据路径 | 结果 |
 |---|---|---|---|---|
-| FM-041-AC-01 | B · TC-01、R · TC-21 | 区分新配置和旧实例的扩展管理。依赖检查可复现，未确认停止的实例不会提前消失。 | `U01/FM-041-TC-01/` | Pending |
-| FM-041-AC-02 | T · TC-02、L · TC-20 | 仍有依赖时拒绝停用，解除后新请求不再装配 | `U01/FM-041-TC-02/` | Pending |
-| FM-041-AC-03 | T · TC-03 | 收到确认前仍显示占用，重复释放不产生第二个实例 | `U02/FM-041-TC-03/` | Pending |
-| FM-041-AC-04 | T · TC-04 | 保留依赖该扩展的已授权技能并申请停用。应说明阻塞关系。断开停止回执后不得提前释放实例。 | `U02/FM-041-TC-04/` | Pending |
-| FM-041-AC-05 | L · TC-05 | 依赖检查可复现，未确认停止的实例不会提前消失。 配置修改不代替停止回执。保留旧实例身份到释放确认。 | `U02/FM-041-TC-05/` | Pending |
-| FM-041-AC-06 | P · TC-06 | 在原业务约束内测量配置切换延迟、停止到确认时间与残存实例数，对比同场景基线。 | `U02/FM-041-TC-06/` | Pending |
-| FM-041-AC-07 | T · TC-07、T · TC-16、T · TC-17、T · TC-18 | 保留活动依赖时停用拒绝。断开回执后显示停止待查，实例未消失。 | `U01/FM-041-TC-07/` | Pending |
-| FM-041-AC-08 | T · TC-08、L · TC-09 | 丢失停止回执时不得提前显示已释放 | `U02/FM-041-TC-08/` | Pending |
-| FM-041-AC-09 | T · TC-10、L · TC-11 | 扩展实例。同时展示已配置版本和在用实例 | `U01/FM-041-TC-10/` | Pending |
-| FM-041-AC-10 | T · TC-12、L · TC-13 | 调整启用。仍被强依赖时拒绝，旧实例不提前释放 | `U01/FM-041-TC-12/` | Pending |
-| FM-041-AC-11 | T · TC-14、L · TC-15 | 请求释放。按原实例查终态，丢回执不得重复释放 | `U01/FM-041-TC-14/` | Pending |
-| FM-041-AC-12 | L · TC-19 | S16 · 停用不消除在途实例，强依赖可查 | `U02/FM-041-TC-19/` | Pending |
+| FM-041-AC-01 | B · TC-01、R · TC-21 | 区分新配置和旧实例的扩展管理。依赖检查可复现，未确认停止的实例不会提前消失。 | `U01/FM-041-TC-01/` | 隔离验证，见记录 |
+| FM-041-AC-02 | T · TC-02、L · TC-20 | 仍有依赖时拒绝停用，解除后新请求不再装配 | `U01/FM-041-TC-02/` | 隔离验证，见记录 |
+| FM-041-AC-03 | T · TC-03 | 收到确认前仍显示占用，重复释放不产生第二个实例 | `U02/FM-041-TC-03/` | 隔离验证，见记录 |
+| FM-041-AC-04 | T · TC-04 | 保留依赖该扩展的已授权技能并申请停用。应说明阻塞关系。断开停止回执后不得提前释放实例。 | `U02/FM-041-TC-04/` | 隔离验证，见记录 |
+| FM-041-AC-05 | L · TC-05 | 依赖检查可复现，未确认停止的实例不会提前消失。 配置修改不代替停止回执。保留旧实例身份到释放确认。 | `U02/FM-041-TC-05/` | 隔离验证，见记录 |
+| FM-041-AC-06 | P · TC-06 | 在原业务约束内测量配置切换延迟、停止到确认时间与残存实例数，对比同场景基线。 | `U02/FM-041-TC-06/` | 隔离验证，见记录 |
+| FM-041-AC-07 | T · TC-07、T · TC-16、T · TC-17、T · TC-18 | 保留活动依赖时停用拒绝。断开回执后显示停止待查，实例未消失。 | `U01/FM-041-TC-07/` | 隔离验证，见记录 |
+| FM-041-AC-08 | T · TC-08、L · TC-09 | 丢失停止回执时不得提前显示已释放 | `U02/FM-041-TC-08/` | 隔离验证，见记录 |
+| FM-041-AC-09 | T · TC-10、L · TC-11 | 扩展实例。同时展示已配置版本和在用实例 | `U01/FM-041-TC-10/` | 隔离验证，见记录 |
+| FM-041-AC-10 | T · TC-12、L · TC-13 | 调整启用。仍被强依赖时拒绝，旧实例不提前释放 | `U01/FM-041-TC-12/` | 隔离验证，见记录 |
+| FM-041-AC-11 | T · TC-14、L · TC-15 | 请求释放。按原实例查终态，丢回执不得重复释放 | `U01/FM-041-TC-14/` | 隔离验证，见记录 |
+| FM-041-AC-12 | L · TC-19 | S16 · 停用不消除在途实例，强依赖可查 | `U02/FM-041-TC-19/` | 隔离验证，见记录 |
 
 **本版回归。** 保留扩展实例的原始职责与验收边界。此项不消费新 OA 接口，既有行为按原用例回归。 将结果与原始业务回执对照，按本章用例目录保留脱敏证据。未测项保持 Pending。
 
@@ -214,7 +214,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境与验证基线就绪。逐项核实 Merged 或有明确范围授权的 LocalVerified，当前未核准。
-- 执行授权：本次仅授权文档和 GitHub Issue 同步。未进入 Ready。随 W4 汇合（FM-027）。
+- [x] 已核对前置合并、隔离环境和基线。
+- 执行授权：按 W0–W9 Goal 授权实施与交付。随 W4 汇合（FM-027）。
 - 停止：先核对 M1 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据按总控与 PLAN 分项保存。 超出文件清单、失权、数据不可恢复或未决外部效果必须停止对应步骤。
 - 完成：所有适用 AC、T、L、P、R 和门禁有可复核证据，清理完成且未决项已处理。分别记录本地、实机、提交、CI、审核、合并与关闭。
