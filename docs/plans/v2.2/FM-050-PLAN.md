@@ -1,6 +1,6 @@
 # PLAN — 核验本地唯一写者与启动修正
 
-> 任务 ID: FM-050 | 任务规格：[FM-050](../../issue/FM-050-核验本地唯一写者与启动修正.md) [GitHub #85](https://github.com/ChaoDiDiaoAA/Flowmate/issues/85)（唯一 Issue） | 实施计划：[PLAN.md](./FM-050-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
+> 任务 ID: FM-050 | 任务规格：[FM-050](../../issue/FM-050-核验本地唯一写者与启动修正.md) [GitHub #85](https://github.com/ChaoDiDiaoAA/Flowmate/issues/85)（唯一 Issue） | 实施计划：[PLAN.md](./FM-050-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #128](https://github.com/ChaoDiDiaoAA/Flowmate/pull/128) · ff657a5<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L415) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W2 / Lane L · 本地运行时负责人 · G9 本地与部署 · 验证排位 9 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -97,7 +97,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-050-TC-15。从「串行化同库写入」触发一次并观察「事务失败无残留，通知失败不撤销已提交结果」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测打开原库耗时、待处理扫描量、二次修正增量与活动写者数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，空库、错误根、第二写者必须拒绝。未确认写入查旧回执，不借自托管服务修复本地数据。 检查 U01/after。
-- [ ] Commit/PR：FM-050-U01「串行化同库写入」关联 FM-050，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-050-U01「串行化同库写入」关联 FM-050，高风险，建议第 1 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ### U02 — 限定原宿主恢复
 
@@ -111,7 +111,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-050-TC-16。从「限定原宿主恢复」触发一次并观察「本地不依赖 PG，服务断线后 Host 不接管」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测打开原库耗时、待处理扫描量、二次修正增量与活动写者数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，同一根只允许一个实际写者。原服务断线不可启动第二 Host。复查 personal_agents、invoice_work_attempt_stop_requests、invoice_work_model_bindings 与旧根会话。观测过期不删除原反馈。 检查 U02/after。
-- [ ] Commit/PR：FM-050-U02「限定原宿主恢复」关联 FM-050，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-050-U02「限定原宿主恢复」关联 FM-050，高风险，建议第 2 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ### U03 — 验证冷启与关闭
 
@@ -125,7 +125,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-050-TC-06。在隔离旧根建立 W41，分别测试 Host 退出与显式后台服务存活。断开 Docker 后仍可开原库，二次对账新增修正为零。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测打开原库耗时、待处理扫描量、二次修正增量与活动写者数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，事务抛错应回滚，提交后通知失败不得抹掉原记录。第二实例不能抢写。 检查 U03/after。
-- [ ] Commit/PR：FM-050-U03「验证冷启与关闭」关联 FM-050，高风险，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-050-U03「验证冷启与关闭」关联 FM-050，高风险，建议第 3 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -146,7 +146,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - 隔离环境与 fixture：隔离旧根、已有 Work、一个持写权的服务和损坏绑定副本。使用合成数据与独立身份。禁止生产凭据。每个反例恢复独立起点。
 - 失败尝试：记录实际退出码、失败输入、脱敏日志、必要截图与回执。失败后换运行目录，不覆盖旧证。
 - 清理：结束本轮监听、临时进程和测试会话，释放本轮夹具并复查原始数据及证据仍可读。禁止删除持久卷或停止共享服务。
-- 未验证/阻塞：见[本轮实验](../../verification/issue-FM-050/contracts/windows-20261226/results.md)。Mock、静态回放与实机结果分别记录。Docker 引擎与 PG 尚无本版实机通过证据。
+- 未验证/阻塞：见[本轮实验](../../verification/issue-FM-050/contracts/windows-20261226/results.md)。Mock、静态回放与实机结果分别记录。按本项验证记录区分隔离实测和生产切换。
 - 证据根（拟）：`docs/verification/issue-FM-050/contracts/<run-id>/`。以运行号替换占位，各表相对路径接在此根之后。每项记录被测版本、环境、操作及清理结果。
 
 **测试用例矩阵。** 先按指定方法准备输入。L 在目标端执行，T 走定向测试。角色、原版本与权限沿用本项夹具。需要外部效果的反例只对获准测试接缝注入。

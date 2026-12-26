@@ -10,7 +10,7 @@
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-051 · v2.2.8 · 已认领 · 本地验收通过 · M1 / W2 / Z · 推荐第 9 轮** · [GitHub #86](https://github.com/ChaoDiDiaoAA/Flowmate/issues/86)（Open）。部署目录与数据库、原生卷的生命周期不同。旧远程入口不能直接当本机部署使用。
+**FM-051 · v2.2.8 · 主线复验通过 · 已交付 · M1 / W2 / Z · 推荐第 9 轮** · [GitHub #86](https://github.com/ChaoDiDiaoAA/Flowmate/issues/86)（Closed） · [PR #129](https://github.com/ChaoDiDiaoAA/Flowmate/pull/129)、[PR #130](https://github.com/ChaoDiDiaoAA/Flowmate/pull/130) · 6adcd46。部署目录与数据库、原生卷的生命周期不同。旧远程入口不能直接当本机部署使用。
 
 1. **容器接线的可核验结果**：
    - 替换成未登记地址或旧公钥，拨号及数据传输均为零。从 Worker 不得直连 PG。

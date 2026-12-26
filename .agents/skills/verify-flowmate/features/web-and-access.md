@@ -28,3 +28,16 @@ node node_modules/@playwright/test/cli.js test tests/desktop/service-mode.e2e.te
 ## Gotchas
 
 身份测试使用受控授权。跨组织授权不能替代研究资料、私有历史及每个业务写入点的独立核验。原件与解析不能靠同名配对。旧库归属只在专属副本中试迁移，不对当前产品库运行。正式部署未配置企业身份源时，不能把页面拒绝状态记成真实登录通过。
+
+## W2 与 W3 补充验证
+
+- [私有目录](../../../../docs/verification/issue-FM-028/contracts/windows-20261226/results.md)。在已接入本人目录处理器的隔离 Web 站点进入工作区。两个组织使用相同目录名，刷新确认各自 ID 和计数。切换前输入未保存名称，返回原目录核对草稿已清除。撤权后不保留目录卡片。
+- [本地宿主](../../../../docs/verification/issue-FM-050/contracts/windows-20261226/results.md)。使用原安装副本，无 Docker 时恢复原库。关闭后的请求不能进入原生层。
+- [本机部署](../../../../docs/verification/issue-FM-051/contracts/windows-20261226/results.md)。仅在已登记的本机项目核对 SSH、网络和卷。共享 PG 不随项目停止。
+- [业务事务](../../../../docs/verification/issue-FM-052/contracts/windows-20261226/results.md)。只在新建的隔离库执行。丢失提交回包时重查原凭证，回滚和跨工作区读取不泄露业务数据。
+- [原生卷](../../../../docs/verification/issue-FM-053/contracts/windows-20261226/results.md)。只读核验不唤醒任务。只对测试进程执行中断，五次无进展后核对停驻和中止标记。
+- [执行许可](../../../../docs/verification/issue-FM-054/contracts/windows-20261226/results.md)。#89 尚未合并。登录自启、关机和休眠等设备场景不得用进程内事件抵扣。
+
+```powershell
+bun --no-env-file test --isolate --timeout 30000 ./tests/workspace/private-folders.integration.test.ts ./tests/desktop/cloud-ssh-launch.integration.test.ts ./tests/runtime-durable/storage.integration.test.ts ./tests/runtime-durable/pa-restart.integration.test.ts
+```

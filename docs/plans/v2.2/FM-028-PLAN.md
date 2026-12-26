@@ -1,6 +1,6 @@
 # PLAN — 为本人建立可持久查询的一级私有目录
 
-> 任务 ID: FM-028 | 任务规格：[FM-028](../../issue/FM-028-为本人建立可持久查询的一级私有目录.md) [GitHub #63](https://github.com/ChaoDiDiaoAA/Flowmate/issues/63)（唯一 Issue） | 实施计划：[PLAN.md](./FM-028-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
+> 任务 ID: FM-028 | 任务规格：[FM-028](../../issue/FM-028-为本人建立可持久查询的一级私有目录.md) [GitHub #63](https://github.com/ChaoDiDiaoAA/Flowmate/issues/63)（唯一 Issue） | 实施计划：[PLAN.md](./FM-028-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #134](https://github.com/ChaoDiDiaoAA/Flowmate/pull/134) · 33504a4<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L421) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W3 / Lane S · 工作区与记忆负责人 · G3 存储、G4 交接 · 验证排位 12 · 常规验证<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -122,7 +122,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-028-TC-22。从「限定一级归属」触发一次并观察「同主重名拒绝，异主可同名，改名不改 ID」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测列表计数耗时及跨主体误命中数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，异主同名可创建。同一主体重复名称、非法名称与旧版本修改按提案分别验证 409、422、412。越界与不存在对外一致。不得按名称合并旧数据。 检查 U01/after。
-- [ ] Commit/PR：FM-028-U01「限定一级归属」关联 FM-028，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-028-U01「限定一级归属」关联 FM-028，常规，建议第 1 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ### U02 — 投影私有列表
 
@@ -136,7 +136,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-028-TC-23。从「投影私有列表」触发一次并观察「撤权后同名目录的数量和内容都不可见」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测列表计数耗时及跨主体误命中数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，目录名只用于展示和同用户去重，复合归属贯穿查询及写入，业务台账独立保留。 检查 U02/after。
-- [ ] Commit/PR：FM-028-U02「投影私有列表」关联 FM-028，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-028-U02「投影私有列表」关联 FM-028，常规，建议第 2 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ### U03 — 切换目录
 
@@ -150,7 +150,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-028-TC-06。两个组织和两位用户分别创建月末复核。改名并重新登录，核对 ID 稳定、对方搜索与计数无泄露。切目录后原草稿和焦点不可见，团队业务台账保持不变。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测列表计数耗时及跨主体误命中数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，同一账号输入规范化后相同的名称、空白及 33 字名称。分别核对冲突与非法输入，另一账号同名目录仍能独立创建。 检查 U03/after。
-- [ ] Commit/PR：FM-028-U03「切换目录」关联 FM-028，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-028-U03「切换目录」关联 FM-028，常规，建议第 3 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 

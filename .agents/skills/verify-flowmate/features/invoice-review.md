@@ -37,3 +37,21 @@ node node_modules/@playwright/test/cli.js test tests/desktop/resources.e2e.test.
 候选准备没有点击“处理发票”按钮。保存与打开文件的原生对话框使用替身，因此不证明操作系统对话框的手工交互。导出字节、接受回执与重启结果由测试核对；导出文件和数据库随临时 userData 清理。该配方没有持久截图或导出附件，应保留完整运行日志。
 
 合成材料和受控模型不证明真实发票识别质量，也不验证 Host 内的 OCR 能力。Fill 使用已保存的模型选择，普通助手的会话模型偏好保持独立。结果待确认时必须先查询原回执。
+
+## W3 单票复验
+
+在 Windows 上执行以下命令。Electron 使用受控模型和合成原件。
+
+```powershell
+bun --no-env-file test --isolate --timeout 30000 ./tests/data/documents.integration.test.ts ./tests/core/application/cloud-material-upload.integration.test.ts ./tests/data/documents-owner.integration.test.ts ./tests/data/prepare-invoice-input.integration.test.ts ./tests/experiments/material-intake.integration.test.ts ./tests/finance/invoice-registration.integration.test.ts
+bun --no-env-file test --isolate --timeout 30000 ./tests/core/application/document-owner.integration.test.ts ./tests/core/application/personal-admission.integration.test.ts ./tests/finance/evidence-locator.integration.test.ts
+bun --no-env-file test --isolate --timeout 30000 ./tests/employee-invoice/owner.integration.test.ts ./tests/finance/invoice-candidates.integration.test.ts ./tests/employee-invoice/validation.unit.test.ts ./tests/core/storage/tool-calls.integration.test.ts
+bun --no-env-file test --isolate --timeout 30000 ./tests/core/storage/invoice-edit-owner.integration.test.ts ./tests/finance/review-decisions.integration.test.ts ./tests/core/application/cloud-desktop-review.integration.test.ts ./tests/desktop/invoice-form.unit.test.ts ./tests/desktop/invoice-form-bridge.unit.test.ts ./tests/core/application/personal-admission.integration.test.ts
+```
+
+1. [登记](../../../../docs/verification/issue-FM-013/contracts/windows-20261226/results.md)。同名两版分别查回。取消拍照没有上传，解析失败只重试原件，移出台账后原字节仍在。
+2. [原页](../../../../docs/verification/issue-FM-014/contracts/windows-20261226/results.md)。先打开 A，再切换 B 并重开 A。撤权后原件和引文均不可读，单独获准的历史可查。退出后预览 URL 归零。
+3. [核查](../../../../docs/verification/issue-FM-015/contracts/windows-20261226/results.md)。缺少销售方税号时桌面显示“原件未载明”。确认只提问不增候选，保存需原工具回执。
+4. [复核](../../../../docs/verification/issue-FM-016/contracts/windows-20261226/results.md)。两个窗口复核同一版。旧窗口保留草稿且不产生决定。保存后待复核，接受或拒绝不能替代事项处置。
+
+Web 阅读器、核查与复核组件使用隔离装配。分别核对其数据源和真实主导航接线，不能从组件通过推断生产入口可用。

@@ -1,6 +1,6 @@
 # PLAN — 接入既有 PostgreSQL 并迁移业务事务
 
-> 任务 ID: FM-052 | 任务规格：[FM-052](../../issue/FM-052-接入既有PostgreSQL并迁移业务事务.md) [GitHub #87](https://github.com/ChaoDiDiaoAA/Flowmate/issues/87)（唯一 Issue） | 实施计划：[PLAN.md](./FM-052-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
+> 任务 ID: FM-052 | 任务规格：[FM-052](../../issue/FM-052-接入既有PostgreSQL并迁移业务事务.md) [GitHub #87](https://github.com/ChaoDiDiaoAA/Flowmate/issues/87)（唯一 Issue） | 实施计划：[PLAN.md](./FM-052-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #131](https://github.com/ChaoDiDiaoAA/Flowmate/pull/131) · 472f3d0<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L417) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W2 / Lane S · 业务存储负责人 · G9 本地与部署 · 验证排位 10 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -93,7 +93,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-052-TC-10。从「隔离业务主键」触发一次并观察「同号对象隔离，停止凭据及模型绑定可反查」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测事务和锁等待 p95、连接归还数、同修订提交数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，按实例和工作区隔离键、条件更新和重放。连接中断先查原操作，不能降级回旧 SQLite 双写。 检查 U01/after。
-- [ ] Commit/PR：FM-052-U01「隔离业务主键」关联 FM-052，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-052-U01「隔离业务主键」关联 FM-052，高风险，建议第 1 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ### U02 — 提交完整业务事实
 
@@ -107,7 +107,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-052-TC-11。从「提交完整业务事实」触发一次并观察「两个连接竞争一个修订仅一方成功，回滚后无事件泄漏」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测事务和锁等待 p95、连接归还数、同修订提交数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，按业务事务移植同步 SQL，同一连接读写并校验授权、唯一性和外键。首期一工作区一 Authority，所有 ID 加实例和工作区范围。审计 operation、stop_requests、model_bindings、memory_grants、源文件与序列。旧业务库迁移后禁写。派发只持久化意图，禁止在 PG 事务内调用 Runtime。 检查 U02/after。
-- [ ] Commit/PR：FM-052-U02「提交完整业务事实」关联 FM-052，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-052-U02「提交完整业务事实」关联 FM-052，高风险，建议第 2 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ### U03 — 接入 Authority
 
@@ -121,7 +121,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-052-TC-06。用两个隔离工作区提交同号 Work，检查各自可见性。并发更新同一修订只允许一方生效。回滚试验后无脏事件，连接池归还。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测事务和锁等待 p95、连接归还数、同修订提交数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，在 COMMIT 回包前断开，重连查原凭证。相同请求不能新增一笔补件或重复决定。 检查 U03/after。
-- [ ] Commit/PR：FM-052-U03「接入 Authority」关联 FM-052，高风险，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-052-U03「接入 Authority」关联 FM-052，高风险，建议第 3 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -143,7 +143,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - 隔离环境与 fixture：两工作区同号事项、旧 SQLite 只读副本、获准 PG 专库与两条独立连接。使用合成数据与独立身份。禁止生产凭据。每个反例恢复独立起点。
 - 失败尝试：记录实际退出码、失败输入、脱敏日志、必要截图与回执。失败后换运行目录，不覆盖旧证。
 - 清理：结束本轮监听、临时进程和测试会话，释放本轮夹具并复查原始数据及证据仍可读。禁止删除持久卷或停止共享服务。
-- 未验证/阻塞：见[本轮实验](../../verification/issue-FM-052/contracts/windows-20261226/results.md)。Mock、静态回放与实机结果分别记录。Docker 引擎与 PG 尚无本版实机通过证据。
+- 未验证/阻塞：见[本轮实验](../../verification/issue-FM-052/contracts/windows-20261226/results.md)。Mock、静态回放与实机结果分别记录。按本项验证记录区分隔离实测和生产切换。
 - 证据根（拟）：`docs/verification/issue-FM-052/contracts/<run-id>/`。以运行号替换占位，各表相对路径接在此根之后。每项记录被测版本、环境、操作及清理结果。
 
 **测试用例矩阵。** 先按指定方法准备输入。L 在目标端执行，T 走定向测试。角色、原版本与权限沿用本项夹具。需要外部效果的反例只对获准测试接缝注入。

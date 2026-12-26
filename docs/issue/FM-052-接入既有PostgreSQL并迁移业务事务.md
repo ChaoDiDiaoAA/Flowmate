@@ -10,7 +10,7 @@
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-052 · v2.2.8 · 已认领 · 本地验收通过 · M1 / W2 / S · 推荐第 10 轮** · [GitHub #87](https://github.com/ChaoDiDiaoAA/Flowmate/issues/87)（Open）。当前服务端组装仍依赖 SQLite。仅替换连接地址无法保存 PG 事务语义。
+**FM-052 · v2.2.8 · 主线复验通过 · 已交付 · M1 / W2 / S · 推荐第 10 轮** · [GitHub #87](https://github.com/ChaoDiDiaoAA/Flowmate/issues/87)（Closed） · [PR #131](https://github.com/ChaoDiDiaoAA/Flowmate/pull/131) · 472f3d0。当前服务端组装仍依赖 SQLite。仅替换连接地址无法保存 PG 事务语义。
 
 1. **业务专库的可核验结果**：
    - 在 COMMIT 回包前断开，重连查原凭证。相同请求不能新增一笔补件或重复决定。

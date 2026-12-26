@@ -1,6 +1,6 @@
 # PLAN — 建立本机 Docker 三服务与受限桥接
 
-> 任务 ID: FM-051 | 任务规格：[FM-051](../../issue/FM-051-建立本机Docker三服务与受限桥接.md) [GitHub #86](https://github.com/ChaoDiDiaoAA/Flowmate/issues/86)（唯一 Issue） | 实施计划：[PLAN.md](./FM-051-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
+> 任务 ID: FM-051 | 任务规格：[FM-051](../../issue/FM-051-建立本机Docker三服务与受限桥接.md) [GitHub #86](https://github.com/ChaoDiDiaoAA/Flowmate/issues/86)（唯一 Issue） | 实施计划：[PLAN.md](./FM-051-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #129](https://github.com/ChaoDiDiaoAA/Flowmate/pull/129)、[PR #130](https://github.com/ChaoDiDiaoAA/Flowmate/pull/130) · 6adcd46<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L416) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W2 / Lane Z · 本机部署负责人 · G9 本地与部署 · 验证排位 9 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -96,7 +96,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-051-TC-13。从「确定三服务配置」触发一次并观察「配置展开后无第二个 PG、无 Docker 管理套接字、Worker 无网络」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测控制面就绪时间、SSH 握手耗时及意外对外监听数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，上下文远程、主机密钥变化、缺卷或端口冲突均拒绝启动，不创建替代卷。控制器只接受本机受信请求。 SSH 会话和启动参数由此项从旧 24 接收，部署定义保留在仓库拟定目录，部署副本由获准 Windows 控制器安装。 检查 U01/after。
-- [ ] Commit/PR：FM-051-U01「确定三服务配置」关联 FM-051，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-051-U01「确定三服务配置」关联 FM-051，高风险，建议第 1 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ### U02 — 拒绝错误目标
 
@@ -110,7 +110,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-051-TC-14。从「拒绝错误目标」触发一次并观察「远程 context 或更换公钥时拨号零次」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测控制面就绪时间、SSH 握手耗时及意外对外监听数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，计划把固定版本镜像的 compose.yaml 和非敏感配置交给 Windows 控制器，控制与执行分 profile。三服务 restart 为 no，127.0.0.1:2222 仅为建议端口。desktop_rpc、runtime_rpc、callback_rpc 分目录，ssh_identity 只读，业务文件和原生数据分卷。升级前备份并在副本恢复，不重建既有 PG。 检查 U02/after。
-- [ ] Commit/PR：FM-051-U02「拒绝错误目标」关联 FM-051，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-051-U02「拒绝错误目标」关联 FM-051，高风险，建议第 2 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ### U03 — 验收控制面启停
 
@@ -124,7 +124,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-051-TC-06。在获批测试机核对三服务的 UID、只读挂载和网络矩阵。单独启动控制面不得派发。停用本项目后共享 PG 与旁路应用仍可用。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测控制面就绪时间、SSH 握手耗时及意外对外监听数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，替换成未登记地址或旧公钥，拨号及数据传输均为零。从 Worker 不得直连 PG。 检查 U03/after。
-- [ ] Commit/PR：FM-051-U03「验收控制面启停」关联 FM-051，高风险，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-051-U03「验收控制面启停」关联 FM-051，高风险，建议第 3 顺位。合并记录见页首，已完成 OCR，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -146,7 +146,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - 隔离环境与 fixture：经批准的 Windows 隔离机、测试 host key、不可达端口、独立卷及共享 PG 旁路探针。使用合成数据与独立身份。禁止生产凭据。每个反例恢复独立起点。
 - 失败尝试：记录实际退出码、失败输入、脱敏日志、必要截图与回执。失败后换运行目录，不覆盖旧证。
 - 清理：结束本轮监听、临时进程和测试会话，释放本轮夹具并复查原始数据及证据仍可读。禁止删除持久卷或停止共享服务。
-- 未验证/阻塞：见[本轮实验](../../verification/issue-FM-051/contracts/windows-20261226/results.md)。Mock、静态回放与实机结果分别记录。Docker 引擎与 PG 尚无本版实机通过证据。
+- 未验证/阻塞：见[本轮实验](../../verification/issue-FM-051/contracts/windows-20261226/results.md)。Mock、静态回放与实机结果分别记录。按本项验证记录区分隔离实测和生产切换。
 - 证据根（拟）：`docs/verification/issue-FM-051/contracts/<run-id>/`。以运行号替换占位，各表相对路径接在此根之后。每项记录被测版本、环境、操作及清理结果。
 
 **测试用例矩阵。** 先按指定方法准备输入。L 在目标端执行，T 走定向测试。角色、原版本与权限沿用本项夹具。需要外部效果的反例只对获准测试接缝注入。
