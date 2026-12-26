@@ -50,3 +50,7 @@ bun --no-env-file test --isolate --timeout 30000 ./tests/desktop/cloud-ssh-launc
 ```
 
 私钥、主机登记和测试工作区 ID 留在部署目录或 SSH 卷内。回退先停本项目，保留卷与客户端身份。未触发远程 CI。
+
+## Windows 主线复验
+
+PR #129 合并后，Windows 检出 CRLF，部署副本保留 LF。首次主线复验在启动前得到 compose_mismatch。修正后只统一 CRLF 和 LF，缩进变化或端口改成全网卡仍会拒绝。保留原部署副本重试，SSH 返回 execution_locked，停机后 PG 正常。部署类型检查、桌面构建和 26 项测试通过，共 139 条断言。
