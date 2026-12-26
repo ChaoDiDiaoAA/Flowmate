@@ -1,3 +1,4 @@
+import {WorkMemoryConsent} from './work-memory/consent.tsx';
 import {FolderPreferences,type PreferencePort} from '../../../../packages/ui/src/preferences/folder-preferences.tsx';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createCloudPersonalBridge } from './cloud-personal-bridge.ts';
@@ -122,6 +123,7 @@ export function MemorySettingsPanel(props: { preferences?: PreferencePort; hostE
     void load(token).catch(cause => { if (generation.current === token) setError(cause instanceof Error ? cause.message : '记忆服务暂不可用。'); });
     return () => { generation.current++; };
   }, [client, props.hostEpoch, props.ready]);
+  useEffect(() => { setContent(''); setScope('source'); }, [target, workspace, source, inputId, workId, phaseId, props.hostEpoch]);
   useEffect(() => { setSearchResult(null); }, [target, source, inputId, workId, phaseId, searchQuery, props.sessionId]);
   async function readChatInputs(sessionId: number, beforeInputId?: number) {
     const page = need(await window.flowmate.listSessionInputs({ sessionId, ...(beforeInputId === undefined ? {} : { beforeInputId }), limit: 50 }));
@@ -340,6 +342,7 @@ export function MemorySettingsPanel(props: { preferences?: PreferencePort; hostE
           <div className="memory-settings-form">
             <p className="memory-settings-muted">会话分支沿用原会话的记忆授权。</p>
             {sourceFields('save')}
+            {originalSource?.kind === 'work' && <WorkMemoryConsent {...originalSource} local={target === 'local'} shared={scope === 'personal'}/>}
             <label>记忆内容 <textarea value={content} maxLength={65000} disabled={busy} onChange={event => setContent(event.target.value)} /></label>
             <label>授权范围 <select aria-label="授权范围" value={scope} disabled={busy} onChange={event => setScope(event.target.value as typeof scope)}>
               <option value="source">{sourceIsSession ? '当前会话' : '当前事项'}</option>
