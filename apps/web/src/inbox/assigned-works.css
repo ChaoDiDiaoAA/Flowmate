@@ -1,0 +1,8 @@
+.assigned-inbox { max-width: 44rem; margin: auto; font: 15px/1.6 -apple-system, "Microsoft YaHei", sans-serif; color: CanvasText; overflow-wrap: anywhere; }
+.assigned-inbox header, .assigned-inbox label { display: flex; gap: .6rem; justify-content: space-between; align-items: center; min-height: 44px; }
+.assigned-inbox button, .assigned-inbox select, .assigned-inbox fieldset { background: Canvas; color: inherit; font: inherit; border-radius: 10px; border: 1px solid color-mix(in srgb, currentColor 18%, transparent); padding: .65rem .9rem; min-height: 44px; }
+.assigned-inbox > button { display: block; text-align: left; width: 100%; margin: .5rem 0; }
+.assigned-inbox select { max-width: 70%; }
+.assigned-inbox h2 { font-size: 1.15rem; }
+.assigned-inbox button:not(:disabled):hover { background: color-mix(in srgb, #347aec 12%, Canvas); }
+.assigned-inbox fieldset label { justify-content: start; }
