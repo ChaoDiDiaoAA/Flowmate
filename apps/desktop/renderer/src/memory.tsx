@@ -1,3 +1,4 @@
+import {FolderPreferences,type PreferencePort} from '../../../../packages/ui/src/preferences/folder-preferences.tsx';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createCloudPersonalBridge } from './cloud-personal-bridge.ts';
 import { z } from 'zod';
@@ -51,7 +52,7 @@ function cloudMemory(workspaceId: string): MemoryApi {
   };
 }
 
-export function MemorySettingsPanel(props: { hostEpoch: number; ready: boolean; sessionId: number | null; onOpenManagement?: () => void }) {
+export function MemorySettingsPanel(props: { preferences?: PreferencePort; hostEpoch: number; ready: boolean; sessionId: number | null; onOpenManagement?: () => void }) {
   const sectionId = useId();
   const [section, setSection] = useState<(typeof memorySections)[number]['id']>('policy');
   const [workspace, setWorkspace] = useState<string | null>(null), [target, setTarget] = useState<'local' | 'cloud'>('local');
@@ -256,6 +257,8 @@ export function MemorySettingsPanel(props: { hostEpoch: number; ready: boolean; 
         {props.onOpenManagement && <button className="memory-settings-link" type="button" id="settings-openviking-entry" onClick={props.onOpenManagement}>打开 OpenViking</button>}
       </div>
     </header>
+    {target === 'local' && props.ready && props.preferences &&
+      <FolderPreferences key={props.hostEpoch} {...props.preferences}/>}
     <div className="memory-settings-tabs" role="tablist" aria-label="长期记忆功能">
       {memorySections.map(({ id, label }, index) => <button key={id} type="button" role="tab"
         id={`${sectionId}-tab-${id}`} aria-controls={`${sectionId}-panel-${id}`}

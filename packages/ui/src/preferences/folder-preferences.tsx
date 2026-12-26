@@ -1,0 +1,87 @@
+import {useEffect,useRef,useState} from 'react';
+
+type Source={kind:'manual'}|{kind:'message';sourceSessionId:number;sourceMessageId:number};
+type Memory={memoryId:number;rev:number;text:string;source:Source;consentAt:string};
+type Change={kind:'save';text:string;source:Source}|{kind:'forget';memoryId:number;rev:number}|{kind:'policy';enabled:boolean};
+export type PreferencePort={
+  scope:string;folderId:number;engine:string;enabled:boolean;source:Source;
+  list(query:string,cursor:string|null,signal:AbortSignal):Promise<{items:Memory[];next:string|null}>;
+  change(intent:Change,key:string):Promise<{operationId?:string}>;
+};
+const describe=(source:Source)=>source.kind==='manual'?'手动录入':'会话 '+source.sourceSessionId+' · 消息 '+source.sourceMessageId;
+
+export function FolderPreferences(props:PreferencePort){
+  return <Preferences key={JSON.stringify([props.scope,props.folderId,props.source])} {...props}/>;
+}
+
+function Preferences({engine,enabled,source,list,change}:PreferencePort){
+  const [text,edit]=useState(''),[confirmed,confirm]=useState(false);
+  const [search,searchFor]=useState(''),[query,request]=useState({q:'',cursor:null as string|null});
+  const [items,setItems]=useState<Memory[]>([]),[next,setNext]=useState<string|null>(null);
+  const [loading,load]=useState(true),[saving,save]=useState(false);
+  const [message,notify]=useState('');
+  const [pending,hold]=useState<{intent:Change;key:string}|null>(null);
+  const busy=useRef(false);
+  useEffect(()=>{
+    const controller=new AbortController();
+    const {signal}=controller;
+    load(true);
+    if(!query.cursor){setItems([]);setNext(null);}
+    void list(query.q,query.cursor,signal).then(page=>{
+      if(signal.aborted)return;
+      setItems(old=>query.cursor?[...old,...page.items]:page.items);
+      setNext(page.next);load(false);
+    },()=>{
+      if(signal.aborted)return;
+      setItems([]);setNext(null);load(false);notify('无法读取偏好，请重新查询。');
+    });
+    return ()=>controller.abort();
+  },[list,query,enabled]);
+  async function submit(intent:Change){
+    if(busy.current)return;
+    busy.current=true;save(true);notify('');
+    const operation=pending??{intent,key:crypto.randomUUID()};
+    try{
+      const result=await change(operation.intent,operation.key);
+      if(operation.intent.kind==='save'){edit('');confirm(false);}
+      hold(null);
+      notify(result.operationId?'已停止召回，清理操作号 '+result.operationId:'已更新。');
+    }catch(status){
+      if(typeof status==='number'&&status>=400&&status<500){
+        hold(null);
+        if([401,403,404].includes(status)){edit('');confirm(false);searchFor('');}
+        notify('记录或权限已变化，请重新核对。');
+      }else{
+        hold(operation);notify('操作结果待确认，请核对原操作。');
+      }
+    }finally{
+      busy.current=false;save(false);request({q:query.q,cursor:null});
+    }
+  }
+  return <section aria-label="文件夹偏好">
+    <h3>文件夹偏好</h3>
+    <p>当前服务 {engine} · {enabled?'允许召回':'召回已暂停'}</p>
+    <fieldset disabled={saving||!!pending}>
+      <legend>{describe(source)}</legend>
+      <label>偏好内容<textarea value={text} maxLength={2000} onChange={e=>{edit(e.target.value);confirm(false);}}/></label>
+      <label><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/>仅在本人的当前文件夹中跨会话使用</label>
+      <button type="button" disabled={!confirmed||!text.trim()} onClick={()=>void submit({kind:'save',source,text})}>确认保存偏好</button>
+      <button type="button" onClick={()=>void submit({kind:'policy',enabled:!enabled})}>{enabled?'暂停召回':'恢复召回'}</button>
+    </fieldset>
+    {pending&&<button disabled={saving} type="button" onClick={()=>void submit(pending.intent)}>核对原操作</button>}
+    {message&&<p role="status">{message}</p>}
+    <form onSubmit={event=>{event.preventDefault();notify('');request({q:search,cursor:null});}}>
+      <label>搜索偏好<input value={search} onChange={e=>searchFor(e.target.value)}/></label>
+      <button disabled={saving}>查询偏好</button>
+    </form>
+    {loading&&<p role="status">读取中…</p>}
+    {!loading&&!items.length&&<p>没有可见偏好。</p>}
+    <ul>{items.map(item=><li key={item.memoryId}>
+      <p>{item.text}</p><small>{describe(item.source)} · {new Date(item.consentAt).toLocaleString('zh-CN')}</small>
+      <button type="button" disabled={saving||!!pending} onClick={()=>{
+        if(window.confirm('遗忘此偏好并停止召回？'))void submit({kind:'forget',memoryId:item.memoryId,rev:item.rev});
+      }}>遗忘</button>
+    </li>)}</ul>
+    {next&&<button type="button" disabled={loading||saving} onClick={()=>request({...query,cursor:next})}>更多偏好</button>}
+  </section>;
+}
