@@ -11,7 +11,7 @@ description: "在 Windows 上复用 Flowmate 现有 Electron 测试，验证桌�
 
 2026-12-15：Node.js 24.23.0、Bun 1.4.4 下，聊天、研究和发票三条地图配方均实际通过。最终类型检查与桌面构建通过。完整工程入口首轮失败，修复后采用相关文件定向复验；尚无修复后一次性全绿结果和远端 CI。分阶段记录见 [DEVELOP.md](../../../DEVELOP.md) 第二节。
 
-需要 Windows x64、Node.js 24、Bun 1.4.4、已按锁文件安装的依赖和 Electron。本轮通过命令进程的 PATH 使用独立 Bun 1.4.4，没有替换系统 Bun 1.4.5。复验前确认所用版本。缺失依赖时按 [开发指南](../../../docs/public/development.zh-CN.md)处理，不自动切换包管理器或升级依赖。
+需要 Windows x64、Node.js 24、Bun 1.4.5、已按锁文件安装的依赖和 Electron。直接使用本机默认 Bun。复验前确认所用版本。缺失依赖时按 [开发指南](../../../docs/public/development.zh-CN.md)处理，不自动切换包管理器或升级依赖。
 
 ## Launch
 
@@ -23,6 +23,24 @@ if ($LASTEXITCODE -ne 0) { throw '桌面构建失败，停止验证。' }
 下方测试自己创建临时 userData、SQLite 和回环 Provider，并启动真实 Electron。不要提前运行使用正式数据的 `bun run dev` 来替代隔离实例。测试通过 `firstWindow`、真实界面选择器和状态断言判断应用是否可用。
 
 ## Doctor
+
+### 隔离桌面与四端演示站
+
+使用 Windows x64、Node.js 24、本机 Bun 1.4.5、Chrome 和上一步构建的 Electron。先在项目根目录运行以下命令。
+
+```powershell
+bun --no-env-file test --isolate --timeout 30000 ./tests/verification/isolation-doctor.integration.test.ts
+if ($LASTEXITCODE -ne 0) { throw '隔离验证失败' }
+node --import tsx scripts/verification/doctor.ts desktop
+```
+
+入口在临时目录下分别创建 product、evaluation、materials。Electron 必须返回就绪状态，且 userData 指向本轮的 product。Chrome 用四个独立上下文访问回环地址，分别打开 OA 审批并检查平台回放入口。网页是静态演示，formalService 为 false。不得将此结果计作正式 API 或真实审批验收。
+
+只查静态资源时运行 `node --import tsx scripts/verification/doctor.ts static`。可在模式后指定测试端口。默认端口为 0，由系统分配。已占用的端口返回 2，不接管已有进程。运行中断或断言失败返回 1，成功返回 0。未声明的服务模式返回 2。
+
+记录标准输出的运行号、PID、端口、耗时、四端标题和清理状态。证据保存在临时根之外。正常退出会关闭自有窗口与监听，重复清理后状态为 clean。异常中断时，按运行号检查残留和原端口，先核实所有权。不要删除未知目录。
+
+### 桌面原有配方
 
 核对根目录和工具，确认构建产物存在：
 
@@ -71,4 +89,4 @@ Get-ChildItem -LiteralPath $proofDir -Recurse -File
 
 ## Helpers
 
-本技能没有新增执行脚本。复用 `scripts/test.ts`、`tests/desktop/` 和 `tests/support/resources.ts`。改变这些消费者或配方后，重新实跑受影响的路径。
+隔离检查使用 `scripts/verification/doctor.ts` 和 `tests/support/verification-environment.ts`。桌面场景复用 `scripts/test.ts`、`tests/desktop/` 和 `tests/support/resources.ts`。改变入口或配方后重跑受影响的路径。
