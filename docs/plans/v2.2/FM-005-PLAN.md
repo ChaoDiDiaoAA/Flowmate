@@ -1,6 +1,6 @@
 # PLAN — 迁移共享界面并验证原型组件在主仓运行
 
-> 任务 ID: FM-005 | 任务规格：[FM-005](../../issue/FM-005-迁移共享界面并验证原型组件在主仓运行.md) [GitHub #40](https://github.com/ChaoDiDiaoAA/Flowmate/issues/40)（唯一 Issue） | 实施计划：[PLAN.md](./FM-005-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
+> 任务 ID: FM-005 | 任务规格：[FM-005](../../issue/FM-005-迁移共享界面并验证原型组件在主仓运行.md) [GitHub #40](https://github.com/ChaoDiDiaoAA/Flowmate/issues/40)（唯一 Issue） | 实施计划：[PLAN.md](./FM-005-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #119](https://github.com/ChaoDiDiaoAA/Flowmate/pull/119) · a601671<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L408) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W1 / Lane U · 前端协调者 · G1 前端 · 验证排位 4 · 常规验证<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -114,7 +114,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-005-TC-12。从「锁定复用边界」触发一次并观察「两端可解析相同 Props 且无第二个 React 实例」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测拖拽 120 帧的布局耗时与重复渲染次数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，小于断点时收窄导航或单屏切换，关闭动效、滤镜失效时文字仍可读。不得把样例账号、设备桥或整份演示状态带入公共层。 检查 U01/after。
-- [ ] Commit/PR：FM-005-U01「锁定复用边界」关联 FM-005，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-005-U01「锁定复用边界」关联 FM-005，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 协调三栏尺寸
 
@@ -128,7 +128,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-005-TC-13。从「协调三栏尺寸」触发一次并观察「边界两侧正文不横滚，焦点始终可见」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测拖拽 120 帧的布局耗时与重复渲染次数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，共享层只消费可展示数据和事件回调。两种运行方各自持有状态。 检查 U02/after。
-- [ ] Commit/PR：FM-005-U02「协调三栏尺寸」关联 FM-005，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-005-U02「协调三栏尺寸」关联 FM-005，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 抽出受控交互
 
@@ -142,7 +142,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-005-TC-14。从「抽出受控交互」触发一次并观察「空态与禁用时零回调，单次确认仅回调一次」。记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测拖拽 120 帧的布局耗时与重复渲染次数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，共享层只消费可展示数据和事件回调。两种运行方各自持有状态。 检查 U03/after。
-- [ ] Commit/PR：FM-005-U03「抽出受控交互」关联 FM-005，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-005-U03「抽出受控交互」关联 FM-005，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ### U04 — 验证公共导出
 
@@ -156,7 +156,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-005-TC-07。用相同长表和输入框在隔离渲染窗口与浏览器挂载。对照 1199/1200、723/724 两侧，拖动至最小宽度，切深浅主题与减少动效。验证正文无横向溢出、表格可独立滚动、焦点可回到触发按钮。 记录 U04/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U04 前后，测拖拽 120 帧的布局耗时与重复渲染次数。原始样本存 U04/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，将长编号、长表格和禁用按钮放入最窄面板，连续弹出并关闭确认框。页面本身不横滚，焦点不落到已销毁的控件。 检查 U04/after。
-- [ ] Commit/PR：FM-005-U04「验证公共导出」关联 FM-005，常规，建议第 4 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-005-U04「验证公共导出」关联 FM-005，常规，建议第 4 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -220,8 +220,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。检查单一 Web 构建与桌面进入点、路由、深链与 IPC 白名单，手机 14 入口不能冒充服务可用。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-006](../../issue/FM-006-建立统一Web工程并按终端切换业务入口.md) [#41](https://github.com/ChaoDiDiaoAA/Flowmate/issues/41)、[FM-007](../../issue/FM-007-接入Electron工作台与受控桌面导航.md) [#42](https://github.com/ChaoDiDiaoAA/Flowmate/issues/42) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 本轮按授权完成本地检查、实机验证和 OCR，已自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 

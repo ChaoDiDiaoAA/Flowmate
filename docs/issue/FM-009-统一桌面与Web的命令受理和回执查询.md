@@ -10,7 +10,7 @@
 
 ## 一、本次只解决哪些问题（Scope & Non-Goals）
 ### ✅ 本次只解决
-**FM-009 · v2.2.8 · 已认领 · 本地验收通过 · M1 / W1 / A · 推荐第 7 轮** · [GitHub #44](https://github.com/ChaoDiDiaoAA/Flowmate/issues/44)（Open）。现有 IPC 与原输入查询有持久标识，浏览器尚无可核验的同义受理和查回执路径。
+**FM-009 · v2.2.8 · 主线复验通过 · 已交付 · M1 / W1 / A · 推荐第 7 轮** · [GitHub #44](https://github.com/ChaoDiDiaoAA/Flowmate/issues/44)（Closed） · [PR #123](https://github.com/ChaoDiDiaoAA/Flowmate/pull/123) · 6d6d893。现有 IPC 与原输入查询有持久标识，浏览器尚无可核验的同义受理和查回执路径。
 
 1. **同义受理与查回执通道**：
    - 同一意图只有一笔回执，旧连接不触发新提交。

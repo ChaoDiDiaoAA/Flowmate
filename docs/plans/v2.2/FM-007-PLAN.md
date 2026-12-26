@@ -1,6 +1,6 @@
 # PLAN — 接入 Electron 工作台与受控桌面导航
 
-> 任务 ID: FM-007 | 任务规格：[FM-007](../../issue/FM-007-接入Electron工作台与受控桌面导航.md) [GitHub #42](https://github.com/ChaoDiDiaoAA/Flowmate/issues/42)（唯一 Issue） | 实施计划：[PLAN.md](./FM-007-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
+> 任务 ID: FM-007 | 任务规格：[FM-007](../../issue/FM-007-接入Electron工作台与受控桌面导航.md) [GitHub #42](https://github.com/ChaoDiDiaoAA/Flowmate/issues/42)（唯一 Issue） | 实施计划：[PLAN.md](./FM-007-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #121](https://github.com/ChaoDiDiaoAA/Flowmate/pull/121) · 58b93d0<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L410) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W1 / Lane D · 前端协调者 · G1 前端 · 验证排位 5 · 常规验证<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -111,7 +111,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-007-TC-18。从「核对桌面加载」触发一次并观察「Renderer 不直接获取文件系统或 Docker 权限」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测冷启动至首个可交互面板、20 次切换后残留订阅数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，切换窗口或连接代次不得沿用旧目标。选定后台服务不可用时展示恢复操作，不启动第二个写入者。缺身份时不显示他人数据。 检查 U01/after。
-- [ ] Commit/PR：FM-007-U01「核对桌面加载」关联 FM-007，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-007-U01「核对桌面加载」关联 FM-007，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 绑定位置与视图
 
@@ -125,7 +125,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-007-TC-19。从「绑定位置与视图」触发一次并观察「桌面重开不会自动启用自托管或迁移事项」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测冷启动至首个可交互面板、20 次切换后残留订阅数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，窗口状态与服务状态分别读取，设备能力只经授权桥调用。 检查 U02/after。
-- [ ] Commit/PR：FM-007-U02「绑定位置与视图」关联 FM-007，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-007-U02「绑定位置与视图」关联 FM-007，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 保留窗口与面板
 
@@ -139,7 +139,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-007-TC-06。在 Windows Electron 切换本机和测试后台服务，调整窗口和面板后重开。模拟服务失联，核对只存在原宿主的数据根和写入者。检查快捷键、工作区唯一入口和 B、C 入口的未授权提示。 切自托管只读状态，断开后不得自动切回本地接管。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测冷启动至首个可交互面板、20 次切换后残留订阅数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，退出测试服务后触发写入并切换连接。旧窗口的回复不能改变当前票据，更不能自动另开写入者。 检查 U03/after。
-- [ ] Commit/PR：FM-007-U03「保留窗口与面板」关联 FM-007，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-007-U03「保留窗口与面板」关联 FM-007，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -212,8 +212,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。检查单一 Web 构建与桌面进入点、路由、深链与 IPC 白名单，手机 14 入口不能冒充服务可用。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-009](../../issue/FM-009-统一桌面与Web的命令受理和回执查询.md) [#44](https://github.com/ChaoDiDiaoAA/Flowmate/issues/44)、[FM-048](../../issue/FM-048-在持续集成中分开验证工程回归与受限实机任务.md) [#83](https://github.com/ChaoDiDiaoAA/Flowmate/issues/83)、[FM-056](../../issue/FM-056-在桌面恢复中心只继续获准事项.md) [#91](https://github.com/ChaoDiDiaoAA/Flowmate/issues/91) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 本轮按授权完成本地检查、实机验证和 OCR，已自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 

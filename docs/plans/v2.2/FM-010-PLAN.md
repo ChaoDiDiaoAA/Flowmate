@@ -1,6 +1,6 @@
 # PLAN — 按对象和动作核验财务与经办人权限
 
-> 任务 ID: FM-010 | 任务规格：[FM-010](../../issue/FM-010-按对象和动作核验财务与经办人权限.md) [GitHub #45](https://github.com/ChaoDiDiaoAA/Flowmate/issues/45)（唯一 Issue） | 实施计划：[PLAN.md](./FM-010-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Executing<br>
+> 任务 ID: FM-010 | 任务规格：[FM-010](../../issue/FM-010-按对象和动作核验财务与经办人权限.md) [GitHub #45](https://github.com/ChaoDiDiaoAA/Flowmate/issues/45)（唯一 Issue） | 实施计划：[PLAN.md](./FM-010-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #124](https://github.com/ChaoDiDiaoAA/Flowmate/pull/124) · 7da3336<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L413) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M1 / W1 / Lane A · 契约协调者 · G3 存储 · 验证排位 8 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -94,7 +94,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-010-TC-09。从「固定动作矩阵」触发一次并观察「同一角色的读取许可不会自动变成审批许可」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测逐对象鉴权 p95 及列表查询次数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，未指派用户和越界资源不得泄露正文或存在性。撤销模型访问不得擅自删除原件。缓存命中与长操作提交前重新核验。 检查 U01/after。
-- [ ] Commit/PR：FM-010-U01「固定动作矩阵」关联 FM-010，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-010-U01「固定动作矩阵」关联 FM-010，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 按对象拦截
 
@@ -108,7 +108,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-010-TC-10。从「按对象拦截」触发一次并观察「无权与不存在的外部形状一致且零非法写入」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测逐对象鉴权 p95 及列表查询次数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，拒绝时正文、引用、数量和导出产物均不得出现。保留脱敏的主体、动作和拒绝理由。 检查 U02/after。
-- [ ] Commit/PR：FM-010-U02「按对象拦截」关联 FM-010，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-010-U02「按对象拦截」关联 FM-010，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 处理撤权
 
@@ -122,7 +122,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-010-TC-06。用团队复核员、指定经办人和无关同事对同一票逐一查询与提交。运行中撤权后复查下载、事件和后台写入，比较脱敏审计、可见计数和业务记录。越权泄露和非法写入均为零。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测逐对象鉴权 p95 及列表查询次数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，以无关同事身份直接访问文件、导出、搜索和进度接口。比较不存在的对象，响应不得泄露目标是否存在或数量。 检查 U03/after。
-- [ ] Commit/PR：FM-010-U03「处理撤权」关联 FM-010，高风险，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-010-U03「处理撤权」关联 FM-010，高风险，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -180,8 +180,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。检查单一 Web 构建与桌面进入点、路由、深链与 IPC 白名单，手机 14 入口不能冒充服务可用。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-013](../../issue/FM-013-登记票据并将原件与解析版本可靠绑定.md) [#48](https://github.com/ChaoDiDiaoAA/Flowmate/issues/48)、[FM-028](../../issue/FM-028-为本人建立可持久查询的一级私有目录.md) [#63](https://github.com/ChaoDiDiaoAA/Flowmate/issues/63)、[FM-038](../../issue/FM-038-按用途管理模型连接与新请求配置.md) [#73](https://github.com/ChaoDiDiaoAA/Flowmate/issues/73)、[FM-039](../../issue/FM-039-发布提示词新版本并保留原运行资源快照.md) [#74](https://github.com/ChaoDiDiaoAA/Flowmate/issues/74)、[FM-040](../../issue/FM-040-把十七个技能样例接入真实能力检查与受控试用.md) [#75](https://github.com/ChaoDiDiaoAA/Flowmate/issues/75)、[FM-044](../../issue/FM-044-实测团队评测委托与试验目录隔离.md) [#79](https://github.com/ChaoDiDiaoAA/Flowmate/issues/79) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 未来获授权的研发 Goal 执行本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 本轮按授权完成本地检查、实机验证和 OCR，已自动合并。远程 CI 不执行。
 
 ## 6. 风险、迁移与回滚
 
