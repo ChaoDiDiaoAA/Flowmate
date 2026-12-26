@@ -31,12 +31,15 @@ export function createMemorySync(options: { database: Pick<DbHandle, 'read' | 't
     const prior = scope.db.query<{ source_json: string }, [number, number]>(
       'SELECT source_json FROM memory_sync WHERE binding_id=? AND input_id=?').get(binding.id, parsed.inputIds[0]!);
     if (prior) { if (prior.source_json !== encoded) throw Error('memory_sync_identity_conflict'); return; }
-    if (sourceMessages(scope, parsed, binding.id)?.some(message => hasCredentialMarker(message.content))) return;
+    const messages = sourceMessages(scope, parsed, binding.id);
+    if (!messages || messages.some(message => hasCredentialMarker(message.content))) return;
     scope.db.query(`INSERT INTO memory_sync(binding_id,input_id,phase_id,state,source_json,cursor,created_at,updated_at)
       VALUES(?,?,NULL,'pending',?,0,?,?)`).run(binding.id, parsed.inputIds[0]!, encoded, options.now(), options.now());
     scope.db.afterCommit!(() => wake());
   }
   function sourceMessages(scope: SqlDatabaseStore, source: Source, bindingId: number): Array<{ role: 'user' | 'assistant'; content: string; sourceMessageIds: string[] }> | null {
+    if (!scope.db.query(`SELECT 1 FROM sessions WHERE id=? AND hidden_at IS NULL
+      AND coalesce(json_extract(metadata_json,'$.delete_pending'),0)=0`).get(source.sessionId)) return null;
     const messages: Array<{ role: 'user' | 'assistant'; content: string; sourceMessageIds: string[] }> = [];
     for (const inputId of source.inputIds) {
       const row = scope.db.query<{ content_json: string }, [number, number, number, string, number]>(`SELECT i.content_json FROM session_inputs i
