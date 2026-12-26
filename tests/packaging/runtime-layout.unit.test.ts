@@ -23,7 +23,7 @@ function installation() {
     'sdk/docs/sdk.md', 'resources/prompts/invoice/prompt.md', ...migrations.map(name => `apps/migrations/${name}`)];
   const release = { version: 1, releaseId: '7fcdf7d9-c2ed-4ac9-860d-98ee69ad7ceb', productVersion: '0.1.0',
     platform: 'win32', arch: 'x64',
-    bunVersion: '1.4.4', electronVersion: '44.4.5', sdkVersion: '1.4.0', pluginVersion: '0.19.0',
+    bunVersion: '1.4.5', electronVersion: '44.4.5', sdkVersion: '1.4.0', pluginVersion: '0.19.0',
     schemaVersion: 22, settingsVersion: 7, files } as const;
   for (const file of files) {
     const path = join(runtime, file); mkdirSync(dirname(path), { recursive: true });
@@ -118,7 +118,7 @@ describe('P17 runtime layout', () => {
     writeFileSync(fixture.manifest, JSON.stringify({ ...current, files: current.files.filter(file => file !== additions[4]) }));
     expect(resolveRuntimeLayout(fixture.input)).toMatchObject({ ok: false, error: { code: 'installation_runtime_invalid' } });
   });
-  it.each(['1.4.0', '1.4.4'])('recognizes only an explicitly supported Bun release for original and target package lookup: %s', bunVersion => {
+  it.each(['1.4.0', '1.4.4', '1.4.5'])('recognizes only an explicitly supported Bun release for original and target package lookup: %s', bunVersion => {
     const fixture = installation(); writeFileSync(fixture.manifest, JSON.stringify({ ...fixture.release, bunVersion }));
     expect(resolveRuntimeLayout(fixture.input)).toMatchObject({ ok: true, data: { release: { bunVersion } } });
   });

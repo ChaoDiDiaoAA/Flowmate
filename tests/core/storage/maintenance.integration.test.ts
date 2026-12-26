@@ -29,7 +29,7 @@ import { researchFixture, researchPlan, researchNeed as need } from '../../suppo
 import { nativeAssistantFacts, saveTestHistory } from '../../support/history.ts';
 
 const release: PackagedRelease = { version: 1, releaseId: '43f163a3-b56f-4133-b04d-8bbf92eb1e52', productVersion: '0.1.0',
-  platform: 'win32', arch: 'x64', bunVersion: '1.4.4',
+  platform: 'win32', arch: 'x64', bunVersion: '1.4.5',
   electronVersion: '44.4.5', sdkVersion: '1.4.0', pluginVersion: '0.19.0', schemaVersion: 30, settingsVersion: 7,
   files: PACKAGED_REQUIRED_FILES };
 

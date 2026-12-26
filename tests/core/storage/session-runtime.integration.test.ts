@@ -396,7 +396,7 @@ test('schema23 remains inspectable and backed up without interpreting an unbound
 
 test('a schema22 release requires its research step migration asset', () => {
   const release = { version: 1, releaseId: 'a0000000-0000-4000-8000-000000000021', productVersion: '0.1.0',
-    platform: 'win32', arch: 'x64', bunVersion: '1.4.4', electronVersion: '44.4.5', sdkVersion: '1.4.0', pluginVersion: '0.19.0',
+    platform: 'win32', arch: 'x64', bunVersion: '1.4.5', electronVersion: '44.4.5', sdkVersion: '1.4.0', pluginVersion: '0.19.0',
     schemaVersion: 22, settingsVersion: 7, files: [...PACKAGED_REQUIRED_FILES] };
   expect(PackagedReleaseSchema.safeParse(release).success).toBe(true);
   expect(PackagedReleaseSchema.safeParse({ ...release,

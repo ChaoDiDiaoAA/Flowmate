@@ -18,7 +18,7 @@ function copyTree(source: string, target: string): void {
 
 /** Output must be a new directory; local plans, credentials and Windows service files are never inputs. */
 export async function packageCloud(output: string): Promise<boolean> {
-  if (process.platform !== 'linux' || process.arch !== 'x64' || Bun.version !== '1.4.4' || !isAbsolute(output)
+  if (process.platform !== 'linux' || process.arch !== 'x64' || Bun.version !== '1.4.5' || !isAbsolute(output)
     || resolve(output) !== output || existsSync(output)) return false;
   try {
     const parent = dirname(output), info = lstatSync(parent);

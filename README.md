@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  <code>TypeScript 5.8</code> · <code>Bun 1.4.4</code> · <code>Electron 44</code> · <code>Pi SDK 1.4.0</code>
+  <code>TypeScript 5.8</code> · <code>Bun 1.4.5</code> · <code>Electron 44</code> · <code>Pi SDK 1.4.0</code>
 </p>
 
 <p align="center">
@@ -214,7 +214,7 @@ Durable 委派使用独立适配，两条路径均可查看子结果、保存历
 |---|---|
 | 语言与契约 | TypeScript strict、Zod |
 | 桌面界面 | Electron、React、Vite |
-| 应用与存储 | Bun 1.4.4、SQLite |
+| 应用与存储 | Bun 1.4.5、SQLite |
 | 会话执行 | Pi SDK 1.4.0、`runtime-pi`：Chats / Invoices / Deep Research |
 | 持久执行 | Pi Durable 1.4.0、`runtime-durable`：Personal Agent |
 | 子代理驱动 | Flowmate 管理角色、子执行与共享预算 |
@@ -310,7 +310,7 @@ flowchart TB
 
 ### 1. 准备环境
 
-使用 **Windows x64、Bun 1.4.4、Node.js 24**，并准备可访问的模型服务与 API Key。
+使用 **Windows x64、Bun 1.4.5、Node.js 24**，并准备可访问的模型服务与 API Key。
 
 ### 2. 安装并启动
 
@@ -389,7 +389,7 @@ bun run dev
 | Windows x64 目录包 | `bun --no-env-file run package:dir` |
 | Windows x64 NSIS 安装包 | `bun --no-env-file run package:win` |
 
-工程测试使用受控 Provider；打包需要 Windows x64 与 Bun 1.4.4，实际安装、升级与恢复单独验证。
+工程测试使用受控 Provider；打包需要 Windows x64 与 Bun 1.4.5，实际安装、升级与恢复单独验证。
 
 ### 项目结构
 

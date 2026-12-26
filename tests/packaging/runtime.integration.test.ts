@@ -47,7 +47,7 @@ it('starts the real bundled Host with fixed assets and records its installed ope
   finally { if (previous === undefined) delete process.env.FLOWMATE_EVAL_AGENT_API_KEY; else process.env.FLOWMATE_EVAL_AGENT_API_KEY = previous; }
   expect(release.files).toContain('bin/rg.exe'); expect(release.files).toContain('bin/fd.exe');
   expect(release.files).toContain('licenses/ripgrep@15.2.0/LICENSE-MIT'); expect(release.files).toContain('licenses/fd@10.4.2/LICENSE-MIT');
-  expect(readFileSync(join(runtime, 'licenses/bun@1.4.4/LICENSE.md')).equals(readFileSync(join(repository, 'licenses/bun-1.4.4.LICENSE.md')))).toBe(true);
+  expect(readFileSync(join(runtime, 'licenses/bun@1.4.5/LICENSE.md')).equals(readFileSync(join(repository, 'licenses/bun-1.4.5.LICENSE.md')))).toBe(true);
   for (const name of ['pi-ai', 'pi-agent-core', 'pi-coding-agent', 'pi-tui', 'pi-telemetry'])
     expect(readFileSync(join(runtime, `licenses/@earendil-works+${name}@1.4.0/LICENSE`)).equals(readFileSync(join(repository, 'licenses/pi-1.4.0.LICENSE')))).toBe(true);
   expect(release.files.some(file => /(^|\/)(gold|datasets?|fixtures|runs|\.env)(\/|$)/i.test(file))).toBe(false);
