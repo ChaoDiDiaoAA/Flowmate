@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import type { AgentRunSnapshot, BusinessEventSnapshot, DocumentSnapshot, JobSnapshot,
   RunSnapshot, RuntimeEvent, RuntimeState, RuntimeToolView, SessionSnapshot, ContextReference } from '@flowmate/contracts';
-import type { EventViewState } from './event-state.ts';
+import { callDurations, type EventViewState } from './event-state.ts';
+import { PersonalModelDiagnostics } from './model-timing.tsx';
 import { Subagents } from './subagents.tsx';
 import './activity-page.css';
 
@@ -24,6 +25,9 @@ function activityLabel(event: RuntimeEvent): string | null {
   }
   if (event.type === 'run_cancelled' && event.payload.stopped !== true) return '停止结果待确认';
   if ('committedCandidateId' in event.payload && event.payload.committedCandidateId !== null) return '已保存结果';
+  if (event.type === 'tool_succeeded') return '工具已完成';
+  if (event.type === 'tool_failed') return '工具失败';
+  if (event.type === 'tool_cancelled') return '工具已取消';
   return eventLabels[event.type] ?? null;
 }
 function sessionTitle(session: SessionSnapshot): string { return session.title === 'New Session' ? '新建对话' : session.title; }
@@ -173,6 +177,8 @@ export function ActivityPage(props: Props) {
   const viewedSession = props.sessions.find(item => item.sessionId === target?.sessionId);
   const currentActive = props.runtime?.active;
   const currentRequest = sessionId !== null && currentActive?.kind === 'agent' && currentActive.sessionId === sessionId ? currentActive : null;
+  const times = target && props.toolsVerified && !props.toolsError
+    ? callDurations(target.runId,props.tools.filter(tool=>tool.sessionId===target.sessionId)) : null;
   const events = view ? [...view.events.values()].sort((a, b) => a.sequence - b.sequence).flatMap(event => {
     const label = activityLabel(event);
     return label ? [{ event, label }] : [];
@@ -295,6 +301,7 @@ export function ActivityPage(props: Props) {
         <section aria-label="时间线">
           <div className="activity-detail-heading"><h3>时间线</h3>
             {view?.context?.coverage === 'partial' && <span className="activity-badge">部分记录</span>}</div>
+          {view && !view.error && <PersonalModelDiagnostics key={props.hostEpoch+':'+view.runId} runId={view.runId} />}
           {view?.needsRefresh && <p className="activity-note" role="status">正在更新活动记录…</p>}
           {view?.error && <div className="notice bad" role="alert">
             {view.gap ? '部分活动记录缺失，已保留可以核对的记录。' : '无法读取完整活动记录。'}
@@ -305,6 +312,9 @@ export function ActivityPage(props: Props) {
           {events.length === 0 ? <p className="activity-note" role="status">{!view || view.needsRefresh ? '正在读取活动…' : '暂无可显示的处理记录。'}</p>
             : <ol className="activity-timeline">{events.map(({ event, label }) => <li key={event.eventId}><div>
               <strong>{label}</strong>
+              {event.toolCallId !== null && 'toolName' in event.payload &&
+                <span className="activity-call-time">调用 {event.toolCallId} · {event.payload.toolName} · {
+                  (times?.get(event.toolCallId) ?? null) === null ? '耗时不可用' : times?.get(event.toolCallId)+' 毫秒'}</span>}
               <time dateTime={event.occurredAt}>{dateTime(event.occurredAt)}</time>
               {'committedCandidateId' in event.payload && event.payload.committedCandidateId !== null && snapshot?.jobId
                 && <button type="button" className="text-button" onClick={() => props.onOpenProcessing(snapshot.jobId!)}>查看已保存结果</button>}

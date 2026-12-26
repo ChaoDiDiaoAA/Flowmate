@@ -286,3 +286,43 @@ export function createInvoiceWorkTimelineService(options: { database: Pick<DbHan
     }
   } };
 }
+
+/** Supply the current authorized records in one read. Do not use the model or tool runner. */
+type ActivityOwner={orgId:string,ownerId:string,runId:number};
+type ActivityRecord=ActivityOwner & {
+  eventId:number; sequence:number; occurredAt:string; workId:number; todoId:number; documentId:number;
+  actorId:string; progress:'办理步骤'|'读取发票'|'复算金额'|'待复核'|'已完成'; toolCallId:number; toolName:string;
+  status:'requested'|'running'|'succeeded'|'failed'|'cancelled'; startedAt:string|null; endedAt:string|null;
+};
+export type ActivitySnapshot={
+  finance:boolean;
+  records:readonly ActivityRecord[];
+  timings:readonly (ActivityOwner & {modelMs:number|null,waitMs:number|null})[];
+};
+
+export function projectActivity(records:readonly ActivityRecord[],calls:boolean){
+  const ordered=new Map<string,ActivityRecord>();
+  for(const row of [...records].sort((a,b)=>a.eventId-b.eventId)){
+    const key=row.runId+'/'+(calls?row.toolCallId:row.sequence);
+    const first=ordered.get(key);
+    ordered.set(key,first?{...row,eventId:first.eventId}:row);
+  }
+  return [...ordered.values()].map(row=>{
+    const elapsed=row.startedAt&&row.endedAt?Date.parse(row.endedAt)-Date.parse(row.startedAt):NaN;
+    return {...row,elapsedMs:Number.isSafeInteger(elapsed)&&elapsed>=0?elapsed:null};
+  });
+}
+
+/** The owner and work binding come from the authorized server snapshot, never from query parameters. */
+export function readInvoiceActivity(store:Pick<SqlDatabaseStore,'db'>,
+  binding:ActivityOwner & Pick<ActivityRecord,'actorId'|'todoId'|'documentId'|'workId'>){
+  return store.db.query<Pick<ActivityRecord,'eventId'|'sequence'|'occurredAt'|'toolCallId'|'toolName'|'status'|'startedAt'|'endedAt'>,[number,number]>(
+    `SELECT e.id eventId,e.sequence,e.occurred_at occurredAt,t.id toolCallId,t.tool_name toolName,
+      t.status,t.started_at startedAt,t.ended_at endedAt
+     FROM runtime_events e JOIN tool_calls t ON t.run_id=e.run_id AND t.id=e.tool_call_id AND t.session_id=e.session_id
+     JOIN runs r ON r.id=e.run_id JOIN jobs j ON j.id=r.job_id
+     WHERE e.run_id=? AND j.document_id=? AND e.type='tool_requested' ORDER BY e.sequence`
+  ).all(binding.runId,binding.documentId).map((row):ActivityRecord=>({
+    ...binding,...row,progress:row.toolName==='save_invoice_candidate'&&row.status==='succeeded'?'待复核':'办理步骤',
+  }));
+}
