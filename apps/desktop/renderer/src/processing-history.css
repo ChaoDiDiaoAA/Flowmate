@@ -62,3 +62,5 @@
 .processing-followup p, .processing-followup blockquote { margin: 8px 0 12px; }
 .processing-followup blockquote { padding: 8px 10px; border-left: 2px solid var(--border-strong); background: var(--surface-muted); white-space: pre-wrap; }
 .processing-history :is(button,select,[tabindex]):focus-visible, .processing-followup :is(button,[tabindex]):focus-visible { outline: 2px solid var(--focus, var(--foreground)); outline-offset: 2px; }
+
+.activity-call-time { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }

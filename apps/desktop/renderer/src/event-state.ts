@@ -109,3 +109,15 @@ export async function drainEventReadQueue(next: () => string | undefined, canRea
     await read(id);
   }
 }
+
+export function callDurations(runId:number,tools:readonly {
+  runId:number; toolCallId:number; startedAt:string|null; endedAt:string|null;
+}[]){
+  const times=new Map<number,number|null>();
+  for(const tool of tools){
+    if(tool.runId!==runId)continue;
+    const elapsed=tool.startedAt&&tool.endedAt?Date.parse(tool.endedAt)-Date.parse(tool.startedAt):NaN;
+    times.set(tool.toolCallId,Number.isSafeInteger(elapsed)&&elapsed>=0?elapsed:null);
+  }
+  return times;
+}
