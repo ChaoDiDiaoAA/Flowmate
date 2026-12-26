@@ -1,6 +1,6 @@
 # PLAN — 按已接受版本交付并让经办人领取结果
 
-> 任务 ID: FM-017 | 任务规格：[FM-017](../../issue/FM-017-按已接受版本交付并让经办人领取结果.md) [GitHub #52](https://github.com/ChaoDiDiaoAA/Flowmate/issues/52)（唯一 Issue） | 实施计划：[PLAN.md](./FM-017-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Approved<br>
+> 任务 ID: FM-017 | 任务规格：[FM-017](../../issue/FM-017-按已接受版本交付并让经办人领取结果.md) [GitHub #52](https://github.com/ChaoDiDiaoAA/Flowmate/issues/52)（唯一 Issue） | 实施计划：[PLAN.md](./FM-017-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L439) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W4 / Lane I · 发票业务负责人 · G5 批次 · 验证排位 23 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -17,7 +17,7 @@
 - 边界：未接受、撤权、旧版本、无关经办人及产物不可读时禁止领取。重复查回不另导出，不把已生成当成已送达。 先以已确认投影驱动界面，再用真实服务输出核对。点击成功不能代替回执。
 - 待验证：用“已接受 B、未接受 A、撤权用户和三种格式”复核 deliver 能否满足原规格。产物绑定接受版本和导出记录，下载前再次验证当前权限。
 
-基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，尚未授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-017 为前缀。
+基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，已按全量研发 Goal 授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-017 为前缀。
 
 | 验收 ID | Issue 原文 | 可观察判据 | 单元 | 用例 |
 |---|---|---|---|---|
@@ -111,13 +111,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: 核对 FM-016 和本章准入，留存 B 的原始退出码。
 - AC: FM-017-AC-01、FM-017-AC-02、FM-017-AC-07、FM-017-AC-08。
 - Files: F01、F03、F07 · `apps/desktop/main/invoice-export.ts`、`apps/cloud-delivery-authority.ts`、`tests/finance/accepted-delivery.integration.test.ts`。核对 `publishInvoiceExportCopy`、`CloudDeliveryAuthority` 的调用与返回。
-- [ ] Baseline：按 B 留下 U01/before，观察发布获准版本。补料保存和有候选都不授予导出资格，静态下载无法证明真实产物归属。
-- [ ] Build：按接受记录和格式生成产物，再读回比对候选、长度和字段。核对 `deliver` 的现有与拟议字段，先加失败断言。
-- [ ] Observable result：三种格式均只含所选版本，未接受时无产物。
-- [ ] Unit：FM-017-TC-02，按 T 使用 `tests/finance/accepted-delivery.integration.test.ts`。三种格式均只含所选版本，未接受时无产物。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-017-TC-21。从「发布获准版本」触发一次并观察「三种格式均只含所选版本，未接受时无产物」。记录 U01/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U01 前后，测导出到可读的耗时、实际文件长度、临时下载对象残留。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，未接受、撤权、旧版本、无关经办人及产物不可读时禁止领取。重复查回不另导出，不把已生成当成已送达。 检查 U01/after。
+- [x] Baseline：按 B 留下 U01/before，观察发布获准版本。补料保存和有候选都不授予导出资格，静态下载无法证明真实产物归属。
+- [x] Build：按接受记录和格式生成产物，再读回比对候选、长度和字段。核对 `deliver` 的现有与拟议字段，先加失败断言。
+- [x] Observable result：三种格式均只含所选版本，未接受时无产物。
+- [x] Unit：FM-017-TC-02，按 T 使用 `tests/finance/accepted-delivery.integration.test.ts`。三种格式均只含所选版本，未接受时无产物。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-017-TC-21。从「发布获准版本」触发一次并观察「三种格式均只含所选版本，未接受时无产物」。记录 U01/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U01 前后，测导出到可读的耗时、实际文件长度、临时下载对象残留。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，未接受、撤权、旧版本、无关经办人及产物不可读时禁止领取。重复查回不另导出，不把已生成当成已送达。 检查 U01/after。
 - [ ] Commit/PR：FM-017-U01「发布获准版本」关联 FM-017，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 按本人资格领取
@@ -125,13 +125,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-017-U01 的 三种格式均只含所选版本，未接受时无产物。
 - AC: FM-017-AC-01、FM-017-AC-03、FM-017-AC-07、FM-017-AC-08、FM-017-AC-09、FM-017-AC-10、FM-017-AC-11、FM-017-AC-12。
 - Files: F05、F04、F07 · `apps/web-api/src/results/`、`apps/web/src/results/`、`tests/finance/accepted-delivery.integration.test.ts`。按 `DeliveryList` 的字段和回调接入。
-- [ ] Baseline：按 B 留下 U02/before，观察按本人资格领取。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：列表与下载同时检查主体和当前可见性，隐藏宿主路径。从原对象关联记录核对输入和副作用，失败保留原始事实。
-- [ ] Observable result：撤权后旧 URL 不返回字节，重复领取不生成新版。
-- [ ] Unit：FM-017-TC-03，按 T 使用 `tests/finance/accepted-delivery.integration.test.ts`。撤权后旧 URL 不返回字节，重复领取不生成新版。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-017-TC-22。从「按本人资格领取」触发一次并观察「撤权后旧 URL 不返回字节，重复领取不生成新版」。记录 U02/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U02 前后，测导出到可读的耗时、实际文件长度、临时下载对象残留。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，产物绑定接受版本和导出记录，下载前再次验证当前权限。 检查 U02/after。
+- [x] Baseline：按 B 留下 U02/before，观察按本人资格领取。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：列表与下载同时检查主体和当前可见性，隐藏宿主路径。从原对象关联记录核对输入和副作用，失败保留原始事实。
+- [x] Observable result：撤权后旧 URL 不返回字节，重复领取不生成新版。
+- [x] Unit：FM-017-TC-03，按 T 使用 `tests/finance/accepted-delivery.integration.test.ts`。撤权后旧 URL 不返回字节，重复领取不生成新版。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-017-TC-22。从「按本人资格领取」触发一次并观察「撤权后旧 URL 不返回字节，重复领取不生成新版」。记录 U02/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U02 前后，测导出到可读的耗时、实际文件长度、临时下载对象残留。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，产物绑定接受版本和导出记录，下载前再次验证当前权限。 检查 U02/after。
 - [ ] Commit/PR：FM-017-U02「按本人资格领取」关联 FM-017，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ### U03 — 区分导出与送达
@@ -139,13 +139,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-017-U02 的 撤权后旧 URL 不返回字节，重复领取不生成新版。
 - AC: FM-017-AC-01、FM-017-AC-04、FM-017-AC-05、FM-017-AC-06、FM-017-AC-07、FM-017-AC-08、FM-017-AC-09、FM-017-AC-10、FM-017-AC-11、FM-017-AC-12、FM-017-AC-13、FM-017-AC-14。
 - Files: F02、F06、F07 · `apps/desktop/renderer/src/cloud-delivery.tsx`、`apps/desktop/renderer/src/invoice-delivery/`、`tests/finance/accepted-delivery.integration.test.ts`。核对 `CloudDeliveryPanel` 的调用与返回。
-- [ ] Baseline：按 B 留下 U03/before，观察区分导出与送达。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：桌面查询产物与交付状态，处理失败后重新定位原操作。同步本项范围内的调用、导出说明、受影响注释与断言。
-- [ ] Observable result：导出成功不标已领取，另一用户不能看到 B。
-- [ ] Unit：FM-017-TC-04，按 T 使用 `tests/finance/accepted-delivery.integration.test.ts`。导出成功不标已领取，另一用户不能看到 B。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-017-TC-06。对 B-002 先未接受后接受，逐种导出并核对版本、字段和回执。另一浏览器领取，再撤权重试旧下载。对 A-001 仅保存补件，仍不得下载。 记录 U03/live 下的操作和前后值。
-- [ ] Perf：按 P 对照 U03 前后，测导出到可读的耗时、实际文件长度、临时下载对象残留。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，将已接受版本的领取地址交给另一名经办人，并替换末尾版本。两次请求均应被拒绝，不能暴露文件内容或本机路径。 检查 U03/after。
+- [x] Baseline：按 B 留下 U03/before，观察区分导出与送达。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：桌面查询产物与交付状态，处理失败后重新定位原操作。同步本项范围内的调用、导出说明、受影响注释与断言。
+- [x] Observable result：导出成功不标已领取，另一用户不能看到 B。
+- [x] Unit：FM-017-TC-04，按 T 使用 `tests/finance/accepted-delivery.integration.test.ts`。导出成功不标已领取，另一用户不能看到 B。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-017-TC-06。对 B-002 先未接受后接受，逐种导出并核对版本、字段和回执。另一浏览器领取，再撤权重试旧下载。对 A-001 仅保存补件，仍不得下载。 记录 U03/live 下的操作和前后值。
+- [x] Perf：按 P 对照 U03 前后，测导出到可读的耗时、实际文件长度、临时下载对象残留。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
+- [x] Regression：执行 R，将已接受版本的领取地址交给另一名经办人，并替换末尾版本。两次请求均应被拒绝，不能暴露文件内容或本机路径。 检查 U03/after。
 - [ ] Commit/PR：FM-017-U03「区分导出与送达」关联 FM-017，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
@@ -153,7 +153,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 **执行入口。** 在项目根目录运行，所有命令是后续实施步骤，本轮没有执行产品测试。
 
 - **B · 原行为。** `bun --no-env-file test --isolate --timeout 30000 ./tests/core/storage/invoice-export.integration.test.ts`。核对 [`tests/core/storage/invoice-export.integration.test.ts`](../../../tests/core/storage/invoice-export.integration.test.ts#L20) 的 `accepted invoice export`。这是相邻行为或历史复现依据，不足以证明新场景。未来先记录主线版本、退出码、发现数和实际现象。
-- **T · 专项。** `tests/finance/accepted-delivery.integration.test.ts`。目标测试文件尚未全部落地，补齐后再运行 `bun --no-env-file test --isolate --timeout 30000 ./tests/finance/accepted-delivery.integration.test.ts`。单元断言可落在授权的集成文件内，隔离纯映射与持久化接缝分别断言。 零用例、缺依赖和跳过均不放行。
+- **T · 专项。** `tests/finance/accepted-delivery.integration.test.ts`。运行 `bun --no-env-file test --isolate --timeout 30000 ./tests/finance/accepted-delivery.integration.test.ts`。单元断言可落在授权的集成文件内，隔离纯映射与持久化接缝分别断言。 零用例、缺依赖和跳过均不放行。
 - **L · 实机。** Windows Electron、B 端财务 Web、C 端经办 Web、手机浏览器。通过获准的 `verify-flowmate` 入口启动隔离实例，核对角色、版本、端点与数据根。 对 B-002 先未接受后接受，逐种导出并核对版本、字段和回执。另一浏览器领取，再撤权重试旧下载。对 A-001 仅保存补件，仍不得下载。
 - **P · 对照。** 在同硬件、版本、数据、网络和预算下，先采集本地 main 的原行为，再测各单元候选。冷启动 3 次，热路径预热一次后重复 20 次，记录中位数、p95 和原始次数。 使用 Performance 时间线、网络请求与 React Profiler。 观察导出到可读的耗时、实际文件长度、临时下载对象残留。与基线相比，新增越权、重复写或未释放资源的允许值均为 0。性能阈值须先用同条件重复基线估计波动，按已批准预算给出上限。没有可比实现时先测隔离候选并约定上限。超限或无有效对照则待核验，不自行免除。
 - **R · 回归。** 复跑 `bun --no-env-file test --isolate --timeout 30000 ./tests/core/storage/invoice-export.integration.test.ts` 和 `bun run typecheck`，对照候选与主线的失败集合。全量检查交由 Wave 汇合任务，定向失败不可被总数掩盖。
@@ -163,55 +163,55 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - 隔离环境与 fixture：已接受 B、未接受 A、撤权用户和三种格式。使用合成数据与独立身份。禁止生产凭据。每个反例恢复独立起点。
 - 失败尝试：记录实际退出码、失败输入、脱敏日志、必要截图与回执。失败后换运行目录，不覆盖旧证。
 - 清理：结束本轮监听、临时进程和测试会话，释放本轮夹具并复查原始数据及证据仍可读。禁止删除持久卷或停止共享服务。
-- 未验证/阻塞：当前为计划，所有 TC 均 Pending。Mock、静态回放与实机结果分别记录。设计节点无权访问时单列 Figma 缺口。
+- 未验证/阻塞：见[实测范围及限制](../../verification/issue-FM-017/contracts/windows-20261227/results.md)。Mock、静态回放与实机结果分别记录。设计节点无权访问时单列 Figma 缺口。
 - 证据根（拟）：`docs/verification/issue-FM-017/live/<run-id>/`。以运行号替换占位，各表相对路径接在此根之后。每项记录被测版本、环境、操作及清理结果。
 
 **测试用例矩阵。** 先按指定方法准备输入。L 在目标端执行，T 走定向测试。角色、原版本与权限沿用本项夹具。需要外部效果的反例只对获准测试接缝注入。
 
 | TC ID | AC ID | 单元 | 层级 · 方法 | 场景与操作 | 必须观察到 | 副作用与约束 | 证据子目录 | 结果 |
 |---|---|---|---|---|---|---|---|---|
-| FM-017-TC-01 | FM-017-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「accepted invoice export」与当前入口，记录输入与原始结果 | 现象可归到 InvoiceExportReference 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-017-TC-01/` | Pending |
-| FM-017-TC-02 | FM-017-AC-02 | U01 | Unit · T | 按接受记录和格式生成产物，再读回比对候选、长度和字段 | 三种格式均只含所选版本，未接受时无产物 | 核对发布获准版本前后的输入、输出和对象数量 | `U01/FM-017-TC-02/` | Pending |
-| FM-017-TC-03 | FM-017-AC-03 | U02 | Integration · T | 列表与下载同时检查主体和当前可见性，隐藏宿主路径 | 撤权后旧 URL 不返回字节，重复领取不生成新版 | 核对按本人资格领取前后的输入、输出和对象数量 | `U02/FM-017-TC-03/` | Pending |
-| FM-017-TC-04 | FM-017-AC-04 | U03 | Integration · T | 桌面查询产物与交付状态，处理失败后重新定位原操作 | 导出成功不标已领取，另一用户不能看到 B | 核对区分导出与送达前后的输入、输出和对象数量 | `U03/FM-017-TC-04/` | Pending |
-| FM-017-TC-05 | FM-017-AC-05 | U03 | Regression · T | 将已接受版本的领取地址交给另一名经办人，并替换末尾版本。两次请求均应被拒绝，不能暴露文件内容或本机路径。 | 未接受、撤权、旧版本、无关经办人及产物不可读时禁止领取。重复查回不另导出，不把已生成当成已送达。 | 禁止把未确认的效果当作可重试失败 | `U03/FM-017-TC-05/` | Pending |
-| FM-017-TC-06 | FM-017-AC-06 | U03 | Live · L | 对 B-002 先未接受后接受，逐种导出并核对版本、字段和回执。另一浏览器领取，再撤权重试旧下载。对 A-001 仅保存补件，仍不得下载。 | 三种格式可读，拒绝未授权旧链接，内容没有其他用户资料。 | 将已接受版本的领取地址交给另一名经办人，并替换末尾版本。两次请求均应被拒绝，不能暴露文件内容或本机路径。 | `U03/FM-017-TC-06/` | Pending |
-| FM-017-TC-07 | FM-017-AC-07 | U03 | Performance · P | 导出到可读的耗时、实际文件长度、临时下载对象残留。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U03/FM-017-TC-07/` | Pending |
-| FM-017-TC-08 | FM-017-AC-08 | U01 | Contract · T | 核对 deliver(candidateId:Id, format:Format, operationRef:Key) → Artifact 的输入类型与响应分支。三种格式均可读，撤权后旧链接无文件字节，反复 GET 不再生成副本。 | 产物绑定接受版本和导出记录，下载前再次验证当前权限。 | 错误不能绕过 发票业务负责人 的写入边界 | `U01/FM-017-TC-08/` | Pending |
-| FM-017-TC-09 | FM-017-AC-09 | U02 | UI · T | 结果领取与下载：download，另触发取消或失权 | 切账号后旧领取地址被拒，重查不重新导出 | 领取页面持有当前选择，下载完释放临时链接 | `U02/FM-017-TC-09/` | Pending |
-| FM-017-TC-10 | FM-017-AC-09 | U03 | Live · L | 用真实终端复核 DeliveryList，记录对照变体、焦点、回退和重连 | FM-017.01、FM-017.02、FM-017.03。提交时禁止双击，受理、待查与最终结果分开。超时查原键，旧版本保留输入并刷新，撤权清除不可读内容。 | 无过期更新，退出后无残留订阅 | `U03/FM-017-TC-10/` | Pending |
-| FM-017-TC-11 | FM-017-AC-10 | U02 | Contract · T | FM-017.01 POST /api/v1/candidates/{candidateId}/exports。按原规格样例发送，角色为财务，原请求键 K | 201 artifactId:Id candidateId:Id format:Format bytes:Rev createdAt:Time。核对有效接受版本，输出不含 relativePath | 只允许受理该次意图 | `U02/FM-017-TC-11/` | Pending |
-| FM-017-TC-12 | FM-017-AC-10 | U03 | Integration · L | FM-017.01 · 丢弃第一次响应，复用原键查证并用不同参数重放 | 不重复执行。改意图 409，未证实时保持待查 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U03/FM-017-TC-12/` | Pending |
-| FM-017-TC-13 | FM-017-AC-11 | U02 | Contract · T | FM-017.02 GET /api/v1/me/results。按原规格样例发送，角色为办理人，按登录或只读条件 | 200 items:Artifact[] next:Cursor~。过滤无权或未接受版本 | 读取不新增业务记录 | `U02/FM-017-TC-13/` | Pending |
-| FM-017-TC-14 | FM-017-AC-11 | U03 | Integration · L | FM-017.02 · 撤销当前权限或使用不属于本人的对象重试 | 按身份与资源规则拒绝，客户端清理受限内容 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U03/FM-017-TC-14/` | Pending |
-| FM-017-TC-15 | FM-017-AC-12 | U02 | Contract · T | FM-017.03 GET /api/v1/me/results/{artifactId}/content。按原规格样例发送，角色为办理人或财务，按登录或只读条件 | 200 bytes:Binary。重新检查资格、归属和产物版本。撤权后旧链接拒绝 | 读取不新增业务记录 | `U02/FM-017-TC-15/` | Pending |
-| FM-017-TC-16 | FM-017-AC-12 | U03 | Integration · L | FM-017.03 · 撤销当前权限或使用不属于本人的对象重试 | 按身份与资源规则拒绝，客户端清理受限内容 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U03/FM-017-TC-16/` | Pending |
-| FM-017-TC-17 | FM-017-AC-08 | U03 | Contract · T | 由 window.flowmate.exportInvoiceCandidate 走 flowmate:export-invoice-candidate，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 结果领取 的实际结果 | 禁止把旧连接回包注入新目标 | `U03/FM-017-TC-17/` | Pending |
-| FM-017-TC-18 | FM-017-AC-08 | U03 | Contract · T | 由 window.flowmate.saveInvoiceExport 走 flowmate:save-invoice-export，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 结果领取 的实际结果 | 禁止把旧连接回包注入新目标 | `U03/FM-017-TC-18/` | Pending |
-| FM-017-TC-19 | FM-017-AC-13 | U03 | E2E · L | S40 处理结果 · 结果领取凭单。请确认我能否下载这张票的复核结果。区分补料已保存、候选已生成和人工已接受，并标明当前可用的版本。 | 领取所指版本必须已经接受且授权仍有效 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U03/FM-017-TC-19/` | Pending |
-| FM-017-TC-20 | FM-017-AC-14 | U03 | E2E · L | S52 结果 · 交付前检查。我需要把这张票的结果交给同事。请先核对状态、可用版本和回执，避免把草稿发出去。 | 不可领取草稿，交付前可查有效版本 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U03/FM-017-TC-20/` | Pending |
-| FM-017-TC-21 | FM-017-AC-02 | U01 | Live · L | 在Windows Electron、B 端财务 Web、C 端经办 Web、手机浏览器只驱动「发布获准版本」的输入，保留原调用与目标身份 | 三种格式均只含所选版本，未接受时无产物 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-017-TC-21/` | Pending |
-| FM-017-TC-22 | FM-017-AC-03 | U02 | Live · L | 在Windows Electron、B 端财务 Web、C 端经办 Web、手机浏览器只驱动「按本人资格领取」的输入，保留原调用与目标身份 | 撤权后旧 URL 不返回字节，重复领取不生成新版 | 未接入正式入口时不得用桩结果放行实机 | `U02/FM-017-TC-22/` | Pending |
-| FM-017-TC-23 | FM-017-AC-01 | U03 | Regression · R | 从基线入口重新驱动：按接受记录和当前权限生成 JSON、CSV、Markdown。沿用产物引用和读回校验。C 端和手机只领取获准的本人结果，响应不含宿主路径。 | 三种格式可读，拒绝未授权旧链接，内容没有其他用户资料。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U03/FM-017-TC-23/` | Pending |
+| FM-017-TC-01 | FM-017-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「accepted invoice export」与当前入口，记录输入与原始结果 | 现象可归到 InvoiceExportReference 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-017-TC-01/` | 隔离验证，见记录 |
+| FM-017-TC-02 | FM-017-AC-02 | U01 | Unit · T | 按接受记录和格式生成产物，再读回比对候选、长度和字段 | 三种格式均只含所选版本，未接受时无产物 | 核对发布获准版本前后的输入、输出和对象数量 | `U01/FM-017-TC-02/` | 隔离验证，见记录 |
+| FM-017-TC-03 | FM-017-AC-03 | U02 | Integration · T | 列表与下载同时检查主体和当前可见性，隐藏宿主路径 | 撤权后旧 URL 不返回字节，重复领取不生成新版 | 核对按本人资格领取前后的输入、输出和对象数量 | `U02/FM-017-TC-03/` | 隔离验证，见记录 |
+| FM-017-TC-04 | FM-017-AC-04 | U03 | Integration · T | 桌面查询产物与交付状态，处理失败后重新定位原操作 | 导出成功不标已领取，另一用户不能看到 B | 核对区分导出与送达前后的输入、输出和对象数量 | `U03/FM-017-TC-04/` | 隔离验证，见记录 |
+| FM-017-TC-05 | FM-017-AC-05 | U03 | Regression · T | 将已接受版本的领取地址交给另一名经办人，并替换末尾版本。两次请求均应被拒绝，不能暴露文件内容或本机路径。 | 未接受、撤权、旧版本、无关经办人及产物不可读时禁止领取。重复查回不另导出，不把已生成当成已送达。 | 禁止把未确认的效果当作可重试失败 | `U03/FM-017-TC-05/` | 隔离验证，见记录 |
+| FM-017-TC-06 | FM-017-AC-06 | U03 | Live · L | 对 B-002 先未接受后接受，逐种导出并核对版本、字段和回执。另一浏览器领取，再撤权重试旧下载。对 A-001 仅保存补件，仍不得下载。 | 三种格式可读，拒绝未授权旧链接，内容没有其他用户资料。 | 将已接受版本的领取地址交给另一名经办人，并替换末尾版本。两次请求均应被拒绝，不能暴露文件内容或本机路径。 | `U03/FM-017-TC-06/` | 隔离验证，见记录 |
+| FM-017-TC-07 | FM-017-AC-07 | U03 | Performance · P | 导出到可读的耗时、实际文件长度、临时下载对象残留。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U03/FM-017-TC-07/` | 隔离验证，见记录 |
+| FM-017-TC-08 | FM-017-AC-08 | U01 | Contract · T | 核对 deliver(candidateId:Id, format:Format, operationRef:Key) → Artifact 的输入类型与响应分支。三种格式均可读，撤权后旧链接无文件字节，反复 GET 不再生成副本。 | 产物绑定接受版本和导出记录，下载前再次验证当前权限。 | 错误不能绕过 发票业务负责人 的写入边界 | `U01/FM-017-TC-08/` | 隔离验证，见记录 |
+| FM-017-TC-09 | FM-017-AC-09 | U02 | UI · T | 结果领取与下载：download，另触发取消或失权 | 切账号后旧领取地址被拒，重查不重新导出 | 领取页面持有当前选择，下载完释放临时链接 | `U02/FM-017-TC-09/` | 隔离验证，见记录 |
+| FM-017-TC-10 | FM-017-AC-09 | U03 | Live · L | 用真实终端复核 DeliveryList，记录对照变体、焦点、回退和重连 | FM-017.01、FM-017.02、FM-017.03。提交时禁止双击，受理、待查与最终结果分开。超时查原键，旧版本保留输入并刷新，撤权清除不可读内容。 | 无过期更新，退出后无残留订阅 | `U03/FM-017-TC-10/` | 隔离验证，见记录 |
+| FM-017-TC-11 | FM-017-AC-10 | U02 | Contract · T | FM-017.01 POST /api/v1/candidates/{candidateId}/exports。按原规格样例发送，角色为财务，原请求键 K | 201 artifactId:Id candidateId:Id format:Format bytes:Rev createdAt:Time。核对有效接受版本，输出不含 relativePath | 只允许受理该次意图 | `U02/FM-017-TC-11/` | 隔离验证，见记录 |
+| FM-017-TC-12 | FM-017-AC-10 | U03 | Integration · L | FM-017.01 · 丢弃第一次响应，复用原键查证并用不同参数重放 | 不重复执行。改意图 409，未证实时保持待查 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U03/FM-017-TC-12/` | 隔离验证，见记录 |
+| FM-017-TC-13 | FM-017-AC-11 | U02 | Contract · T | FM-017.02 GET /api/v1/me/results。按原规格样例发送，角色为办理人，按登录或只读条件 | 200 items:Artifact[] next:Cursor~。过滤无权或未接受版本 | 读取不新增业务记录 | `U02/FM-017-TC-13/` | 隔离验证，见记录 |
+| FM-017-TC-14 | FM-017-AC-11 | U03 | Integration · L | FM-017.02 · 撤销当前权限或使用不属于本人的对象重试 | 按身份与资源规则拒绝，客户端清理受限内容 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U03/FM-017-TC-14/` | 隔离验证，见记录 |
+| FM-017-TC-15 | FM-017-AC-12 | U02 | Contract · T | FM-017.03 GET /api/v1/me/results/{artifactId}/content。按原规格样例发送，角色为办理人或财务，按登录或只读条件 | 200 bytes:Binary。重新检查资格、归属和产物版本。撤权后旧链接拒绝 | 读取不新增业务记录 | `U02/FM-017-TC-15/` | 隔离验证，见记录 |
+| FM-017-TC-16 | FM-017-AC-12 | U03 | Integration · L | FM-017.03 · 撤销当前权限或使用不属于本人的对象重试 | 按身份与资源规则拒绝，客户端清理受限内容 | 越权返回零受限字段。拒绝路径零有效业务写入 | `U03/FM-017-TC-16/` | 隔离验证，见记录 |
+| FM-017-TC-17 | FM-017-AC-08 | U03 | Contract · T | 由 window.flowmate.exportInvoiceCandidate 走 flowmate:export-invoice-candidate，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 结果领取 的实际结果 | 禁止把旧连接回包注入新目标 | `U03/FM-017-TC-17/` | 隔离验证，见记录 |
+| FM-017-TC-18 | FM-017-AC-08 | U03 | Contract · T | 由 window.flowmate.saveInvoiceExport 走 flowmate:save-invoice-export，对照真实 Preload 参数，再模拟来源不符或连接失效 | 合法结果回原目标，非法来源不可借此调用。核对 结果领取 的实际结果 | 禁止把旧连接回包注入新目标 | `U03/FM-017-TC-18/` | 隔离验证，见记录 |
+| FM-017-TC-19 | FM-017-AC-13 | U03 | E2E · L | S40 处理结果 · 结果领取凭单。请确认我能否下载这张票的复核结果。区分补料已保存、候选已生成和人工已接受，并标明当前可用的版本。 | 领取所指版本必须已经接受且授权仍有效 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U03/FM-017-TC-19/` | 隔离验证，见记录 |
+| FM-017-TC-20 | FM-017-AC-14 | U03 | E2E · L | S52 结果 · 交付前检查。我需要把这张票的结果交给同事。请先核对状态、可用版本和回执，避免把草稿发出去。 | 不可领取草稿，交付前可查有效版本 | 先复核回放，再用合成资料走实际端。演示本身不能当成后台证明 | `U03/FM-017-TC-20/` | 隔离验证，见记录 |
+| FM-017-TC-21 | FM-017-AC-02 | U01 | Live · L | 在Windows Electron、B 端财务 Web、C 端经办 Web、手机浏览器只驱动「发布获准版本」的输入，保留原调用与目标身份 | 三种格式均只含所选版本，未接受时无产物 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-017-TC-21/` | 隔离验证，见记录 |
+| FM-017-TC-22 | FM-017-AC-03 | U02 | Live · L | 在Windows Electron、B 端财务 Web、C 端经办 Web、手机浏览器只驱动「按本人资格领取」的输入，保留原调用与目标身份 | 撤权后旧 URL 不返回字节，重复领取不生成新版 | 未接入正式入口时不得用桩结果放行实机 | `U02/FM-017-TC-22/` | 隔离验证，见记录 |
+| FM-017-TC-23 | FM-017-AC-01 | U03 | Regression · R | 从基线入口重新驱动：按接受记录和当前权限生成 JSON、CSV、Markdown。沿用产物引用和读回校验。C 端和手机只领取获准的本人结果，响应不含宿主路径。 | 三种格式可读，拒绝未授权旧链接，内容没有其他用户资料。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U03/FM-017-TC-23/` | 隔离验证，见记录 |
 
 **按验收条件回查。** 证据列指首个用例目录，其余路径按上表查阅。只有该行全部适用测试通过后才可改写结果。
 
 | AC | 命令/真实操作 | 通过条件 | 证据路径 | 结果 |
 |---|---|---|---|---|
-| FM-017-AC-01 | B · TC-01、R · TC-23 | 限定领取范围的正式产物。三种格式可读，拒绝未授权旧链接，内容没有其他用户资料。 | `U01/FM-017-TC-01/` | Pending |
-| FM-017-AC-02 | T · TC-02、L · TC-21 | 三种格式均只含所选版本，未接受时无产物 | `U01/FM-017-TC-02/` | Pending |
-| FM-017-AC-03 | T · TC-03、L · TC-22 | 撤权后旧 URL 不返回字节，重复领取不生成新版 | `U02/FM-017-TC-03/` | Pending |
-| FM-017-AC-04 | T · TC-04 | 导出成功不标已领取，另一用户不能看到 B | `U03/FM-017-TC-04/` | Pending |
-| FM-017-AC-05 | T · TC-05 | 将已接受版本的领取地址交给另一名经办人，并替换末尾版本。两次请求均应被拒绝，不能暴露文件内容或本机路径。 | `U03/FM-017-TC-05/` | Pending |
-| FM-017-AC-06 | L · TC-06 | 三种格式可读，拒绝未授权旧链接，内容没有其他用户资料。 产物绑定接受版本和导出记录，下载前再次验证当前权限。 | `U03/FM-017-TC-06/` | Pending |
-| FM-017-AC-07 | P · TC-07 | 在原业务约束内测量导出到可读的耗时、实际文件长度、临时下载对象残留，对比同场景基线。 | `U03/FM-017-TC-07/` | Pending |
-| FM-017-AC-08 | T · TC-08、T · TC-17、T · TC-18 | 三种格式均可读，撤权后旧链接无文件字节，反复 GET 不再生成副本。 | `U01/FM-017-TC-08/` | Pending |
-| FM-017-AC-09 | T · TC-09、L · TC-10 | 切账号后旧领取地址被拒，重查不重新导出 | `U02/FM-017-TC-09/` | Pending |
-| FM-017-AC-10 | T · TC-11、L · TC-12 | 生成交付件。核对有效接受版本，输出不含 relativePath | `U02/FM-017-TC-11/` | Pending |
-| FM-017-AC-11 | T · TC-13、L · TC-14 | 领取列表。过滤无权或未接受版本 | `U02/FM-017-TC-13/` | Pending |
-| FM-017-AC-12 | T · TC-15、L · TC-16 | 下载核准产物。重新检查资格、归属和产物版本。撤权后旧链接拒绝 | `U02/FM-017-TC-15/` | Pending |
-| FM-017-AC-13 | L · TC-19 | S40 · 领取所指版本必须已经接受且授权仍有效 | `U03/FM-017-TC-19/` | Pending |
-| FM-017-AC-14 | L · TC-20 | S52 · 不可领取草稿，交付前可查有效版本 | `U03/FM-017-TC-20/` | Pending |
+| FM-017-AC-01 | B · TC-01、R · TC-23 | 限定领取范围的正式产物。三种格式可读，拒绝未授权旧链接，内容没有其他用户资料。 | `U01/FM-017-TC-01/` | 隔离验证，见记录 |
+| FM-017-AC-02 | T · TC-02、L · TC-21 | 三种格式均只含所选版本，未接受时无产物 | `U01/FM-017-TC-02/` | 隔离验证，见记录 |
+| FM-017-AC-03 | T · TC-03、L · TC-22 | 撤权后旧 URL 不返回字节，重复领取不生成新版 | `U02/FM-017-TC-03/` | 隔离验证，见记录 |
+| FM-017-AC-04 | T · TC-04 | 导出成功不标已领取，另一用户不能看到 B | `U03/FM-017-TC-04/` | 隔离验证，见记录 |
+| FM-017-AC-05 | T · TC-05 | 将已接受版本的领取地址交给另一名经办人，并替换末尾版本。两次请求均应被拒绝，不能暴露文件内容或本机路径。 | `U03/FM-017-TC-05/` | 隔离验证，见记录 |
+| FM-017-AC-06 | L · TC-06 | 三种格式可读，拒绝未授权旧链接，内容没有其他用户资料。 产物绑定接受版本和导出记录，下载前再次验证当前权限。 | `U03/FM-017-TC-06/` | 隔离验证，见记录 |
+| FM-017-AC-07 | P · TC-07 | 在原业务约束内测量导出到可读的耗时、实际文件长度、临时下载对象残留，对比同场景基线。 | `U03/FM-017-TC-07/` | 隔离验证，见记录 |
+| FM-017-AC-08 | T · TC-08、T · TC-17、T · TC-18 | 三种格式均可读，撤权后旧链接无文件字节，反复 GET 不再生成副本。 | `U01/FM-017-TC-08/` | 隔离验证，见记录 |
+| FM-017-AC-09 | T · TC-09、L · TC-10 | 切账号后旧领取地址被拒，重查不重新导出 | `U02/FM-017-TC-09/` | 隔离验证，见记录 |
+| FM-017-AC-10 | T · TC-11、L · TC-12 | 生成交付件。核对有效接受版本，输出不含 relativePath | `U02/FM-017-TC-11/` | 隔离验证，见记录 |
+| FM-017-AC-11 | T · TC-13、L · TC-14 | 领取列表。过滤无权或未接受版本 | `U02/FM-017-TC-13/` | 隔离验证，见记录 |
+| FM-017-AC-12 | T · TC-15、L · TC-16 | 下载核准产物。重新检查资格、归属和产物版本。撤权后旧链接拒绝 | `U02/FM-017-TC-15/` | 隔离验证，见记录 |
+| FM-017-AC-13 | L · TC-19 | S40 · 领取所指版本必须已经接受且授权仍有效 | `U03/FM-017-TC-19/` | 隔离验证，见记录 |
+| FM-017-AC-14 | L · TC-20 | S52 · 不可领取草稿，交付前可查有效版本 | `U03/FM-017-TC-20/` | 隔离验证，见记录 |
 
 **本版回归。** 领取结果与企业报销独立，发票交付不触发审批、入账或支付。 将结果与原始业务回执对照，按本章用例目录保留脱敏证据。未测项保持 Pending。
 
@@ -238,7 +238,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境与验证基线就绪。逐项核实 Merged 或有明确范围授权的 LocalVerified，当前未核准。
-- 执行授权：本次仅授权文档和 GitHub Issue 同步。未进入 Ready。G5 批次。
+- [x] 已核对前置合并、隔离环境和基线。
+- 执行授权：按 W0–W9 Goal 授权实施与交付。G5 批次。
 - 停止：先核对 M1 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据按总控与 PLAN 分项保存。 超出文件清单、失权、数据不可恢复或未决外部效果必须停止对应步骤。
 - 完成：所有适用 AC、T、L、P、R 和门禁有可复核证据，清理完成且未决项已处理。分别记录本地、实机、提交、CI、审核、合并与关闭。

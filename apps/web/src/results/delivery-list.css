@@ -1,0 +1,7 @@
+.delivery-list { margin:auto; max-width:48rem; padding:1rem; overflow-wrap:anywhere; color:CanvasText; font:15px/1.6 "Microsoft YaHei",sans-serif; }
+.delivery-list article { border-block-start:1px solid color-mix(in srgb,currentColor 20%,transparent); margin-top:1rem; }
+.delivery-list button { background:Canvas; color:inherit; font:inherit; margin:.4rem .5rem .4rem 0; min-height:44px; padding:.5rem 1rem; border:1px solid color-mix(in srgb,currentColor 32%,transparent); border-radius:.6rem; }
+.delivery-list button:enabled:hover { background:#22573f; color:white; }
+.delivery-list article button { display:block; }
+.delivery-list button:disabled { opacity:.5; }
+.delivery-list [role="status"] { min-height:1.6em; }
