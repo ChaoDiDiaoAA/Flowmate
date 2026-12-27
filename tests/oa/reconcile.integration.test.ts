@@ -2,9 +2,20 @@ import {SQL} from 'bun';
 import {test,expect} from 'bun:test';
 import {migrateAuthority} from '../../packages/core/src/storage/self-hosted/migration.ts';
 import {migrateApprovalLedger} from '../../packages/data/src/oa/migrations/approval-ledger.ts';
-import {approvalDatabase} from '../../packages/core/src/oa/reconcile.ts';
+import {approvalDatabase,sameExpense} from '../../packages/core/src/oa/reconcile.ts';
 import {createReconcileRoute} from '../../apps/web-api/src/oa/reconcile.ts';
 import {createReadWorker} from '../../apps/oa-connector/read-worker.ts';
+test('only a bound DingTalk instance can omit the submission UUID',()=>{
+  const original={claimId:'claim',revision:1,provider:'dingtalk',orgId:'org',appId:'app',templateId:'template',
+    applicant:'member',reference:'R-v1',amountMinor:2,currency:'CNY',instanceId:'bound',uuid:'submission'};
+  const detail={...original,uuid:undefined,status:'COMPLETED',result:'agree'};
+  expect(sameExpense(original,detail)).toBe(true);
+  expect(sameExpense({...original,instanceId:null},detail)).toBe(false);
+  for(const change of [{uuid:'foreign'},{instanceId:'other'},{reference:'R-v2'},{amountMinor:1},{applicant:'other'}])
+    expect(sameExpense(original,{...detail,...change})).toBe(false);
+  expect(sameExpense({...original,provider:'feishu'},{...detail,provider:'feishu'})).toBe(false);
+});
+
 const database=process.env.FM_TEST_DB;
 test.skipIf(!database)('read-only reconciliation preserves the original claim through a page interruption and two reviews',async()=>{
   if(!database||!/^flowmate_pa_test_[a-f0-9]{12}$/.test(database))throw Error('test database required');

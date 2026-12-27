@@ -52,8 +52,10 @@ export async function originalClaim(tx:TransactionSQL,connection:string,claimId:
 }
 
 export function sameExpense(original:Original,detail:Detail){
+  // DingTalk does not echo a submission UUID. Only a previously bound instance can replace that check.
+  const boundDingTalk=original.provider==='dingtalk'&&original.instanceId===detail.instanceId&&detail.uuid===undefined;
   return !!detail.instanceId&&(!original.instanceId||original.instanceId===detail.instanceId)&&
-    (!original.uuid||original.uuid===detail.uuid)&&original.revision===detail.revision&&original.reference===detail.reference&&
+    (!original.uuid||original.uuid===detail.uuid||boundDingTalk)&&original.revision===detail.revision&&original.reference===detail.reference&&
     original.currency===detail.currency&&original.amountMinor===detail.amountMinor&&original.templateId===detail.templateId&&
     original.applicant===detail.applicant&&original.orgId===detail.orgId&&original.provider===detail.provider&&original.appId===detail.appId;
 }

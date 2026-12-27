@@ -19,7 +19,8 @@ type Options={
 };
 const actor=z.union([z.object({open_id:OperationKey}).strict(),z.object({user_id:OperationKey}).strict()]);
 const detailSchema=z.object({approval_code:OperationKey,instance_code:OperationKey,status:OperationKey,
-  uuid:z.string().optional(),user_id:z.string().optional(),open_id:z.string().optional(),form:z.string(),
+  // Feishu can return the submission UUID in uppercase. Flowmate generates lowercase UUIDs.
+  uuid:z.string().toLowerCase().optional(),user_id:z.string().optional(),open_id:z.string().optional(),form:z.string(),
   start_time:z.string().optional(),end_time:z.string().optional(),
   task_list:z.array(z.record(z.unknown())).default([]),timeline:z.array(z.record(z.unknown())).default([]),
   comment_list:z.array(z.record(z.unknown())).default([])});

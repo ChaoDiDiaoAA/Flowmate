@@ -5,7 +5,7 @@ import {migrateApprovalLedger} from '../../packages/data/src/oa/migrations/appro
 import {approvalDatabase} from '../../packages/core/src/oa/reconcile.ts';
 
 import {openApprovalStore} from '../../packages/core/src/oa/grants.ts';
-import {checkPilot,type PilotReview} from '../journeys/oa-pilot/permit.ts';
+import {checkPilot,checkSelfReview,type PilotReview} from '../journeys/oa-pilot/permit.ts';
 import {expenseClaims} from '../../packages/core/src/oa/claims.ts';
 import {createOutbox} from '../../packages/core/src/oa/outbox.ts';
 import {createSendWorker} from '../../apps/oa-connector/send-worker.ts';
@@ -27,6 +27,20 @@ test('rehearsal refuses unsigned, stale, ambiguous or unrelated requests on both
     expect(check({read:false})).toEqual({permit:false,reason:'denied'});
     expect(checkPilot('tenant',provider,10001,{...review,amountMinor:10001,verifiedAmount:10001}).permit).toBe(false);
     expect(check({}).permit).toBe(true);
+  }
+});
+test('the self-review exercise cannot reuse an approval or grant production access',()=>{
+  for(const provider of ['feishu','dingtalk'] as const){
+    const amountMinor=provider==='feishu'?1:2;
+    const scope={provider,amountMinor,actor:'member',approvers:['member'],confirmed:true,synthetic:true,
+      noPayment:true,noPosting:true,previousAttempts:0,departmentVerified:true};
+    expect(checkSelfReview(scope)).toBe(true);
+    for(const input of [{amountMinor:3-amountMinor},{synthetic:false},{noPayment:false},{noPosting:false},
+      {previousAttempts:1},{confirmed:false},{actor:''},{approvers:['other']},{approvers:['member','other']}]){
+      expect(checkSelfReview({...scope,...input})).toBe(false);
+    }
+    if(provider==='dingtalk')expect(checkSelfReview({...scope,departmentVerified:false})).toBe(false);
+    expect(checkPilot('tenant',provider,10000,{...sample,provider,finance:false})).toMatchObject({permit:false});
   }
 });
 const database=process.env.FM_TEST_DB;
