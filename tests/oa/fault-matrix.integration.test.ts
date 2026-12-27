@@ -160,6 +160,11 @@ test.skipIf(!database)('Each provider isolates lost submissions and recovers onl
       expect(receipt).toMatchObject({state:'APPROVED',instanceId:id,sessionId:original.sessionId,stateSeq:1});
       expect(JSON.stringify(receipt)).not.toContain('script');
       expect(await db.transaction(async tx=>tx`SELECT consumer FROM pa.oa_projection WHERE seq=1`)).toHaveLength(5);
+      if(process.env.FM_OA_RECEIPT_UI==='1'){
+        const {checkReceipt}=await import('../journeys/oa-matrix/receipt.ts');
+        await checkReceipt(workspaceId,original.claimId,original.sessionId,id,history,()=>{enabled=false;});
+        enabled=true;
+      }
       expect(await project(provider==='feishu'?'CANCELED':'TERMINATED',1)).toMatchObject({state:'HOLD',stateSeq:2});
       enabled=false;
       expect((await history(request(),actor)).status).toBe(403);
@@ -170,4 +175,4 @@ test.skipIf(!database)('Each provider isolates lost submissions and recovers onl
       expect(reads).toBe(before);
     }
   }finally{await sql.close();await migrator.close();}
-},30000);
+},60000);
