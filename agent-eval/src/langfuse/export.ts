@@ -117,7 +117,37 @@ export function exportEvents(report: LocalReport): Event[] {
         throw new Error('Secret detected in export payload; refusing export');
     return events;
 }
-type ExportOptions = { connection?: LangfuseConnection; queryProjects?: () => Promise<unknown> };
+type ExportOptions = { connection?: LangfuseConnection; queryProjects?: () => Promise<unknown>; projectId?: string; readOnly?: boolean; authorized?: () => boolean };
+
+function requireGrant(options: ExportOptions) {
+    if (options.authorized && !options.authorized()) throw Error('Export permission revoked');
+}
+
+/** Scan before contacting the target, including fields that are never projected. */
+export function checkExportEvidence(report: LocalReport, connection: LangfuseConnection) {
+    langfuseConnection(connection);
+    if (!report.endedAt || report.scoring !== 'complete' || report.history) throw Error('Incomplete report');
+    const scanned = scanEvidence(report);
+    if ((scanned.fact.actual as { leaked: boolean }).leaked ||
+        /"(?:authorization|cookie|access[_-]?token|refresh[_-]?token|api[_-]?key|password|secret[_-]?key)"\s*:\s*"[^"]+"/i.test(JSON.stringify(report)))
+        throw Error('Protected data in evaluation report');
+}
+
+// Keep the observation hierarchy and counts. Private prompts, answers and tool arguments stay local.
+function exportProjection(report: LocalReport, localTools: boolean) {
+    return buildObservationTree(report).map(({id,traceId,parentId,type,start,end,metadata,usage,input,output}) => {
+        const {flowmate,sourceKind,entry,revision,executionId,trialId,caseId,caseVersion,datasetId,datasetVersion,
+            environment,repetition,status} = metadata;
+        // Only an explicitly selected local desktop target can receive bounded, relative tool evidence.
+        const tool = localTools && type === 'tool' ? z.object({
+            input:z.object({path:z.string().regex(/^[\w.-]{1,128}$/)}).strict(),
+            output:z.object({text:z.string().max(512)}).strict(),
+        }).safeParse({input,output}) : null;
+        return {id,traceId,parentId,type,start,end,usage,name:type,
+            input:tool?.success?tool.data.input:{caseId,caseVersion},output:tool?.success?tool.data.output:{status},
+            metadata:{flowmate,sourceKind,entry,revision,executionId,trialId,caseId,caseVersion,datasetId,datasetVersion,environment,repetition,status}};
+    });
+}
 const projectsSchema = z.object({ data: z.array(z.object({ id: z.string().min(1).max(200) }).passthrough()),
     meta: z.object({ totalItems: z.literal(1).optional(), totalPages: z.literal(1).optional() }).passthrough().optional() }).passthrough();
 export async function exportReport(report: LocalReport, path: string, transport?: (events: Event[]) => Promise<void | Receipt>, repo = REPO_ROOT,
@@ -154,6 +184,7 @@ async function exportOwnedReport(report: LocalReport, path: string, transport: (
         if (!parsed.success || parsed.data.data.length !== 1) throw Error('Langfuse target requires a unique project');
         const target = { baseUrl: connection.baseUrl, projectId: parsed.data.data[0]!.id };
         if ((scanEvidence(target).fact.actual as { leaked: boolean }).leaked) throw Error('Langfuse target contains a configured secret');
+        if (options.projectId && target.projectId !== options.projectId) throw Error('Unexpected export project');
         if (previous.target && (previous.target.baseUrl !== target.baseUrl || previous.target.projectId !== target.projectId))
             throw Error('Langfuse target differs from the original export');
         if (previous.status === 'complete') return report.export;
@@ -195,7 +226,12 @@ async function exportOtelReport(report: LocalReport, path: string, repo: string,
     const saved = readReport(path);
     if (JSON.stringify(publicReport(saved)) !== JSON.stringify(publicReport(report))) throw Error('Export requires the original saved report facts');
     report.export = readExportState(path, saved.export);
-    const previous = structuredClone(report.export), nodes = buildObservationTree(report);
+    requireGrant(options);
+    const connection = options.connection === undefined ? langfuseConfig(repo) : langfuseConnection(options.connection);
+    checkExportEvidence(saved,connection);
+    const previous = structuredClone(report.export), nodes = exportProjection(report,
+        !options.projectId && !!options.connection && ['127.0.0.1','localhost','[::1]'].includes(new URL(connection.baseUrl).hostname));
+    if (options.readOnly && !previous.target) throw Error('No saved remote target');
     const scoreTimestamp = previous.progress?.scoreTimestamp ?? (!previous.target ? endedAt : undefined);
     if (scoreTimestamp && Date.parse(scoreTimestamp) !== Date.parse(endedAt)) throw Error('Score timestamp differs from its original execution');
     const scores = report.trials.flatMap(trial => trial.scores.filter(score => score.value !== null).map(score => ({
@@ -210,12 +246,13 @@ async function exportOtelReport(report: LocalReport, path: string, repo: string,
     if (previous.target && (!previous.progress || previous.progress.total !== identities.length) ||
         [...accepted].some(id => !identities.includes(id)) || [...knownScores, ...submittedScores].some(id => !scores.some(score => score.id === id)))
         throw Error('Export progress differs from original OTEL observation identities');
-    const connection = options.connection === undefined ? langfuseConfig(repo) : langfuseConnection(options.connection);
+    if ((scanEvidence(scores).fact.actual as {leaked:boolean}).leaked) throw Error('Protected data in score export');
     const client = await platformClient(repo, connection);
     try {
         const projects = projectsSchema.safeParse(await (options.queryProjects ? options.queryProjects() : client.api.projects.get({ maxRetries: 0 })));
         if (!projects.success || projects.data.data.length !== 1) throw Error('Langfuse target requires a unique project');
         const target = { baseUrl: connection.baseUrl, projectId: projects.data.data[0]!.id };
+        if (options.projectId && target.projectId !== options.projectId) throw Error('Unexpected export project');
         if (previous.target && (previous.target.baseUrl !== target.baseUrl || previous.target.projectId !== target.projectId))
             throw Error('Langfuse target differs from the original export');
         const record = (status: LocalReport['export']['status'], error?: string) => {
@@ -230,6 +267,7 @@ async function exportOtelReport(report: LocalReport, path: string, repo: string,
         let failure: string | undefined;
         if (!previous.target) {
             try {
+                requireGrant(options);
                 await sendObservationTree(nodes, connection);
             } catch (error) { failure = scanEvidence(String(error)).value; }
         }
@@ -256,16 +294,21 @@ async function exportOtelReport(report: LocalReport, path: string, repo: string,
         try {
             const observations = await queryLangfuseObservations(connection, { from: new Date(Math.min(...nodes.map(node => Date.parse(node.start))) - 1).toISOString(),
                 to: new Date(Math.max(...nodes.map(node => Date.parse(node.end))) + 1).toISOString(), traceIds: [...new Set(nodes.map(node => node.traceId))] });
-            const observationsMatch = matchObservationTree(nodes, observations);
+            let observationsMatch = matchObservationTree(nodes, observations);
+            if (!observationsMatch.complete && previous.target && observations.length) {
+                const legacy = matchObservationTree(buildObservationTree(report), observations);
+                if (legacy.complete) observationsMatch = legacy;
+            }
             for (const node of nodes) accepted.delete(node.id);
             for (const id of observationsMatch.matchedIds) accepted.add(id);
             failure = observationsMatch.complete ? undefined : observationsMatch.gaps.join('; ');
             await readScores();
             const unresolved = [...submittedScores].some(id => !knownScores.has(id));
             const missing = scoreTimestamp && !unresolved ? scores.filter(score => !knownScores.has(score.id) && !submittedScores.has(score.id)) : [];
-            if (missing.length) {
+            if (!options.readOnly && missing.length) {
                 // Score identity also includes name and timestamp; never overwrite a remotely observed drift.
                 try { for (const score of missing) {
+                    requireGrant(options);
                     submittedScores.add(score.id);
                     record('partial', 'Score submission started; remote visibility unconfirmed');
                     await client.api.scores.create(score, { maxRetries: 0 });
