@@ -79,3 +79,16 @@ test('a diagnostic request ID is never substituted for a workflow instance',asyn
     expect(sent).toBe(1);
   }
 });
+
+test('dropdowns accept the published label and reject internal keys and malformed options',()=>{
+  const published=items.map(item=>({...item,props:{...item.props,options:item.props.options.map(value=>
+    JSON.stringify({value,key:'option_0'}))}}));
+  const mapped=mapDingTalkRequest('template','member',17,form,published,368000);
+  expect(mapped.formComponentValues[3].value).toBe(form[3].value);
+  for(const value of ['option_0',published[3].props.options[0],'not-an-option']){
+    const invalid=form.map((item,i)=>i===3?{...item,value}:item);
+    expect(()=>mapDingTalkRequest('template','member',17,invalid,published,368000)).toThrow();
+  }
+  published[3].props.options=['{bad'];
+  expect(()=>mapDingTalkRequest('template','member',17,form,published,368000)).toThrow();
+});

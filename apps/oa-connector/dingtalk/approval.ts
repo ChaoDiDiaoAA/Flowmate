@@ -21,6 +21,13 @@ type Options={
   request?(url:string,init:RequestInit):Promise<Response>;
 };
 
+// The schema can encode each dropdown choice as JSON. Keep the original for template comparison.
+function optionLabel(option:string):string{
+  if(!option.trimStart().startsWith('{'))return option;
+  const parsed:unknown=JSON.parse(option);
+  return z.object({value:z.string().min(1)}).parse(parsed).value;
+}
+
 export function mapDingTalkRequest(processCode:string,originatorUserId:string,deptId:number,fields:unknown,template:Template,minor:number){
   const person=actor.parse({originatorUserId,deptId});
   const values=z.array(field).parse(fields);
@@ -34,7 +41,7 @@ export function mapDingTalkRequest(processCode:string,originatorUserId:string,de
   for(const {props} of template){
     const value=provided.get(props.id);
     if(!value&&!props.required)continue;
-    if(!value||value.name!==props.label||!value.value.trim()||props.options.length&&!props.options.includes(value.value))
+    if(!value||value.name!==props.label||!value.value.trim()||props.options.length&&!props.options.map(optionLabel).includes(value.value))
       throw Error('invalid_field');
     provided.delete(props.id);
   }

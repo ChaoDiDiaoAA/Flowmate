@@ -41,7 +41,7 @@
 
 ## W9 整版证据核对
 
-按[四端回放](showcase.md)逐项检查目录和原单。对照[同版结果](../../../../docs/verification/issue-FM-049/regression/windows-20261227/results.md)及[未放行条件](../../../../docs/verification/issue-FM-049/outer-loop/results.md)。本地工程通过，企业试点和实体手机仍待验。
+按[四端回放](showcase.md)逐项检查目录和原单。对照[同版结果](../../../../docs/verification/issue-FM-049/regression/windows-20261227/results.md)及[未放行条件](../../../../docs/verification/issue-FM-049/outer-loop/results.md)。本地工程通过，企业试点仍待验。实体手机另行补测，不阻塞 #84。
 
 ## 日常检查与专项交接
 

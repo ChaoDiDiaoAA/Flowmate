@@ -832,7 +832,7 @@ function showDetail(html,reveal=true){
 function waveDetail(w,reveal=true){
   const meta=waveInfo[w], list=group(w);
   showDetail('<span class="tag">M'+list[0].m+' / W'+w+'</span><h2>'+esc(meta.title)+'</h2>'+
-    '<p class="note">v2.2.8 规格与 PLAN 已确认<br>W0–W9 已关闭 74 项，#110 企业试点受阻，#84 缺原生审批与实体手机证据。</p>'+
+    '<p class="note">v2.2.8 规格与 PLAN 已确认<br>W0–W9 已关闭 74 项，#110 待财务签认，#84 待原生回写。实体手机另行补测，不阻塞。</p>'+
     block('调度顺序 · 轮次 '+list[0].round+'–'+list.at(-1).round,p(roundText(w))+links(ids(list))+
       '<p class="sub">＋ 表示同轮隔离验证，→ 仅表示排位。'+(w===4||w===5?'W4 与 W5 可按条件交错推进。':'')+'</p>')+
     block('放行条件',p(meta.gate))+gateList(w)+waveChecks(w)+
@@ -892,7 +892,7 @@ function taskDetail(t,up,down){
     '<code>'+esc(t.evidence)+'</code>'+p(t.pr?'见本项实测记录。远程 CI 未执行。':'证据路径待实施时核对。'));
   showDetail('<div class="row"><a href="../'+esc(t.path)+'" target="_blank" rel="noopener" class="tag">'+fm(t.id)+' ↗</a>'+(t.githubNumber?'<a class="github-issue" href="'+githubUrl(t)+'" target="_blank" rel="noopener noreferrer">GitHub #'+t.githubNumber+' ↗</a>':'<span class="tag">本地待发布</span>')+'<small>M'+t.m+' / W'+t.wave+' · 第 '+t.round+' 轮</small></div>'+
     '<h2>'+esc(t.title)+'</h2><p>'+t.lane+' 泳道 · '+esc(t.owner)+'</p>'+p(t.position+' · '+(t.id>=62?'OA 新增 · 已发布':t.id===24?'原任务拆分后聚焦结果补投':'沿用编号，修订规格'))+
-    planView(t)+'<div class="note">'+esc(t.state==='待计划'?'计划待批':t.state)+(t.id===54?'<br><span>TC-10 至 TC-12 待 Windows 补测。用户认可隔离验证，不阻塞后续任务。</span>':t.id===3?'<br><span>技能四例、完整资源文件和桌面资源回归通过</span>':'')+
+    planView(t)+'<div class="note">'+esc(t.state==='待计划'?'计划待批':t.state)+(t.id===49?'<br><span>实体手机另行补测，不阻塞 #84。待核对原生决定、账本与四端回执。</span>':t.id===75?'<br><span>双平台已完成流程预览。尚未送审，待财务签认。</span>':t.id===54?'<br><span>TC-10 至 TC-12 待 Windows 补测。用户认可隔离验证，不阻塞后续任务。</span>':t.id===3?'<br><span>技能四例、完整资源文件和桌面资源回归通过</span>':'')+
     '<br>'+esc(waveInfo[t.wave].gate)+'</div>'+
     '<h3>核心验收</h3>'+p(t.ac)+
     '<div class="row"><strong>全部上游 '+up.size+'</strong><strong>全部下游 '+down.size+'</strong></div>'+
