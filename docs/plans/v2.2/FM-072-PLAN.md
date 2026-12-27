@@ -1,6 +1,6 @@
 # PLAN — 在桌面与 B 端核对审批来源和异常队列
 
-> 任务 ID: FM-072 | 任务规格：[FM-072](../../issue/FM-072-在桌面与 B 端核对审批来源和异常队列.md) [GitHub #107](https://github.com/ChaoDiDiaoAA/Flowmate/issues/107)（唯一 Issue） | 实施计划：[FM-072-PLAN.md](./FM-072-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Approved
+> 任务 ID: FM-072 | 任务规格：[FM-072](../../issue/FM-072-在桌面与 B 端核对审批来源和异常队列.md) [GitHub #107](https://github.com/ChaoDiDiaoAA/Flowmate/issues/107)（唯一 Issue） | 实施计划：[FM-072-PLAN.md](./FM-072-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md) | 验证 Skill: [verify-flowmate](../../../.agents/skills/verify-flowmate/SKILL.md)
 > M3 / W8 / Lane U · 公共界面与 Web 负责人 · G15 四端与故障 · 验证排位 45 · 企业 OA · FM22-06
 
@@ -49,26 +49,26 @@ flowchart TD
 - Depends on: 核对 FM-071、FM-006、FM-007、FM-043 合并与实机证据，核实 G15 四端与故障 的本项输入。
 - AC: FM-072-AC-01。
 - Files: `apps/desktop/renderer/src/oa/`、`tests/oa/finance-view.integration.test.ts`。先写最小失败用例。
-- [ ] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/finance-view.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
-- [ ] Build：复用平台筛选、详情和证据组件。接真实查询、只读核验与停写控件。显示上次核验时间及证据来源。 核对 FM-064.01–04、FM-067.01–02、FM-071.01–02、05–06。运行 `bun run typecheck`。
-- [ ] Observable result：复用平台筛选、详情和证据组件。接真实查询、只读核验与停写控件。显示上次核验时间及证据来源。从原票与事项分别进入同一申请，展开历史再返回，筛选、焦点与序号一致
-- [ ] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/finance-view.integration.test.ts`。核对第 4 节 U01 所有用例，目标用例非零且退出码为 0。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。Electron 与 B 端测试账号，从原票与事项分别进入同一申请，展开历史再返回，筛选、焦点与序号一致。 记录在 `docs/verification/issue-FM-072/oa/U01/`。
+- [x] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/finance-view.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
+- [x] Build：复用平台筛选、详情和证据组件。接真实查询、只读核验与停写控件。显示上次核验时间及证据来源。 核对 FM-064.01–04、FM-067.01–02、FM-071.01–02、05–06。运行 `bun run typecheck`。
+- [x] Observable result：复用平台筛选、详情和证据组件。接真实查询、只读核验与停写控件。显示上次核验时间及证据来源。从原票与事项分别进入同一申请，展开历史再返回，筛选、焦点与序号一致
+- [x] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/finance-view.integration.test.ts`。核对第 4 节 U01 所有用例，目标用例非零且退出码为 0。
+- [x] Live：launch → doctor → drive → evidence → cleanup。Electron 与 B 端测试账号，从原票与事项分别进入同一申请，展开历史再返回，筛选、焦点与序号一致。 记录在 `docs/verification/issue-FM-072/oa/U01/`。
 - [ ] Perf：1000 条记录，比较全量和 40 行窗口的绘制耗时与 DOM 数。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
-- [ ] Regression：在异常队列切换平台并撤权，旧响应不得写入新列表。重复点击核验不得产生新申请。 检查原记录仍可追溯，额外外发为零。
+- [x] Regression：在异常队列切换平台并撤权，旧响应不得写入新列表。重复点击核验不得产生新申请。 检查原记录仍可追溯，额外外发为零。
 - [ ] Commit/PR：FM-072 第 1 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
 
 ### U02 — 核对两端回查和停写
 - Depends on: U01 交付契约及隔离基线，核对版本和授权。
 - AC: FM-072-AC-02、FM-072-AC-03。
 - Files: `apps/web/src/routes/b/oa/`、`packages/ui/src/oa-finance/`、`tests/oa/finance-view.integration.test.ts`。串行补齐回归，复用 U01 入口。
-- [ ] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/finance-view.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
-- [ ] Build：在异常队列切换平台并撤权，旧响应不得写入新列表。重复点击核验不得产生新申请。 核对 FM-064.01–04、FM-067.01–02、FM-071.01–02、05–06。运行 `bun run typecheck`。
-- [ ] Observable result：越权角色不显示受限意见。平台不可用时标陈旧，模拟决定按钮在正式构建中为零。核对拒绝原因、原版本和操作计数。越权角色不显示受限意见。平台不可用时标陈旧，模拟决定按钮在正式构建中为零
-- [ ] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/finance-view.integration.test.ts`。核对第 4 节 U02 所有用例，目标用例非零且退出码为 0。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。Electron 与 B 端测试账号，越权角色不显示受限意见。平台不可用时标陈旧，模拟决定按钮在正式构建中为零。 记录在 `docs/verification/issue-FM-072/oa/U02/`。
+- [x] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/finance-view.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
+- [x] Build：在异常队列切换平台并撤权，旧响应不得写入新列表。重复点击核验不得产生新申请。 核对 FM-064.01–04、FM-067.01–02、FM-071.01–02、05–06。运行 `bun run typecheck`。
+- [x] Observable result：越权角色不显示受限意见。平台不可用时标陈旧，模拟决定按钮在正式构建中为零。核对拒绝原因、原版本和操作计数。越权角色不显示受限意见。平台不可用时标陈旧，模拟决定按钮在正式构建中为零
+- [x] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/finance-view.integration.test.ts`。核对第 4 节 U02 所有用例，目标用例非零且退出码为 0。
+- [x] Live：launch → doctor → drive → evidence → cleanup。Electron 与 B 端测试账号，越权角色不显示受限意见。平台不可用时标陈旧，模拟决定按钮在正式构建中为零。 记录在 `docs/verification/issue-FM-072/oa/U02/`。
 - [ ] Perf：1000 条记录，比较全量和 40 行窗口的绘制耗时与 DOM 数。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
-- [ ] Regression：越权角色不显示受限意见。平台不可用时标陈旧，模拟决定按钮在正式构建中为零。 检查原记录仍可追溯，额外外发为零。
+- [x] Regression：越权角色不显示受限意见。平台不可用时标陈旧，模拟决定按钮在正式构建中为零。 检查原记录仍可追溯，额外外发为零。
 - [ ] Commit/PR：FM-072 第 2 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
@@ -77,17 +77,17 @@ flowchart TD
 
 | TC ID | AC ID | 单元 | 层级 · 方法 | 场景与操作 | 必须观察到 | 副作用与约束 | 证据子目录 | 结果 |
 |---|---|---|---|---|---|---|---|---|
-| FM-072-TC-01 | FM-072-AC-01 | U01 | 实机与集成 | 复用平台筛选、详情和证据组件。接真实查询、只读核验与停写控件。显示上次核验时间及证据来源 | 从原票与事项分别进入同一申请，展开历史再返回，筛选、焦点与序号一致 | 无额外外发或跨区读取 | `U01/FM-072-TC-01/` | Pending |
-| FM-072-TC-02 | FM-072-AC-02 | U02 | 实机与集成 | 越权角色不显示受限意见。平台不可用时标陈旧，模拟决定按钮在正式构建中为零 | 核对拒绝原因、原版本和操作计数。越权角色不显示受限意见。平台不可用时标陈旧，模拟决定按钮在正式构建中为零 | 无额外外发或跨区读取 | `U02/FM-072-TC-02/` | Pending |
-| FM-072-TC-03 | FM-072-AC-03 | U02 | 实机与集成 | 在异常队列切换平台并撤权，旧响应不得写入新列表。重复点击核验不得产生新申请 | 恢复后回查业务记录和外发计数。在异常队列切换平台并撤权，旧响应不得写入新列表。重复点击核验不得产生新申请 | 无额外外发或跨区读取 | `U02/FM-072-TC-03/` | Pending |
-| FM-072-TC-04 | FM-072-AC-01 | U01 | Contract | 用失权身份重放 ApprovalLedger(claimId,stateSeq,roles) → VisibleRow | 拒绝或隔离。返回的敏感字段和新增平台写入均为零。 | 无额外外发或跨区读取 | `U01/FM-072-TC-04/` | Pending |
-| FM-072-TC-05 | FM-072-AC-03 | U02 | Regression | 在异常队列切换平台并撤权，旧响应不得写入新列表。重复点击核验不得产生新申请。 | 越权角色不显示受限意见。平台不可用时标陈旧，模拟决定按钮在正式构建中为零。 | 无额外外发或跨区读取 | `U02/FM-072-TC-05/` | Pending |
+| FM-072-TC-01 | FM-072-AC-01 | U01 | 实机与集成 | 复用平台筛选、详情和证据组件。接真实查询、只读核验与停写控件。显示上次核验时间及证据来源 | 从原票与事项分别进入同一申请，展开历史再返回，筛选、焦点与序号一致 | 无额外外发或跨区读取 | `U01/FM-072-TC-01/` | 隔离验证，见记录 |
+| FM-072-TC-02 | FM-072-AC-02 | U02 | 实机与集成 | 越权角色不显示受限意见。平台不可用时标陈旧，模拟决定按钮在正式构建中为零 | 核对拒绝原因、原版本和操作计数。越权角色不显示受限意见。平台不可用时标陈旧，模拟决定按钮在正式构建中为零 | 无额外外发或跨区读取 | `U02/FM-072-TC-02/` | 隔离验证，见记录 |
+| FM-072-TC-03 | FM-072-AC-03 | U02 | 实机与集成 | 在异常队列切换平台并撤权，旧响应不得写入新列表。重复点击核验不得产生新申请 | 恢复后回查业务记录和外发计数。在异常队列切换平台并撤权，旧响应不得写入新列表。重复点击核验不得产生新申请 | 无额外外发或跨区读取 | `U02/FM-072-TC-03/` | 隔离验证，见记录 |
+| FM-072-TC-04 | FM-072-AC-01 | U01 | Contract | 用失权身份重放 ApprovalLedger(claimId,stateSeq,roles) → VisibleRow | 拒绝或隔离。返回的敏感字段和新增平台写入均为零。 | 无额外外发或跨区读取 | `U01/FM-072-TC-04/` | 隔离验证，见记录 |
+| FM-072-TC-05 | FM-072-AC-03 | U02 | Regression | 在异常队列切换平台并撤权，旧响应不得写入新列表。重复点击核验不得产生新申请。 | 越权角色不显示受限意见。平台不可用时标陈旧，模拟决定按钮在正式构建中为零。 | 无额外外发或跨区读取 | `U02/FM-072-TC-05/` | 隔离验证，见记录 |
 
 | AC | 命令/真实操作 | 通过条件 | 证据路径 | 结果 |
 |---|---|---|---|---|
-| FM-072-AC-01 | 复用平台筛选、详情和证据组件。接真实查询、只读核验与停写控件。显示上次核验时间及证据来源 | 从原票与事项分别进入同一申请，展开历史再返回，筛选、焦点与序号一致 | `U01/FM-072-TC-01/` | Pending |
-| FM-072-AC-02 | 越权角色不显示受限意见。平台不可用时标陈旧，模拟决定按钮在正式构建中为零 | 核对拒绝原因、原版本和操作计数。越权角色不显示受限意见。平台不可用时标陈旧，模拟决定按钮在正式构建中为零 | `U02/FM-072-TC-02/` | Pending |
-| FM-072-AC-03 | 在异常队列切换平台并撤权，旧响应不得写入新列表。重复点击核验不得产生新申请 | 恢复后回查业务记录和外发计数。在异常队列切换平台并撤权，旧响应不得写入新列表。重复点击核验不得产生新申请 | `U02/FM-072-TC-03/` | Pending |
+| FM-072-AC-01 | 复用平台筛选、详情和证据组件。接真实查询、只读核验与停写控件。显示上次核验时间及证据来源 | 从原票与事项分别进入同一申请，展开历史再返回，筛选、焦点与序号一致 | `U01/FM-072-TC-01/` | 隔离验证，见记录 |
+| FM-072-AC-02 | 越权角色不显示受限意见。平台不可用时标陈旧，模拟决定按钮在正式构建中为零 | 核对拒绝原因、原版本和操作计数。越权角色不显示受限意见。平台不可用时标陈旧，模拟决定按钮在正式构建中为零 | `U02/FM-072-TC-02/` | 隔离验证，见记录 |
+| FM-072-AC-03 | 在异常队列切换平台并撤权，旧响应不得写入新列表。重复点击核验不得产生新申请 | 恢复后回查业务记录和外发计数。在异常队列切换平台并撤权，旧响应不得写入新列表。重复点击核验不得产生新申请 | `U02/FM-072-TC-03/` | 隔离验证，见记录 |
 
 - 隔离环境与 fixture：按平台分开测试副本、账号、原单和时间窗，记录版本和工具。
 - 失败尝试：保留原记录、错误和重试原因，屏蔽认证信息、正文及个人标识。
@@ -115,7 +115,7 @@ flowchart TD
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境、隔离资源和基线已核实。当前未解锁。
-- 执行授权：未授权编码。只同步文档和 GitHub Issue。
+- [x] 已核实前置依赖与隔离环境，新增入口原先无测试。
+- 执行授权：已按全量研发 Goal 授权实施与交付。
 - 停止：未授权、实机证据缺失或出现跨租户、错额和重复风险时停止受影响的写入。
 - 完成：适用 AC 和 TC 均有真实证据，外环与清理已完成。模拟通过不能替代真实验收。

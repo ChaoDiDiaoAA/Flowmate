@@ -1,0 +1,145 @@
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import type {ApprovalState} from '../../../contracts/src/oa-state.ts';
+import './ledger.css';
+
+export type Claim={claimId:string;provider:'feishu'|'dingtalk';workId:string;invoiceId:string;sessionId?:string;
+  revision:number;stateSeq:number;state:ApprovalState;purpose:string;amountMinor:number;instanceId?:string;checkedAt?:string;
+  history?:Array<{seq:number;revision:number;action:string;source:string;opinion?:string}>};
+export type LedgerProps={
+  scope:string;roles:string[];initialClaimId?:string;
+  openSource(kind:'invoice'|'work',id:string):void;
+  connection?:{id:string;provider:Claim['provider'];revision:number;read:boolean;scope:string[]};
+  request(path:string,options?:RequestInit):Promise<Response>;
+  subscribe?:(update:(notice:{claimId:string;stateSeq:number})=>void)=>()=>void;
+};
+const names={feishu:'飞书',dingtalk:'钉钉'};
+const states:Record<string,string>={DRAFT:'草稿',QUEUED:'等待发送',SENDING:'发送中',UNKNOWN:'待查原单',HOLD:'待核验',
+  PENDING:'审批中',APPROVED:'已通过',REJECTED:'已驳回',CANCELED:'已撤回'};
+const money=new Intl.NumberFormat('zh-CN',{style:'currency',currency:'CNY'});
+const pageSize=40;
+export function ApprovalLedger(props:LedgerProps){
+  return <Ledger {...props} key={JSON.stringify([props.scope,props.roles,props.initialClaimId,props.connection])}/>;
+}
+export function LedgerRows({items,open}:{items:Claim[];open:(item:Claim)=>void}){
+  return <ul className="oa-rows">{items.map(item=><li key={item.claimId}>
+    <button data-claim={item.claimId} aria-label={'查看申请 '+item.claimId} onClick={()=>open(item)}>
+      <span><b>{item.purpose}</b><small>{item.claimId} · {names[item.provider]} · v{item.revision}</small></span>
+      <span><b>{money.format(item.amountMinor/100)}</b><small data-state={item.state}>{states[item.state]}</small></span>
+    </button></li>)}</ul>;
+}
+function Ledger({roles,request,openSource,initialClaimId,connection,subscribe}:LedgerProps){
+  const [provider,setProvider]=useState(''),[exceptions,setExceptions]=useState(false);
+  const [items,setItems]=useState<Claim[]>([]),[detail,setDetail]=useState<Claim|null>(null);
+  const [offset,setOffset]=useState(0),[next,setNext]=useState<string|null>(null);
+  const [notice,setNotice]=useState(''),[denied,setDenied]=useState(false),[busy,setBusy]=useState(false);
+  const [confirm,setConfirm]=useState(false),[stopped,setStopped]=useState(false);
+  const gate=useRef(false),generation=useRef(0),prior=useRef(''),panel=useRef<HTMLElement>(null);
+  const pending=useRef(new Map<string,string>());
+  const selection=useRef(initialClaimId);
+  const finance=roles.includes('finance');
+  function revoke(){
+    generation.current++;setDenied(true);setDetail(null);setItems([]);pending.current.clear();
+  }
+  async function load(id?:string,cursor?:string){
+    const token=++generation.current;
+    selection.current=id;
+    if(!cursor&&!id){setOffset(0);setItems([]);setNext(null);}
+    if(!id||id!==detail?.claimId)setDetail(null);
+    setNotice('');setConfirm(false);
+    try{
+      const params=new URLSearchParams();
+      if(provider)params.set('provider',provider);
+      if(cursor)params.set('cursor',cursor);
+      const response=await request(id?'claims/'+encodeURIComponent(id):'claims?'+params);
+      if(token!==generation.current)return;
+      if([401,403,404].includes(response.status))return revoke();
+      if(!response.ok)throw Error();
+      const data=await response.json();
+      if(token!==generation.current)return;
+      if(id){
+        if(data.claimId!==id||provider&&data.provider!==provider||data.stateSeq<(items.find(row=>row.claimId===id)?.stateSeq??0))throw Error();
+        setDetail(data);setItems(old=>old.map(row=>row.claimId===id?data:row));
+      }else{
+        setNext(data.next??null);
+        setItems(old=>cursor?[...old,...data.items]:data.items);
+      }
+    }catch{if(token===generation.current)setNotice('平台暂不可用，数据可能已过期。');}
+  }
+  useEffect(()=>{void load(initialClaimId);return ()=>{generation.current++;};},[provider,initialClaimId]);
+  useEffect(()=>{
+    if(denied)return;
+    return subscribe?.(message=>{
+      if(detail?.claimId===message.claimId&&detail.stateSeq<message.stateSeq)void load(detail.claimId);
+      else if(!selection.current)void load();
+    });
+  },[subscribe,detail,provider,denied]);
+  useLayoutEffect(()=>{
+    if(detail)panel.current?.querySelector('h3')?.focus();
+    else if(prior.current){
+      const row=Array.from(panel.current?.querySelectorAll<HTMLButtonElement>('[data-claim]')??[]).find(b=>b.dataset.claim===prior.current);
+      if(row){row.focus();prior.current='';}
+    }
+  },[detail,items]);
+  async function act(stop:boolean){
+    if(!detail||gate.current||stop&&(!connection||connection.provider!==detail.provider||!roles.includes('admin')))return;
+    gate.current=true;setBusy(true);
+    const token=generation.current;
+    const path=stop?'connections/'+encodeURIComponent(connection!.id):'claims/'+encodeURIComponent(detail.claimId)+'/reconcile';
+    const rev=stop?connection!.revision:detail.revision;
+    const intent=path+':'+rev;
+    const key=pending.current.get(intent)??crypto.randomUUID();pending.current.set(intent,key);
+    try{
+      const response=await request(path,{method:stop?'PATCH':'POST',headers:{'Content-Type':'application/json',
+        'Idempotency-Key':key,'If-Match':'"'+rev+'"'},body:JSON.stringify(stop?
+          {read:connection!.read,send:false,scope:connection!.scope,revision:rev}:{revision:rev})});
+      if([401,403,404].includes(response.status))return revoke();
+      if(token!==generation.current)return;
+      if(response.status===412){pending.current.delete(intent);setNotice('版本已变化，请刷新后重试。');return;}
+      if(!response.ok)throw Error();
+      const result=await response.json();
+      if(token!==generation.current)return;
+      if(stop?result.send!==false:result.state!=='QUEUED')throw Error();
+      pending.current.delete(intent);
+      if(stop)setStopped(true);
+      setNotice(stop?'已停写，已有审批仍可核验。':'原单核验已排队，审批结果以平台详情为准。');
+    }catch{if(token===generation.current)setNotice('回执待查，请用原操作重试。');}
+    finally{setConfirm(false);gate.current=false;setBusy(false);}
+  }
+  const filtered=exceptions?items.filter(row=>['UNKNOWN','HOLD'].includes(row.state)):items;
+  if(denied)return <p role="status">无权查看当前审批台账。</p>;
+  return <section className="oa-ledger" aria-label="团队审批" ref={panel}>
+    <header><h2>团队审批</h2><button disabled={busy} onClick={()=>void load(detail?.claimId)}>刷新</button></header>
+    {notice&&<p role="status">{notice}</p>}
+    {detail?<article>
+      <button onClick={()=>{generation.current++;selection.current=undefined;setNotice('');setDetail(null);setConfirm(false);if(!items.length)void load();}}>返回台账</button>
+      <h3 tabIndex={-1}>{detail.purpose} · {money.format(detail.amountMinor/100)}</h3>
+      <p>{names[detail.provider]} · {detail.claimId} · v{detail.revision}</p>
+      <div className="oa-origin">持续事项 {detail.workId}　·　{detail.invoiceId}　·　序号 {detail.stateSeq}</div>
+      <h4>审批回写{detail.sessionId?' · 会话 '+detail.sessionId:''}</h4>
+      <div className="oa-receipt"><strong data-state={detail.state}>{states[detail.state]}</strong>
+        <p>{detail.instanceId??'尚无原生实例号'}</p>
+        <small>{detail.checkedAt?'原生详情 · '+new Date(detail.checkedAt).toLocaleString('zh-CN'):'尚未核验原单'}</small>
+        {finance&&detail.history?.at(-1)?.opinion&&<p className="oa-opinion">审批意见　{detail.history.at(-1)?.opinion}</p>}
+        <details><summary>流转记录 · {detail.history?.length??0}</summary>
+          {detail.history?.map(event=><p key={event.seq}>v{event.revision} · {states[event.action]??event.action}
+            {finance&&event.opinion&&event!==detail.history?.at(-1)&&<span> · 审批意见　{event.opinion}</span>}</p>)}</details>
+      </div>
+      <footer><button onClick={()=>openSource('invoice',detail.invoiceId)}>查看原票</button>
+        <button onClick={()=>openSource('work',detail.workId)}>查看持续事项</button>
+        <button className="oa-primary" disabled={busy} onClick={()=>void act(false)}>核验原单</button>
+        {connection?.provider===detail.provider&&roles.includes('admin')&&!stopped&&<button disabled={busy} onClick={()=>setConfirm(true)}>停止发送</button>}
+      </footer>
+      {confirm&&<div role="group" aria-label="暂停新发送"><p>停止新发送，不撤回已提交的申请。</p>
+        <button autoFocus onClick={()=>setConfirm(false)}>返回</button><button disabled={busy} onClick={()=>void act(true)}>确认停写</button></div>}
+    </article>:<>
+      <nav aria-label="平台筛选">{[['','全部平台'],['feishu','飞书'],['dingtalk','钉钉']].map(([id,name])=>
+        <button key={id} aria-pressed={provider===id} onClick={()=>{setProvider(id);setOffset(0);}}>{name}</button>)}
+        <button aria-pressed={exceptions} onClick={()=>{setExceptions(!exceptions);setOffset(0);}}>异常队列</button></nav>
+      <LedgerRows items={filtered.slice(offset,offset+pageSize)} open={row=>{prior.current=row.claimId;void load(row.claimId);}}/>
+      {!filtered.length&&<p>暂无匹配的审批记录。</p>}
+      <footer><button disabled={offset===0} onClick={()=>setOffset(offset-pageSize)}>上一页</button>
+        {offset+pageSize<filtered.length?<button onClick={()=>setOffset(offset+pageSize)}>下一页</button>:
+          next&&<button onClick={()=>void load(undefined,next)}>加载更多</button>}</footer>
+    </>}
+  </section>;
+}
