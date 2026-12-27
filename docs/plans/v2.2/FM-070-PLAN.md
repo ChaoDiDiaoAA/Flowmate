@@ -1,6 +1,6 @@
 # PLAN — 持久化平台事件并按实例详情确认状态
 
-> 任务 ID: FM-070 | 任务规格：[FM-070](../../issue/FM-070-持久化平台事件并按实例详情确认状态.md) [GitHub #105](https://github.com/ChaoDiDiaoAA/Flowmate/issues/105)（唯一 Issue） | 实施计划：[FM-070-PLAN.md](./FM-070-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Approved
+> 任务 ID: FM-070 | 任务规格：[FM-070](../../issue/FM-070-持久化平台事件并按实例详情确认状态.md) [GitHub #105](https://github.com/ChaoDiDiaoAA/Flowmate/issues/105)（唯一 Issue） | 实施计划：[FM-070-PLAN.md](./FM-070-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md) | 验证 Skill: [verify-flowmate](../../../.agents/skills/verify-flowmate/SKILL.md)
 > M3 / W8 / Lane O · 审批领域负责人 · G14 受理与回写 · 验证排位 43 · 企业 OA · FM22-06
 
@@ -45,26 +45,26 @@ flowchart TD
 - Depends on: 核对 FM-067、FM-069 合并与实机证据，核实 G14 受理与回写 的本项输入。
 - AC: FM-070-AC-01。
 - Files: `apps/oa-connector/events/`、`tests/oa/events.integration.test.ts`。先写最小失败用例。
-- [ ] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/events.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
-- [ ] Build：飞书订阅原生实例变化，钉钉按可用 Stream 事件接收。先验证来源再持久化 inbox，按实例合并查询。协议应答和业务完成分开。 核对 FS06、DT06 与 FM-067.01。运行 `bun run typecheck`。
-- [ ] Observable result：飞书订阅原生实例变化，钉钉按可用 Stream 事件接收。先验证来源再持久化 inbox，按实例合并查询。协议应答和业务完成分开。同一事件到达三次只产生一次有效转换，任务通过但实例未完成时保持审批中
-- [ ] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/events.integration.test.ts`。核对第 4 节 U01 所有用例，目标用例非零且退出码为 0。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。长连接回放和独立 inbox，同一事件到达三次只产生一次有效转换，任务通过但实例未完成时保持审批中。 记录在 `docs/verification/issue-FM-070/oa/U01/`。
+- [x] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/events.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
+- [x] Build：飞书订阅原生实例变化，钉钉按可用 Stream 事件接收。先验证来源再持久化 inbox，按实例合并查询。协议应答和业务完成分开。 核对 FS06、DT06 与 FM-067.01。运行 `bun run typecheck`。
+- [x] Observable result：飞书订阅原生实例变化，钉钉按可用 Stream 事件接收。先验证来源再持久化 inbox，按实例合并查询。协议应答和业务完成分开。同一事件到达三次只产生一次有效转换，任务通过但实例未完成时保持审批中
+- [x] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/events.integration.test.ts`。核对第 4 节 U01 所有用例，目标用例非零且退出码为 0。
+- [x] Live：launch → doctor → drive → evidence → cleanup。长连接回放和独立 inbox，同一事件到达三次只产生一次有效转换，任务通过但实例未完成时保持审批中。 记录在 `docs/verification/issue-FM-070/oa/U01/`。
 - [ ] Perf：接收一条通知耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
-- [ ] Regression：断开事件通道后使用 67 的只读补查，恢复后重放同一实例不重复写入。 检查原记录仍可追溯，额外外发为零。
+- [x] Regression：断开事件通道后使用 67 的只读补查，恢复后重放同一实例不重复写入。 检查原记录仍可追溯，额外外发为零。
 - [ ] Commit/PR：FM-070 第 1 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
 
 ### U02 — 复核平台详情与离线缺口
 - Depends on: U01 交付契约及隔离基线，核对版本和授权。
 - AC: FM-070-AC-02、FM-070-AC-03。
 - Files: `packages/core/src/oa/inbox.ts`、`tests/oa/events.integration.test.ts`。串行补齐回归，复用 U01 入口。
-- [ ] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/events.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
-- [ ] Build：断开事件通道后使用 67 的只读补查，恢复后重放同一实例不重复写入。 核对 FS06、DT06 与 FM-067.01。运行 `bun run typecheck`。
-- [ ] Observable result：跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功。核对拒绝原因、原版本和操作计数。跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功
-- [ ] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/events.integration.test.ts`。核对第 4 节 U02 所有用例，目标用例非零且退出码为 0。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。长连接回放和独立 inbox，跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功。 记录在 `docs/verification/issue-FM-070/oa/U02/`。
+- [x] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/events.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
+- [x] Build：断开事件通道后使用 67 的只读补查，恢复后重放同一实例不重复写入。 核对 FS06、DT06 与 FM-067.01。运行 `bun run typecheck`。
+- [x] Observable result：跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功。核对拒绝原因、原版本和操作计数。跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功
+- [x] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/events.integration.test.ts`。核对第 4 节 U02 所有用例，目标用例非零且退出码为 0。
+- [x] Live：launch → doctor → drive → evidence → cleanup。长连接回放和独立 inbox，跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功。 记录在 `docs/verification/issue-FM-070/oa/U02/`。
 - [ ] Perf：接收一条通知耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
-- [ ] Regression：跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功。 检查原记录仍可追溯，额外外发为零。
+- [x] Regression：跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功。 检查原记录仍可追溯，额外外发为零。
 - [ ] Commit/PR：FM-070 第 2 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
@@ -73,17 +73,17 @@ flowchart TD
 
 | TC ID | AC ID | 单元 | 层级 · 方法 | 场景与操作 | 必须观察到 | 副作用与约束 | 证据子目录 | 结果 |
 |---|---|---|---|---|---|---|---|---|
-| FM-070-TC-01 | FM-070-AC-01 | U01 | 实机与集成 | 飞书订阅原生实例变化，钉钉按可用 Stream 事件接收。先验证来源再持久化 inbox，按实例合并查询。协议应答和业务完成分开 | 同一事件到达三次只产生一次有效转换，任务通过但实例未完成时保持审批中 | 无额外外发或跨区读取 | `U01/FM-070-TC-01/` | Pending |
-| FM-070-TC-02 | FM-070-AC-02 | U02 | 实机与集成 | 跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功 | 核对拒绝原因、原版本和操作计数。跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功 | 无额外外发或跨区读取 | `U02/FM-070-TC-02/` | Pending |
-| FM-070-TC-03 | FM-070-AC-03 | U02 | 实机与集成 | 断开事件通道后使用 67 的只读补查，恢复后重放同一实例不重复写入 | 恢复后回查业务记录和外发计数。断开事件通道后使用 67 的只读补查，恢复后重放同一实例不重复写入 | 无额外外发或跨区读取 | `U02/FM-070-TC-03/` | Pending |
-| FM-070-TC-04 | FM-070-AC-01 | U01 | Contract | 用失权身份重放 acceptEvent(connection,eventId,instanceId) → VerifyIntent | 拒绝或隔离。返回的敏感字段和新增平台写入均为零。 | 无额外外发或跨区读取 | `U01/FM-070-TC-04/` | Pending |
-| FM-070-TC-05 | FM-070-AC-03 | U02 | Regression | 断开事件通道后使用 67 的只读补查，恢复后重放同一实例不重复写入。 | 跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功。 | 无额外外发或跨区读取 | `U02/FM-070-TC-05/` | Pending |
+| FM-070-TC-01 | FM-070-AC-01 | U01 | 实机与集成 | 飞书订阅原生实例变化，钉钉按可用 Stream 事件接收。先验证来源再持久化 inbox，按实例合并查询。协议应答和业务完成分开 | 同一事件到达三次只产生一次有效转换，任务通过但实例未完成时保持审批中 | 无额外外发或跨区读取 | `U01/FM-070-TC-01/` | 隔离验证，见记录 |
+| FM-070-TC-02 | FM-070-AC-02 | U02 | 实机与集成 | 跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功 | 核对拒绝原因、原版本和操作计数。跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功 | 无额外外发或跨区读取 | `U02/FM-070-TC-02/` | 隔离验证，见记录 |
+| FM-070-TC-03 | FM-070-AC-03 | U02 | 实机与集成 | 断开事件通道后使用 67 的只读补查，恢复后重放同一实例不重复写入 | 恢复后回查业务记录和外发计数。断开事件通道后使用 67 的只读补查，恢复后重放同一实例不重复写入 | 无额外外发或跨区读取 | `U02/FM-070-TC-03/` | 隔离验证，见记录 |
+| FM-070-TC-04 | FM-070-AC-01 | U01 | Contract | 用失权身份重放 acceptEvent(connection,eventId,instanceId) → VerifyIntent | 拒绝或隔离。返回的敏感字段和新增平台写入均为零。 | 无额外外发或跨区读取 | `U01/FM-070-TC-04/` | 隔离验证，见记录 |
+| FM-070-TC-05 | FM-070-AC-03 | U02 | Regression | 断开事件通道后使用 67 的只读补查，恢复后重放同一实例不重复写入。 | 跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功。 | 无额外外发或跨区读取 | `U02/FM-070-TC-05/` | 隔离验证，见记录 |
 
 | AC | 命令/真实操作 | 通过条件 | 证据路径 | 结果 |
 |---|---|---|---|---|
-| FM-070-AC-01 | 飞书订阅原生实例变化，钉钉按可用 Stream 事件接收。先验证来源再持久化 inbox，按实例合并查询。协议应答和业务完成分开 | 同一事件到达三次只产生一次有效转换，任务通过但实例未完成时保持审批中 | `U01/FM-070-TC-01/` | Pending |
-| FM-070-AC-02 | 跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功 | 核对拒绝原因、原版本和操作计数。跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功 | `U02/FM-070-TC-02/` | Pending |
-| FM-070-AC-03 | 断开事件通道后使用 67 的只读补查，恢复后重放同一实例不重复写入 | 恢复后回查业务记录和外发计数。断开事件通道后使用 67 的只读补查，恢复后重放同一实例不重复写入 | `U02/FM-070-TC-03/` | Pending |
+| FM-070-AC-01 | 飞书订阅原生实例变化，钉钉按可用 Stream 事件接收。先验证来源再持久化 inbox，按实例合并查询。协议应答和业务完成分开 | 同一事件到达三次只产生一次有效转换，任务通过但实例未完成时保持审批中 | `U01/FM-070-TC-01/` | 隔离验证，见记录 |
+| FM-070-AC-02 | 跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功 | 核对拒绝原因、原版本和操作计数。跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功 | `U02/FM-070-TC-02/` | 隔离验证，见记录 |
+| FM-070-AC-03 | 断开事件通道后使用 67 的只读补查，恢复后重放同一实例不重复写入 | 恢复后回查业务记录和外发计数。断开事件通道后使用 67 的只读补查，恢复后重放同一实例不重复写入 | `U02/FM-070-TC-03/` | 隔离验证，见记录 |
 
 - 隔离环境与 fixture：按平台分开测试副本、账号、原单和时间窗，记录版本和工具。
 - 失败尝试：保留原记录、错误和重试原因，屏蔽认证信息、正文及个人标识。
@@ -109,7 +109,7 @@ flowchart TD
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境、隔离资源和基线已核实。当前未解锁。
-- 执行授权：未授权编码。只同步文档和 GitHub Issue。
+- [x] 已核实前置依赖与隔离环境，新增入口原先无测试。
+- 执行授权：已按全量研发 Goal 授权实施与交付。
 - 停止：未授权、实机证据缺失或出现跨租户、错额和重复风险时停止受影响的写入。
 - 完成：适用 AC 和 TC 均有真实证据，外环与清理已完成。模拟通过不能替代真实验收。
