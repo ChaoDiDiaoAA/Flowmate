@@ -20,10 +20,12 @@ export function openDesktop(view: DesktopTarget, mode: Position['mode'], revisio
   return { connected: current.connected, active: valid && (current.connected || Object.hasOwn(settings, view)) ? view : null };
 }
 
-export function LocationPicker({ mode, connected, revision, onOpen, locations, entries }: Position & {
+export function LocationPicker({ mode, connected, revision, onOpen, locations, entries, approvalReason, onShow }: Position & {
   onOpen: (view: DesktopTarget, mode: Position['mode'], revision: number) => void;
   locations?: Partial<Record<ExecutionLocation, LocationSummary>>;
   entries?: Partial<Record<OrganizationEntry, () => void>>;
+  approvalReason?: string;
+  onShow?: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const title = useId();
@@ -36,11 +38,12 @@ export function LocationPicker({ mode, connected, revision, onOpen, locations, e
           !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
       if (document.querySelector('dialog[open], [aria-modal="true"]')) return;
       event.preventDefault();
+      onShow?.();
       dialog.current?.showModal();
     }
     window.addEventListener('keydown', shortcut);
     return () => window.removeEventListener('keydown', shortcut);
-  }, []);
+  }, [onShow]);
 
   function buttons(entries: typeof pages | typeof settings) {
     return Object.entries(entries).map(([key, label]) => <button key={key} type="button"
@@ -51,7 +54,7 @@ export function LocationPicker({ mode, connected, revision, onOpen, locations, e
   }
   return <>
     <button type="button" className="desktop-command" title="快捷指令 (Ctrl+K)" aria-label="快捷指令" aria-haspopup="dialog"
-      aria-keyshortcuts="Control+K Meta+K" onClick={() => dialog.current?.showModal()}>
+      aria-keyshortcuts="Control+K Meta+K" onClick={() => { onShow?.(); dialog.current?.showModal(); }}>
       <span>快捷指令</span><kbd aria-hidden="true">Ctrl K</kbd>
     </button>
     <dialog className="desktop-locations" ref={dialog} aria-labelledby={title}>
@@ -61,9 +64,9 @@ export function LocationPicker({ mode, connected, revision, onOpen, locations, e
       {!connected && <p>请在「运行与后台」检查连接。切换页面不会启动其他服务。</p>}
       <div>{buttons(pages)}</div>
       <h3>组织入口</h3>
-      {!entries && <p>当前没有经过验证的组织身份。</p>}
+      {!entries && connected && <p role="status">{approvalReason ?? '当前没有经过验证的组织身份。'}</p>}
       <div>{(Object.keys(organizationLabels) as OrganizationEntry[]).map(key =>
-        <button key={key} type="button" disabled={!entries?.[key]} onClick={() => {
+        <button key={key} type="button" disabled={!connected || !entries?.[key]} onClick={() => {
           dialog.current?.close();
           entries?.[key]?.();
         }}>{organizationLabels[key]}</button>)}</div>

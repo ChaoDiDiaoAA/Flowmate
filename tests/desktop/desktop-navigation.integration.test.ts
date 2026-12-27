@@ -92,22 +92,46 @@ test('finance shortcut only shows receipts for the current desktop connection',a
       import {createRoot} from 'react-dom/client';
       import {ApprovalEntry} from './apps/desktop/renderer/src/desktop-navigation/approval-entry';
       const root=createRoot(document.querySelector('main'));
-      window.approvalQuery=async request=>request?{status:200,body:{items:[{
-        claimId:'original',provider:'feishu',purpose:'住宿报销',state:'PENDING',amountMinor:9000,revision:1
-      }],next:null}}:{status:200,scope:'current'};
+      const claim={claimId:'original',provider:'feishu',purpose:'住宿报销',state:'PENDING',
+        amountMinor:9000,revision:1,stateSeq:1,invoiceId:'71',workId:'41'};
+      window.writes=[];
+      window.approvalQuery=async request=>{
+        if(!request)return {status:200,scope:'current'};
+        if(request.path==='claims/original/reconcile'){
+          window.writes.push(request);
+          return {status:200,body:{state:'QUEUED'}};
+        }
+        if(request.path==='claims/original')return {status:200,body:claim};
+        return {status:200,body:{items:[claim],next:null}};
+      };
       window.show=revision=>root.render(<ApprovalEntry connected mode="local" revision={revision} onOpen={()=>{}}/>);
       window.show(1);`}}).outputFiles;
   const browser=await chromium.launch({channel:'chrome'});
   try{
     const page=await browser.newPage();
     page.setDefaultTimeout(3500);
-    await page.setContent('<main></main>');
+    await page.route('https://desktop.test/', route=>route.fulfill({contentType:'text/html',body:'<main></main>'}));
+    await page.goto('https://desktop.test/');
     await page.addScriptTag({content:files.find(file=>file.path.endsWith('.js'))!.text});
     await page.getByRole('button',{name:'快捷指令'}).click();
     await page.getByRole('button',{name:'OA 审批'}).click();
     await page.getByText('住宿报销').waitFor();
+    const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
+    const writes=()=>page.evaluate(()=>Reflect.get(window,'writes'));
+    await click('查看申请 original');
+    await click('核验原单');
+    await page.keyboard.press('Escape');
+    await page.getByText('已取消核验，未提交请求。').waitFor();
+    expect(await writes()).toEqual([]);
+    await click('查看申请 original');
+    await click('核验原单');
+    await click('确认核验');
+    await page.getByText(/原单核验已排队/).waitFor();
+    expect(await writes()).toEqual([{scope:'current',path:'claims/original/reconcile',revision:1,key:expect.any(String)}]);
+    await click('核验原单');
     await page.evaluate(()=>Reflect.get(window,'show')(2));
     await page.getByText('住宿报销').waitFor({state:'detached'});
+    expect(await writes()).toHaveLength(1);
     expect(await page.locator('dialog[open]').count()).toBe(0);
   }finally{await browser.close();}
 },30000);
