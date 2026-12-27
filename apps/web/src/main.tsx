@@ -5,7 +5,7 @@ import './layout/workspace.css';
 import { Workspace, Brand } from './layout/workspace.tsx';
 import { MemberSwitcher } from './auth/member-switcher';
 
-interface Identity { orgId: string; userId: string; roles: string[]; expiresAt: string; csrf?: string }
+interface Identity { orgId: string; userId: string; roles: string[]; expiresAt: string; workspaceId?: string; csrf?: string }
 type Session = Identity | 'checking' | 'offline' | 'signed-out';
 
 function valid(value: Partial<Identity> | null): value is Identity {
@@ -38,7 +38,7 @@ function App() {
           setSession(response.status === 401 ? 'signed-out' : 'offline');
           return;
         }
-        setSession({ ...identity, csrf: response.headers.get('X-Flowmate-CSRF') ?? undefined });
+        setSession({ ...identity, workspaceId: response.headers.get('X-Flowmate-Workspace') || undefined, csrf: response.headers.get('X-Flowmate-CSRF') ?? undefined });
         expiry = window.setTimeout(refresh, Math.min(2147483647, Date.parse(identity.expiresAt) - Date.now()));
       } catch { if (!controller.signal.aborted) setSession('offline'); }
     }
@@ -60,7 +60,7 @@ function App() {
 
   if (typeof session !== 'string') {
     const scope = JSON.stringify([session.orgId, session.userId]);
-    return <Workspace key={scope} scope={scope} roles={session.roles} csrf={session.csrf}
+    return <Workspace key={scope} workspaceId={session.workspaceId} scope={scope} roles={session.roles} csrf={session.csrf}
       account={session.csrf && <MemberSwitcher active={session.orgId} csrf={session.csrf} />} />;
   }
   return <main className="session"><Brand />

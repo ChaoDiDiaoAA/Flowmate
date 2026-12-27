@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PanelFrame } from '@flowmate/ui';
 import { locationEntry, menus, resolveEntry, type EntryKey } from '../navigation/entries';
@@ -8,6 +9,8 @@ import { SessionAssistant } from '../assistant/session-assistant.tsx';
 import { FolderPanel } from '../folders/folder-panel';
 import { WorkHandoff } from './work-handoff.tsx';
 
+const ApprovalWorkspace = lazy(() => import('./approval-workspace'));
+
 export function Brand() {
   return <div className="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
     <rect width="28" height="28" rx="8" fill="#1261dd"/>
@@ -15,7 +18,7 @@ export function Brand() {
   </svg>Flowmate</div>;
 }
 
-export function Workspace({ scope, roles, account, csrf }: { scope: string; roles: string[]; account?: ReactNode; csrf?: string }) {
+export function Workspace({ scope, roles, account, csrf, workspaceId }: { workspaceId?: string; scope: string; roles: string[]; account?: ReactNode; csrf?: string }) {
   const [session,setSession]=useState<{scope:string;folderId:number;sessionId:number}>();
   const [path, setPath] = useState(location.pathname + location.hash);
   const [narrow, setNarrow] = useState(() => innerWidth < 724);
@@ -79,7 +82,11 @@ export function Workspace({ scope, roles, account, csrf }: { scope: string; role
         if(value&&mobile&&surface!=='b')navigate('assistant');
       }}/>}
       {handoff && csrf && <WorkHandoff scope={scope} csrf={csrf} />}
-      {!handoff && view !== 'assistant' && view !== 'account' && !(view === 'workspace' && csrf) &&
+      {view === 'oa' && (workspaceId && csrf ?
+        <Suspense fallback={<p role="status">正在读取审批记录…</p>}>
+          <ApprovalWorkspace key={workspaceId} {...{scope, workspaceId, csrf, roles, surface}} />
+        </Suspense> : <p role="status">当前账号没有可用的审批工作区。</p>)}
+      {!handoff && view !== 'oa' && view !== 'assistant' && view !== 'account' && !(view === 'workspace' && csrf) &&
         <div className="unavailable"><p>此功能尚未接入</p><button onClick={() => navigate('account')}>个人设置</button></div>}
     </div>
   </>;
