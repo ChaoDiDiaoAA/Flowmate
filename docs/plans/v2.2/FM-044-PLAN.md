@@ -1,6 +1,6 @@
 # PLAN — 实测团队评测委托与试验目录隔离
 
-> 任务 ID: FM-044 | 任务规格：[FM-044](../../issue/FM-044-实测团队评测委托与试验目录隔离.md) [GitHub #79](https://github.com/ChaoDiDiaoAA/Flowmate/issues/79)（唯一 Issue） | 实施计划：[PLAN.md](./FM-044-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Approved<br>
+> 任务 ID: FM-044 | 任务规格：[FM-044](../../issue/FM-044-实测团队评测委托与试验目录隔离.md) [GitHub #79](https://github.com/ChaoDiDiaoAA/Flowmate/issues/79)（唯一 Issue） | 实施计划：[PLAN.md](./FM-044-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L460) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M3 / W7 / Lane E · 原型验证负责人 · G7 回归 · 验证排位 36 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -17,7 +17,7 @@
 - 边界：两个组织交叉读写、目录逸出、密钥透传、取消后仍写入生产或未确认停止即复用进程均判失败。 对照真实调用方与唯一写入者，禁止为验证改动上游行为。
 - 待验证：两个方案共用样本版本、模型和预算，分离账号与数据根。对照受限在线调度和独立执行进程。越权、写入生产或取消不完整均直接淘汰。
 
-基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，尚未授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-044 为前缀。
+基线提交只定位实现与测试。当前规格和计划已于 2026-12-23 确认，已按全量研发 Goal 授权实施。验收编号在本文件内建立，表中的 U、TC 均以 FM-044 为前缀。
 
 | 验收 ID | Issue 原文 | 可观察判据 | 单元 | 用例 |
 |---|---|---|---|---|
@@ -80,13 +80,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: 核对 FM-010 和本章准入，留存 B 的原始退出码。
 - AC: FM-044-AC-01、FM-044-AC-02、FM-044-AC-06、FM-044-AC-07。
 - Files: F03、F02、F01 · `tests/experiments/evaluation-fixtures.ts`、`tests/experiments/evaluation-delegation/`、`tests/experiments/evaluation-delegation.integration.test.ts`。以 `probeWorker` 的输入输出为约束。
-- [ ] Baseline：按 B 留下 U01/before，观察定义相同对照输入。现有桌面可以运行独立试验，浏览器直接复用桌面进程会混淆凭据和团队边界。
-- [ ] Build：先验证组织、执行号、预算和根目录隔离，再分别接入现有与独立进程。核对 `probeWorker` 的现有与拟议字段，先加失败断言。
-- [ ] Observable result：同名数据集在两个组织中无跨根读写。
-- [ ] Unit：FM-044-TC-02，按 T 使用 `tests/experiments/evaluation-delegation.integration.test.ts`。同名数据集在两个组织中无跨根读写。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-044-TC-08。从「定义相同对照输入」触发一次并观察「同名数据集在两个组织中无跨根读写」。记录 U01/live 下的操作和前后值。
+- [x] Baseline：按 B 留下 U01/before，观察定义相同对照输入。现有桌面可以运行独立试验，浏览器直接复用桌面进程会混淆凭据和团队边界。
+- [x] Build：先验证组织、执行号、预算和根目录隔离，再分别接入现有与独立进程。核对 `probeWorker` 的现有与拟议字段，先加失败断言。
+- [x] Observable result：同名数据集在两个组织中无跨根读写。
+- [x] Unit：FM-044-TC-02，按 T 使用 `tests/experiments/evaluation-delegation.integration.test.ts`。同名数据集在两个组织中无跨根读写。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-044-TC-08。从「定义相同对照输入」触发一次并观察「同名数据集在两个组织中无跨根读写」。记录 U01/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U01 前后，测排队与启动耗时、恢复时间、峰值内存、孤立写入数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，两个组织交叉读写、目录逸出、密钥透传、取消后仍写入生产或未确认停止即复用进程均判失败。 检查 U01/after。
+- [x] Regression：执行 R，两个组织交叉读写、目录逸出、密钥透传、取消后仍写入生产或未确认停止即复用进程均判失败。 检查 U01/after。
 - [ ] Commit/PR：FM-044-U01「定义相同对照输入」关联 FM-044，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
 
 ### U02 — 比较进程与恢复
@@ -94,13 +94,13 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Depends on: FM-044-U01 的 同名数据集在两个组织中无跨根读写。
 - AC: FM-044-AC-01、FM-044-AC-03、FM-044-AC-04、FM-044-AC-05、FM-044-AC-06、FM-044-AC-07。
 - Files: F01 · `tests/experiments/evaluation-delegation.integration.test.ts`。以 `probeWorker` 的输入输出为约束。
-- [ ] Baseline：按 B 留下 U02/before，观察比较进程与恢复。用前一步的可用结果复放，记录尚未覆盖的差异。
-- [ ] Build：依次注入取消、回包丢失和错误归属，比较进程成本与安全边界。同步本项范围内的调用、导出说明、受影响注释与断言。
-- [ ] Observable result：未确认停止时不得复用，正确性不通过的方案不推荐。
-- [ ] Unit：FM-044-TC-03，按 T 使用 `tests/experiments/evaluation-delegation.integration.test.ts`。未确认停止时不得复用，正确性不通过的方案不推荐。同单元另查第 4 章关联用例。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。FM-044-TC-05。在隔离环境为两个组织各跑正常、取消、丢响应试验。核对试验根和生产副作用，记录启动开销、恢复时间、峰值内存、排队和错误样本。给出可复跑结论和获胜方案的边界。 记录 U02/live 下的操作和前后值。
+- [x] Baseline：按 B 留下 U02/before，观察比较进程与恢复。用前一步的可用结果复放，记录尚未覆盖的差异。
+- [x] Build：依次注入取消、回包丢失和错误归属，比较进程成本与安全边界。同步本项范围内的调用、导出说明、受影响注释与断言。
+- [x] Observable result：未确认停止时不得复用，正确性不通过的方案不推荐。
+- [x] Unit：FM-044-TC-03，按 T 使用 `tests/experiments/evaluation-delegation.integration.test.ts`。未确认停止时不得复用，正确性不通过的方案不推荐。同单元另查第 4 章关联用例。
+- [x] Live：launch → doctor → drive → evidence → cleanup。FM-044-TC-05。在隔离环境为两个组织各跑正常、取消、丢响应试验。核对试验根和生产副作用，记录启动开销、恢复时间、峰值内存、排队和错误样本。给出可复跑结论和获胜方案的边界。 记录 U02/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U02 前后，测排队与启动耗时、恢复时间、峰值内存、孤立写入数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
-- [ ] Regression：执行 R，让组织乙读取甲的试验根，在停止未确认时请求复用执行进程。跨组织返回零结果，旧进程不能提前分给新试验。 检查 U02/after。
+- [x] Regression：执行 R，让组织乙读取甲的试验根，在停止未确认时请求复用执行进程。跨组织返回零结果，旧进程不能提前分给新试验。 检查 U02/after。
 - [ ] Commit/PR：FM-044-U02「比较进程与恢复」关联 FM-044，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
 
 ## 4. Inner Loop 实机举证
@@ -108,7 +108,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 **执行入口。** 在项目根目录运行，所有命令是后续实施步骤，本轮没有执行产品测试。
 
 - **B · 原行为。** `bun --no-env-file test --isolate --timeout 30000 ./tests/desktop/evaluation-worker.integration.test.ts`。核对 [`tests/desktop/evaluation-worker.integration.test.ts`](../../../tests/desktop/evaluation-worker.integration.test.ts#L11) 的 `an invalid evaluation root exits the real Worker without waiting for its parent to close stdin`。这是相邻行为或历史复现依据，不足以证明新场景。未来先记录主线版本、退出码、发现数和实际现象。
-- **T · 专项。** `tests/experiments/evaluation-delegation.integration.test.ts`。目标测试文件尚未全部落地，补齐后再运行 `bun --no-env-file test --isolate --timeout 30000 ./tests/experiments/evaluation-delegation.integration.test.ts`。单元断言可落在授权的集成文件内，隔离纯映射与持久化接缝分别断言。 零用例、缺依赖和跳过均不放行。
+- **T · 专项。** `tests/experiments/evaluation-delegation.integration.test.ts`。运行 `bun --no-env-file test --isolate --timeout 30000 ./tests/experiments/evaluation-delegation.integration.test.ts`。单元断言可落在授权的集成文件内，隔离纯映射与持久化接缝分别断言。 零用例、缺依赖和跳过均不放行。
 - **L · 实机。** 两组隔离评测进程。核实两套评测根和工作进程的权限。标清原型、夹具与正式服务的边界。 在隔离环境为两个组织各跑正常、取消、丢响应试验。核对试验根和生产副作用，记录启动开销、恢复时间、峰值内存、排队和错误样本。给出可复跑结论和获胜方案的边界。
 - **P · 对照。** 在同硬件、版本、数据、网络和预算下，先采集本地 main 的原行为，再测各单元候选。冷启动 3 次，热路径预热一次后重复 20 次，记录中位数、p95 和原始次数。 用单调计时器、进程资源采样和只读业务计数。 观察排队与启动耗时、恢复时间、峰值内存、孤立写入数。与基线相比，新增越权、重复写或未释放资源的允许值均为 0。性能阈值须先用同条件重复基线估计波动，按已批准预算给出上限。没有可比实现时先测隔离候选并约定上限。超限或无有效对照则待核验，不自行免除。
 - **R · 回归。** 复跑 `bun --no-env-file test --isolate --timeout 30000 ./tests/desktop/evaluation-worker.integration.test.ts` 和 `bun run typecheck`，对照候选与主线的失败集合。全量检查交由 Wave 汇合任务，定向失败不可被总数掩盖。
@@ -118,34 +118,34 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - 隔离环境与 fixture：两个组织的相同合成试验、独立输出根和延迟停止的 Worker。使用合成数据与独立身份。禁止生产凭据。每个反例恢复独立起点。
 - 失败尝试：记录实际退出码、失败输入、脱敏日志、必要截图与回执。失败后换运行目录，不覆盖旧证。
 - 清理：结束本轮监听、临时进程和测试会话，释放本轮夹具并复查原始数据及证据仍可读。禁止删除持久卷或停止共享服务。
-- 未验证/阻塞：当前为计划，所有 TC 均 Pending。Mock、静态回放与实机结果分别记录。
+- 未验证/阻塞：见[实测范围及限制](../../verification/issue-FM-044/regression/windows-20261227/results.md)。Mock、静态回放与实机结果分别记录。
 - 证据根（拟）：`docs/verification/issue-FM-044/regression/<run-id>/`。以运行号替换占位，各表相对路径接在此根之后。每项记录被测版本、环境、操作及清理结果。
 
 **测试用例矩阵。** 先按指定方法准备输入。L 在目标端执行，T 走定向测试。角色、原版本与权限沿用本项夹具。需要外部效果的反例只对获准测试接缝注入。
 
 | TC ID | AC ID | 单元 | 层级 · 方法 | 场景与操作 | 必须观察到 | 副作用与约束 | 证据子目录 | 结果 |
 |---|---|---|---|---|---|---|---|---|
-| FM-044-TC-01 | FM-044-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「an invalid evaluation root exits the real Worker without waiting for its parent to close stdin」与当前入口，记录输入与原始结果 | 现象可归到 runEvaluationWorker 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-044-TC-01/` | Pending |
-| FM-044-TC-02 | FM-044-AC-02 | U01 | Integration · T | 先验证组织、执行号、预算和根目录隔离，再分别接入现有与独立进程 | 同名数据集在两个组织中无跨根读写 | 核对定义相同对照输入前后的输入、输出和对象数量 | `U01/FM-044-TC-02/` | Pending |
-| FM-044-TC-03 | FM-044-AC-03 | U02 | Integration · T | 依次注入取消、回包丢失和错误归属，比较进程成本与安全边界 | 未确认停止时不得复用，正确性不通过的方案不推荐 | 核对比较进程与恢复前后的输入、输出和对象数量 | `U02/FM-044-TC-03/` | Pending |
-| FM-044-TC-04 | FM-044-AC-04 | U02 | Regression · T | 让组织乙读取甲的试验根，在停止未确认时请求复用执行进程。跨组织返回零结果，旧进程不能提前分给新试验。 | 两个组织交叉读写、目录逸出、密钥透传、取消后仍写入生产或未确认停止即复用进程均判失败。 | 禁止把未确认的效果当作可重试失败 | `U02/FM-044-TC-04/` | Pending |
-| FM-044-TC-05 | FM-044-AC-05 | U02 | Live · L | 在隔离环境为两个组织各跑正常、取消、丢响应试验。核对试验根和生产副作用，记录启动开销、恢复时间、峰值内存、排队和错误样本。给出可复跑结论和获胜方案的边界。 | 两组织结果互不可见，试验结束无在途写入。 | 让组织乙读取甲的试验根，在停止未确认时请求复用执行进程。跨组织返回零结果，旧进程不能提前分给新试验。 | `U02/FM-044-TC-05/` | Pending |
-| FM-044-TC-06 | FM-044-AC-06 | U02 | Performance · P | 排队与启动耗时、恢复时间、峰值内存、孤立写入数。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U02/FM-044-TC-06/` | Pending |
-| FM-044-TC-07 | FM-044-AC-07 | U01 | Contract · T | 核对 probeWorker(orgId:Key, root:Path, datasetId:Key, cancel:Bool) → {executionId:Key, peakBytes:Rev, stopped:Bool} 的输入类型与响应分支。两组织交换请求号查无试验内容。取消未确认不得复用进程，实验后无生产写入。 | 试验数据与生产分开，凭据和导出结果按组织核验，取消必须可查回。 | 错误不能绕过 原型验证负责人 的写入边界 | `U01/FM-044-TC-07/` | Pending |
-| FM-044-TC-08 | FM-044-AC-02 | U01 | Live · L | 在两组隔离评测进程只驱动「定义相同对照输入」的输入，保留原调用与目标身份 | 同名数据集在两个组织中无跨根读写 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-044-TC-08/` | Pending |
-| FM-044-TC-09 | FM-044-AC-01 | U02 | Regression · R | 从基线入口重新驱动：用同一合成用例比较受限在线调度既有评测进程和独立执行进程。明确试验根、主体、取消与结果读取的关系，复用证据扫描和原始 Worker 协议。先用隔离原型做同条件对照，保留原始数据和失败样本。依据实测推荐，证据不足保持待验。 | 两组织结果互不可见，试验结束无在途写入。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U02/FM-044-TC-09/` | Pending |
+| FM-044-TC-01 | FM-044-AC-01 | U01 | Baseline · B | 保留原检出版本。对照「an invalid evaluation root exits the real Worker without waiting for its parent to close stdin」与当前入口，记录输入与原始结果 | 现象可归到 runEvaluationWorker 或明确记录尚缺的目标接缝。已有回归与新增预期分栏。 | 不把旧用例通过当作新增功能验收 | `U01/FM-044-TC-01/` | 隔离验证，见记录 |
+| FM-044-TC-02 | FM-044-AC-02 | U01 | Integration · T | 先验证组织、执行号、预算和根目录隔离，再分别接入现有与独立进程 | 同名数据集在两个组织中无跨根读写 | 核对定义相同对照输入前后的输入、输出和对象数量 | `U01/FM-044-TC-02/` | 隔离验证，见记录 |
+| FM-044-TC-03 | FM-044-AC-03 | U02 | Integration · T | 依次注入取消、回包丢失和错误归属，比较进程成本与安全边界 | 未确认停止时不得复用，正确性不通过的方案不推荐 | 核对比较进程与恢复前后的输入、输出和对象数量 | `U02/FM-044-TC-03/` | 隔离验证，见记录 |
+| FM-044-TC-04 | FM-044-AC-04 | U02 | Regression · T | 让组织乙读取甲的试验根，在停止未确认时请求复用执行进程。跨组织返回零结果，旧进程不能提前分给新试验。 | 两个组织交叉读写、目录逸出、密钥透传、取消后仍写入生产或未确认停止即复用进程均判失败。 | 禁止把未确认的效果当作可重试失败 | `U02/FM-044-TC-04/` | 隔离验证，见记录 |
+| FM-044-TC-05 | FM-044-AC-05 | U02 | Live · L | 在隔离环境为两个组织各跑正常、取消、丢响应试验。核对试验根和生产副作用，记录启动开销、恢复时间、峰值内存、排队和错误样本。给出可复跑结论和获胜方案的边界。 | 两组织结果互不可见，试验结束无在途写入。 | 让组织乙读取甲的试验根，在停止未确认时请求复用执行进程。跨组织返回零结果，旧进程不能提前分给新试验。 | `U02/FM-044-TC-05/` | 隔离验证，见记录 |
+| FM-044-TC-06 | FM-044-AC-06 | U02 | Performance · P | 排队与启动耗时、恢复时间、峰值内存、孤立写入数。按下方 P 方法逐单元记录 | 判定遵从 P，业务断言不得因优化而放宽 | 没有同条件基线时不报告改善 | `U02/FM-044-TC-06/` | 三轮隔离对照，未设生产阈值 |
+| FM-044-TC-07 | FM-044-AC-07 | U01 | Contract · T | 核对 probeWorker(orgId:Key, root:Path, datasetId:Key, cancel:Bool) → {executionId:Key, peakBytes:Rev, stopped:Bool} 的输入类型与响应分支。两组织交换请求号查无试验内容。取消未确认不得复用进程，实验后无生产写入。 | 试验数据与生产分开，凭据和导出结果按组织核验，取消必须可查回。 | 错误不能绕过 原型验证负责人 的写入边界 | `U01/FM-044-TC-07/` | 隔离验证，见记录 |
+| FM-044-TC-08 | FM-044-AC-02 | U01 | Live · L | 在两组隔离评测进程只驱动「定义相同对照输入」的输入，保留原调用与目标身份 | 同名数据集在两个组织中无跨根读写 | 未接入正式入口时不得用桩结果放行实机 | `U01/FM-044-TC-08/` | 隔离验证，见记录 |
+| FM-044-TC-09 | FM-044-AC-01 | U02 | Regression · R | 从基线入口重新驱动：用同一合成用例比较受限在线调度既有评测进程和独立执行进程。明确试验根、主体、取消与结果读取的关系，复用证据扫描和原始 Worker 协议。先用隔离原型做同条件对照，保留原始数据和失败样本。依据实测推荐，证据不足保持待验。 | 两组织结果互不可见，试验结束无在途写入。 | 对照初始夹具、领域回执和最后一次结果，拒绝仅凭退出码放行 | `U02/FM-044-TC-09/` | 隔离验证，见记录 |
 
 **按验收条件回查。** 证据列指首个用例目录，其余路径按上表查阅。只有该行全部适用测试通过后才可改写结果。
 
 | AC | 命令/真实操作 | 通过条件 | 证据路径 | 结果 |
 |---|---|---|---|---|
-| FM-044-AC-01 | B · TC-01、R · TC-09 | 团队评测委托的实测结论。两组织结果互不可见，试验结束无在途写入。 | `U01/FM-044-TC-01/` | Pending |
-| FM-044-AC-02 | T · TC-02、L · TC-08 | 同名数据集在两个组织中无跨根读写 | `U01/FM-044-TC-02/` | Pending |
-| FM-044-AC-03 | T · TC-03 | 未确认停止时不得复用，正确性不通过的方案不推荐 | `U02/FM-044-TC-03/` | Pending |
-| FM-044-AC-04 | T · TC-04 | 让组织乙读取甲的试验根，在停止未确认时请求复用执行进程。跨组织返回零结果，旧进程不能提前分给新试验。 | `U02/FM-044-TC-04/` | Pending |
-| FM-044-AC-05 | L · TC-05 | 两组织结果互不可见，试验结束无在途写入。 试验数据与生产分开，凭据和导出结果按组织核验，取消必须可查回。 | `U02/FM-044-TC-05/` | Pending |
-| FM-044-AC-06 | P · TC-06 | 在原业务约束内测量排队与启动耗时、恢复时间、峰值内存、孤立写入数，对比同场景基线。 | `U02/FM-044-TC-06/` | Pending |
-| FM-044-AC-07 | T · TC-07 | 两组织交换请求号查无试验内容。取消未确认不得复用进程，实验后无生产写入。 | `U01/FM-044-TC-07/` | Pending |
+| FM-044-AC-01 | B · TC-01、R · TC-09 | 团队评测委托的实测结论。两组织结果互不可见，试验结束无在途写入。 | `U01/FM-044-TC-01/` | 隔离验证，见记录 |
+| FM-044-AC-02 | T · TC-02、L · TC-08 | 同名数据集在两个组织中无跨根读写 | `U01/FM-044-TC-02/` | 隔离验证，见记录 |
+| FM-044-AC-03 | T · TC-03 | 未确认停止时不得复用，正确性不通过的方案不推荐 | `U02/FM-044-TC-03/` | 隔离验证，见记录 |
+| FM-044-AC-04 | T · TC-04 | 让组织乙读取甲的试验根，在停止未确认时请求复用执行进程。跨组织返回零结果，旧进程不能提前分给新试验。 | `U02/FM-044-TC-04/` | 隔离验证，见记录 |
+| FM-044-AC-05 | L · TC-05 | 两组织结果互不可见，试验结束无在途写入。 试验数据与生产分开，凭据和导出结果按组织核验，取消必须可查回。 | `U02/FM-044-TC-05/` | 隔离验证，见记录 |
+| FM-044-AC-06 | P · TC-06 | 在原业务约束内测量排队与启动耗时、恢复时间、峰值内存、孤立写入数，对比同场景基线。 | `U02/FM-044-TC-06/` | 三轮隔离对照，未设生产阈值 |
+| FM-044-AC-07 | T · TC-07 | 两组织交换请求号查无试验内容。取消未确认不得复用进程，实验后无生产写入。 | `U01/FM-044-TC-07/` | 隔离验证，见记录 |
 
 **本版回归。** 保留评测委托的原始职责与验收边界。此项不消费新 OA 接口，既有行为按原用例回归。 将结果与原始业务回执对照，按本章用例目录保留脱敏证据。未测项保持 Pending。
 
@@ -171,7 +171,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境与验证基线就绪。逐项核实 Merged 或有明确范围授权的 LocalVerified，当前未核准。
-- 执行授权：本次仅授权文档和 GitHub Issue 同步。未进入 Ready。G7 回归。
+- [x] 已核对前置合并、隔离环境和基线。
+- 执行授权：按 W0–W9 Goal 授权实施与交付。G7 回归。
 - 停止：先核对 M2 门禁及直接前置证据。本 Issue 或独立 PLAN 未批准、DEVELOP.md 未解锁、基线缺失或需越界写入时停止实施。证据按总控与 PLAN 分项保存。 超出文件清单、失权、数据不可恢复或未决外部效果必须停止对应步骤。
 - 完成：所有适用 AC、T、L、P、R 和门禁有可复核证据，清理完成且未决项已处理。分别记录本地、实机、提交、CI、审核、合并与关闭。
