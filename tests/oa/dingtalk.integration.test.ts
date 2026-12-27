@@ -29,7 +29,7 @@ test('the original failure is not an instance and paging never issues another cr
         return Response.json({code:'processInstanceStartFailed',requestid:'diagnostic-only'},{status:400});
       }
       return Response.json({success:true,result:{originatorUserId:'member',originatorDeptId:'17',status:'COMPLETED',
-        result:'refuse',formComponentValues:form,tasks:[],operationRecords:[{remark:'synthetic'}]}});
+        result:'refuse',formComponentValues:[...form,{name:'发票附件',componentType:'DDAttachment'}],tasks:[],operationRecords:[{remark:'synthetic'}]}});
     }});
   const template=await api.definition();
   expect(template).toHaveLength(13);
@@ -45,6 +45,7 @@ test('the original failure is not an instance and paging never issues another cr
   expect(await api.create(template,body,368000)).toEqual({state:'unknown',reason:'processInstanceStartFailed'});
   send=false;
   const original=posts;
+  expect((await api.detail('late')).formComponentValues.at(-1)).toEqual({name:'发票附件',value:null});
   const lookup=()=>api.search(1000,2000,'member',value=>value.formComponentValues.some(field=>field.value==='R-v1'));
   expect(await lookup()).toBeNull();
   mode='many';expect(await lookup()).toBeNull();

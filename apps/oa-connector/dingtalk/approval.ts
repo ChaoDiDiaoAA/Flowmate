@@ -8,9 +8,13 @@ type Template=z.infer<typeof control>[];
 const field=z.object({id:OperationKey,name:OperationKey,value:z.string().min(1)}).strict();
 const schema=z.object({result:z.object({schemaContent:z.object({items:z.array(control).length(13)})})});
 const actor=z.object({originatorUserId:OperationKey,deptId:z.number().int().positive().safe()}).strict();
+const detailField=z.object({id:z.string().optional(),name:OperationKey,value:z.string().nullable()});
+// DingTalk omits the value of an empty attachment. Other controls must still supply it.
+const emptyAttachment=detailField.extend({componentType:z.literal('DDAttachment'),value:z.undefined()})
+  .transform(({componentType,...field})=>({...field,value:null}));
 const detailSchema=z.object({success:z.literal(true),result:z.object({
   originatorUserId:OperationKey,originatorDeptId:OperationKey,status:OperationKey,result:z.string().optional(),
-  formComponentValues:z.array(z.object({id:z.string().optional(),name:OperationKey,value:z.string().nullable()})),
+  formComponentValues:z.array(detailField.or(emptyAttachment)),
   tasks:z.array(z.record(z.unknown())).default([]),operationRecords:z.array(z.record(z.unknown())).default([]),
   createTime:z.string().optional(),finishTime:z.string().optional(),businessId:z.string().optional(),
 })});

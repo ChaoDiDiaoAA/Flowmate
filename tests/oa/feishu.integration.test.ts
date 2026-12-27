@@ -26,7 +26,7 @@ test('Feishu requires a matching instance, not just HTTP success or a task notic
         return Response.json(receipt);
       }
       if(path.pathname.endsWith('/instances'))return Response.json({code:0,data:{instance_code_list:['instance'],has_more:false}});
-      return Response.json({code:0,data:{approval_code:'template',instance_code:'instance',uuid,open_id:'member',form:JSON.stringify(fields),
+      return Response.json({code:0,data:{approval_code:'template',instance_code:'instance',uuid:uuid.toUpperCase(),open_id:'member',form:JSON.stringify(fields),
         status:'APPROVED',task_list:[{status:'APPROVED',open_id:'reviewer'}],timeline:[{type:'PASS',create_time:'100'}]}});
     }});
   const [template]=await Promise.all([client.definition(),client.definition()]);
@@ -53,6 +53,7 @@ test('Feishu requires a matching instance, not just HTTP success or a task notic
   const page=await client.list(1,2000);
   expect(page.ids).toEqual(['instance']);
   const detail=await client.detail('instance');
+  expect(detail.uuid).toBe(uuid);
   expect(detail.status).toBe('APPROVED');
   expect(detail.task_list[0].open_id).toBe('reviewer');
   expect(detail.timeline[0].type).toBe('PASS');
