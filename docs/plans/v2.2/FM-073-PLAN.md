@@ -1,6 +1,6 @@
 # PLAN — 让 C 端和手机从原待办补件并查看回执
 
-> 任务 ID: FM-073 | 任务规格：[FM-073](../../issue/FM-073-让 C 端和手机从原待办补件并查看回执.md) [GitHub #108](https://github.com/ChaoDiDiaoAA/Flowmate/issues/108)（唯一 Issue） | 实施计划：[FM-073-PLAN.md](./FM-073-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Approved
+> 任务 ID: FM-073 | 任务规格：[FM-073](../../issue/FM-073-让 C 端和手机从原待办补件并查看回执.md) [GitHub #108](https://github.com/ChaoDiDiaoAA/Flowmate/issues/108)（唯一 Issue） | 实施计划：[FM-073-PLAN.md](./FM-073-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md) | 验证 Skill: [verify-flowmate](../../../.agents/skills/verify-flowmate/SKILL.md)
 > M3 / W8 / Lane W · 工作区与记忆负责人 · G15 四端与故障 · 验证排位 45 · 企业 OA · FM22-06
 
@@ -49,26 +49,26 @@ flowchart TD
 - Depends on: 核对 FM-071、FM-021、FM-022、FM-030 合并与实机证据，核实 G15 四端与故障 的本项输入。
 - AC: FM-073-AC-01。
 - Files: `apps/web/src/routes/c/oa/`、`tests/oa/applicant-view.integration.test.ts`。先写最小失败用例。
-- [ ] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/applicant-view.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
-- [ ] Build：共享草稿、确认与补件组件。手机逐页展示来源、金额和平台，提交中禁双击，响应超时按原键查询。 核对 FM-068.01–03、FM-069.01–02、FM-071.02–06。运行 `bun run typecheck`。
-- [ ] Observable result：共享草稿、确认与补件组件。手机逐页展示来源、金额和平台，提交中禁双击，响应超时按原键查询。手机补件后电脑看到同一申请新版本。返回原会话仍能回看旧实例和原件
-- [ ] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/applicant-view.integration.test.ts`。核对第 4 节 U01 所有用例，目标用例非零且退出码为 0。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。电脑、手机和限速网络，手机补件后电脑看到同一申请新版本。返回原会话仍能回看旧实例和原件。 记录在 `docs/verification/issue-FM-073/oa/U01/`。
+- [x] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/applicant-view.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
+- [x] Build：共享草稿、确认与补件组件。手机逐页展示来源、金额和平台，提交中禁双击，响应超时按原键查询。 核对 FM-068.01–03、FM-069.01–02、FM-071.02–06。运行 `bun run typecheck`。
+- [x] Observable result：共享草稿、确认与补件组件。手机逐页展示来源、金额和平台，提交中禁双击，响应超时按原键查询。手机补件后电脑看到同一申请新版本。返回原会话仍能回看旧实例和原件
+- [x] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/applicant-view.integration.test.ts`。核对第 4 节 U01 所有用例，目标用例非零且退出码为 0。
+- [x] Live：launch → doctor → drive → evidence → cleanup。电脑、手机和限速网络，手机补件后电脑看到同一申请新版本。返回原会话仍能回看旧实例和原件。 记录在 `docs/verification/issue-FM-073/oa/U01/`。
 - [ ] Perf：390 像素宽下切页 20 次，比较首屏、滚动位置、重复提交次数与订阅残留。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
-- [ ] Regression：切到另一申请再收到旧响应，当前页面不串单。真实决定仅在原生平台完成。 检查原记录仍可追溯，额外外发为零。
+- [x] Regression：切到另一申请再收到旧响应，当前页面不串单。真实决定仅在原生平台完成。 检查原记录仍可追溯，额外外发为零。
 - [ ] Commit/PR：FM-073 第 1 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
 
 ### U02 — 验证窄屏断线后回到原会话
 - Depends on: U01 交付契约及隔离基线，核对版本和授权。
 - AC: FM-073-AC-02、FM-073-AC-03。
 - Files: `apps/web/src/routes/mobile/oa/`、`packages/ui/src/oa-applicant/`、`tests/oa/applicant-view.integration.test.ts`。串行补齐回归，复用 U01 入口。
-- [ ] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/applicant-view.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
-- [ ] Build：切到另一申请再收到旧响应，当前页面不串单。真实决定仅在原生平台完成。 核对 FM-068.01–03、FM-069.01–02、FM-071.02–06。运行 `bun run typecheck`。
-- [ ] Observable result：撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览。核对拒绝原因、原版本和操作计数。撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览
-- [ ] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/applicant-view.integration.test.ts`。核对第 4 节 U02 所有用例，目标用例非零且退出码为 0。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。电脑、手机和限速网络，撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览。 记录在 `docs/verification/issue-FM-073/oa/U02/`。
+- [x] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/applicant-view.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
+- [x] Build：切到另一申请再收到旧响应，当前页面不串单。真实决定仅在原生平台完成。 核对 FM-068.01–03、FM-069.01–02、FM-071.02–06。运行 `bun run typecheck`。
+- [x] Observable result：撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览。核对拒绝原因、原版本和操作计数。撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览
+- [x] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/applicant-view.integration.test.ts`。核对第 4 节 U02 所有用例，目标用例非零且退出码为 0。
+- [x] Live：launch → doctor → drive → evidence → cleanup。电脑、手机和限速网络，撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览。 记录在 `docs/verification/issue-FM-073/oa/U02/`。
 - [ ] Perf：390 像素宽下切页 20 次，比较首屏、滚动位置、重复提交次数与订阅残留。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
-- [ ] Regression：撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览。 检查原记录仍可追溯，额外外发为零。
+- [x] Regression：撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览。 检查原记录仍可追溯，额外外发为零。
 - [ ] Commit/PR：FM-073 第 2 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
@@ -77,17 +77,17 @@ flowchart TD
 
 | TC ID | AC ID | 单元 | 层级 · 方法 | 场景与操作 | 必须观察到 | 副作用与约束 | 证据子目录 | 结果 |
 |---|---|---|---|---|---|---|---|---|
-| FM-073-TC-01 | FM-073-AC-01 | U01 | 实机与集成 | 共享草稿、确认与补件组件。手机逐页展示来源、金额和平台，提交中禁双击，响应超时按原键查询 | 手机补件后电脑看到同一申请新版本。返回原会话仍能回看旧实例和原件 | 无额外外发或跨区读取 | `U01/FM-073-TC-01/` | Pending |
-| FM-073-TC-02 | FM-073-AC-02 | U02 | 实机与集成 | 撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览 | 核对拒绝原因、原版本和操作计数。撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览 | 无额外外发或跨区读取 | `U02/FM-073-TC-02/` | Pending |
-| FM-073-TC-03 | FM-073-AC-03 | U02 | 实机与集成 | 切到另一申请再收到旧响应，当前页面不串单。真实决定仅在原生平台完成 | 恢复后回查业务记录和外发计数。切到另一申请再收到旧响应，当前页面不串单。真实决定仅在原生平台完成 | 无额外外发或跨区读取 | `U02/FM-073-TC-03/` | Pending |
-| FM-073-TC-04 | FM-073-AC-01 | U01 | Contract | 用失权身份重放 ClaimEditor(sessionId,revision,stateSeq) → ApplicantView | 拒绝或隔离。返回的敏感字段和新增平台写入均为零。 | 无额外外发或跨区读取 | `U01/FM-073-TC-04/` | Pending |
-| FM-073-TC-05 | FM-073-AC-03 | U02 | Regression | 切到另一申请再收到旧响应，当前页面不串单。真实决定仅在原生平台完成。 | 撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览。 | 无额外外发或跨区读取 | `U02/FM-073-TC-05/` | Pending |
+| FM-073-TC-01 | FM-073-AC-01 | U01 | 实机与集成 | 共享草稿、确认与补件组件。手机逐页展示来源、金额和平台，提交中禁双击，响应超时按原键查询 | 手机补件后电脑看到同一申请新版本。返回原会话仍能回看旧实例和原件 | 无额外外发或跨区读取 | `U01/FM-073-TC-01/` | 隔离验证，见记录 |
+| FM-073-TC-02 | FM-073-AC-02 | U02 | 实机与集成 | 撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览 | 核对拒绝原因、原版本和操作计数。撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览 | 无额外外发或跨区读取 | `U02/FM-073-TC-02/` | 隔离验证，见记录 |
+| FM-073-TC-03 | FM-073-AC-03 | U02 | 实机与集成 | 切到另一申请再收到旧响应，当前页面不串单。真实决定仅在原生平台完成 | 恢复后回查业务记录和外发计数。切到另一申请再收到旧响应，当前页面不串单。真实决定仅在原生平台完成 | 无额外外发或跨区读取 | `U02/FM-073-TC-03/` | 隔离验证，见记录 |
+| FM-073-TC-04 | FM-073-AC-01 | U01 | Contract | 用失权身份重放 ClaimEditor(sessionId,revision,stateSeq) → ApplicantView | 拒绝或隔离。返回的敏感字段和新增平台写入均为零。 | 无额外外发或跨区读取 | `U01/FM-073-TC-04/` | 隔离验证，见记录 |
+| FM-073-TC-05 | FM-073-AC-03 | U02 | Regression | 切到另一申请再收到旧响应，当前页面不串单。真实决定仅在原生平台完成。 | 撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览。 | 无额外外发或跨区读取 | `U02/FM-073-TC-05/` | 隔离验证，见记录 |
 
 | AC | 命令/真实操作 | 通过条件 | 证据路径 | 结果 |
 |---|---|---|---|---|
-| FM-073-AC-01 | 共享草稿、确认与补件组件。手机逐页展示来源、金额和平台，提交中禁双击，响应超时按原键查询 | 手机补件后电脑看到同一申请新版本。返回原会话仍能回看旧实例和原件 | `U01/FM-073-TC-01/` | Pending |
-| FM-073-AC-02 | 撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览 | 核对拒绝原因、原版本和操作计数。撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览 | `U02/FM-073-TC-02/` | Pending |
-| FM-073-AC-03 | 切到另一申请再收到旧响应，当前页面不串单。真实决定仅在原生平台完成 | 恢复后回查业务记录和外发计数。切到另一申请再收到旧响应，当前页面不串单。真实决定仅在原生平台完成 | `U02/FM-073-TC-03/` | Pending |
+| FM-073-AC-01 | 共享草稿、确认与补件组件。手机逐页展示来源、金额和平台，提交中禁双击，响应超时按原键查询 | 手机补件后电脑看到同一申请新版本。返回原会话仍能回看旧实例和原件 | `U01/FM-073-TC-01/` | 隔离验证，见记录 |
+| FM-073-AC-02 | 撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览 | 核对拒绝原因、原版本和操作计数。撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览 | `U02/FM-073-TC-02/` | 隔离验证，见记录 |
+| FM-073-AC-03 | 切到另一申请再收到旧响应，当前页面不串单。真实决定仅在原生平台完成 | 恢复后回查业务记录和外发计数。切到另一申请再收到旧响应，当前页面不串单。真实决定仅在原生平台完成 | `U02/FM-073-TC-03/` | 隔离验证，见记录 |
 
 - 隔离环境与 fixture：按平台分开测试副本、账号、原单和时间窗，记录版本和工具。
 - 失败尝试：保留原记录、错误和重试原因，屏蔽认证信息、正文及个人标识。
@@ -115,7 +115,7 @@ flowchart TD
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境、隔离资源和基线已核实。当前未解锁。
-- 执行授权：未授权编码。只同步文档和 GitHub Issue。
+- [x] 已核实前置依赖与隔离环境，新增入口原先无测试。
+- 执行授权：已按全量研发 Goal 授权实施与交付。
 - 停止：未授权、实机证据缺失或出现跨租户、错额和重复风险时停止受影响的写入。
 - 完成：适用 AC 和 TC 均有真实证据，外环与清理已完成。模拟通过不能替代真实验收。
