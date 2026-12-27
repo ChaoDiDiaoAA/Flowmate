@@ -1081,16 +1081,20 @@ function registerIpc(): void {
       finally { if (configurationWrite) configurationWriting = false; }
     });
   };
-  handle('flowmate:approval-query', async (event, raw) => {
+  handle('flowmate:approval-query', async (event, raw, ...extra) => {
     const origin = process.env.FLOWMATE_OA_ORIGIN;
     const denied = { status: 403 };
-    if (!origin) return denied;
+    if (extra.length) return denied;
+    if (!origin || !URL.canParse(origin)) return { status: 503 };
     const host = new URL(origin);
     const testHost = !app.isPackaged && process.env.FLOWMATE_TEST_MODE === '1' &&
       host.protocol === 'http:' && host.hostname === '127.0.0.1';
     if (host.origin !== origin || !(testHost || host.protocol === 'https:')) return denied;
-    const epoch = transportEpoch;
-    const current = () => epoch === transportEpoch && isTrustedSender(event);
+    const epoch = transportEpoch, generation = transportGeneration;
+    const current = () => epoch === transportEpoch && generation === transportGeneration &&
+      !desktopClosing && !hostError && transportAvailable() &&
+      (!serviceMode || backgroundService.state === 'ready') && isTrustedSender(event);
+    if (!current()) return { status: 503 };
     const read = (path: string, init: RequestInit = {}) => event.sender.session.fetch(origin + path, {
       ...init, redirect: 'error', credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(10000),
     });
@@ -1101,14 +1105,26 @@ function registerIpc(): void {
       expiresAt: z.string().datetime({offset:true}) });
     const actor = membership.parse(await response.json());
     if (!current() || !actor.roles.includes('finance') || Date.parse(actor.expiresAt) <= Date.now()) return denied;
-    const scope = JSON.stringify([actor.orgId, actor.userId, workspace, epoch]);
-    if (!raw) return { status: 200, scope, expiresAt: actor.expiresAt };
+    const scope = JSON.stringify([actor.orgId, actor.userId, workspace, epoch, generation, event.sender.id]);
+    if (raw === undefined) return { status: 200, scope, expiresAt: actor.expiresAt };
     const query = z.object({scope:z.literal(scope),path:z.string().max(512),
-      revision:z.number().int().positive().optional(),key:z.string().uuid().optional()}).strict().parse(raw);
-    const {path,revision,key}=query;
+      revision:z.number().int().positive().safe().optional(),key:z.string().uuid().optional()}).strict().safeParse(raw);
+    if (!query.success) return denied;
+    const {path,revision,key}=query.data;
+    if (!path.endsWith('/reconcile') && (revision !== undefined || key !== undefined)) return denied;
     const base='/api/v2/workspaces/'+workspace+'/';
     let url:string,init:RequestInit={};
-    if (/^claims(?:\?(?:[\w%=&-])*)?$|^claims\/[\w-]+$/.test(path)) url=base+'oa/'+path;
+    if (path === 'claims' || path.startsWith('claims?')) {
+      const filters = new URLSearchParams(path.slice(7));
+      if (new Set(filters.keys()).size !== filters.size) return denied;
+      for (const [name, value] of filters) {
+        if (name === 'provider' && ['feishu', 'dingtalk'].includes(value)) continue;
+        if (name === 'cursor' && /^[\w-]{1,128}$/.test(value)) continue;
+        return denied;
+      }
+      url = base + 'oa/claims' + (filters.size ? '?' + filters : '');
+    }
+    else if (/^claims\/[\w-]+$/.test(path)) url=base+'oa/'+path;
     else if (/^invoices\/[\w-]+\/trace$/.test(path)) url=base+path;
     else if (/^works\/[1-9]\d*$/.test(path)) url='/api/v1/'+path;
     else if (/^claims\/[\w-]+\/reconcile$/.test(path)&&revision&&key) {

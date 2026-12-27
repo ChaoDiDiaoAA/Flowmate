@@ -427,5 +427,8 @@ const bridge: DesktopBridge = {
 };
 
 contextBridge.exposeInMainWorld('flowmate', bridge);
-contextBridge.exposeInMainWorld('approvalQuery', (request?: unknown) =>
-  ipcRenderer.invoke('flowmate:approval-query', request));
+contextBridge.exposeInMainWorld('approvalQuery', async (request?: unknown) => {
+  const reply = await ipcRenderer.invoke('flowmate:approval-query', request);
+  if (reply?.ok === false) return { status: reply.error?.code === 'ipc_forbidden' ? 403 : 503 };
+  return reply;
+});
