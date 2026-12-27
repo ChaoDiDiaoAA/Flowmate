@@ -19,7 +19,7 @@ export function SelectionPanel({ surface, selectedId, phase, items, onSelect, ch
     <ul>{items.map(item =>
       <li key={item.id}>
         <button type="button" disabled={item.disabled} aria-current={selected?.id === item.id}
-          onClick={() => onSelect(item.id)}>
+          onClick={() => { if (item.id !== selected?.id) onSelect(item.id); }}>
           <span>{item.label}</span><small>{item.status}</small>
         </button>
       </li>)}</ul>
