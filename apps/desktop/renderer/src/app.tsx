@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject, type ReactNode } from 'react';
 import { usePanelLayout } from './panel-layout.tsx';
-import { LocationPicker, openDesktop, type DesktopTarget } from './desktop-navigation/location-picker.tsx';
+import { ApprovalEntry } from './desktop-navigation/approval-entry.tsx';
+import { openDesktop, type DesktopTarget } from './desktop-navigation/location-picker.tsx';
 import { CopilotReply } from './copilot-message.tsx';
 import { ResearchPage } from './research.tsx';
 import { PersonalAgentPage, PersonalWorkspaceBar, PersonalWorkspaceModes, type InvoiceWorkbenchEntry } from './personal-agent.tsx';
@@ -3477,7 +3478,7 @@ export function App() {
           {sessions.length === 0 && <p className="sidebar-empty">最近会话会显示在这里。</p>}
         </section>
         <div className="rail-bottom">
-          <LocationPicker {...position} onOpen={openShortcut} />
+          <ApprovalEntry {...position} onOpen={openShortcut} />
           <button className={`nav-item ${page === 'settings' ? 'active' : ''}`} type="button" aria-label="设置" title="设置"
             aria-current={page === 'settings' ? 'page' : undefined} onClick={() => navigate('settings')}>
             <span className="nav-glyph"><NavigationIcon name="settings" /></span><span>设置</span>

@@ -427,3 +427,5 @@ const bridge: DesktopBridge = {
 };
 
 contextBridge.exposeInMainWorld('flowmate', bridge);
+contextBridge.exposeInMainWorld('approvalQuery', (request?: unknown) =>
+  ipcRenderer.invoke('flowmate:approval-query', request));
