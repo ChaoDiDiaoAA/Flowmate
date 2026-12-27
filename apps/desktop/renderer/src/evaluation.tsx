@@ -136,12 +136,12 @@ export function EvaluationGateDetails({ status, report, scores }: {
   </section>;
 }
 
-function RunQuality({ summary, onFailure, breakdown = false }: {
+export function RunQuality({ summary, onFailure, breakdown = false }: {
   summary: EvaluationResult['summary']; onFailure?(mode: EvaluationFailureMode): void; breakdown?: boolean;
 }) {
   const { outcomes, quality } = summary;
   if (!quality || !outcomes) return <p className="eval-secondary">本次指标暂不可用。</p>;
-  const judged = outcomes.passed + outcomes.failed;
+  const total = summary.plannedTrials;
   const gaps = [
     quality.executionErrors && quality.executionErrors + ' 次执行异常',
     quality.scoringErrors && quality.scoringErrors + ' 次评分异常',
@@ -157,8 +157,8 @@ function RunQuality({ summary, onFailure, breakdown = false }: {
   if (quality.score === null) scoreNotes = summary.scoring === 'pending' ? '评分尚未完成' : '暂无可计入的实测分数';
   return <section className="eval-run-quality" aria-label="本次评测指标">
     <dl className="eval-quality-grid">
-      <div><dt>门禁通过率</dt><dd className="eval-quality-value">{judged ? percent.format(outcomes.passed / judged) : '—'}</dd>
-        <dd className="eval-secondary">{judged ? `${outcomes.passed} / ${judged} 次已判定通过` : '暂无已判定试验'} · 计划 {summary.plannedTrials} 次</dd>
+      <div><dt>门禁通过率</dt><dd className="eval-quality-value">{total ? percent.format(outcomes.passed / total) : '—'}</dd>
+        <dd className="eval-secondary">{total ? `${outcomes.passed} / ${total} 次试验通过` : '暂无试验'} · 未判定 {outcomes.unmeasured} 次</dd>
         </div>
       <div><dt>综合质量得分</dt><dd className="eval-quality-value">{quality.score === null ? '—' : qualityNumber.format(quality.score) + ' 分'}</dd>
         <dd className="eval-secondary">{scoreNotes}</dd>

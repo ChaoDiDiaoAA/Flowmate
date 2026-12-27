@@ -1,0 +1,27 @@
+.team-evaluation {
+  max-width: 58rem; margin: 2rem auto; padding: clamp(1rem,3vw,2rem);
+  color: #202831; background: #fff; border: 1px solid #dce2ea; border-radius: 14px;
+  font: 15px/1.6 "Segoe UI","Microsoft YaHei",sans-serif; overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.team-evaluation h2 { margin: 0; font-size: 24px; }
+.team-evaluation h3 { margin: 1.5rem 0 .25rem; font-size: 18px; }
+.team-evaluation p { color: #536274; margin: .35rem 0; }
+.team-evaluation [role="status"]:empty { display: none; }
+.team-evaluation button {
+  background: white; color: #234437; font: inherit; padding: .5rem 1rem;
+  border: 1px solid #c8d6d0; border-radius: 8px; margin: .75rem .5rem 0 0; min-height: 44px;
+}
+.team-evaluation > button:first-of-type { color: white; background: #20573f; }
+.team-evaluation button:enabled, .team-evaluation summary { cursor: pointer; }
+.team-evaluation :is(button,summary):focus-visible { outline: 3px solid #3571d2; outline-offset: 2px; }
+.team-evaluation button:disabled { opacity: .55; }
+.team-evaluation .evaluation-gate { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin: 1rem 0; }
+.team-evaluation .evaluation-gate strong { background: #fff0d3; color: #814213; border-radius: 6px; padding: .2rem .6rem; }
+.team-evaluation .evaluation-gate strong[data-pass=true] { background: #e2f5eb; color: #20573f; }
+.team-evaluation details { border-top: 1px solid #dde3eb; padding: .75rem 0; }
+.team-evaluation summary { font-weight: 600; }
+.team-evaluation summary:hover { color: #20573f; }
+.team-evaluation details p { padding-left: 1.15rem; font-size: 14px; }
+.team-evaluation .evaluation-issue { color: #923c24; }
+.team-evaluation ul { list-style: none; padding: 0; }

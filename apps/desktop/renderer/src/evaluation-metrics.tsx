@@ -30,6 +30,7 @@ function metricMethod(metric: MetricDefinition, recorded?: MetricResult) {
 }
 function metricAvailability(recorded?: MetricResult) {
   if (!recorded || recorded.unplannedTrials > 0 && !recorded.measuredSamples && !recorded.notApplicable && !recorded.missing) return '未测';
+  if (recorded.denominator === 0 && !recorded.derivedFrom && !recorded.unknownDenominators) return '无适用机会';
   if (recorded.measuredSamples && recorded.value !== null) return percent.format(recorded.value);
   if (recorded.notApplicable > 0 && !recorded.unplannedTrials && !recorded.unknownDenominators && !recorded.zeroDenominators && !recorded.missing && !recorded.denominator) return '不适用';
   if (recorded.unknownDenominators > 0) return '样本数未知';
@@ -40,7 +41,7 @@ function originalCounts(recorded?: MetricResult) {
   if (!recorded) return '—';
   if (recorded.derivedFrom) return '由 P / R 派生';
   if (recorded.unknownDenominators || recorded.denominator === null || recorded.numerator === null) return '—';
-  if (!recorded.measuredSamples && !recorded.zeroDenominators && !recorded.missing) return '—';
+  if (!recorded.denominator || !recorded.measuredSamples && !recorded.zeroDenominators && !recorded.missing) return '—';
   return `${recorded.numerator} / ${recorded.denominator} ${recorded.unit}`;
 }
 type Props = {
