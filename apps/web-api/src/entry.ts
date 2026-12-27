@@ -4,8 +4,8 @@ import { createIdentityHandler } from './identity/handler.ts';
 import { failure, queryOperation, type OperationReader } from './dispatch.ts';
 
 type DomainRoute = (request: Request, principal: Principal) => Promise<Response>;
-type Options = Parameters<typeof createIdentityHandler>[0] & {
-  operations: OperationReader;
+export type WebApiOptions = Parameters<typeof createIdentityHandler>[0] & {
+  operations?: OperationReader;
   business?: DomainRoute;
   workspace?: DomainRoute;
   approvals?: {
@@ -20,7 +20,7 @@ type Options = Parameters<typeof createIdentityHandler>[0] & {
 };
 
 /** Mount on the same origin as the UI. Domain routers own their method and object allowlists. */
-export function createWebApi(options: Options) {
+export function createWebApi(options: WebApiOptions) {
   const identity = createIdentityHandler(options);
   return async (request: Request): Promise<Response> => {
     try {
@@ -37,18 +37,27 @@ export function createWebApi(options: Options) {
       const personalResource = /^\/api\/v1\/me\/(folders|todos|works|results|cleanup)(?:\/|$)/.test(url.pathname);
       if (!personalResource && /^\/api\/v1\/(auth|me)(\/|$)/.test(url.pathname)) return identity(request);
       const operations = url.pathname.startsWith('/api/v1/operations/');
-      const oa = approvals && /^\/api\/v2\/workspaces\/([^/]+)\/oa\/(.+)$/.exec(url.pathname);
-      let route = url.pathname.startsWith('/api/v2/workspaces/') ? options.workspace :
-        url.pathname.startsWith('/api/v1/') ? options.business : undefined;
-      if (approvals && oa) {
-        const resource = oa[2].split('/')[0];
-        route = resource === 'transfers' ? options.workspace : resource === 'drafts' ? approvals.drafts :
-          resource === 'operations' ? approvals.operations :
-          resource === 'connections' || resource === 'capabilities' ? approvals.connections :
-          resource === 'exceptions' || oa[2].endsWith('/reconcile') ? approvals.reconcile :
-          ['claims','sessions','stream'].includes(resource) ? approvals.history : undefined;
+      const oa = /^\/api\/v2\/workspaces\/([^/]+)\/oa(?:\/(.*))?$/.exec(url.pathname);
+      let route: DomainRoute | undefined;
+      if (url.pathname.startsWith('/api/v2/workspaces/')) route = options.workspace;
+      else if (url.pathname.startsWith('/api/v1/')) route = options.business;
+      // Transfers are owned by the invoice source router, even without an OA adapter.
+      if (oa && !/^transfers(?:\/|$)/.test(oa[2] ?? '')) {
+        if (!approvals || !oa[2]) return failure(404, 'not_found');
+        switch (oa[2].split('/')[0]) {
+          case 'drafts': route = approvals.drafts; break;
+          case 'operations': route = approvals.operations; break;
+          case 'connections':
+          case 'capabilities': route = approvals.connections; break;
+          case 'exceptions': route = approvals.reconcile; break;
+          case 'claims': route = oa[2].endsWith('/reconcile') ? approvals.reconcile : approvals.history; break;
+          case 'sessions':
+          case 'stream': route = approvals.history; break;
+          default: return failure(404, 'not_found');
+        }
       }
       if (!operations && !route) return failure(404, 'not_found');
+      if (operations && !options.operations) return failure(503, 'unavailable');
       const source = options.source;
       if (!source) return failure(503, 'unavailable');
       const cookies = (request.headers.get('cookie') ?? '').split(';').map(item => item.trim())
@@ -62,7 +71,7 @@ export function createWebApi(options: Options) {
           request.headers.get('X-Flowmate-CSRF') !== csrf)) return failure(403, 'forbidden');
       const principal = { orgId, userId, roles };
       if (approvals && oa && (oa[1] !== encodeURIComponent(approvals.workspaceId) || !approvals.allowed(principal))) return failure(404, 'not_found');
-      if (operations) return await queryOperation(request, principal, options.operations, async () => {
+      if (operations && options.operations) return await queryOperation(request, principal, options.operations, async () => {
         const fresh = await resolvePrincipal(source, token);
         return fresh?.identity.orgId === orgId && fresh.identity.userId === userId &&
           roles.every(role => fresh.identity.roles.includes(role));
