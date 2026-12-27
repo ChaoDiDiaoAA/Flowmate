@@ -8,6 +8,7 @@ import {expect,test} from 'bun:test';
 import {migrateAuthority} from '../../packages/core/src/storage/self-hosted/migration.ts';
 import {migrateControl} from '../../apps/pa-control/postgres.ts';
 import {migrateApprovalLedger} from '../../packages/data/src/oa/migrations/approval-ledger.ts';
+import {loadApprovalCredentials} from '../../apps/oa-connector/credentials.ts';
 import {bootConnector} from '../../apps/oa-connector/boot.ts';
 
 const database=process.env.FM_TEST_DB;
@@ -49,13 +50,31 @@ test.skipIf(!database)('approved roles preserve receipts, isolate grants and rol
     expect(await sql`SELECT * FROM pa.oa_connection`).toHaveLength(0);
     await expect(bootConnector({...options,internal:false})).rejects.toThrow('internal_network_required');
     await expect(bootConnector({...options,scope:{...scope,tenantId:'org2'}})).rejects.toThrow();
-    const store=await bootConnector(options);
+    let requests=0;
+    const config=loadApprovalCredentials('FEISHU_ENABLED=true\nFEISHU_APP_ID=synthetic\nFEISHU_APP_SECRET='+crypto.randomUUID()+
+      '\nFEISHU_APPROVAL_CODE=form',async url=>{
+        requests++;
+        if(url.endsWith('/internal'))return Response.json({code:0,tenant_access_token:'sample',expire:3600});
+        return Response.json({code:0,data:{form:JSON.stringify([{id:'amount',type:'amount',required:true}])}});
+      });
+    const store=await bootConnector(options,()=>config);
+    await expect(store.readTemplate()).rejects.toThrow('approval_off');
+    expect(requests).toBe(0);
     expect(await store.status()).toEqual(off);
     await expect(store.transaction('send',async()=>true)).rejects.toThrow();
     agent=true;
     await store.enable('read');
     expect(await store.status()).toEqual({agent:true,read:true,send:false});
+    await migrator.begin(async tx=>{
+      await tx.unsafe('SET LOCAL ROLE '+database+'_owner');
+      await tx`UPDATE pa.oa_connection SET template_id='form',template_revision=1 WHERE connection_id='c1'`;
+    });
+    expect(await store.readTemplate()).toHaveLength(1);
+    expect(requests).toBe(2);
+    expect((await store.status()).send).toBe(false);
     canRead=false;
+    await expect(store.readTemplate()).rejects.toThrow();
+    expect(requests).toBe(2);
     expect((await store.status()).read).toBe(false);
     canRead=true;
     expect((await store.status()).read).toBe(false);

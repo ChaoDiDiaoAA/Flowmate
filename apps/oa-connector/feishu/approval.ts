@@ -21,9 +21,21 @@ const detailSchema=z.object({approval_code:OperationKey,instance_code:OperationK
   task_list:z.array(z.record(z.unknown())).default([]),timeline:z.array(z.record(z.unknown())).default([]),
   comment_list:z.array(z.record(z.unknown())).default([])});
 
+const endpoint='https://open.feishu.cn/open-apis/';
+
+export async function requestFeishuToken(appId:string,secret:string,request:NonNullable<Options['request']>=fetch){
+  if(!secret)throw Error('feishu_missing_secret');
+  const response=await request(endpoint+'auth/v3/tenant_access_token/internal',{
+    method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({app_id:appId,app_secret:secret}),signal:AbortSignal.timeout(10000)});
+  if(!response.ok)throw Error('feishu_token_unavailable');
+  const data=z.object({code:z.literal(0),tenant_access_token:z.string().min(1),expire:z.number().positive()}).safeParse(await response.json());
+  if(!data.success)throw Error('feishu_token_unavailable');
+  return {value:data.data.tenant_access_token,until:Date.now()+data.data.expire*900};
+}
+
 export function createFeishuApproval(options:Options){
   const {tenant,appId,approvalCode,allowed}=options;
-  const endpoint='https://open.feishu.cn/open-apis/';
   const path='approval/v4/approvals/'+encodeURIComponent(OperationKey.parse(approvalCode));
   const instances='approval/v4/instances';
   const request=options.request??fetch;
@@ -33,15 +45,7 @@ export function createFeishuApproval(options:Options){
     if(!tenant||!appId||!allowed(action))throw Error('feishu_denied');
   }
   async function postToken(){
-    const secret=options.secret();
-    if(!secret)throw Error('feishu_missing_secret');
-    const response=await request(endpoint+'auth/v3/tenant_access_token/internal',{
-      method:'POST',redirect:'error',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({app_id:appId,app_secret:secret}),signal:AbortSignal.timeout(10000)});
-    if(!response.ok)throw Error('feishu_token_unavailable');
-    const data=z.object({code:z.literal(0),tenant_access_token:z.string().min(1),expire:z.number().positive()}).safeParse(await response.json());
-    if(!data.success)throw Error('feishu_token_unavailable');
-    token={value:data.data.tenant_access_token,until:Date.now()+data.data.expire*900};
+    token=await requestFeishuToken(appId,options.secret(),request);
     return token.value;
   }
   async function call(action:Parameters<Options['allowed']>[0],resource:string,body?:object,expected?:Applicant){

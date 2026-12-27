@@ -42,9 +42,20 @@ export function mapDingTalkRequest(processCode:string,originatorUserId:string,de
   return {processCode:OperationKey.parse(processCode),...person,formComponentValues:values};
 }
 
+const endpoint='https://api.dingtalk.com/v1.0/';
+
+export async function requestDingTalkToken(appKey:string,appSecret:string,request:NonNullable<Options['request']>=fetch){
+  if(!appSecret)throw Error('missing_credentials');
+  const reply=await request(endpoint+'oauth2/accessToken',{method:'POST',headers:{'Content-Type':'application/json'},
+    signal:AbortSignal.timeout(10000),redirect:'error',body:JSON.stringify({appKey,appSecret})});
+  if(!reply.ok)throw Error('token_unavailable');
+  const data=z.object({accessToken:z.string().min(1),expireIn:z.number().positive()}).safeParse(await reply.json());
+  if(!data.success)throw Error('token_unavailable');
+  return {value:data.data.accessToken,until:Date.now()+data.data.expireIn*900};
+}
+
 export function dingTalkApprovals(options:Options){
   const {tenant,appKey,processCode,allowed,privateValue}=options;
-  const endpoint='https://api.dingtalk.com/v1.0/';
   const request=options.request??fetch;
   let token:{value:string;until:number}|undefined;
   let pending:Promise<string>|undefined;
@@ -52,14 +63,7 @@ export function dingTalkApprovals(options:Options){
     if(!tenant||!appKey||!processCode||!allowed(action))throw Error('dingtalk_denied');
   }
   async function issueToken(){
-    const appSecret=privateValue();
-    if(!appSecret)throw Error('missing_credentials');
-    const reply=await request(endpoint+'oauth2/accessToken',{method:'POST',headers:{'Content-Type':'application/json'},
-      signal:AbortSignal.timeout(10000),redirect:'error',body:JSON.stringify({appKey,appSecret})});
-    if(!reply.ok)throw Error('token_unavailable');
-    const data=z.object({accessToken:z.string().min(1),expireIn:z.number().positive()}).safeParse(await reply.json());
-    if(!data.success)throw Error('token_unavailable');
-    token={value:data.data.accessToken,until:Date.now()+data.data.expireIn*900};
+    token=await requestDingTalkToken(appKey,privateValue(),request);
     return token.value;
   }
   async function call(action:'read'|'send',path:string,body?:object,person?:z.infer<typeof actor>){

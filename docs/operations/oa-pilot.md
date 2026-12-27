@@ -9,3 +9,15 @@
 5. 原生审批人自行办理。由连接器读取实例详情，核对最终状态、版本、PG 记录与四端原单。撤回外发许可，再核对在途数量和外发计数。撤销只读许可后不得继续访问。
 
 记录脱敏的时间、版本、平台、环节、计数、结论和缺口。企业凭据、原始身份和审批意见留在授权系统。缺少原生办理和回写证据时保留待验。
+
+## 本机应用凭据
+
+连接器在受信服务端读取仓库根目录的私有 `.env`。不把该文件交给前端、模型或容器镜像。共享模板只保留空值。容器部署仍使用独立的私有凭据挂载。
+
+- 飞书使用 `FEISHU_APP_ID`、`FEISHU_APP_SECRET`、`FEISHU_APPROVAL_CODE`。启用时设置 `FEISHU_ENABLED=true`。
+- 钉钉使用 `DINGTALK_CLIENT_ID` 和 `DINGTALK_CLIENT_SECRET`。本机原有的 `Client ID`、`Client Secret` 写法也可读取。两种写法冲突时停止。换取令牌只使用 Client ID。连接账本另有应用标识时使用 `DINGTALK_APP_ID` 核对。
+- 钉钉模板使用 `DINGTALK_PROCESS_CODE`，也可由已授权连接的模板绑定提供。两处都有值时必须一致。显式设置 `DINGTALK_ENABLED=false` 可停用该配置。
+
+在仓库根目录执行 `bun --no-env-file scripts/verification/oa-credentials.ts` 只检查配置。加上 `--authenticate` 仅向各平台换取短期令牌并输出状态，不打印令牌。配置状态 `missing_template` 表示本机文件中未提供模板编号。鉴权状态 `accepted` 仅表示平台接受应用凭据。
+
+内部连接器的 `readTemplate()` 只使用当前连接绑定。发起请求前和返回结果前复核读取许可、连接版本与模板版本。未授权时不能读取模板。应用密钥不授予企业试点、审批办理或付款权限。
