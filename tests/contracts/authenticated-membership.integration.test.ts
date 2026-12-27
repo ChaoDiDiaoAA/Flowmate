@@ -194,7 +194,7 @@ test('different browser identities cannot inherit access via history or a revoke
       for (const [page, user, path] of [[finance, 'finance', '/b/team'], [applicant, 'applicant', '/mobile/account']] as const) {
         page.setDefaultTimeout(4000);
         await page.goto(server.url.origin + path);
-        await page.getByText('请先登录').waitFor();
+        await page.getByText('工作区访问受限').waitFor();
         const input = grant(user);
         pendingState = input.state;
         await page.evaluate(() => fetch('/fixture/start').then(response => response.status));
@@ -204,28 +204,45 @@ test('different browser identities cannot inherit access via history or a revoke
         expect(status).toBe(201);
         expect(await page.evaluate(() => document.cookie)).toBe('');
         await page.reload();
-        await page.getByRole('button', { name: '组织与登录' }).waitFor();
+        await page.getByRole('heading', { name: user === 'finance' ? '团队管理' : '我的', exact: true }).waitFor();
+        expect(await page.locator('body').ariaSnapshot()).not.toMatch(/登录|注册|退出|切换账号|切换组织/);
       }
       expect(sessions.size).toBe(2);
       const otherTab = await finance.context().newPage();
       await otherTab.goto(server.url.origin + '/b/team');
       await otherTab.getByRole('heading', { name: '团队管理' }).waitFor();
-      await finance.getByRole('button', { name: '组织与登录', exact: true }).click();
-      await finance.getByRole('button', { name: 'two', exact: true }).click();
+      // The trusted host rotates the session without exposing organization controls.
+      const changeSession = (rotate: boolean) => finance.evaluate(async changeOrg => {
+        const me = await fetch('/api/v1/me', { cache: 'no-store' });
+        const csrf = me.headers.get('X-Flowmate-CSRF');
+        if (!csrf) throw Error('Missing session context');
+        const response = await fetch(changeOrg ? '/api/v1/me/organization' : '/api/v1/auth/session', {
+          method: changeOrg ? 'POST' : 'DELETE',
+          headers: { 'X-Flowmate-CSRF': csrf, 'Content-Type': 'application/json' },
+          body: changeOrg ? JSON.stringify({ organization: 'two' }) : undefined,
+        });
+        window.dispatchEvent(new Event('flowmate:session-change'));
+        if (changeOrg) {
+          const channel = new BroadcastChannel('flowmate-session');
+          channel.postMessage('refresh');
+          channel.close();
+        }
+        return response.status;
+      }, rotate);
+      expect(await changeSession(true)).toBe(200);
       await otherTab.getByRole('heading', { name: '无法打开页面' }).waitFor({ timeout: 4000 });
       await finance.getByRole('heading', { name: '无法打开页面' }).waitFor();
       await finance.getByRole('link', { name: '返回工作台' }).click();
       await finance.getByRole('heading', { name: '我的待办' }).waitFor();
       members.delete('applicant');
-      await applicant.getByRole('button', { name: '组织与登录', exact: true }).tap();
-      await applicant.getByText('请先登录').waitFor();
+      await applicant.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await applicant.getByText('工作区访问受限').waitFor();
       expect(await applicant.getByRole('switch').count()).toBe(0);
-      await finance.getByRole('button', { name: '组织与登录', exact: true }).click();
-      await finance.getByText('退出登录', { exact: true }).click();
-      await finance.getByText('请先登录').waitFor();
-      await otherTab.getByText('请先登录').waitFor({ timeout: 4000 });
+      expect(await changeSession(false)).toBe(204);
+      await finance.getByText('工作区访问受限').waitFor();
+      await otherTab.getByText('工作区访问受限').waitFor({ timeout: 4000 });
       await finance.goBack();
-      await finance.getByText('请先登录').waitFor();
+      await finance.getByText('工作区访问受限').waitFor();
       expect(await finance.locator('body').innerText()).not.toContain('团队管理');
       expect(sessions.size).toBe(0);
     } finally { await browser.close(); }
