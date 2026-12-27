@@ -176,7 +176,7 @@ test.skipIf(!database)('Each provider isolates lost submissions and recovers onl
       expect((await history(request(),actor)).status).toBe(403);
       enabled=true;
       const originalDisposition=await db.transaction(async tx=>tx`SELECT disposition,decision FROM pa.items WHERE work_id=45`);
-      const draft=await claims.create(actor,'correction',{...input,workId:'45'});
+      const draft=await claims.create(actor,'correction',{...input,workId:'45',purpose:'住宿原单'});
       const preview45=await claims.preview(actor,'correction-ticket',draft.claimId,1);
       const accepted=await claims.confirmDraft(actor,'correction-confirm',draft.claimId,1,preview45.confirmation);
       const lease=await store.claimSubmission(accepted.operationId,1);
@@ -192,7 +192,10 @@ test.skipIf(!database)('Each provider isolates lost submissions and recovers onl
       const apply=(info:Detail,seq:number)=>db.transaction(tx=>projectDecision(tx,scope,draft.claimId,info,seq,()=>enabled,'review'));
       expect(await apply(first,0)).toMatchObject({state:'REJECTED',stateSeq:1});
       const change={expectedRevision:1,expectedSeq:1,reason:'补充发票明细'};
-      await db.transaction(tx=>reviseClaim(tx,scope,actor,draft.claimId,'correction-revise',change));
+      if(process.env.FM_OA_WEB_BUILD==='1'){
+        const {checkReconnect}=await import('../journeys/release-coverage/reconnect.ts');
+        await checkReconnect(db,draft.claimId,draft.sessionId,change.reason);
+      }else await db.transaction(tx=>reviseClaim(tx,scope,actor,draft.claimId,'correction-revise',change));
       await expect(claims.confirmDraft(actor,'old-ticket',draft.claimId,2,preview45.confirmation)).rejects.toThrow();
       const fresh=await claims.preview(actor,'fresh',draft.claimId,2);
       const batch=await claims.confirmDraft(actor,'reconfirm',draft.claimId,2,fresh.confirmation);
