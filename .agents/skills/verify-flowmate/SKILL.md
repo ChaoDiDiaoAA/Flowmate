@@ -40,6 +40,19 @@ node --import tsx scripts/verification/doctor.ts desktop
 
 记录标准输出的运行号、PID、端口、耗时、四端标题和清理状态。证据保存在临时根之外。正常退出会关闭自有窗口与监听，重复清理后状态为 clean。异常中断时，按运行号检查残留和原端口，先核实所有权。不要删除未知目录。
 
+### 四端产品启动与撤权
+
+先完成上面的桌面构建和隔离自检。再构建 Web，串行运行产品验收。
+
+```powershell
+bun --no-env-file run --cwd apps/web build
+if ($LASTEXITCODE) { throw 'Web 构建失败' }
+node node_modules/@playwright/test/cli.js test tests/journeys/authorized-startup.e2e.test.ts --workers=1 --reporter=list
+if ($LASTEXITCODE) { throw '四端启动验证失败' }
+```
+
+测试在不同端口启动静态回放与正式 Bun 服务。只有产品身份检查匹配运行号、角色、组织、工作区、有效期和 JSON 响应时，formalService 才为 true。合成身份只用于本轮。核对四端首屏、授权路径、撤权后的截图与端口清理，详见[权限配方](features/web-and-access.md#w11-四端启动与原键查回)。移动视口不证明实体手机验收。
+
 ### 桌面原有配方
 
 核对根目录和工具，确认构建产物存在：
