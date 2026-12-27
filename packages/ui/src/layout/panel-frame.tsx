@@ -3,7 +3,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode }
 const defaults = { sidebar: 240, assistant: 380 };
 type Widths = typeof defaults;
 type Side = keyof Widths;
-type Pane = Side | 'content';
+type Pane = 'assistant' | 'content';
 
 export function fitPanels(width: number, preferred = defaults): Widths {
   if (width < 724) return { sidebar: 0, assistant: 0 };
@@ -21,16 +21,27 @@ export interface PanelFrameProps {
 
 export function PanelFrame({ navigation, children, assistant, theme = 'system', resizePanel }: PanelFrameProps) {
   const frame = useRef<HTMLDivElement>(null);
+  const navigationPane = useRef<HTMLElement>(null);
+  const menu = useRef<HTMLDialogElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  const returnToMenu = useRef(false);
+  const navigationTop = useRef(0);
   const [width, setWidth] = useState(1200);
   const [active, setActive] = useState<Pane>('content');
   const [preferred, setPreferred] = useState(defaults);
   const drag = useRef<{ side: Side; id: number; x: number; initial: number; next: Widths } | null>(null);
   const fitted = fitPanels(width, preferred);
   const single = width < 724;
+  const wide = width >= 1200;
 
   useLayoutEffect(() => {
     const root = frame.current!;
-    const measure = () => setWidth(root.clientWidth);
+    const measure = () => {
+      if (root.clientWidth < 724 && navigationPane.current?.contains(document.activeElement)) {
+        returnToMenu.current = true;
+      }
+      setWidth(root.clientWidth);
+    };
     const observer = new ResizeObserver(measure);
     measure();
     observer.observe(root);
@@ -42,6 +53,21 @@ export function PanelFrame({ navigation, children, assistant, theme = 'system', 
     frame.current?.style.setProperty('--fm-left', fitted.sidebar + 'px');
     frame.current?.style.setProperty('--fm-right', fitted.assistant + 'px');
   }, [width, fitted.sidebar, fitted.assistant]);
+
+  useLayoutEffect(() => {
+    if (single) {
+      if (returnToMenu.current) opener.current?.focus({ preventScroll: true });
+      returnToMenu.current = false;
+      return;
+    }
+    if (menu.current?.open) {
+      menu.current.close();
+      const nav = navigationPane.current;
+      const target = nav?.querySelector<HTMLElement>('[aria-current="page"]') ?? nav?.querySelector<HTMLElement>('button:not(:disabled)');
+      target?.focus({ preventScroll: true });
+    }
+    if (navigationPane.current) navigationPane.current.scrollTop = navigationTop.current;
+  }, [single]);
 
   function commit(next: Widths) {
     setPreferred(next);
@@ -96,14 +122,35 @@ export function PanelFrame({ navigation, children, assistant, theme = 'system', 
     data-compact={width < 1200 && !single}
     style={{ '--fm-left': fitted.sidebar + 'px', '--fm-right': fitted.assistant + 'px' } as CSSProperties}>
     <div className="fm-switch" hidden={!single}>
-      {(['sidebar', 'content', 'assistant'] as const).map(pane =>
+      <button type="button" ref={opener} aria-haspopup="dialog" onClick={() => {
+        if (!menu.current) return;
+        menu.current.returnValue = '';
+        menu.current.showModal();
+        menu.current.scrollTop = navigationTop.current;
+      }}>全部功能</button>
+      {(['content', 'assistant'] as const).map(pane =>
         <button type="button" key={pane} aria-pressed={active === pane} onClick={() => setActive(pane)}>
-          {{ sidebar: '导航', content: '工作台', assistant: '助手' }[pane]}
+          {pane === 'content' ? '工作台' : '助手'}
         </button>)}
     </div>
-    <nav hidden={single && active !== 'sidebar'} onFocusCapture={() => setActive('sidebar')}>{navigation}</nav>
+    <nav ref={navigationPane} hidden={single}
+      style={wide ? { margin: '12px 0 12px 12px', borderRadius: 26 } : undefined}
+      onScroll={event => { navigationTop.current = event.currentTarget.scrollTop; }}>
+      {!single && navigation}
+    </nav>
     <main hidden={single && active !== 'content'} onFocusCapture={() => setActive('content')}>{children}</main>
-    <aside hidden={single && active !== 'assistant'} onFocusCapture={() => setActive('assistant')}>{assistant}</aside>
+    <aside hidden={single && active !== 'assistant'} onFocusCapture={() => setActive('assistant')}
+      style={wide ? { margin: '12px 12px 12px 0', borderRadius: 26 } : undefined}>{assistant}</aside>
+    <dialog className="fm-confirm fm-navigation" ref={menu} aria-label="全部功能" closedby="any"
+      onScroll={event => { navigationTop.current = event.currentTarget.scrollTop; }}
+      onClose={event => {
+        if (event.target !== event.currentTarget || !single) return;
+        if (event.currentTarget.returnValue === 'navigate') setActive('content');
+        opener.current?.focus({ preventScroll: true });
+      }}>
+      <button type="button" aria-label="关闭" onClick={() => menu.current?.close()}>×</button>
+      {single && navigation}
+    </dialog>
     {separator('sidebar')}{separator('assistant')}
   </div>;
 }

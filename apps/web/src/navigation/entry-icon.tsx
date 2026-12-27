@@ -1,4 +1,29 @@
 import type { EntryKey } from './entries';
+import '../../../../packages/ui/src/layout/entry-menu.css';
+
+const shortLabels: Partial<Record<EntryKey, string>> = { todos: '待办', result: '结果' };
+
+/** The caller supplies only entries that the current member can open. */
+export function EntryMenu({ items, selected, onNavigate }: {
+  items: readonly { key: EntryKey; label: string }[];
+  selected: EntryKey;
+  onNavigate: (key: EntryKey) => void;
+}) {
+  const current = items.find(item => item.key === selected);
+  return <div className="fm-entry-menu">
+    <span className="fm-menu-current">{current ? shortLabels[current.key] ?? current.label : '全部功能'}</span>
+    {items.map(({ key, label }) =>
+      <button type="button" key={key} title={label} aria-label={label} aria-current={selected === key ? 'page' : undefined}
+        onClick={event => {
+          event.currentTarget.closest('dialog')?.close('navigate');
+          if (selected !== key) onNavigate(key);
+        }}>
+        <EntryIcon name={key} />
+        <span>{label}</span>
+        {shortLabels[key] && <span className="fm-menu-short">{shortLabels[key]}</span>}
+      </button>)}
+  </div>;
+}
 
 const icons: Record<EntryKey, string> = {
   home: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
