@@ -40,6 +40,47 @@ test('one build checks identity before navigation and isolates reading settings'
       page.setDefaultTimeout(3000);
       const visit = (path: string) => page.goto(server.url.origin + path);
       const heading = (name: string) => page.getByRole('heading', { level: 1, name, exact: true }).waitFor();
+      let permission = true;
+      await page.route('**/api/**',route=>route.fulfill({status:404,json:{}}));
+      await page.route('**/api/v1/me', route => route.fulfill({
+        headers:{'X-Flowmate-CSRF':'test','X-Flowmate-Workspace':'selected'},
+        json:{userId:'u',orgId:'org',roles:[role],expiresAt:new Date(Date.now()+60000).toISOString()},
+      }));
+      const row={claimId:'A71',invoiceId:'71',sessionId:'session71',purpose:'出差报销',state:'PENDING',
+        workId:'41',revision:1,stateSeq:1,amountMinor:10000,provider:'feishu',instanceId:'FS71',history:[]};
+      await page.route('**/api/v2/workspaces/selected/oa/**',route=>{
+        if(!permission)return route.fulfill({status:403,json:{}});
+        const path=new URL(route.request().url()).pathname;
+        return route.fulfill({json:path.endsWith('/claims')?{items:[row],next:null}:row});
+      });
+      await page.route('**/api/v1/works/41',route=>route.fulfill({json:{work:{workId:41,revision:2},items:[{}]}}));
+      await page.route('**/api/v2/workspaces/selected/invoices/71/trace',route=>route.fulfill({json:{workId:'41',itemId:'7'}}));
+      await visit('/b/team');
+      await page.getByRole('button',{name:'OA 审批',exact:true}).click();
+      await page.getByRole('button',{name:'查看申请 A71'}).click();
+      await page.getByText('FS71',{exact:true}).waitFor();
+      await page.getByRole('button',{name:'查看持续事项'}).click();
+      await page.getByText('持续事项 41 · 版本 2 · 共 1 项').waitFor();
+      role='applicant';
+      for(const surface of ['c','mobile']){
+        await page.setViewportSize({width:surface==='mobile'?390:1400,height:844});
+        await visit('/'+surface+'/oa?workspaceId=other');
+        await page.getByRole('button',{name:/出差报销/}).click();
+        await page.getByText(/持续事项 41/).waitFor();
+        await page.getByRole('button',{name:'查看原件'}).click();
+        await page.getByText('原票 71 · 事项 41 · 票项 7').waitFor();
+        await page.getByRole('button',{name:'返回审批'}).click();
+        await page.getByText(/持续事项 41/).waitFor();
+        permission=false;
+        await page.getByRole('button',{name:'刷新',exact:true}).click();
+        await page.getByText(/无权查看/).waitFor();
+        expect(await page.locator('body').innerText()).not.toContain('出差报销');
+        permission=true;
+      }
+      await page.unrouteAll({behavior:'wait'});
+      expect(api).toHaveLength(0);
+      role='finance';
+      await page.setViewportSize({width:1440,height:900});
       await visit('/b/team');
       await heading('团队管理');
       expect(await page.evaluate(() => 'flowmate' in window)).toBe(false);

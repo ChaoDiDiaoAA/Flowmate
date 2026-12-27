@@ -189,3 +189,26 @@ for (const changed of [false, true]) test('browser only reconciles notices on it
     } finally { await browser.close(); }
   } finally { await server.stop(true); }
 }, 30000);
+
+test('only a current member can discover and read the bound approval workspace', async () => {
+  const {source, operations} = fixture();
+  let active = true, reads = 0;
+  const origin = 'https://workspace.test';
+  const handle = createWebApi({source, operations, origin, audit() {},
+    approvals: {workspaceId: 'ws1', allowed: actor => active && actor.userId === principal.userId,
+      history: async req => {
+        expect(req.headers.has('cookie')).toBe(false);
+        reads++;
+        return Response.json({items: []});
+      }},
+  });
+  const get = (path: string) => handle(new Request(origin + '/api/' + path, {headers:{cookie:'__Host-flowmate=fixture'}}));
+  const read = (id:string) => get('v2/workspaces/'+id+'/oa/claims');
+  expect((await get('v1/me')).headers.get('X-Flowmate-Workspace')).toBe('ws1');
+  expect((await read('ws1')).status).toBe(200);
+  expect((await read('other')).status).toBe(404);
+  active = false;
+  expect((await get('v1/me')).headers.has('X-Flowmate-Workspace')).toBe(false);
+  expect((await read('ws1')).status).toBe(404);
+  expect(reads).toBe(1);
+});
