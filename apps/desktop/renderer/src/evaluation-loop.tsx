@@ -101,6 +101,9 @@ export function EvaluationLoop({ blocked, traceTarget, productRoot, onOpenActivi
   const scoringSourceReady = scoringSource === 'original' || !!selectedScoringRevision;
   const disabled = blocked || !!busy || !!unknown;
   const workspaceUnavailable = settings?.workspace?.available === false;
+  const validation = candidate?.validation;
+  const replayPassed = validation?.status === 'PASS' && validation.revision === candidate?.revision &&
+    (validation.replay as { status?: string } | undefined)?.status === 'PASS';
   const writeDisabled = disabled || !settings || workspaceUnavailable;
 
   function accept(value: Response) {
@@ -116,7 +119,7 @@ export function EvaluationLoop({ blocked, traceTarget, productRoot, onOpenActivi
         setApproval(latest?.verdict === 'approve' ? latest.id : ''); break;
       }
       case 'candidate.edit': setCandidate(value.data.candidate); setFullCandidate(null); setPatch('{}'); setApproval(''); break;
-      case 'candidate.review': if (value.data.feedback.verdict === 'approve') setApproval(value.data.feedback.id); break;
+      case 'candidate.review': setApproval(value.data.feedback.verdict === 'approve' ? value.data.feedback.id : ''); break;
       case 'trace.upload': setTrace(current => current && 'projection' in current && current.id === value.data.operation.traceId
         ? { ...current, uploadEligible: false, uploadReason: 'Original upload operation ' + value.data.operation.operationId + ' is saved. Recheck that receipt; do not create a new upload.' } : current); break;
       case 'experiment.list': setExperiments(value.data.items); break;
@@ -354,9 +357,10 @@ export function EvaluationLoop({ blocked, traceTarget, productRoot, onOpenActivi
         <button className="secondary-button" disabled={!candidate || !reviewer.trim() || !note.trim()} onClick={() => candidate && void invoke({ action: 'candidate.review',
           operationId: uuid(), target: { kind: 'candidate-review', id: candidate.id, revision: candidate.revision }, reviewer, source: 'human', verdict, note })}>保存复核意见</button>
         <label className="field"><span>发布用例集名称</span><input value={benchmark} onChange={event => setBenchmark(event.target.value)} /></label>
-        <label className="field"><span>批准记录编号</span><input value={approval} onChange={event => setApproval(event.target.value)} /></label>
+        <label className="field"><span>批准记录编号</span><input value={approval} readOnly /></label>
         <label className="field full"><span>快速用例编号（逗号分隔，选填）</span><input value={smokeIds} onChange={event => setSmokeIds(event.target.value)} /></label>
-        <button className="secondary-button" disabled={!candidate || !benchmark || !approval} onClick={() => candidate && void invoke({ action: 'candidate.publish', operationId: uuid(),
+        {candidate && !replayPassed && <p role="status">请对当前修订执行受控回放。复现原失败不能用于发布。</p>}
+        <button className="secondary-button" disabled={!candidate || !benchmark || !approval || !replayPassed} onClick={() => candidate && void invoke({ action: 'candidate.publish', operationId: uuid(),
           benchmarkId: benchmark, candidateIds: [candidate.id], approvals: [approval], smokeCaseIds: smokeIds.split(',').map(value => value.trim()).filter(Boolean) })}>发布已批准的用例</button></>}
     </fieldset>}
 

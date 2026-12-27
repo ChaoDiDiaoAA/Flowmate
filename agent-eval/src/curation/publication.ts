@@ -11,6 +11,7 @@ import { listFeedback } from './feedback.ts';
 import { expandCandidate, traceFiles } from './expansion.ts';
 import { candidateConditions, datasetParts, directory, json, readCandidate, readTrace, acquireCandidateWrite } from './store.ts';
 import { candidateSchema, feedbackSchema, validationSchema, publicationSchema, publishRequestSchema, scenarioSchema, type Candidate, type Publication } from './schemas.ts';
+import { readReport, reportPath } from '../reports/store.ts';
 import { readableTimestamp } from '../reports/archive.ts';
 
 function combineFlat(combined: FlatDataset | undefined, next: FlatDataset): FlatDataset {
@@ -246,7 +247,27 @@ export function loadPublishedBenchmark(repo: string, id: string, revision?: numb
     dataset.published = { benchmarkId: publication.id, revision: publication.revision, regressionCaseIds: publication.regressionCaseIds };
     return [dataset];
 }
-export function publish(repo: string, value: unknown): Publication {
+export type ReleaseProof = {sampleId:string; rev:number; executionId:string; scorer:string; version:number; repetitions:number; approvalId:string};
+
+function verifyReplay(repo:string, candidate:Candidate, approvalId:string, proof?:ReleaseProof) {
+    const replay=candidate.validation!.replay;
+    // The local regression library also stores reproduced failures. Team releases require a passing execution.
+    if (!proof && !candidate.sourceLabels.includes('team-reviewed') && !z.object({plan:z.object({})}).safeParse(replay.evidence).success) return;
+    if (!proof) throw Error('Missing team release proof');
+    if (replay.status!=='PASS') throw Error('A successful replay is required');
+    const saved=z.object({executionId:z.string().min(1),stopped:z.literal(false),plan:z.object({
+        scorer:z.string(),version:z.number().int().positive(),repetitions:z.number().int().min(1).max(20),approvalId:z.string(),
+    })}).parse(replay.evidence);
+    const expected={sampleId:candidate.id,rev:candidate.revision,executionId:saved.executionId,...saved.plan};
+    if (saved.plan.approvalId!==approvalId || !isDeepStrictEqual(proof,expected))
+        throw Error('Replay conditions changed');
+    const report=readReport(reportPath(repo,saved.executionId));
+    if (report.executionKind!=='controlled'||report.executionId!==saved.executionId || report.sourceInvalidation || report.scoring!=='complete' ||
+        !report.executionComplete || report.trials.length!==saved.plan.repetitions ||
+        report.trials.some(row=>row.status!=='PASS'||!row.execution?.started||row.execution.status!=='completed'))
+        throw Error('Incomplete replay evidence');
+}
+export function publish(repo: string, value: unknown, proof?:ReleaseProof): Publication {
     const request = publishRequestSchema.parse(value), publishedRoot = directory(repo, [...datasetParts, 'published'], true);
     const release = acquireEvaluationWrite(join(publishedRoot, 'publication')), candidateReleases: Array<() => void> = [];
     try {
@@ -261,9 +282,11 @@ export function publish(repo: string, value: unknown): Publication {
             const conditions = candidateConditions(repo, candidate, trace, target.goldFiles ?? []);
             if (candidate.validation?.status !== 'PASS' || candidate.validation.revision !== candidate.revision || !isDeepStrictEqual(candidate.validation.conditions, conditions))
                 throw Error('Current candidate revision must be validated');
-            const approval = listFeedback(repo, { kind: 'candidate-review', id, revision: candidate.revision }).find(item => request.approvals.includes(item.id) &&
-                item.target.revision === candidate.revision && item.verdict === 'approve' && item.source === 'human' && isDeepStrictEqual(item.conditions, conditions));
-            if (!approval) throw Error('Current human approval is required');
+            const approval = listFeedback(repo, { kind: 'candidate-review', id, revision: candidate.revision })
+                .filter(item => item.target.revision === candidate.revision && item.source === 'human').at(-1);
+            if (!approval || approval.verdict !== 'approve' || !request.approvals.includes(approval.id) ||
+                !isDeepStrictEqual(approval.conditions,conditions)) throw Error('Current human approval is required');
+            verifyReplay(repo,candidate,approval.id,proof);
             const covered = existing.find(snapshot => sameCaseConditions(candidate, snapshot, trace));
             if (!candidate.reuseCaseId && !candidate.reviseCase && covered) throw Error('Existing Case covers these conditions; edit reuseCaseId to ' + covered.case.id);
             return { candidate, approval, trace, target };
