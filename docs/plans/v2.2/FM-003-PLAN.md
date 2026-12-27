@@ -92,7 +92,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-003-TC-13。从「还原失败分叉」触发一次并观察「能指出四例各自首个偏差，未复现时不得先改产品」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测资源发现至首个请求的耗时及工具调用数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，区分工具未授予、工具可用但无表格、调用页码错误。缺增强能力须保留基础流程，不得伪造就绪或放宽授权。若根因分属不同层且超界，停止相关改动并报告。 检查 U01/after。
-- [x] Commit/PR：FM-003-U01「还原失败分叉」关联 FM-003，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-003-U01「还原失败分叉」关联 FM-003，常规，建议第 1 顺位。已通过 PR #114 合并至 main，提交 2e180e1。远程 CI 未执行。
 
 ### U02 — 校正首个偏差层
 
@@ -106,7 +106,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-003-TC-14。从「校正首个偏差层」触发一次并观察「缺可选工具依然发现 invoice v2，已授权的空表和页错不被误报为未授权」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测资源发现至首个请求的耗时及工具调用数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，对比工具集合、清单、已发现列表和实际请求，不能用空结果推断没有技能。 检查 U02/after。
-- [x] Commit/PR：FM-003-U02「校正首个偏差层」关联 FM-003，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-003-U02「校正首个偏差层」关联 FM-003，常规，建议第 2 顺位。已通过 PR #114 合并至 main，提交 2e180e1。远程 CI 未执行。
 
 ### U03 — 重验真实请求
 
@@ -120,7 +120,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-003-TC-06。先运行 `bun --no-env-file test --timeout 30000 -t 'optional-invoice-' tests/core/resources/resources.integration.test.ts` 复现。再从桌面选择 invoice v2，用有表、空表、越界页与禁用表格工具的测试件逐次请求。对照 SDK、实际请求和回执，四例必须通过，缺工具时无对应调用。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测资源发现至首个请求的耗时及工具调用数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，只移除 list_invoice_tables 的授权，再给一个无表格页面。前者不能调用该工具，后者仍可调用但结果为空。两项均须保留 invoice v2 基础能力。 检查 U03/after。
-- [x] Commit/PR：FM-003-U03「重验真实请求」关联 FM-003，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-003-U03「重验真实请求」关联 FM-003，常规，建议第 3 顺位。已通过 PR #114 合并至 main，提交 2e180e1。远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 

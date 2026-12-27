@@ -92,7 +92,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-001-TC-09。从「隔离身份与资源」触发一次并观察「两轮根不同且不能写入另一轮」。记录 U01/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U01 前后，测启动至 doctor 返回的毫秒数、残余 PID 与端口数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，缺依赖、凭据、可写目录或端点被占用时，明确阻塞对应检查。禁止回退用户默认库，清理只处理本次启动的进程与数据。 检查 U01/after。
-- [x] Commit/PR：FM-001-U01「隔离身份与资源」关联 FM-001，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-001-U01「隔离身份与资源」关联 FM-001，常规，建议第 1 顺位。已通过 PR #112 合并至 main，提交 c6560de。远程 CI 未执行。
 
 ### U02 — 区分失败和缺环境
 
@@ -106,7 +106,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-001-TC-10。从「区分失败和缺环境」触发一次并观察「正常为 0、断言失败为 1、资源阻塞为 2」。记录 U02/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U02 前后，测启动至 doctor 返回的毫秒数、残余 PID 与端口数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，同一根目录不可同时被两个写入者占用。保留可访问的清理记录。 检查 U02/after。
-- [x] Commit/PR：FM-001-U02「区分失败和缺环境」关联 FM-001，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-001-U02「区分失败和缺环境」关联 FM-001，常规，建议第 2 顺位。已通过 PR #112 合并至 main，提交 c6560de。远程 CI 未执行。
 
 ### U03 — 手动验证后自举
 
@@ -120,7 +120,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-001-TC-06。在干净 Windows 测试账户启动 Electron 和静态站，记录各自根目录与 PID。占用测试端口再启动，应报告冲突。中断后执行清理，外部进程和已有文件仍在，重复清理不报误删。 记录 U03/live 下的操作和前后值。
 - [x] Perf：按 P 对照 U03 前后，测启动至 doctor 返回的毫秒数、残余 PID 与端口数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，让外部进程占用端口，并在同级目录放入保留文件。执行清理后，端口仍由外部进程持有，保留文件可读。 检查 U03/after。
-- [x] Commit/PR：FM-001-U03「手动验证后自举」关联 FM-001，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-001-U03「手动验证后自举」关联 FM-001，常规，建议第 3 顺位。已通过 PR #112 合并至 main，提交 c6560de。远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
