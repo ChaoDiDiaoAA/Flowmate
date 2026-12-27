@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
-import { realpathSync, rmSync } from 'node:fs';
+import { realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { basename, isAbsolute, join, relative, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import { CandidateDraftSchema, InvoiceFormTargetSchema, InvoiceWorkWorkingContextSchema, PersonalTaskGetResultSchema, WorkspaceContextSchema,
@@ -355,7 +355,23 @@ test('a twelve-invoice Work shows seven reviews, three material requests and two
       if (index === 8) {
         await sidebar.getByRole('region', { name: '待办', exact: true }).getByRole('button', { name: /购买方名称/ }).click();
         await expect(selected.locator('.personal-todo')).toBeFocused();
-        await page.screenshot({ path: test.info().outputPath('invoice-work-supplement.png') });
+        // Read the Electron surface directly. CDP capture can stall after the viewport sequence on Windows.
+        const desktop = app;
+        await test.step('Capture the selected invoice and its missing field', async () => {
+          await page.evaluate(async () => { await window.document.fonts.ready; });
+          const windowHandle = await desktop.browserWindow(page);
+          try {
+            const png = await windowHandle.evaluate(async win => {
+              const frame = await win.webContents.capturePage();
+              if (frame.isEmpty()) throw Error('Empty invoice supplement frame');
+              return frame.toPNG().toString('base64');
+            });
+            const bytes = Buffer.from(png, 'base64');
+            expect(bytes.readUInt32BE(16)).toBeGreaterThan(0);
+            expect(bytes.readUInt32BE(20)).toBeGreaterThan(0);
+            writeFileSync(test.info().outputPath('invoice-work-supplement.png'), bytes);
+          } finally { await windowHandle.dispose(); }
+        }, { timeout: 30000 });
         await expectInvoiceColumns(page);
       }
       await expect(selected.getByRole('heading', { name: document.displayName, exact: true })).toBeVisible();
