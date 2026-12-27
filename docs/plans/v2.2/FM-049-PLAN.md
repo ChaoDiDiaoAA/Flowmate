@@ -1,7 +1,7 @@
 # PLAN — 按四端实机证据复核全量场景和外环缺口
 
-> 任务 ID: FM-049 | 任务规格：[FM-049](../../issue/FM-049-按四端实机证据复核全量场景和外环缺口.md) [GitHub #84](https://github.com/ChaoDiDiaoAA/Flowmate/issues/84)（唯一 Issue） | 实施计划：[PLAN.md](./FM-049-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Blocked · 证据核对已执行，完整验收受阻<br>
-> 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L478) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
+> 任务 ID: FM-049 | 任务规格：[FM-049](../../issue/FM-049-按四端实机证据复核全量场景和外环缺口.md) [GitHub #84](https://github.com/ChaoDiDiaoAA/Flowmate/issues/84)（唯一 Issue） | 实施计划：[PLAN.md](./FM-049-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Blocked · 证据核对已执行，完整验收受阻 · [PR #211](https://github.com/ChaoDiDiaoAA/Flowmate/pull/211) · b0e3266<br>
+> 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L478) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（已补充 W9 配方）<br>
 > M3 / W9 / Lane V · 验证协调者 · G8 总验 · 验证排位 49 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
 
@@ -109,7 +109,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [ ] Live：launch → doctor → drive → evidence → cleanup。FM-049-TC-11。从「建立版本证据对照」触发一次并观察「可从每个场景查到唯一主责与实际证据」。记录 U01/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U01 前后，测全量复核时间、缺证条目数与未清理资源数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，缺少真实证明、仅有合成回放、有效范围缩小或清理未确认时标记受阻。禁止以旧截图、旧版本 CI 或只读自检替代实机。 检查 U01/after。
-- [ ] Commit/PR：FM-049-U01「建立版本证据对照」关联 FM-049，高风险，建议第 1 顺位。提交和 PR 见页首同步记录。OCR 复核，远程 CI 未执行。
+- [x] Commit/PR：FM-049-U01「建立版本证据对照」关联 FM-049，高风险，建议第 1 顺位。提交和 PR 见页首同步记录。OCR 复核，远程 CI 未执行。
 
 ### U02 — 验证关键旅程
 
@@ -123,7 +123,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [ ] Live：launch → doctor → drive → evidence → cleanup。FM-049-TC-12。从「验证关键旅程」触发一次并观察「所有强制旅程有实机记录，静态卡片不能替代」。记录 U02/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U02 前后，测全量复核时间、缺证条目数与未清理资源数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，同一候选版本复用有效证据。变化的入口和副作用必须补测，缺陷不在验证维护中顺手修复。 检查 U02/after。
-- [ ] Commit/PR：FM-049-U02「验证关键旅程」关联 FM-049，高风险，建议第 2 顺位。提交和 PR 见页首同步记录。OCR 复核，远程 CI 未执行。
+- [x] Commit/PR：FM-049-U02「验证关键旅程」关联 FM-049，高风险，建议第 2 顺位。提交和 PR 见页首同步记录。OCR 复核，远程 CI 未执行。
 
 ### U03 — 主动验证缺口检测
 
@@ -137,7 +137,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [ ] Live：launch → doctor → drive → evidence → cleanup。FM-049-TC-06。在同一候选版本核对原 49 个入口、四端 OA、17 个技能、97 个样例的映射。复验跨端交接、撤权、弱网、恢复和历史权限。抽掉一项必要证据，必须判为缺口。恢复后按来源与实机结果归类并记录下一阶段条件。 对照控制六项、C01–68、F01–16 与 W/M/D 三组矩阵，不用展示卡抵扣实机。 记录 U03/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U03 前后，测全量复核时间、缺证条目数与未清理资源数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，替换一份证据为旧版本截图，再移除一份清理记录。两项都必须定位到原任务，不能沿用原先的全量通过结论。 检查 U03/after。
-- [ ] Commit/PR：FM-049-U03「主动验证缺口检测」关联 FM-049，高风险，建议第 3 顺位。提交和 PR 见页首同步记录。OCR 复核，远程 CI 未执行。
+- [x] Commit/PR：FM-049-U03「主动验证缺口检测」关联 FM-049，高风险，建议第 3 顺位。提交和 PR 见页首同步记录。OCR 复核，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -200,7 +200,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。汇总所有未测项、残留与缺陷。核对实机、CI 和人工审核记录，提交确认，不自行开启下一波。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。最终缺口保留，不能放行下一阶段。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
 - [x] 按研发 Goal 执行本地检查、实机复验和 OCR。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚

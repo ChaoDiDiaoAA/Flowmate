@@ -39,6 +39,10 @@
 
 按[审批配方](web-and-access.md)分开执行飞书和钉钉。按来源查同一申请，核对财务与经办可见范围、断线原单、撤权清屏和重启默认停写。桌面沿用受信服务会话。移动端证据来自 Chrome 触控视口。缺企业签认时停止真实外发。
 
+## W9 整版证据核对
+
+按[四端回放](showcase.md)逐项检查目录和原单。对照[同版结果](../../../../docs/verification/issue-FM-049/regression/windows-20261227/results.md)及[未放行条件](../../../../docs/verification/issue-FM-049/outer-loop/results.md)。本地工程通过，企业试点和实体手机仍待验。
+
 ## 日常检查与专项交接
 
 原有三份配方记录历史实测。以下是执行要求，不代表已通过。日常命令与分片见[工程测试](../../../../tests/README.md)，用例选择见[分流定义](../../../../scripts/ci-tests.ts)。每条 PR 必跑路径均需真实通过。
