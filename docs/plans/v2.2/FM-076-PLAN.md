@@ -1,6 +1,6 @@
 # PLAN — 核对在途申请并演练停写撤权与恢复
 
-> 任务 ID: FM-076 | 任务规格：[FM-076](../../issue/FM-076-核对在途申请并演练停写撤权与恢复.md) [GitHub #111](https://github.com/ChaoDiDiaoAA/Flowmate/issues/111)（唯一 Issue） | 实施计划：[FM-076-PLAN.md](./FM-076-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Approved
+> 任务 ID: FM-076 | 任务规格：[FM-076](../../issue/FM-076-核对在途申请并演练停写撤权与恢复.md) [GitHub #111](https://github.com/ChaoDiDiaoAA/Flowmate/issues/111)（唯一 Issue） | 实施计划：[FM-076-PLAN.md](./FM-076-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md) | 验证 Skill: [verify-flowmate](../../../.agents/skills/verify-flowmate/SKILL.md)
 > M3 / W8 / Lane Z · 部署与迁移负责人 · G8 总验、G16 试点与停写 · 验证排位 48 · 企业 OA · FM22-08
 
@@ -45,26 +45,26 @@ flowchart TD
 - Depends on: 核对 FM-075、FM-059 合并与实机证据，核实 G8 总验、G16 试点与停写 的本项输入。
 - AC: FM-076-AC-01。
 - Files: `tests/journeys/oa-shutdown/`、`tests/oa/recovery.integration.test.ts`。先写最小失败用例。
-- [ ] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/recovery.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
-- [ ] Build：按租户关外发，列出已领取和未知操作。单独保留合规的只读核验，撤权后停止相关读取并告警。 核对 FM-064.03、FM-067.01、FM-069.01。运行 `bun run typecheck`。
+- [x] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/recovery.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
+- [x] Build：按租户关外发，列出已领取和未知操作。单独保留合规的只读核验，撤权后停止相关读取并告警。 核对 FM-064.03、FM-067.01、FM-069.01。运行 `bun run typecheck`。
 - [ ] Observable result：按租户关外发，列出已领取和未知操作。单独保留合规的只读核验，撤权后停止相关读取并告警。断电再启动没有新发送。获只读授权后按旧实例逐笔核实，审批回执和版本历史可追溯
-- [ ] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/recovery.integration.test.ts`。核对第 4 节 U01 所有用例，目标用例非零且退出码为 0。
+- [x] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/recovery.integration.test.ts`。核对第 4 节 U01 所有用例，目标用例非零且退出码为 0。
 - [ ] Live：launch → doctor → drive → evidence → cleanup。测试卷、未决申请和断网窗口，断电再启动没有新发送。获只读授权后按旧实例逐笔核实，审批回执和版本历史可追溯。 记录在 `docs/verification/issue-FM-076/oa/U01/`。
 - [ ] Perf：在途清单回读耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
-- [ ] Regression：回退程序保留新增表、原凭证和未决队列。恢复前重新执行两端故障矩阵并核权。 检查原记录仍可追溯，额外外发为零。
+- [x] Regression：回退程序保留新增表、原凭证和未决队列。恢复前重新执行两端故障矩阵并核权。 检查原记录仍可追溯，额外外发为零。
 - [ ] Commit/PR：FM-076 第 1 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
 
 ### U02 — 演练只读恢复和程序回退
 - Depends on: U01 交付契约及隔离基线，核对版本和授权。
 - AC: FM-076-AC-02、FM-076-AC-03。
 - Files: `docs/operations/oa-recovery.md`、`tests/oa/recovery.integration.test.ts`。串行补齐回归，复用 U01 入口。
-- [ ] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/recovery.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
-- [ ] Build：回退程序保留新增表、原凭证和未决队列。恢复前重新执行两端故障矩阵并核权。 核对 FM-064.03、FM-067.01、FM-069.01。运行 `bun run typecheck`。
+- [x] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/recovery.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
+- [x] Build：回退程序保留新增表、原凭证和未决队列。恢复前重新执行两端故障矩阵并核权。 核对 FM-064.03、FM-067.01、FM-069.01。运行 `bun run typecheck`。
 - [ ] Observable result：未核清的 UNKNOWN、过期身份、老版本回执不得恢复外发或重放旧操作。核对拒绝原因、原版本和操作计数。未核清的 UNKNOWN、过期身份、老版本回执不得恢复外发或重放旧操作
-- [ ] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/recovery.integration.test.ts`。核对第 4 节 U02 所有用例，目标用例非零且退出码为 0。
+- [x] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/recovery.integration.test.ts`。核对第 4 节 U02 所有用例，目标用例非零且退出码为 0。
 - [ ] Live：launch → doctor → drive → evidence → cleanup。测试卷、未决申请和断网窗口，未核清的 UNKNOWN、过期身份、老版本回执不得恢复外发或重放旧操作。 记录在 `docs/verification/issue-FM-076/oa/U02/`。
 - [ ] Perf：在途清单回读耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
-- [ ] Regression：未核清的 UNKNOWN、过期身份、老版本回执不得恢复外发或重放旧操作。 检查原记录仍可追溯，额外外发为零。
+- [x] Regression：未核清的 UNKNOWN、过期身份、老版本回执不得恢复外发或重放旧操作。 检查原记录仍可追溯，额外外发为零。
 - [ ] Commit/PR：FM-076 第 2 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
@@ -73,17 +73,17 @@ flowchart TD
 
 | TC ID | AC ID | 单元 | 层级 · 方法 | 场景与操作 | 必须观察到 | 副作用与约束 | 证据子目录 | 结果 |
 |---|---|---|---|---|---|---|---|---|
-| FM-076-TC-01 | FM-076-AC-01 | U01 | 实机与集成 | 按租户关外发，列出已领取和未知操作。单独保留合规的只读核验，撤权后停止相关读取并告警 | 断电再启动没有新发送。获只读授权后按旧实例逐笔核实，审批回执和版本历史可追溯 | 无额外外发或跨区读取 | `U01/FM-076-TC-01/` | Pending |
-| FM-076-TC-02 | FM-076-AC-02 | U02 | 实机与集成 | 未核清的 UNKNOWN、过期身份、老版本回执不得恢复外发或重放旧操作 | 核对拒绝原因、原版本和操作计数。未核清的 UNKNOWN、过期身份、老版本回执不得恢复外发或重放旧操作 | 无额外外发或跨区读取 | `U02/FM-076-TC-02/` | Pending |
-| FM-076-TC-03 | FM-076-AC-03 | U02 | 实机与集成 | 回退程序保留新增表、原凭证和未决队列。恢复前重新执行两端故障矩阵并核权 | 恢复后回查业务记录和外发计数。回退程序保留新增表、原凭证和未决队列。恢复前重新执行两端故障矩阵并核权 | 无额外外发或跨区读取 | `U02/FM-076-TC-03/` | Pending |
-| FM-076-TC-04 | FM-076-AC-01 | U01 | Contract | 用失权身份重放 verifyStop(tenant,connection,cutoff) → OutstandingClaims | 拒绝或隔离。返回的敏感字段和新增平台写入均为零。 | 无额外外发或跨区读取 | `U01/FM-076-TC-04/` | Pending |
-| FM-076-TC-05 | FM-076-AC-03 | U02 | Regression | 回退程序保留新增表、原凭证和未决队列。恢复前重新执行两端故障矩阵并核权。 | 未核清的 UNKNOWN、过期身份、老版本回执不得恢复外发或重放旧操作。 | 无额外外发或跨区读取 | `U02/FM-076-TC-05/` | Pending |
+| FM-076-TC-01 | FM-076-AC-01 | U01 | 实机与集成 | 按租户关外发，列出已领取和未知操作。单独保留合规的只读核验，撤权后停止相关读取并告警 | 断电再启动没有新发送。获只读授权后按旧实例逐笔核实，审批回执和版本历史可追溯 | 无额外外发或跨区读取 | `U01/FM-076-TC-01/` | 见分项实测，企业待验 |
+| FM-076-TC-02 | FM-076-AC-02 | U02 | 实机与集成 | 未核清的 UNKNOWN、过期身份、老版本回执不得恢复外发或重放旧操作 | 核对拒绝原因、原版本和操作计数。未核清的 UNKNOWN、过期身份、老版本回执不得恢复外发或重放旧操作 | 无额外外发或跨区读取 | `U02/FM-076-TC-02/` | 见分项实测，企业待验 |
+| FM-076-TC-03 | FM-076-AC-03 | U02 | 实机与集成 | 回退程序保留新增表、原凭证和未决队列。恢复前重新执行两端故障矩阵并核权 | 恢复后回查业务记录和外发计数。回退程序保留新增表、原凭证和未决队列。恢复前重新执行两端故障矩阵并核权 | 无额外外发或跨区读取 | `U02/FM-076-TC-03/` | 见分项实测，企业待验 |
+| FM-076-TC-04 | FM-076-AC-01 | U01 | Contract | 用失权身份重放 verifyStop(tenant,connection,cutoff) → OutstandingClaims | 拒绝或隔离。返回的敏感字段和新增平台写入均为零。 | 无额外外发或跨区读取 | `U01/FM-076-TC-04/` | 见分项实测，企业待验 |
+| FM-076-TC-05 | FM-076-AC-03 | U02 | Regression | 回退程序保留新增表、原凭证和未决队列。恢复前重新执行两端故障矩阵并核权。 | 未核清的 UNKNOWN、过期身份、老版本回执不得恢复外发或重放旧操作。 | 无额外外发或跨区读取 | `U02/FM-076-TC-05/` | 见分项实测，企业待验 |
 
 | AC | 命令/真实操作 | 通过条件 | 证据路径 | 结果 |
 |---|---|---|---|---|
-| FM-076-AC-01 | 按租户关外发，列出已领取和未知操作。单独保留合规的只读核验，撤权后停止相关读取并告警 | 断电再启动没有新发送。获只读授权后按旧实例逐笔核实，审批回执和版本历史可追溯 | `U01/FM-076-TC-01/` | Pending |
-| FM-076-AC-02 | 未核清的 UNKNOWN、过期身份、老版本回执不得恢复外发或重放旧操作 | 核对拒绝原因、原版本和操作计数。未核清的 UNKNOWN、过期身份、老版本回执不得恢复外发或重放旧操作 | `U02/FM-076-TC-02/` | Pending |
-| FM-076-AC-03 | 回退程序保留新增表、原凭证和未决队列。恢复前重新执行两端故障矩阵并核权 | 恢复后回查业务记录和外发计数。回退程序保留新增表、原凭证和未决队列。恢复前重新执行两端故障矩阵并核权 | `U02/FM-076-TC-03/` | Pending |
+| FM-076-AC-01 | 按租户关外发，列出已领取和未知操作。单独保留合规的只读核验，撤权后停止相关读取并告警 | 断电再启动没有新发送。获只读授权后按旧实例逐笔核实，审批回执和版本历史可追溯 | `U01/FM-076-TC-01/` | 见分项实测，企业待验 |
+| FM-076-AC-02 | 未核清的 UNKNOWN、过期身份、老版本回执不得恢复外发或重放旧操作 | 核对拒绝原因、原版本和操作计数。未核清的 UNKNOWN、过期身份、老版本回执不得恢复外发或重放旧操作 | `U02/FM-076-TC-02/` | 见分项实测，企业待验 |
+| FM-076-AC-03 | 回退程序保留新增表、原凭证和未决队列。恢复前重新执行两端故障矩阵并核权 | 恢复后回查业务记录和外发计数。回退程序保留新增表、原凭证和未决队列。恢复前重新执行两端故障矩阵并核权 | `U02/FM-076-TC-03/` | 见分项实测，企业待验 |
 
 - 隔离环境与 fixture：按平台分开测试副本、账号、原单和时间窗，记录版本和工具。
 - 失败尝试：保留原记录、错误和重试原因，屏蔽认证信息、正文及个人标识。
@@ -109,7 +109,7 @@ flowchart TD
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境、隔离资源和基线已核实。当前未解锁。
-- 执行授权：未授权编码。只同步文档和 GitHub Issue。
+- [x] 已核实前置依赖与隔离环境，新增入口原先无测试。
+- 执行授权：已按全量研发 Goal 授权实施与交付。
 - 停止：未授权、实机证据缺失或出现跨租户、错额和重复风险时停止受影响的写入。
 - 完成：适用 AC 和 TC 均有真实证据，外环与清理已完成。模拟通过不能替代真实验收。
