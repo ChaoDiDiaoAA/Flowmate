@@ -6,7 +6,7 @@
 > **任务规格模板**：[Issue](C:/Users/yyc/.codex/instructions/github-issue-template.md) · [本地唯一规格](../issue/) ｜ **实施计划模板**：[PLAN.md](C:/Users/yyc/.codex/instructions/PLAN.md)。实施与测试合并在 [76 份独立计划](../plans/v2.2/) 中。不另建同任务 SPEC。<br>
 > **技能库**：`C:/Users/yyc/.codex/plugins/cache/cursor-plugins/pstack/0.15.51/skills/` ｜ **项目验证 Skill**：`.agents/skills/verify-flowmate/SKILL.md` 桌面与四端演示配方 ｜ **证据目录**：`docs/verification/`，已验项见第五章<br>
 > **交付门禁**：按全量 Goal 授权执行本地等价检查、实机、OCR 及自动合并，不执行远程 CI。独立企业试点与正式发布另核准。
-> **当前状态**：v2.2.8 W8 工程回归已执行。74 项已关闭，2 项 Open。G15 已核对隔离回执。G16 缺企业独立授权，#110 保持 Open。#84 可核对工程证据和反例，缺证不放行。#89 TC-10 至 TC-12、#95 TC-11 至 TC-13 的 Windows 补测均不阻塞。
+> **当前状态**：v2.2.8 W9 工程回归已执行。74 项已关闭，2 项 Open。G8、G16 保持受阻。#110 缺企业逐笔授权和财务签认。#84 等待原生试点与实体手机复验。#89 TC-10 至 TC-12、#95 TC-11 至 TC-13 已获准单列补测，不阻塞。未执行远程 CI，未发布。
 
 **从哪里读起。** 先看第五章的授权、依赖与证据，再从第二章进入规格。无任务前置的是 01 和 03。01 扩展验证入口，03 独立复现老故障。02 已完成四端静态基线，正式业务路径按各波验收。
 
@@ -475,7 +475,7 @@ flowchart TD
 | W8 | [FM-074 双平台故障](../issue/FM-074-分别验证双平台故障矩阵和会话回归.md) [#109](https://github.com/ChaoDiDiaoAA/Flowmate/issues/109) | V · pstack Gate | `tests/journeys/oa-matrix/` 等 3 项 | 72、73、60、48 | 无 | 两平台分别列出通过、阻塞、未测与失败，检查四端同一回执，不复用另一平台结果。 | 已交付 / PR #209 / 主线通过 |
 | W8 | [FM-075 授权试点](../issue/FM-075-按平台核实低额试点许可与原生办理证据.md) [#110](https://github.com/ChaoDiDiaoAA/Flowmate/issues/110) | Z · pstack Gate | `tests/journeys/oa-pilot/` 等 3 项 | 74、64 | 无 | 记录本人确认、Worker 实际创建、原生人员办理、事件或查询、PG 回写和四端回执。两个平台分别判定。 | PR #202 / 企业试点受阻 |
 | W8 | [FM-076 停写恢复](../issue/FM-076-核对在途申请并演练停写撤权与恢复.md) [#111](https://github.com/ChaoDiDiaoAA/Flowmate/issues/111) | Z · pstack Gate | `tests/journeys/oa-shutdown/` 等 3 项 | 75、59 | 无 | 断电再启动没有新发送。获只读授权后按旧实例逐笔核实，审批回执和版本历史可追溯。 | 已交付 / PR #207 / 主线通过 |
-| W9 | [FM-049 全量验收](../issue/FM-049-按四端实机证据复核全量场景和外环缺口.md) [#84](https://github.com/ChaoDiDiaoAA/Flowmate/issues/84) | V · pstack Gate | `tests/journeys/release-coverage.e2e.test.ts` 等 2 项 | 27、34、37、39、42、46、47、48、60、76 | 无 | 覆盖缺口能被定位，未验证项明确列出，外环结果可供下一次决策。 | 已确认 / 无 / 待验 |
+| W9 | [FM-049 全量验收](../issue/FM-049-按四端实机证据复核全量场景和外环缺口.md) [#84](https://github.com/ChaoDiDiaoAA/Flowmate/issues/84) | V · pstack Gate | `tests/journeys/release-coverage.e2e.test.ts` 等 2 项 | 27、34、37、39、42、46、47、48、60、76 | 无 | 覆盖缺口能被定位，未验证项明确列出，外环结果可供下一次决策。 | PR #211 / 整版验收受阻 |
 
 <a id="oa-work"></a>
 
@@ -737,14 +737,15 @@ FM 编号为本地主键。各行 GitHub 链接均来自远端回执。以后新
 | 2026-12-27 | W6 · M2 | main · 40eb261，PR #181、#182、#183 已合并 | Source Wave 核对 5 份配方。Live Pass 常规 43 项、迁移与存储 85 项、百票冷启动 1 项通过。#182 的隐藏窗口取帧失败，#183 改为软件离屏绘制后主线两组通过。完整本地测试单元 1704/3、集成 3185/75、E2E 171/7（通过/跳过），0 失败。Triage 为 changed，补充切换预检和百票恢复。 | 57 项已关闭。#89 TC-10 至 TC-12 和 #95 TC-11 至 TC-13 待专机补测，均获准不阻塞。未进行生产迁移。远程 CI 未执行。 |
 | 2026-12-27 | W7 · M3 | main · 3d9ef01，PR #185–190 已合并 | Source Wave 核对 5 份配方和总入口。Live Pass 46 项与 PG 成员回归 1 项通过。完整本地测试类型、Web 和桌面构建通过。单元 1704/3、集成 3195/76（通过/跳过）。首次 E2E 170/7、1 失败，dev.e2e 在修复临时 Main 后未等到重建。原用例连续 3 次通过，同提交完整 E2E 复跑 171/7、零失败。Triage 为 changed，补齐评测和 OA 验证入口。 | 63 项已关闭。监听超时原因未确认。#89、#95 各三项专机补测不阻塞。企业审批未外发。远程 CI 未执行。 |
 | 2026-12-27 | W8 · M3 | main · 8224b61，PR #192–209 已合并 | Source Wave 核对六份配方。Live Pass 48 项，另验独立库与受控适配器。#204 四端核对，#205 登记 Web 路由，#206 接通桌面快捷指令。b7b2922 本地单元 1704/3、集成 3205/84（通过/跳过）。E2E 两轮均为 170/7 和 1 次补件截图超时。原用例单跑 3 次通过。#208 从 Electron 窗口取帧，保留 30 秒上限，8224b61 完整 E2E 171/7、0 失败。#209 双平台补测 Windows 227 条断言，Linux 179 条。Triage 为 changed，补入 OA 配方。 | 74 项已关闭。试点 #110 缺独立企业签认。#84 核对缺口，不能放行 G16 或生产。#89、#95 的 6 项专机验证保留。远程 CI 未执行。 |
+| 2026-12-27 | W9 · G8 | [PR #211](https://github.com/ChaoDiDiaoAA/Flowmate/pull/211) · b0e3266 | Source Wave 核对六份配方，补齐四端样例及错证拒绝。Live Pass 三轮 18 项通过，主线复跑 6 项通过。本地完整套件单元 1704/3、集成 3205/84、E2E 177/7（通过/跳过），0 失败。Triage 为 changed，见[外环](../verification/issue-FM-049/outer-loop/results.md)。 | #84、#110 保持 Open。两平台真实签认及实体手机缺证，发布判定 blocked。未执行远程 CI。 |
 
 定向复验记录。`bun --no-env-file test --isolate --timeout 30000 ./tests/core/resources/resources.integration.test.ts -t "optional-invoice-"` 在 8a40de1 通过 4 项，失败 0 项，6.36 秒。后续完整文件 36 项和桌面资源 4 项均通过，见 FM-003 证据。历史轮次与数字不是本版进度。
 
 ## 五、版本级任务编排与状态核对
 
-**启动判断。** 先核实规格确认、总控批准、独立 PLAN 路径与批准记录。再核对前一里程碑、本行全部直接前置、共享资源与验证基线。每项前置默认要求 Merged 且相应门禁通过。仅在明确授权、标明适用版本和下游范围后，可用 LocalVerified 代替指定合并条件。当前没有此类授权。仅解锁 #84 的证据核对。G16 企业试点仍受阻。M0、M1、M2 分别指第一章 G0、G4（含 G9、G10 起始段）、G6（含 G11） 的放行记录。
+**启动判断。** 先核实规格确认、总控批准、独立 PLAN 路径与批准记录。再核对前一里程碑、本行全部直接前置、共享资源与验证基线。每项前置默认要求 Merged 且相应门禁通过。仅在明确授权、标明适用版本和下游范围后，可用 LocalVerified 代替指定合并条件。当前没有此类授权。#84 已完成工程核对。G8 和 G16 缺证，等待独立授权及实机。M0、M1、M2 分别指第一章 G0、G4（含 G9、G10 起始段）、G6（含 G11） 的放行记录。
 
-[计划目录](../plans/v2.2/)按 FM 编号平铺，数字依次为 U、AC、TC。76 个节点、161 条直接依赖、218 个实施单元、959 项 AC、1432 个 TC。均为计划量。2026-12-27 回读 GitHub。已交付 74 项，其余按依赖推进。
+[计划目录](../plans/v2.2/)按 FM 编号平铺，数字依次为 U、AC、TC。76 个节点、161 条直接依赖、218 个实施单元、959 项 AC、1432 个 TC。均为计划量。2026-12-27 回读 GitHub。74 项已关闭，#84、#110 缺口见上方状态。
 
 | 版本/Wave | 任务 ID | 唯一规格（Issue 或 SPEC.md） | PLAN.md 路径/批准 | 依赖门禁 | 本地验收证据 | Commit | PR/CI | 远端状态 |
 |---|---|---|---|---|---|---|---|---|
@@ -823,6 +824,6 @@ FM 编号为本地主键。各行 GitHub 链接均来自远端回执。以后新
 | 2.2.8 / W8 | FM-074 | [FM-074 双平台故障](../issue/FM-074-分别验证双平台故障矩阵和会话回归.md) | [PLAN](../plans/v2.2/FM-074-PLAN.md) · Done / 已合并 · 2/38/40 | M2＋72、73、60、48 | [实测](../verification/issue-FM-074/oa/windows-20261227/results.md) | 8224b61 | [#209](https://github.com/ChaoDiDiaoAA/Flowmate/pull/209) / 远程未执行 | [#109](https://github.com/ChaoDiDiaoAA/Flowmate/issues/109) · Closed |
 | 2.2.8 / W8 | FM-075 | [FM-075 授权试点](../issue/FM-075-按平台核实低额试点许可与原生办理证据.md) | [PLAN](../plans/v2.2/FM-075-PLAN.md) · Blocked / 已合并待试点 · 2/3/5 | M2＋74、64 | [实测](../verification/issue-FM-075/oa/windows-20261227/results.md) | baa2ffe | [#202](https://github.com/ChaoDiDiaoAA/Flowmate/pull/202) / 远程未执行 | [#110](https://github.com/ChaoDiDiaoAA/Flowmate/issues/110) · Open |
 | 2.2.8 / W8 | FM-076 | [FM-076 停写恢复](../issue/FM-076-核对在途申请并演练停写撤权与恢复.md) | [PLAN](../plans/v2.2/FM-076-PLAN.md) · Done / 已合并 · 2/3/5 | M2＋75、59 | [实测](../verification/issue-FM-076/oa/windows-20261227/results.md) | b7b2922 | [#207](https://github.com/ChaoDiDiaoAA/Flowmate/pull/207) / 远程未执行 | [#111](https://github.com/ChaoDiDiaoAA/Flowmate/issues/111) · Closed |
-| 2.2.8 / W9 | FM-049 | [FM-049 全量验收](../issue/FM-049-按四端实机证据复核全量场景和外环缺口.md) | [PLAN](../plans/v2.2/FM-049-PLAN.md) · Approved / 未实施 · 3/9/13 | M2＋27、34、37、39、42、46、47、48、60、76 | 待验 · `docs/verification/issue-FM-049/regression/` | 无 | 无 / 未执行 | [#84](https://github.com/ChaoDiDiaoAA/Flowmate/issues/84) · Open |
+| 2.2.8 / W9 | FM-049 | [FM-049 全量验收](../issue/FM-049-按四端实机证据复核全量场景和外环缺口.md) | [PLAN](../plans/v2.2/FM-049-PLAN.md) · Blocked / 已合并待实机 · 3/9/13 | M2＋27、34、37、39、42、46、47、48、60、76 | [实测](../verification/issue-FM-049/regression/windows-20261227/results.md) | b0e3266 | [#211](https://github.com/ChaoDiDiaoAA/Flowmate/pull/211) / 远程未执行 | [#84](https://github.com/ChaoDiDiaoAA/Flowmate/issues/84) · Open |
 
 当前已确认 v2.2.8 文档。取得实施授权、核实前置和基线后再认领。外发和企业试点许可单独核实。
