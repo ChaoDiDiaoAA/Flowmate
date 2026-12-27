@@ -62,6 +62,8 @@ Web 阅读器、核查与复核组件使用隔离装配。分别核对其数据�
 
 ## W4 两票交接
 
+W4 的直接 API 查回与 W11 的浏览器请求层分别验收。按[原键查回配方](web-and-access.md#w11-四端启动与原键查回)模拟补件已保存但首响应丢失。刷新后只查原事项的 operations/{requestId}?operation=supplement。核对事项、票项、待办与请求号。结果未知时保留原键，不另发一笔。受控浏览器用例不代替下面的数据库与跨端交接。
+
 在新建的隔离 PG 与临时 SQLite 中运行 [batch-handoff.e2e.test.ts](../../../../tests/journeys/batch-handoff.e2e.test.ts)。按 [实测记录](../../../../docs/verification/issue-FM-027/contracts/windows-20261227/results.md) 核实测试库及角色。财务注册两票，触控端提交待办 71 并在落库后断网，电脑和 Electron 按原请求号查回。重复提交后只有一条补料。票面合计 339 元、税 39 元，处置 B 前可交付 0 元，处置后为 226 元。领取文件必须与接受版本一致。另测撤权后原链接不可读。
 
 三轮独立数据库和主线复验均通过。Chrome 触控视口和 Electron 隔离窗口使用合成身份。两票处置完成但仍有执行在途时不结项。保留原生停止、拒绝重放和实体手机验收要求。

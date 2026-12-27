@@ -6,7 +6,7 @@ W1 覆盖共享布局、登录会话、对象授权、操作回执、Electron �
 
 ## How to get to it (user POV)
 
-- 财务人员在 B 端进入团队管理，在另一标签打开同一地址。切换到只有经办权限的组织。两个页面都应拒绝原地址。注销后后退不显示旧页面。手机从「我的」切换主题，重载后仍生效，换账号不继承。
+- 财务人员在两个标签打开团队管理。由隔离宿主将会话轮换至只有经办权限的组织。两个页面都应拒绝原地址。由宿主撤销会话，后退不显示旧页面。页面和无障碍树都不应提供登录、退出或切换组织控件。手机从「我的」切换主题，重载后仍生效，不同主体不继承。
 - 桌面用 Ctrl+K 打开快捷指令。切换工作台与运行设置，断开原服务并重连。验证原票不受旧回包影响，未出现第二个本地写入者。自托管的只读夹具不能代替真实许可。
 - 按组织、主体和请求号查原操作。重复请求返回原结果，改变金额产生冲突。撤销指派后，下载、事件、搜索和后台写入均不得泄露原材料。禁止以账号角色推断审批权。
 
@@ -24,6 +24,19 @@ node node_modules/@playwright/test/cli.js test tests/desktop/service-mode.e2e.te
 ```
 
 每条命令检查退出码、测试数量、失败和跳过原因。对照[开发总控](../../../../docs/architecture/DEVELOP.md)中每项证据。检查临时浏览器配置、桌面进程、数据库和监听是否释放。
+
+## W11 四端启动与原键查回
+
+先执行[主技能的产品启动检查](../SKILL.md#四端产品启动与撤权)。B 端进入 /b/oa，C 端进入 /c/todos，手机进入 /mobile/workspace。核对每端的业务响应。撤销会话并通知页面，旧内容消失且权限受限。再用 HTML 替代身份响应，页面应提示连接失败。关闭 API 后静态回放仍可访问。
+
+Electron 通过快捷指令打开审批台账。受控财务夹具有记录时，按[桌面桥记录](../../../../docs/verification/issue-FM-084/desktop-bridge/windows-20261228/results.md)核对原票。取消核验不写入，确认一次只排队一次。撤权后刷新会关闭台账，旧作用域不能再读。断开后重开快捷指令，审批禁用，诊断仍可用。
+
+```powershell
+bun --no-env-file test --isolate --timeout 30000 ./tests/contracts/same-origin-api.integration.test.ts ./tests/contracts/authenticated-membership.integration.test.ts ./tests/contracts/receipt-recovery.integration.test.ts ./tests/web/web-navigation.integration.test.ts ./tests/desktop/desktop-navigation.integration.test.ts
+if ($LASTEXITCODE) { throw '同源、身份、回执或快捷指令验证失败' }
+```
+
+核对会话轮换、跨标签通知、授权请求迟到和[三类原键恢复](../../../../docs/verification/issue-FM-083/receipt-recovery/windows-20261228/results.md)。流中断后以已确认快照的序号恢复订阅。迟到的旧快照不得覆盖新版。请求层通过后仍需逐页验证业务接线。
 
 ## W10 逐入口复验
 
