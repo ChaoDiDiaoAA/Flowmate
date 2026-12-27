@@ -1081,6 +1081,53 @@ function registerIpc(): void {
       finally { if (configurationWrite) configurationWriting = false; }
     });
   };
+  handle('flowmate:approval-query', async (event, raw) => {
+    const origin = process.env.FLOWMATE_OA_ORIGIN;
+    const denied = { status: 403 };
+    if (!origin) return denied;
+    const host = new URL(origin);
+    const testHost = !app.isPackaged && process.env.FLOWMATE_TEST_MODE === '1' &&
+      host.protocol === 'http:' && host.hostname === '127.0.0.1';
+    if (host.origin !== origin || !(testHost || host.protocol === 'https:')) return denied;
+    const epoch = transportEpoch;
+    const current = () => epoch === transportEpoch && isTrustedSender(event);
+    const read = (path: string, init: RequestInit = {}) => event.sender.session.fetch(origin + path, {
+      ...init, redirect: 'error', credentials: 'include', cache: 'no-store', signal: AbortSignal.timeout(10000),
+    });
+    const response = await read('/api/v1/me');
+    const workspace = response.headers.get('X-Flowmate-Workspace');
+    if (!response.ok || !workspace || !/^[\w-]{1,128}$/.test(workspace)) return denied;
+    const membership = z.object({ userId: z.string().min(1), orgId: z.string().min(1), roles: z.array(z.string()),
+      expiresAt: z.string().datetime({offset:true}) });
+    const actor = membership.parse(await response.json());
+    if (!current() || !actor.roles.includes('finance') || Date.parse(actor.expiresAt) <= Date.now()) return denied;
+    const scope = JSON.stringify([actor.orgId, actor.userId, workspace, epoch]);
+    if (!raw) return { status: 200, scope, expiresAt: actor.expiresAt };
+    const query = z.object({scope:z.literal(scope),path:z.string().max(512),
+      revision:z.number().int().positive().optional(),key:z.string().uuid().optional()}).strict().parse(raw);
+    const {path,revision,key}=query;
+    const base='/api/v2/workspaces/'+workspace+'/';
+    let url:string,init:RequestInit={};
+    if (/^claims(?:\?(?:[\w%=&-])*)?$|^claims\/[\w-]+$/.test(path)) url=base+'oa/'+path;
+    else if (/^invoices\/[\w-]+\/trace$/.test(path)) url=base+path;
+    else if (/^works\/[1-9]\d*$/.test(path)) url='/api/v1/'+path;
+    else if (/^claims\/[\w-]+\/reconcile$/.test(path)&&revision&&key) {
+      const csrf=response.headers.get('X-Flowmate-CSRF');
+      if (!csrf) return denied;
+      url=base+'oa/'+path;
+      init={method:'POST',headers:{'Content-Type':'application/json','X-Flowmate-CSRF':csrf,
+        Origin:origin,'If-Match':'"'+revision+'"','Idempotency-Key':key},body:JSON.stringify({revision})};
+    } else return denied;
+    const result=await read(url,init);
+    const body=result.ok?await result.json():null;
+    if (!current()) return denied;
+    const latest = await read('/api/v1/me');
+    if (!latest.ok || latest.headers.get('X-Flowmate-Workspace') !== workspace) return denied;
+    const member = membership.parse(await latest.json());
+    if (!current() || member.orgId !== actor.orgId || member.userId !== actor.userId ||
+        !member.roles.includes('finance') || Date.parse(member.expiresAt) <= Date.now()) return denied;
+    return {status:result.status,body};
+  });
   handle('flowmate:cloud-state', async (_event, ...args) => args.length ? fail(appError('input_invalid', 'input', 'The cloud state request is invalid.')) : cloudDesktop.state());
   handle('flowmate:desktop-start', async (_event, ...args) => {
     if (args.length) return fail(appError('input_invalid', 'input', 'Desktop startup takes no arguments.'));

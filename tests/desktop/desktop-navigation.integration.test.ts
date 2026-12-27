@@ -84,3 +84,30 @@ window.showLocations('ready');`,
     expect(await page.evaluate(() => (window as unknown as { changes: string[] }).changes)).toEqual([]);
   } finally { await browser.close(); }
 }, 30000);
+
+test('finance shortcut only shows receipts for the current desktop connection',async()=>{
+  const {buildSync}=await import('esbuild');
+  const files=buildSync({bundle:true,write:false,outdir:'out',jsx:'automatic',platform:'browser',
+    define:{'process.env.NODE_ENV':'"production"'},stdin:{resolveDir:process.cwd(),loader:'tsx',contents:`
+      import {createRoot} from 'react-dom/client';
+      import {ApprovalEntry} from './apps/desktop/renderer/src/desktop-navigation/approval-entry';
+      const root=createRoot(document.querySelector('main'));
+      window.approvalQuery=async request=>request?{status:200,body:{items:[{
+        claimId:'original',provider:'feishu',purpose:'住宿报销',state:'PENDING',amountMinor:9000,revision:1
+      }],next:null}}:{status:200,scope:'current'};
+      window.show=revision=>root.render(<ApprovalEntry connected mode="local" revision={revision} onOpen={()=>{}}/>);
+      window.show(1);`}}).outputFiles;
+  const browser=await chromium.launch({channel:'chrome'});
+  try{
+    const page=await browser.newPage();
+    page.setDefaultTimeout(3500);
+    await page.setContent('<main></main>');
+    await page.addScriptTag({content:files.find(file=>file.path.endsWith('.js'))!.text});
+    await page.getByRole('button',{name:'快捷指令'}).click();
+    await page.getByRole('button',{name:'OA 审批'}).click();
+    await page.getByText('住宿报销').waitFor();
+    await page.evaluate(()=>Reflect.get(window,'show')(2));
+    await page.getByText('住宿报销').waitFor({state:'detached'});
+    expect(await page.locator('dialog[open]').count()).toBe(0);
+  }finally{await browser.close();}
+},30000);
