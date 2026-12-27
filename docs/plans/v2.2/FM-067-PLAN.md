@@ -1,6 +1,6 @@
 # PLAN — 按原平台核实未决申请与离线审批
 
-> 任务 ID: FM-067 | 任务规格：[FM-067](../../issue/FM-067-按原平台核实未决申请与离线审批.md) [GitHub #102](https://github.com/ChaoDiDiaoAA/Flowmate/issues/102)（唯一 Issue） | 实施计划：[FM-067-PLAN.md](./FM-067-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Approved
+> 任务 ID: FM-067 | 任务规格：[FM-067](../../issue/FM-067-按原平台核实未决申请与离线审批.md) [GitHub #102](https://github.com/ChaoDiDiaoAA/Flowmate/issues/102)（唯一 Issue） | 实施计划：[FM-067-PLAN.md](./FM-067-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md) | 验证 Skill: [verify-flowmate](../../../.agents/skills/verify-flowmate/SKILL.md)
 > M3 / W8 / Lane O · 审批领域负责人 · G13 只读核验 · 验证排位 40 · 企业 OA · FM22-04
 
@@ -45,26 +45,26 @@ flowchart TD
 - Depends on: 核对 FM-065、FM-066 合并与实机证据，核实 G13 只读核验 的本项输入。
 - AC: FM-067-AC-01。
 - Files: `packages/core/src/oa/reconcile.ts`、`tests/oa/reconcile.integration.test.ts`。先写最小失败用例。
-- [ ] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/reconcile.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
-- [ ] Build：已有实例按 ID 查详情。缺 ID 时按原模板、发起人和时间窗翻页，核对关联号、币种、金额及版本。核验和发送使用独立能力。 核对 FM-067.01、FM-067.02。运行 `bun run typecheck`。
-- [ ] Observable result：已有实例按 ID 查详情。缺 ID 时按原模板、发起人和时间窗翻页，核对关联号、币种、金额及版本。核验和发送使用独立能力。关机期间远端通过，重启经只读授权后补查已知旧实例和未绑定申请，创建调用为零
-- [ ] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/reconcile.integration.test.ts`。核对第 4 节 U01 所有用例，目标用例非零且退出码为 0。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。只读授权与跨页候选，关机期间远端通过，重启经只读授权后补查已知旧实例和未绑定申请，创建调用为零。 记录在 `docs/verification/issue-FM-067/oa/U01/`。
+- [x] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/reconcile.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
+- [x] Build：已有实例按 ID 查详情。缺 ID 时按原模板、发起人和时间窗翻页，核对关联号、币种、金额及版本。核验和发送使用独立能力。 核对 FM-067.01、FM-067.02。运行 `bun run typecheck`。
+- [x] Observable result：已有实例按 ID 查详情。缺 ID 时按原模板、发起人和时间窗翻页，核对关联号、币种、金额及版本。核验和发送使用独立能力。关机期间远端通过，重启经只读授权后补查已知旧实例和未绑定申请，创建调用为零
+- [x] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/reconcile.integration.test.ts`。核对第 4 节 U01 所有用例，目标用例非零且退出码为 0。
+- [x] Live：launch → doctor → drive → evidence → cleanup。只读授权与跨页候选，关机期间远端通过，重启经只读授权后补查已知旧实例和未绑定申请，创建调用为零。 记录在 `docs/verification/issue-FM-067/oa/U01/`。
 - [ ] Perf：跨页核验耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
-- [ ] Regression：分页中断从已完成水位带重叠区恢复，429 退避，令牌仅刷新一次，离线过久提示缺口。 检查原记录仍可追溯，额外外发为零。
+- [x] Regression：分页中断从已完成水位带重叠区恢复，429 退避，令牌仅刷新一次，离线过久提示缺口。 检查原记录仍可追溯，额外外发为零。
 - [ ] Commit/PR：FM-067 第 1 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
 
 ### U02 — 恢复离线水位与异常队列
 - Depends on: U01 交付契约及隔离基线，核对版本和授权。
 - AC: FM-067-AC-02、FM-067-AC-03。
 - Files: `apps/web-api/src/oa/reconcile.ts`、`apps/oa-connector/read-worker.ts`、`tests/oa/reconcile.integration.test.ts`。串行补齐回归，复用 U01 入口。
-- [ ] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/reconcile.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
-- [ ] Build：分页中断从已完成水位带重叠区恢复，429 退避，令牌仅刷新一次，离线过久提示缺口。 核对 FM-067.01、FM-067.02。运行 `bun run typecheck`。
-- [ ] Observable result：零条、多条或金额不符均转 HOLD。两名不同有权人员核实证据前不得绑定。核对拒绝原因、原版本和操作计数。零条、多条或金额不符均转 HOLD。两名不同有权人员核实证据前不得绑定
-- [ ] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/reconcile.integration.test.ts`。核对第 4 节 U02 所有用例，目标用例非零且退出码为 0。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。只读授权与跨页候选，零条、多条或金额不符均转 HOLD。两名不同有权人员核实证据前不得绑定。 记录在 `docs/verification/issue-FM-067/oa/U02/`。
+- [x] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/reconcile.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
+- [x] Build：分页中断从已完成水位带重叠区恢复，429 退避，令牌仅刷新一次，离线过久提示缺口。 核对 FM-067.01、FM-067.02。运行 `bun run typecheck`。
+- [x] Observable result：零条、多条或金额不符均转 HOLD。两名不同有权人员核实证据前不得绑定。核对拒绝原因、原版本和操作计数。零条、多条或金额不符均转 HOLD。两名不同有权人员核实证据前不得绑定
+- [x] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/reconcile.integration.test.ts`。核对第 4 节 U02 所有用例，目标用例非零且退出码为 0。
+- [x] Live：launch → doctor → drive → evidence → cleanup。只读授权与跨页候选，零条、多条或金额不符均转 HOLD。两名不同有权人员核实证据前不得绑定。 记录在 `docs/verification/issue-FM-067/oa/U02/`。
 - [ ] Perf：跨页核验耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
-- [ ] Regression：零条、多条或金额不符均转 HOLD。两名不同有权人员核实证据前不得绑定。 检查原记录仍可追溯，额外外发为零。
+- [x] Regression：零条、多条或金额不符均转 HOLD。两名不同有权人员核实证据前不得绑定。 检查原记录仍可追溯，额外外发为零。
 - [ ] Commit/PR：FM-067 第 2 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
@@ -73,17 +73,17 @@ flowchart TD
 
 | TC ID | AC ID | 单元 | 层级 · 方法 | 场景与操作 | 必须观察到 | 副作用与约束 | 证据子目录 | 结果 |
 |---|---|---|---|---|---|---|---|---|
-| FM-067-TC-01 | FM-067-AC-01 | U01 | 实机与集成 | 已有实例按 ID 查详情。缺 ID 时按原模板、发起人和时间窗翻页，核对关联号、币种、金额及版本。核验和发送使用独立能力 | 关机期间远端通过，重启经只读授权后补查已知旧实例和未绑定申请，创建调用为零 | 无额外外发或跨区读取 | `U01/FM-067-TC-01/` | Pending |
-| FM-067-TC-02 | FM-067-AC-02 | U02 | 实机与集成 | 零条、多条或金额不符均转 HOLD。两名不同有权人员核实证据前不得绑定 | 核对拒绝原因、原版本和操作计数。零条、多条或金额不符均转 HOLD。两名不同有权人员核实证据前不得绑定 | 无额外外发或跨区读取 | `U02/FM-067-TC-02/` | Pending |
-| FM-067-TC-03 | FM-067-AC-03 | U02 | 实机与集成 | 分页中断从已完成水位带重叠区恢复，429 退避，令牌仅刷新一次，离线过久提示缺口 | 恢复后回查业务记录和外发计数。分页中断从已完成水位带重叠区恢复，429 退避，令牌仅刷新一次，离线过久提示缺口 | 无额外外发或跨区读取 | `U02/FM-067-TC-03/` | Pending |
-| FM-067-TC-04 | FM-067-AC-01 | U01 | Contract | 用失权身份重放 reconcile(claimId,revision,cursor) → Match | 拒绝或隔离。返回的敏感字段和新增平台写入均为零。 | 无额外外发或跨区读取 | `U01/FM-067-TC-04/` | Pending |
-| FM-067-TC-05 | FM-067-AC-03 | U02 | Regression | 分页中断从已完成水位带重叠区恢复，429 退避，令牌仅刷新一次，离线过久提示缺口。 | 零条、多条或金额不符均转 HOLD。两名不同有权人员核实证据前不得绑定。 | 无额外外发或跨区读取 | `U02/FM-067-TC-05/` | Pending |
+| FM-067-TC-01 | FM-067-AC-01 | U01 | 实机与集成 | 已有实例按 ID 查详情。缺 ID 时按原模板、发起人和时间窗翻页，核对关联号、币种、金额及版本。核验和发送使用独立能力 | 关机期间远端通过，重启经只读授权后补查已知旧实例和未绑定申请，创建调用为零 | 无额外外发或跨区读取 | `U01/FM-067-TC-01/` | 隔离验证，见记录 |
+| FM-067-TC-02 | FM-067-AC-02 | U02 | 实机与集成 | 零条、多条或金额不符均转 HOLD。两名不同有权人员核实证据前不得绑定 | 核对拒绝原因、原版本和操作计数。零条、多条或金额不符均转 HOLD。两名不同有权人员核实证据前不得绑定 | 无额外外发或跨区读取 | `U02/FM-067-TC-02/` | 隔离验证，见记录 |
+| FM-067-TC-03 | FM-067-AC-03 | U02 | 实机与集成 | 分页中断从已完成水位带重叠区恢复，429 退避，令牌仅刷新一次，离线过久提示缺口 | 恢复后回查业务记录和外发计数。分页中断从已完成水位带重叠区恢复，429 退避，令牌仅刷新一次，离线过久提示缺口 | 无额外外发或跨区读取 | `U02/FM-067-TC-03/` | 隔离验证，见记录 |
+| FM-067-TC-04 | FM-067-AC-01 | U01 | Contract | 用失权身份重放 reconcile(claimId,revision,cursor) → Match | 拒绝或隔离。返回的敏感字段和新增平台写入均为零。 | 无额外外发或跨区读取 | `U01/FM-067-TC-04/` | 隔离验证，见记录 |
+| FM-067-TC-05 | FM-067-AC-03 | U02 | Regression | 分页中断从已完成水位带重叠区恢复，429 退避，令牌仅刷新一次，离线过久提示缺口。 | 零条、多条或金额不符均转 HOLD。两名不同有权人员核实证据前不得绑定。 | 无额外外发或跨区读取 | `U02/FM-067-TC-05/` | 隔离验证，见记录 |
 
 | AC | 命令/真实操作 | 通过条件 | 证据路径 | 结果 |
 |---|---|---|---|---|
-| FM-067-AC-01 | 已有实例按 ID 查详情。缺 ID 时按原模板、发起人和时间窗翻页，核对关联号、币种、金额及版本。核验和发送使用独立能力 | 关机期间远端通过，重启经只读授权后补查已知旧实例和未绑定申请，创建调用为零 | `U01/FM-067-TC-01/` | Pending |
-| FM-067-AC-02 | 零条、多条或金额不符均转 HOLD。两名不同有权人员核实证据前不得绑定 | 核对拒绝原因、原版本和操作计数。零条、多条或金额不符均转 HOLD。两名不同有权人员核实证据前不得绑定 | `U02/FM-067-TC-02/` | Pending |
-| FM-067-AC-03 | 分页中断从已完成水位带重叠区恢复，429 退避，令牌仅刷新一次，离线过久提示缺口 | 恢复后回查业务记录和外发计数。分页中断从已完成水位带重叠区恢复，429 退避，令牌仅刷新一次，离线过久提示缺口 | `U02/FM-067-TC-03/` | Pending |
+| FM-067-AC-01 | 已有实例按 ID 查详情。缺 ID 时按原模板、发起人和时间窗翻页，核对关联号、币种、金额及版本。核验和发送使用独立能力 | 关机期间远端通过，重启经只读授权后补查已知旧实例和未绑定申请，创建调用为零 | `U01/FM-067-TC-01/` | 隔离验证，见记录 |
+| FM-067-AC-02 | 零条、多条或金额不符均转 HOLD。两名不同有权人员核实证据前不得绑定 | 核对拒绝原因、原版本和操作计数。零条、多条或金额不符均转 HOLD。两名不同有权人员核实证据前不得绑定 | `U02/FM-067-TC-02/` | 隔离验证，见记录 |
+| FM-067-AC-03 | 分页中断从已完成水位带重叠区恢复，429 退避，令牌仅刷新一次，离线过久提示缺口 | 恢复后回查业务记录和外发计数。分页中断从已完成水位带重叠区恢复，429 退避，令牌仅刷新一次，离线过久提示缺口 | `U02/FM-067-TC-03/` | 隔离验证，见记录 |
 
 - 隔离环境与 fixture：按平台分开测试副本、账号、原单和时间窗，记录版本和工具。
 - 失败尝试：保留原记录、错误和重试原因，屏蔽认证信息、正文及个人标识。
@@ -109,7 +109,7 @@ flowchart TD
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境、隔离资源和基线已核实。当前未解锁。
-- 执行授权：未授权编码。只同步文档和 GitHub Issue。
+- [x] 已核实前置依赖与隔离环境，新增入口原先无测试。
+- 执行授权：已按全量研发 Goal 授权实施与交付。
 - 停止：未授权、实机证据缺失或出现跨租户、错额和重复风险时停止受影响的写入。
 - 完成：适用 AC 和 TC 均有真实证据，外环与清理已完成。模拟通过不能替代真实验收。
