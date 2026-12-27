@@ -19,9 +19,10 @@ test('a restarted authority stays OFF for both hundred-invoice checkpoints until
   writeFileSync(info.outputPath('index.html'),'<meta charset="utf-8"><main></main>');
   writeFileSync(file,`const {app,BrowserWindow}=require('electron');
     app.setPath('userData',__dirname);
+    app.disableHardwareAcceleration();
     app.whenReady().then(()=>{
       global.win=new BrowserWindow({width:1440,height:930,show:false,webPreferences:{
-        sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
+        offscreen:true,sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});
       global.win.loadFile(require('node:path').join(__dirname,'index.html'));
     });`);
   const desktop=await _electron.launch({args:[file],env:cleanEnv,executablePath:resolve('node_modules/electron/dist/electron.exe')});
@@ -55,7 +56,11 @@ test('a restarted authority stays OFF for both hundred-invoice checkpoints until
     const window=await desktop.firstWindow();
     async function captureDesktop(name:string){
       const png=await desktop.evaluate(async({BrowserWindow})=>{
-        const image=await BrowserWindow.getAllWindows()[0]!.webContents.capturePage();
+        const view=BrowserWindow.getAllWindows()[0]!.webContents;
+        // Wait for the next rendered frame even when Windows hides the desktop.
+        const frame=new Promise<Electron.NativeImage>(resolve=>view.once('paint',(_event,_rect,image)=>resolve(image)));
+        view.invalidate();
+        const image=await frame;
         if(image.isEmpty())throw Error('Empty recovery screenshot');
         return image.toPNG().toString('base64');
       });
