@@ -43,6 +43,17 @@
 
 按[四端回放](showcase.md)逐项检查目录和原单。对照[同版结果](../../../../docs/verification/issue-FM-049/regression/windows-20261227/results.md)及[未放行条件](../../../../docs/verification/issue-FM-049/outer-loop/results.md)。本地工程与[双平台本人自审](../../../../docs/verification/issue-FM-075/oa/windows-20261227/results.md)通过。只读核对已绑定的原实例。飞书 UUID 仅大小写不同可匹配。钉钉空附件可无值，缺 UUID 且未绑定原实例时必须隔离。生产签认另验。实体手机另行补测，不阻塞 #84。
 
+## W10 四端入口与原型核对
+
+以 [G17 核对表](../../../../docs/verification/issue-FM-080/scope-gate/windows-20261228/results.md) 区分静态样例、设计稿、正式入口和真实服务。按文件键与节点编号定位 Figma 起点。网页回放按[实测路径](../../../../docs/verification/issue-FM-079/prototype-coverage/windows-20261228/results.md)检查取消核验、修订退出、手机新版回执。离线结构测试只验证已采集的样本，稿件变更后须重新读取、比对和点验。
+
+```powershell
+bun --no-env-file test --isolate --timeout 30000 ./tests/verification/reference-catalogue.integration.test.ts ./tests/verification/prototype-coverage.integration.test.ts ./tests/verification/surface-contracts.integration.test.ts ./tests/verification/isolation-doctor.integration.test.ts
+if ($LASTEXITCODE) { throw '四端入口或权限映射验证失败' }
+```
+
+检查错误样本是否逐一被拒绝。实际分派器应在失权后拒绝调用下游。线上审批、实体手机以及测试替身返回的业务结果分别记录。
+
 ## 日常检查与专项交接
 
 原有三份配方记录历史实测。以下是执行要求，不代表已通过。日常命令与分片见[工程测试](../../../../tests/README.md)，用例选择见[分流定义](../../../../scripts/ci-tests.ts)。每条 PR 必跑路径均需真实通过。

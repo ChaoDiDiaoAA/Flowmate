@@ -21,7 +21,7 @@ if ($LASTEXITCODE) { throw '检查四端回放失败位置' }
 Get-ChildItem -LiteralPath $proofDir -Recurse -Filter *.png
 ```
 
-核对 6 项通过和 22 张截图。检查证据已加载，工具列表可见。见[基线结果](../../../../docs/verification/issue-FM-002/baseline/windows-20261226/results.md)。
+核对 10 项通过和 34 张截图。原有 6 项保留 22 张截图。新增 4 项在四端各按 S98 → S102 → S98 回看，分别核对 FM-231 / FS-831 / TR-1218 与 FM-240 / FS-840 / TR-1220。两单同为 1,286 元。每端新增 3 张截图，并检查目录 JSON 的视口、选中样例、操作与返回位置。见[同额分单证据](../../../../docs/verification/issue-FM-077/reference-catalogue/windows-20261228/results.md)。
 
 ## W9 逐端遍历与错证检查
 
