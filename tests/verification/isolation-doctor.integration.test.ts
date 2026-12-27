@@ -5,6 +5,29 @@ import { join } from 'node:path';
 import { verificationEnvironment } from '../support/verification-environment.ts';
 import { startStaticSite } from '../support/isolated-service.ts';
 
+test('a static page, foreign member and stopped listener cannot pass as the product API', async () => {
+  const run = verificationEnvironment();
+  let html = true;
+  const other = Bun.serve({ hostname: '127.0.0.1', port: 0, fetch() {
+    return html ? new Response('<html>Demo</html>', { headers: { 'Content-Type': 'text/html' } }) :
+      Response.json({ userId: 'other', orgId: run.run, roles: ['finance'], expiresAt: new Date(Date.now()+60000) },
+        { headers: { 'X-Flowmate-Workspace': run.actors.finance.workspace } });
+  } });
+  try {
+    const port = other.port;
+    if (!port) throw Error('Expected a loopback listener');
+    const demo = await run.verifyEnvironment('launch');
+    expect(demo.formalService).toBeFalse();
+    expect(await run.checkWebService(demo.port!, 'b')).toMatchObject({ formalService: false, reason: 'invalid-port' });
+    expect(await run.checkWebService(port, 'b')).toMatchObject({ formalService: false, reason: 'content-type' });
+    html = false;
+    expect(await run.checkWebService(port, 'b')).toMatchObject({ formalService: false, reason: 'identity' });
+    await other.stop(true);
+    expect(await run.checkWebService(port, 'b')).toMatchObject({ formalService: false, reason: 'unreachable' });
+    expect(await run.verifyEnvironment('doctor')).toMatchObject({ state: 'ready', formalService: false });
+  } finally { await other.stop(true); await run.verifyEnvironment('cleanup'); }
+});
+
 test('two runs own different data roots and cannot start or release each other', async () => {
   const left = verificationEnvironment();
   const right = verificationEnvironment();
