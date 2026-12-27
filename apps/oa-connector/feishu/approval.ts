@@ -3,7 +3,10 @@ import {isDeepStrictEqual} from 'node:util';
 import {OperationKey} from '@flowmate/contracts';
 
 const control=z.object({id:OperationKey,type:OperationKey,required:z.boolean(),
-  option:z.array(z.object({value:OperationKey,text:z.string().optional()})).default([])});
+  option:z.union([z.array(z.object({value:OperationKey,text:z.string().optional()})),
+    z.record(z.unknown()),z.null()]).default([])})
+  .refine(row=>Array.isArray(row.option)||row.type==='attachmentV2'||
+    (row.option!==null&&['date','amount'].includes(row.type)));
 type Template=z.infer<typeof control>[];
 const field=z.object({id:OperationKey,type:OperationKey,value:z.union([z.string().trim().min(1),z.array(OperationKey).min(1)]),
   currency:z.literal('CNY').optional()}).strict();
@@ -84,7 +87,7 @@ export function createFeishuApproval(options:Options){
     for(const value of values){
       const original=current.find(row=>row.id===value.id);
       if(original?.type!==value.type)throw Error('feishu_control_changed');
-      if(value.type==='radioV2'&&!original.option.some(option=>option.value===value.value))throw Error('unknown_option');
+      if(value.type==='radioV2'&&(!Array.isArray(original.option)||!original.option.some(option=>option.value===value.value)))throw Error('unknown_option');
       if(value.type==='amount'&&(typeof value.value!=='string'||!/^\d+\.\d{2}$/.test(value.value)||!/[1-9]/.test(value.value)||value.currency!=='CNY'))throw Error('invalid_amount');
     }
     const body={approval_code:approvalCode,...user,form:JSON.stringify(values),uuid:z.string().uuid().parse(uuid)};

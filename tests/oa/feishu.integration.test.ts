@@ -95,3 +95,28 @@ test('two tenants keep separate application tokens and an ambiguous send is neve
     await expect(adapter.list(1,2000,'same')).rejects.toThrow('invalid_cursor');
   }
 });
+
+test('date, currency and attachment settings stay bound to the preview',async()=>{
+  const template=controls.map(row=>{
+    if(row.type==='amount')return {...row,option:{currencyRange:['CNY'],isCapital:true}};
+    if(row.type==='date')return {...row,option:{dateCheckType:0}};
+    if(row.type==='attachmentV2')return {...row,option:null};
+    return row;
+  });
+  let form:unknown=template,posts=0;
+  const user={open_id:'member'};
+  const client=createFeishuApproval({tenant:'one',appId:'app',approvalCode:'template',
+    secret:()=>crypto.randomUUID(),allowed:()=>true,applicant:()=>user,async request(url){
+      if(url.endsWith('/internal'))return Response.json({code:0,tenant_access_token:'fixture',expire:300});
+      if(url.endsWith('/instances'))posts++;
+      return Response.json({code:0,data:{form:JSON.stringify(form)}});
+    }});
+  const saved=await client.definition();
+  expect(saved[11].option).toBeNull();
+  expect(saved[6].option).toEqual(template[6].option);
+  form=template.map(row=>row.type==='amount'?{...row,option:{currencyRange:['USD']}}:row);
+  await expect(client.feishuApproval(saved,user,fields,crypto.randomUUID())).rejects.toThrow('template_changed');
+  form=template.map(row=>row.type==='radioV2'?{...row,option:{}}:row);
+  await expect(client.definition()).rejects.toThrow();
+  expect(posts).toBe(0);
+});
