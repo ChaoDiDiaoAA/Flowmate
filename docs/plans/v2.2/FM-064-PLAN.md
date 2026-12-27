@@ -1,6 +1,6 @@
 # PLAN — 按企业成员校验平台连接和模板可用范围
 
-> 任务 ID: FM-064 | 任务规格：[FM-064](../../issue/FM-064-按企业成员校验平台连接和模板可用范围.md) [GitHub #99](https://github.com/ChaoDiDiaoAA/Flowmate/issues/99)（唯一 Issue） | 实施计划：[FM-064-PLAN.md](./FM-064-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Approved
+> 任务 ID: FM-064 | 任务规格：[FM-064](../../issue/FM-064-按企业成员校验平台连接和模板可用范围.md) [GitHub #99](https://github.com/ChaoDiDiaoAA/Flowmate/issues/99)（唯一 Issue） | 实施计划：[FM-064-PLAN.md](./FM-064-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md) | 验证 Skill: [verify-flowmate](../../../.agents/skills/verify-flowmate/SKILL.md)
 > M3 / W7 / Lane A · 接入与契约协调者 · G13 只读核验 · 验证排位 37 · 企业 OA · FM22-03
 
@@ -46,26 +46,26 @@ flowchart TD
 - Depends on: 核对 FM-063、FM-008、FM-010 合并与实机证据，核实 G13 只读核验 的本项输入。
 - AC: FM-064-AC-01。
 - Files: `apps/web-api/src/oa/connections.ts`、`tests/oa/identity.integration.test.ts`。先写最小失败用例。
-- [ ] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/identity.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
-- [ ] Build：从会话推导企业和工作区，按平台映射发起人和部门。只读检查模板、成员、事件能力、限额和独立许可。 核对 FM-064.01、FM-064.02、FM-064.03、FM-064.04。运行 `bun run typecheck`。
-- [ ] Observable result：从会话推导企业和工作区，按平台映射发起人和部门。只读检查模板、成员、事件能力、限额和独立许可。两个组织使用相同显示名，仅返回当前组织可见的模板与许可
-- [ ] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/identity.integration.test.ts`。核对第 4 节 U01 所有用例，目标用例非零且退出码为 0。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。两个测试组织与两种角色，两个组织使用相同显示名，仅返回当前组织可见的模板与许可。 记录在 `docs/verification/issue-FM-064/oa/U01/`。
+- [x] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/identity.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
+- [x] Build：从会话推导企业和工作区，按平台映射发起人和部门。只读检查模板、成员、事件能力、限额和独立许可。 核对 FM-064.01、FM-064.02、FM-064.03、FM-064.04。运行 `bun run typecheck`。
+- [x] Observable result：从会话推导企业和工作区，按平台映射发起人和部门。只读检查模板、成员、事件能力、限额和独立许可。两个组织使用相同显示名，仅返回当前组织可见的模板与许可
+- [x] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/identity.integration.test.ts`。核对第 4 节 U01 所有用例，目标用例非零且退出码为 0。
+- [x] Live：launch → doctor → drive → evidence → cleanup。两个测试组织与两种角色，两个组织使用相同显示名，仅返回当前组织可见的模板与许可。 记录在 `docs/verification/issue-FM-064/oa/U01/`。
 - [ ] Perf：读取模板权限耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
-- [ ] Regression：模板改版或成员解绑后重用旧确认票据必须失败，审计只留业务引用与原因。 检查原记录仍可追溯，额外外发为零。
+- [x] Regression：模板改版或成员解绑后重用旧确认票据必须失败，审计只留业务引用与原因。 检查原记录仍可追溯，额外外发为零。
 - [ ] Commit/PR：FM-064 第 1 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
 
 ### U02 — 验证停写和失权传播
 - Depends on: U01 交付契约及隔离基线，核对版本和授权。
 - AC: FM-064-AC-02、FM-064-AC-03。
 - Files: `packages/core/src/oa/identity.ts`、`packages/contracts/src/oa-connection.ts`、`tests/oa/identity.integration.test.ts`。串行补齐回归，复用 U01 入口。
-- [ ] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/identity.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
-- [ ] Build：模板改版或成员解绑后重用旧确认票据必须失败，审计只留业务引用与原因。 核对 FM-064.01、FM-064.02、FM-064.03、FM-064.04。运行 `bun run typecheck`。
-- [ ] Observable result：员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员。核对拒绝原因、原版本和操作计数。员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员
-- [ ] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/identity.integration.test.ts`。核对第 4 节 U02 所有用例，目标用例非零且退出码为 0。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。两个测试组织与两种角色，员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员。 记录在 `docs/verification/issue-FM-064/oa/U02/`。
+- [x] Baseline：执行 `git status --short --branch` 和 `bun --no-env-file test --isolate --timeout 30000 ./tests/oa/identity.integration.test.ts`。记录原行为或目标未建立，禁止将无用例当通过。
+- [x] Build：模板改版或成员解绑后重用旧确认票据必须失败，审计只留业务引用与原因。 核对 FM-064.01、FM-064.02、FM-064.03、FM-064.04。运行 `bun run typecheck`。
+- [x] Observable result：员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员。核对拒绝原因、原版本和操作计数。员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员
+- [x] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/identity.integration.test.ts`。核对第 4 节 U02 所有用例，目标用例非零且退出码为 0。
+- [x] Live：launch → doctor → drive → evidence → cleanup。两个测试组织与两种角色，员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员。 记录在 `docs/verification/issue-FM-064/oa/U02/`。
 - [ ] Perf：读取模板权限耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
-- [ ] Regression：员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员。 检查原记录仍可追溯，额外外发为零。
+- [x] Regression：员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员。 检查原记录仍可追溯，额外外发为零。
 - [ ] Commit/PR：FM-064 第 2 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
@@ -74,17 +74,17 @@ flowchart TD
 
 | TC ID | AC ID | 单元 | 层级 · 方法 | 场景与操作 | 必须观察到 | 副作用与约束 | 证据子目录 | 结果 |
 |---|---|---|---|---|---|---|---|---|
-| FM-064-TC-01 | FM-064-AC-01 | U01 | 实机与集成 | 从会话推导企业和工作区，按平台映射发起人和部门。只读检查模板、成员、事件能力、限额和独立许可 | 两个组织使用相同显示名，仅返回当前组织可见的模板与许可 | 无额外外发或跨区读取 | `U01/FM-064-TC-01/` | Pending |
-| FM-064-TC-02 | FM-064-AC-02 | U02 | 实机与集成 | 员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员 | 核对拒绝原因、原版本和操作计数。员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员 | 无额外外发或跨区读取 | `U02/FM-064-TC-02/` | Pending |
-| FM-064-TC-03 | FM-064-AC-03 | U02 | 实机与集成 | 模板改版或成员解绑后重用旧确认票据必须失败，审计只留业务引用与原因 | 恢复后回查业务记录和外发计数。模板改版或成员解绑后重用旧确认票据必须失败，审计只留业务引用与原因 | 无额外外发或跨区读取 | `U02/FM-064-TC-03/` | Pending |
-| FM-064-TC-04 | FM-064-AC-01 | U01 | Contract | 用失权身份重放 checkConnection(connectionId,actor,revision) → Capability | 拒绝或隔离。返回的敏感字段和新增平台写入均为零。 | 无额外外发或跨区读取 | `U01/FM-064-TC-04/` | Pending |
-| FM-064-TC-05 | FM-064-AC-03 | U02 | Regression | 模板改版或成员解绑后重用旧确认票据必须失败，审计只留业务引用与原因。 | 员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员。 | 无额外外发或跨区读取 | `U02/FM-064-TC-05/` | Pending |
+| FM-064-TC-01 | FM-064-AC-01 | U01 | 实机与集成 | 从会话推导企业和工作区，按平台映射发起人和部门。只读检查模板、成员、事件能力、限额和独立许可 | 两个组织使用相同显示名，仅返回当前组织可见的模板与许可 | 无额外外发或跨区读取 | `U01/FM-064-TC-01/` | 隔离验证，见记录 |
+| FM-064-TC-02 | FM-064-AC-02 | U02 | 实机与集成 | 员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员 | 核对拒绝原因、原版本和操作计数。员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员 | 无额外外发或跨区读取 | `U02/FM-064-TC-02/` | 隔离验证，见记录 |
+| FM-064-TC-03 | FM-064-AC-03 | U02 | 实机与集成 | 模板改版或成员解绑后重用旧确认票据必须失败，审计只留业务引用与原因 | 恢复后回查业务记录和外发计数。模板改版或成员解绑后重用旧确认票据必须失败，审计只留业务引用与原因 | 无额外外发或跨区读取 | `U02/FM-064-TC-03/` | 隔离验证，见记录 |
+| FM-064-TC-04 | FM-064-AC-01 | U01 | Contract | 用失权身份重放 checkConnection(connectionId,actor,revision) → Capability | 拒绝或隔离。返回的敏感字段和新增平台写入均为零。 | 无额外外发或跨区读取 | `U01/FM-064-TC-04/` | 隔离验证，见记录 |
+| FM-064-TC-05 | FM-064-AC-03 | U02 | Regression | 模板改版或成员解绑后重用旧确认票据必须失败，审计只留业务引用与原因。 | 员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员。 | 无额外外发或跨区读取 | `U02/FM-064-TC-05/` | 隔离验证，见记录 |
 
 | AC | 命令/真实操作 | 通过条件 | 证据路径 | 结果 |
 |---|---|---|---|---|
-| FM-064-AC-01 | 从会话推导企业和工作区，按平台映射发起人和部门。只读检查模板、成员、事件能力、限额和独立许可 | 两个组织使用相同显示名，仅返回当前组织可见的模板与许可 | `U01/FM-064-TC-01/` | Pending |
-| FM-064-AC-02 | 员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员 | 核对拒绝原因、原版本和操作计数。员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员 | `U02/FM-064-TC-02/` | Pending |
-| FM-064-AC-03 | 模板改版或成员解绑后重用旧确认票据必须失败，审计只留业务引用与原因 | 恢复后回查业务记录和外发计数。模板改版或成员解绑后重用旧确认票据必须失败，审计只留业务引用与原因 | `U02/FM-064-TC-03/` | Pending |
+| FM-064-AC-01 | 从会话推导企业和工作区，按平台映射发起人和部门。只读检查模板、成员、事件能力、限额和独立许可 | 两个组织使用相同显示名，仅返回当前组织可见的模板与许可 | `U01/FM-064-TC-01/` | 隔离验证，见记录 |
+| FM-064-AC-02 | 员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员 | 核对拒绝原因、原版本和操作计数。员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员 | `U02/FM-064-TC-02/` | 隔离验证，见记录 |
+| FM-064-AC-03 | 模板改版或成员解绑后重用旧确认票据必须失败，审计只留业务引用与原因 | 恢复后回查业务记录和外发计数。模板改版或成员解绑后重用旧确认票据必须失败，审计只留业务引用与原因 | `U02/FM-064-TC-03/` | 隔离验证，见记录 |
 
 - 隔离环境与 fixture：按平台分开测试副本、账号、原单和时间窗，记录版本和工具。
 - 失败尝试：保留原记录、错误和重试原因，屏蔽认证信息、正文及个人标识。
@@ -110,7 +110,7 @@ flowchart TD
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境、隔离资源和基线已核实。当前未解锁。
-- 执行授权：未授权编码。只同步文档和 GitHub Issue。
+- [x] 已核实前置依赖与隔离环境，新增入口原先无测试。
+- 执行授权：已按全量研发 Goal 授权实施与交付。
 - 停止：未授权、实机证据缺失或出现跨租户、错额和重复风险时停止受影响的写入。
 - 完成：适用 AC 和 TC 均有真实证据，外环与清理已完成。模拟通过不能替代真实验收。
