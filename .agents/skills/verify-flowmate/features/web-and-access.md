@@ -25,6 +25,10 @@ node node_modules/@playwright/test/cli.js test tests/desktop/service-mode.e2e.te
 
 每条命令检查退出码、测试数量、失败和跳过原因。对照[开发总控](../../../../docs/architecture/DEVELOP.md)中每项证据。检查临时浏览器配置、桌面进程、数据库和监听是否释放。
 
+## W10 逐入口复验
+
+运行 `bun --no-env-file test --isolate --timeout 30000 ./tests/web/route-coverage.integration.test.ts ./tests/desktop/entry-coverage.integration.test.ts`。按[逐路由记录](../../../../docs/verification/issue-FM-078/entry-coverage/windows-20261228/results.md)检查挂载、请求与重载。占位数仅用于历史比较。授权失效后，带财务参数的深链不应发起团队读取。断连时重开桌面快捷指令，原单不再可见，审批入口禁用。组件夹具与真实 Electron 分开举证。
+
 ## W6 迁移和回切预检
 
 仅使用合成旧服务 SQLite 副本与一次性 PG。按[隔离实测](../../../../docs/verification/issue-FM-059/contracts/windows-20261227/results.md)运行 [pa-cutover](../../../../tests/journeys/pa-cutover.integration.test.ts)。先核对实例、写者、卷和原投递，再修改目标原件版本，确认拒绝切换。还原后录入补充进度，确认拒绝回切。该脚本只做预检，禁止据此报告生产迁移完成。
@@ -35,7 +39,7 @@ node node_modules/@playwright/test/cli.js test tests/desktop/service-mode.e2e.te
 
 ## W8 企业审批
 
-1. 配置隔离服务的受信身份和审批工作区。Web 从团队菜单或「全部功能」进入 OA 审批。桌面在已授权服务的 Electron 会话中用 Ctrl+K 进入。主进程读取 FLOWMATE_OA_ORIGIN，生产仅接受 HTTPS 服务根地址。未配置或缺财务身份时入口禁用。
+1. 配置隔离服务的受信身份和审批工作区。宽屏 Web 打开「快捷指令」，窄屏与移动端打开「全部功能」，再选「OA 审批」。桌面在已授权服务的 Electron 会话中用 Ctrl+K 进入。主进程读取 FLOWMATE_OA_ORIGIN，生产仅接受 HTTPS 服务根地址。未配置或缺财务身份时入口禁用。
 2. 财务按平台打开原申请，核对来源、实例和上次核验。经办人从本人列表打开同一会话。手机补件、电脑回看旧版本。丢响应后按原键查询，不能再次发送。撤权后刷新，正文应消失。
 3. 使用空白隔离 PG 逐个运行 tests/oa/ 下的测试文件。每次使用独立测试库和普通应用角色，禁止连接正式库。FM_OA_RECEIPT_UI=1 额外在 Chrome 挂载四端组件。缺 FM_TEST_DB 时跳过的数据库用例须单独运行。
 4. 参照[停写恢复](../../../../docs/operations/oa-recovery.md)中断隔离数据库，重新挂载原测试卷。FM_TEST_OA_PROVIDER 分别指定 feishu、dingtalk。用 FM_REOPEN_TEST=1 比较在途状态和原回执。没有原测试库时不得使用此参数。

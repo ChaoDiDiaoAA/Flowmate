@@ -18,6 +18,8 @@ node node_modules/@playwright/test/cli.js test tests/desktop/research.e2e.test.t
 if ($LASTEXITCODE -ne 0) { throw '研究验收失败，保留诊断。' }
 ```
 
+核对导出冲突时原文件内容不变，报告仍可读。随后取消导出，状态显示「已取消导出」，上一条错误提示消失。
+
 ## 补充路径
 
 在 44cdecf 上复测研究用例。修改计划后再确认，核对报告中的引用按钮能定位原文，导出的 Markdown 保留原句与引用末尾。重启后核对没有重复请求。
