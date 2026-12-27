@@ -1,6 +1,6 @@
 # PLAN — 实测团队评测委托与试验目录隔离
 
-> 任务 ID: FM-044 | 任务规格：[FM-044](../../issue/FM-044-实测团队评测委托与试验目录隔离.md) [GitHub #79](https://github.com/ChaoDiDiaoAA/Flowmate/issues/79)（唯一 Issue） | 实施计划：[PLAN.md](./FM-044-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
+> 任务 ID: FM-044 | 任务规格：[FM-044](../../issue/FM-044-实测团队评测委托与试验目录隔离.md) [GitHub #79](https://github.com/ChaoDiDiaoAA/Flowmate/issues/79)（唯一 Issue） | 实施计划：[PLAN.md](./FM-044-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #185](https://github.com/ChaoDiDiaoAA/Flowmate/pull/185) · 01d665e<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L460) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M3 / W7 / Lane E · 原型验证负责人 · G7 回归 · 验证排位 36 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -87,7 +87,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-044-TC-08。从「定义相同对照输入」触发一次并观察「同名数据集在两个组织中无跨根读写」。记录 U01/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U01 前后，测排队与启动耗时、恢复时间、峰值内存、孤立写入数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，两个组织交叉读写、目录逸出、密钥透传、取消后仍写入生产或未确认停止即复用进程均判失败。 检查 U01/after。
-- [ ] Commit/PR：FM-044-U01「定义相同对照输入」关联 FM-044，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-044-U01「定义相同对照输入」关联 FM-044，高风险，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 比较进程与恢复
 
@@ -101,7 +101,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-044-TC-05。在隔离环境为两个组织各跑正常、取消、丢响应试验。核对试验根和生产副作用，记录启动开销、恢复时间、峰值内存、排队和错误样本。给出可复跑结论和获胜方案的边界。 记录 U02/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U02 前后，测排队与启动耗时、恢复时间、峰值内存、孤立写入数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，让组织乙读取甲的试验根，在停止未确认时请求复用执行进程。跨组织返回零结果，旧进程不能提前分给新试验。 检查 U02/after。
-- [ ] Commit/PR：FM-044-U02「比较进程与恢复」关联 FM-044，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-044-U02「比较进程与恢复」关联 FM-044，高风险，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -156,7 +156,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。复查匿名化、评分超时、零作业、证据保留和版本一致性，交给 49。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-045](../../issue/FM-045-让桌面和团队端按真实分母核验评测结果.md) [#80](https://github.com/ChaoDiDiaoAA/Flowmate/issues/80) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
 - [ ] 未来获授权的研发 Goal 执行本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。
 
 ## 6. 风险、迁移与回滚

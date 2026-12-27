@@ -1,6 +1,6 @@
 # PLAN — 让桌面和团队端按真实分母核验评测结果
 
-> 任务 ID: FM-045 | 任务规格：[FM-045](../../issue/FM-045-让桌面和团队端按真实分母核验评测结果.md) [GitHub #80](https://github.com/ChaoDiDiaoAA/Flowmate/issues/80)（唯一 Issue） | 实施计划：[PLAN.md](./FM-045-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
+> 任务 ID: FM-045 | 任务规格：[FM-045](../../issue/FM-045-让桌面和团队端按真实分母核验评测结果.md) [GitHub #80](https://github.com/ChaoDiDiaoAA/Flowmate/issues/80)（唯一 Issue） | 实施计划：[PLAN.md](./FM-045-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #187](https://github.com/ChaoDiDiaoAA/Flowmate/pull/187) · 51e8bbe<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L462) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M3 / W7 / Lane E · 评测负责人 · G7 回归 · 验证排位 37 · 常规验证<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -122,7 +122,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-045-TC-24。从「固定评测输入」触发一次并观察「能按执行号查回运行，取消未确认前不复用资源」。记录 U01/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U01 前后，测报告读取 p95、指标计算耗时和重复执行数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，没有适用机会时禁止除零或填满分。报告已保存不代表通过。其他组织不得查看轨迹，停止未确认时不宣称已取消。 检查 U01/after。
-- [ ] Commit/PR：FM-045-U01「固定评测输入」关联 FM-045，常规，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-045-U01「固定评测输入」关联 FM-045，常规，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 区分评分分母
 
@@ -136,7 +136,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-045-TC-25。从「区分评分分母」触发一次并观察「39/40 可定位 T29，未评分不计为满分」。记录 U02/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U02 前后，测报告读取 p95、指标计算耗时和重复执行数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，固化数据集、执行器、评分器与评分版本。门禁状态与报告保存状态独立。 检查 U02/after。
-- [ ] Commit/PR：FM-045-U02「区分评分分母」关联 FM-045，常规，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-045-U02「区分评分分母」关联 FM-045，常规，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U03 — 展示可复算指标
 
@@ -150,7 +150,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-045-TC-06。以 E-40 对照 40 次试验、T29、9 类 39 项，核对 39/40 分母含义。另用适用机会不等于试验数的测试集和超时评分器执行真实隔离试验，对照原始报告、运行号和页面值。 记录 U03/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U03 前后，测报告读取 p95、指标计算耗时和重复执行数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，增加一个没有适用机会的指标并令一项评分超时。前者显示不适用，后者保留超时原因，均不能填成满分。 检查 U03/after。
-- [ ] Commit/PR：FM-045-U03「展示可复算指标」关联 FM-045，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-045-U03「展示可复算指标」关联 FM-045，常规，建议第 3 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -230,8 +230,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。复查匿名化、评分超时、零作业、证据保留和版本一致性，交给 49。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-046](../../issue/FM-046-把运行反馈转为受审样本并按版本发布回归基准.md) [#81](https://github.com/ChaoDiDiaoAA/Flowmate/issues/81)、[FM-047](../../issue/FM-047-按授权导出脱敏评测证据并恢复失败的传输.md) [#82](https://github.com/ChaoDiDiaoAA/Flowmate/issues/82) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 已按研发 Goal 在本地检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 

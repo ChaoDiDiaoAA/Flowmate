@@ -22,6 +22,19 @@
 
 在 40eb261 复验[切换预检](web-and-access.md)和[百票恢复](invoice-review.md)。常规路径 43 项、迁移与存储 85 项、百票恢复 1 项通过。专机补测保留在各自计划。
 
+## W7 评测、工程检查和连接授权
+
+在 3d9ef01 复验。先按下表核对专用环境，再运行对应文件。常规与评测场景 46 项、独立 PG 连接回归 1 项通过。主线完整回归结果见[开发总控](../../../../docs/architecture/DEVELOP.md)。
+
+| 入口 | 操作与判据 |
+|---|---|
+| [委托](../../../../tests/experiments/evaluation-delegation.integration.test.ts) | 两组织相同数据集各跑正常、取消和丢响应，核对原请求、停止回执和进程退出 |
+| [桌面](../../../../tests/desktop/evaluation.e2e.test.ts) 与[评分](../../../../tests/evaluation/evaluation-results.integration.test.ts) | E-40 按全部 40 次试验核对 39 次通过，T29 保留超时。机会指标独立核算 |
+| [团队回归](../../../../tests/evaluation/benchmark-publication.integration.test.ts) | 修改验收条件后拒绝旧审核及执行号。核对原始失败和唯一发布版本 |
+| [按授权导出](../../../../tests/evaluation/evaluation-export.integration.test.ts) | 默认仅用回环服务。真实 Langfuse 只用独立测试项目。确认无敏感字段，原号查回不重复发送 |
+| [工程检查](../../../../tests/verification/ci-checks.integration.test.ts) | 受控失败应阻断，零用例、零作业与待审批均不得记为通过 |
+| [OA 连接](../../../../tests/oa/identity.integration.test.ts) | 需独立 FM_TEST_DB 和对应临时角色。缺库记跳过，另按专项实测 |
+
 ## 日常检查与专项交接
 
 原有三份配方记录历史实测。以下是执行要求，不代表已通过。日常命令与分片见[工程测试](../../../../tests/README.md)，用例选择见[分流定义](../../../../scripts/ci-tests.ts)。每条 PR 必跑路径均需真实通过。
