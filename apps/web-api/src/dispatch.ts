@@ -34,7 +34,10 @@ export async function queryOperation(request: Request, principal: Principal, rea
   }
   const initial = await read();
   if (!initial) return failure(404, 'not_found');
-  if (!streaming) return Response.json({ operation: initial.operation }, { headers: { 'Cache-Control': 'no-store' } });
+  if (!Number.isSafeInteger(initial.sequence) || initial.sequence < 1) return failure(503, 'unavailable');
+  if (!streaming) return Response.json({ operation: initial.operation }, {
+    headers: { 'Cache-Control': 'no-store', 'X-Flowmate-Sequence': String(initial.sequence) },
+  });
 
   const cancelled = new AbortController();
   const signal = AbortSignal.any([request.signal, cancelled.signal, AbortSignal.timeout(30000)]);

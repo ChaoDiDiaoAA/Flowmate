@@ -3,6 +3,7 @@ import { OperationKey, OperationSchema, OperationNoticeSchema, type Operation } 
 export function observeOperation(requestId: string, deliver: (operation: Operation | null) => void) {
   const url = '/api/v1/operations/' + encodeURIComponent(OperationKey.parse(requestId));
   let after = 0;
+  let announced = 0;
   let expectedId: string | undefined;
   let events: EventSource | undefined;
   let pending: AbortController | undefined;
@@ -44,6 +45,12 @@ export function observeOperation(requestId: string, deliver: (operation: Operati
         return;
       }
       expectedId = operation.operationId;
+      // A notice only wakes the reader. Only an authorized snapshot can bridge a gap.
+      const sequence = Number(result.headers.get('X-Flowmate-Sequence'));
+      if (!Number.isSafeInteger(sequence) || sequence < Math.max(1, after, announced)) {
+        throw Error('Waiting for the current operation revision');
+      }
+      after = sequence;
       deliver(operation);
       if (stopped || operation.state === 'committed' || operation.state === 'rejected') return stop();
       if (operation.state === 'unknown') throw Error('Outcome is not confirmed');
@@ -56,7 +63,7 @@ export function observeOperation(requestId: string, deliver: (operation: Operati
         catch { stream.close(); events = undefined; retry = setTimeout(reconcile, 1000); return; }
         if (frame.requestId !== requestId || frame.operationId !== expectedId || event.lastEventId !== String(frame.sequence)) return;
         if (frame.sequence <= after) return;
-        after = frame.sequence;
+        announced = frame.sequence;
         void reconcile();
       };
       stream.onerror = () => {
