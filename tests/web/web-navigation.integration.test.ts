@@ -56,6 +56,10 @@ test('one build checks identity before navigation and isolates reading settings'
       await page.route('**/api/v1/works/41',route=>route.fulfill({json:{work:{workId:41,revision:2},items:[{}]}}));
       await page.route('**/api/v2/workspaces/selected/invoices/71/trace',route=>route.fulfill({json:{workId:'41',itemId:'7'}}));
       await visit('/b/team');
+      await heading('团队管理');
+      const identityControls = /登录|注册|退出|切换组织|切换账号/;
+      expect(await page.locator('body').ariaSnapshot()).not.toMatch(identityControls);
+      expect(await page.locator('body').innerText()).not.toMatch(identityControls);
       await page.getByRole('button',{name:'OA 审批',exact:true}).click();
       await page.getByRole('button',{name:'查看申请 A71'}).click();
       await page.getByText('FS71',{exact:true}).waitFor();
@@ -128,7 +132,20 @@ test('one build checks identity before navigation and isolates reading settings'
       expect(await page.getByRole('switch').isChecked()).toBe(false);
       role = '';
       await page.reload();
-      await heading('请先登录');
+      await heading('工作区访问受限');
+      expect(await page.locator('body').ariaSnapshot()).not.toMatch(identityControls);
+      expect(await page.getByRole('switch').count()).toBe(0);
+      role = 'finance';
+      await page.getByRole('button', { name: '重新检查' }).click();
+      await heading('我的');
+      role = '';
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await heading('工作区访问受限');
+      expect(await page.getByRole('switch').count()).toBe(0);
+      expect(await page.title()).not.toContain('我的');
+      role = 'applicant';
+      await page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true })));
+      await heading('无法打开页面');
       expect(api.every(call => call === 'GET /api/v1/me')).toBe(true);
     } finally { await browser.close(); }
   } finally { await server.stop(true); }
