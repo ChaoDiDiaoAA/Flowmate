@@ -6,7 +6,7 @@
 > **任务规格模板**：[Issue](C:/Users/yyc/.codex/instructions/github-issue-template.md) · [本地唯一规格](../issue/) ｜ **实施计划模板**：[PLAN.md](C:/Users/yyc/.codex/instructions/PLAN.md)。实施与测试合并在 [76 份独立计划](../plans/v2.2/) 中。不另建同任务 SPEC。<br>
 > **技能库**：`C:/Users/yyc/.codex/plugins/cache/cursor-plugins/pstack/0.15.51/skills/` ｜ **项目验证 Skill**：`.agents/skills/verify-flowmate/SKILL.md` 桌面与四端演示配方 ｜ **证据目录**：`docs/verification/`，已验项见第五章<br>
 > **交付门禁**：按全量 Goal 授权执行本地等价检查、实机、OCR 及自动合并，不执行远程 CI。独立企业试点与正式发布另核准。
-> **当前状态**：v2.2.8 已完成 W0–W5。55 项已关闭，21 项 Open。M2 待 W6 迁移与冷启动联验。下一项 #94。#89 的 TC-10、11、12 Windows 电源实机待补测，不阻塞。
+> **当前状态**：v2.2.8 已完成 W0–W6。57 项已关闭，19 项 Open。M2 已按确认范围通过。W7 入口为 #79 和 #83。#89 的 TC-10 至 TC-12、#95 的 TC-11 至 TC-13 均为 Windows 专机待补测项，不阻塞。
 
 **从哪里读起。** 先看第五章的授权、依赖与证据，再从第二章进入规格。无任务前置的是 01 和 03。01 扩展验证入口，03 独立复现老故障。02 已完成四端静态基线，正式业务路径按各波验收。
 
@@ -455,8 +455,8 @@ flowchart TD
 | W5 | [FM-034 删除清理](../issue/FM-034-删除私人目录时立即失效并防止同名重建串读.md) [#69](https://github.com/ChaoDiDiaoAA/Flowmate/issues/69) | W · Serial-Gate | `packages/core/src/openviking/sync.ts` 等 6 项 | 33 | 37 | 重复清理和旧事件均不影响同名新目录。 | 已交付 / PR #175 / 主线通过 |
 | W5 | [FM-037 报告引文](../issue/FM-037-交付可逐项复核的研究报告与部分结果.md) [#72](https://github.com/ChaoDiDiaoAA/Flowmate/issues/72) | R · Parallel | `packages/core/src/research/synthesis-tools.ts` 等 8 项 | 36、31 | 27、34、61 | 部分结论可辨认，失效引文不开放，重复确认不产生第二版。 | 已交付 / PR #176 / 主线通过 |
 | W5 | [FM-061 事项记忆](../issue/FM-061-限定自托管事项记忆与来源授权.md) [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96) | H · Parallel | `apps/cloud-openviking-transfer.ts` 等 7 项 | 19、33、52 | 37 | 撤销来源或更换实例后旧索引不允许复活偏好，默认不采集任何发票。 | 已交付 / PR #178 / 主线通过 |
-| W6 | [FM-059 存量迁移](../issue/FM-059-核验旧服务端数据迁移与回切.md) [#94](https://github.com/ChaoDiDiaoAA/Flowmate/issues/94) | Z · pstack Gate | `scripts/self-hosted/transfer-workspace.ts` 等 2 项 | 24、52、53、54 | 无 | 首次新写入前可验证旧路由回切。已有新增进度时必须先核验增量与反向导入，禁止旧快照覆盖。 | 已确认 / 无 / 待验 |
-| W6 | [FM-060 百票冷启动](../issue/FM-060-联验百票冷启动与未知外部效果.md) [#95](https://github.com/ChaoDiDiaoAA/Flowmate/issues/95) | V · pstack Gate | `tests/journeys/windows-pa-recovery.e2e.test.ts` 等 2 项 | 27、42、43、56、57、58、59、61 | 无 | 给 W47 注入已接收但响应丢失。补投同一 deliveryId，业务只见一个回执，模型增量为零。 | 已确认 / 无 / 待验 |
+| W6 | [FM-059 存量迁移](../issue/FM-059-核验旧服务端数据迁移与回切.md) [#94](https://github.com/ChaoDiDiaoAA/Flowmate/issues/94) | Z · pstack Gate | `scripts/self-hosted/transfer-workspace.ts` 等 2 项 | 24、52、53、54 | 无 | 首次新写入前可验证旧路由回切。已有新增进度时必须先核验增量与反向导入，禁止旧快照覆盖。 | 已交付 / PR #181 / 主线通过 |
+| W6 | [FM-060 百票冷启动](../issue/FM-060-联验百票冷启动与未知外部效果.md) [#95](https://github.com/ChaoDiDiaoAA/Flowmate/issues/95) | V · pstack Gate | `tests/journeys/windows-pa-recovery.e2e.test.ts` 等 2 项 | 27、42、43、56、57、58、59、61 | 无 | 给 W47 注入已接收但响应丢失。补投同一 deliveryId，业务只见一个回执，模型增量为零。 | 已交付 / PR #182、#183 / 主线通过 |
 | W7 | [FM-044 评测委托](../issue/FM-044-实测团队评测委托与试验目录隔离.md) [#79](https://github.com/ChaoDiDiaoAA/Flowmate/issues/79) | E · pstack Gate | `tests/experiments/evaluation-delegation.integration.test.ts` 等 3 项 | 10 | 48 | 两组织结果互不可见，试验结束无在途写入。 | 已确认 / 无 / 待验 |
 | W7 | [FM-048 工程检查](../issue/FM-048-在持续集成中分开验证工程回归与受限实机任务.md) [#83](https://github.com/ChaoDiDiaoAA/Flowmate/issues/83) | V · pstack Gate | `scripts/test.ts` 等 4 项 | 06、07 | 44、45 | 受控失败能阻断，零作业和缺凭据不显示为通过。 | 已确认 / 无 / 待验 |
 | W7 | [FM-045 评分分母](../issue/FM-045-让桌面和团队端按真实分母核验评测结果.md) [#80](https://github.com/ChaoDiDiaoAA/Flowmate/issues/80) | E · Parallel | `agent-eval/src/desktop/service.ts` 等 8 项 | 38、44 | 48、64 | 39/40 能查到失败 T29，分母不同的用例不会共用比率。 | 已确认 / 无 / 待验 |
@@ -734,6 +734,7 @@ FM 编号为本地主键。各行 GitHub 链接均来自远端回执。以后新
 | 2026-12-26 | W3 · M1 | main · 44cdecf，#54–57 和 [#146](https://github.com/ChaoDiDiaoAA/Flowmate/pull/146) 已合并 | Source Wave 核对五份配方。Live Pass 在同版运行 bun --no-env-file run test，单元 1704/3、集成 3108/65、E2E 170/5（通过/跳过），零失败。热重载和面板拖动在本次整套运行通过。Triage 为 changed，补入[补件回查](../../.agents/skills/verify-flowmate/features/web-and-access.md)。 | G4 双主体、双客户端验证通过。手机断线后电脑查回原号，其他主体和撤权终端拒绝读取。G9 和 G10 第一段已复核。M1 通过，进入 W4。#89 电源实测待补测。远程 CI 未执行。 |
 | 2026-12-27 | W4 · M2 | main · d31d22a，PR #148–163 已合并 | Source Wave 复核五份配方。Live Pass 通过 5 项隔离检查、3 项桌面、6 项静态、24 项权限与布局，批次 07 主线复验通过。完整本地 bun --no-env-file run test 返回 0，单元 1704/3、集成 3150/72、E2E 171/6（通过/跳过），零失败。Triage 为 changed，修订受信终端接线说明和补件按钮名称。 | G5 批次、G10 恢复与 G12 来源完成隔离验证。移动端为触控视口，常驻宿主、实体手机与 Figma 分开核验。#89 电源待补测。远程 CI 未执行。 |
 | 2026-12-27 | W5 · M2 | main · 57d1997，PR #165–179 已合并 | Source Wave 检查 5 份功能配方。Live Pass 通过隔离 5 项、桌面 3 项、静态 6 项、权限与布局 24 项、目录 5 项。#177 修复 101 条输入批次。首轮完整测试在 773492b 有 1 项桌面失败，#179 恢复首条会话入口并验证标题确认。修复后 bun --no-env-file run test 返回 0，单元 1704/3、集成 3184/74、E2E 171/6（通过/跳过），零失败。Triage 为 changed，补充旧会话、目录清理和研究报告验证。 | 55 项已关闭，W6 先核对 #94。#89 电源实机待补测，不阻塞。常驻宿主、实体手机、性能对照与 Figma 仍按各项记录另验。远程 CI 未执行。 |
+| 2026-12-27 | W6 · M2 | main · 40eb261，PR #181、#182、#183 已合并 | Source Wave 核对 5 份配方。Live Pass 常规 43 项、迁移与存储 85 项、百票冷启动 1 项通过。#182 的隐藏窗口取帧失败，#183 改为软件离屏绘制后主线两组通过。完整本地测试单元 1704/3、集成 3185/75、E2E 171/7（通过/跳过），0 失败。Triage 为 changed，补充切换预检和百票恢复。 | 57 项已关闭。#89 TC-10 至 TC-12 和 #95 TC-11 至 TC-13 待专机补测，均获准不阻塞。未进行生产迁移。远程 CI 未执行。 |
 
 定向复验记录。`bun --no-env-file test --isolate --timeout 30000 ./tests/core/resources/resources.integration.test.ts -t "optional-invoice-"` 在 8a40de1 通过 4 项，失败 0 项，6.36 秒。后续完整文件 36 项和桌面资源 4 项均通过，见 FM-003 证据。历史轮次与数字不是本版进度。
 
@@ -741,7 +742,7 @@ FM 编号为本地主键。各行 GitHub 链接均来自远端回执。以后新
 
 **启动判断。** 先核实规格确认、总控批准、独立 PLAN 路径与批准记录。再核对前一里程碑、本行全部直接前置、共享资源与验证基线。每项前置默认要求 Merged 且相应门禁通过。仅在明确授权、标明适用版本和下游范围后，可用 LocalVerified 代替指定合并条件。当前没有此类授权。所有任务均非 Ready。M0、M1、M2 分别指第一章 G0、G4（含 G9、G10 起始段）、G6（含 G11） 的放行记录。
 
-[计划目录](../plans/v2.2/)按 FM 编号平铺，数字依次为 U、AC、TC。76 个节点、161 条直接依赖、218 个实施单元、959 项 AC、1432 个 TC。均为计划量。2026-12-27 回读 GitHub。已交付 55 项，其余按依赖推进。
+[计划目录](../plans/v2.2/)按 FM 编号平铺，数字依次为 U、AC、TC。76 个节点、161 条直接依赖、218 个实施单元、959 项 AC、1432 个 TC。均为计划量。2026-12-27 回读 GitHub。已交付 57 项，其余按依赖推进。
 
 | 版本/Wave | 任务 ID | 唯一规格（Issue 或 SPEC.md） | PLAN.md 路径/批准 | 依赖门禁 | 本地验收证据 | Commit | PR/CI | 远端状态 |
 |---|---|---|---|---|---|---|---|---|
@@ -800,8 +801,8 @@ FM 编号为本地主键。各行 GitHub 链接均来自远端回执。以后新
 | 2.2.8 / W5 | FM-034 | [FM-034 删除清理](../issue/FM-034-删除私人目录时立即失效并防止同名重建串读.md) | [PLAN](../plans/v2.2/FM-034-PLAN.md) · Done / 已合并 · 3/11/18 | M1＋33 | [实测](../verification/issue-FM-034/contracts/windows-20261227/results.md) | 0b590b2 | [#175](https://github.com/ChaoDiDiaoAA/Flowmate/pull/175) / 远程未执行 | [#69](https://github.com/ChaoDiDiaoAA/Flowmate/issues/69) · Closed |
 | 2.2.8 / W5 | FM-037 | [FM-037 报告引文](../issue/FM-037-交付可逐项复核的研究报告与部分结果.md) | [PLAN](../plans/v2.2/FM-037-PLAN.md) · Done / 已合并 · 3/17/27 | M1＋36、31 | [实测](../verification/issue-FM-037/contracts/windows-20261227/results.md) | d245e1c | [#176](https://github.com/ChaoDiDiaoAA/Flowmate/pull/176) / 远程未执行 | [#72](https://github.com/ChaoDiDiaoAA/Flowmate/issues/72) · Closed |
 | 2.2.8 / W5 | FM-061 | [FM-061 事项记忆](../issue/FM-061-限定自托管事项记忆与来源授权.md) | [PLAN](../plans/v2.2/FM-061-PLAN.md) · Done / 已合并 · 3/26/35 | M1＋19、33、52 | [实测](../verification/issue-FM-061/contracts/windows-20261227/results.md) | 773492b | [#178](https://github.com/ChaoDiDiaoAA/Flowmate/pull/178) / 远程未执行 | [#96](https://github.com/ChaoDiDiaoAA/Flowmate/issues/96) · Closed |
-| 2.2.8 / W6 | FM-059 | [FM-059 存量迁移](../issue/FM-059-核验旧服务端数据迁移与回切.md) | [PLAN](../plans/v2.2/FM-059-PLAN.md) · Approved / 未实施 · 3/8/11 | M1＋24、52、53、54 | 待验 · `docs/verification/issue-FM-059/live/` | 无 | 无 / 未执行 | [#94](https://github.com/ChaoDiDiaoAA/Flowmate/issues/94) · Open |
-| 2.2.8 / W6 | FM-060 | [FM-060 百票冷启动](../issue/FM-060-联验百票冷启动与未知外部效果.md) | [PLAN](../plans/v2.2/FM-060-PLAN.md) · Approved / 未实施 · 3/12/28 | M1＋27、42、43、56、57、58、59、61 | 待验 · `docs/verification/issue-FM-060/live/` | 无 | 无 / 未执行 | [#95](https://github.com/ChaoDiDiaoAA/Flowmate/issues/95) · Open |
+| 2.2.8 / W6 | FM-059 | [FM-059 存量迁移](../issue/FM-059-核验旧服务端数据迁移与回切.md) | [PLAN](../plans/v2.2/FM-059-PLAN.md) · Done / 已合并 · 3/8/11 | M1＋24、52、53、54 | [实测](../verification/issue-FM-059/contracts/windows-20261227/results.md) | a7c5594 | [#181](https://github.com/ChaoDiDiaoAA/Flowmate/pull/181) / 远程未执行 | [#94](https://github.com/ChaoDiDiaoAA/Flowmate/issues/94) · Closed |
+| 2.2.8 / W6 | FM-060 | [FM-060 百票冷启动](../issue/FM-060-联验百票冷启动与未知外部效果.md) | [PLAN](../plans/v2.2/FM-060-PLAN.md) · Done / 已合并 · 3/12/28 | M1＋27、42、43、56、57、58、59、61 | [实测](../verification/issue-FM-060/live/windows-20261227/results.md) | 6ab6463、40eb261 | [#182](https://github.com/ChaoDiDiaoAA/Flowmate/pull/182)＋[#183](https://github.com/ChaoDiDiaoAA/Flowmate/pull/183) / 远程未执行 | [#95](https://github.com/ChaoDiDiaoAA/Flowmate/issues/95) · Closed |
 | 2.2.8 / W7 | FM-044 | [FM-044 评测委托](../issue/FM-044-实测团队评测委托与试验目录隔离.md) | [PLAN](../plans/v2.2/FM-044-PLAN.md) · Approved / 未实施 · 2/7/9 | M2＋10 | 待验 · `docs/verification/issue-FM-044/regression/` | 无 | 无 / 未执行 | [#79](https://github.com/ChaoDiDiaoAA/Flowmate/issues/79) · Open |
 | 2.2.8 / W7 | FM-048 | [FM-048 工程检查](../issue/FM-048-在持续集成中分开验证工程回归与受限实机任务.md) | [PLAN](../plans/v2.2/FM-048-PLAN.md) · Approved / 未实施 · 2/7/9 | M2＋06、07 | 待验 · `docs/verification/issue-FM-048/regression/` | 无 | 无 / 未执行 | [#83](https://github.com/ChaoDiDiaoAA/Flowmate/issues/83) · Open |
 | 2.2.8 / W7 | FM-045 | [FM-045 评分分母](../issue/FM-045-让桌面和团队端按真实分母核验评测结果.md) | [PLAN](../plans/v2.2/FM-045-PLAN.md) · Approved / 未实施 · 3/15/26 | M2＋38、44 | 待验 · `docs/verification/issue-FM-045/regression/` | 无 | 无 / 未执行 | [#80](https://github.com/ChaoDiDiaoAA/Flowmate/issues/80) · Open |
