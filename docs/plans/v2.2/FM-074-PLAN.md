@@ -1,6 +1,6 @@
 # PLAN — 分别验证双平台故障矩阵和会话回归
 
-> 任务 ID: FM-074 | 任务规格：[FM-074](../../issue/FM-074-分别验证双平台故障矩阵和会话回归.md) [GitHub #109](https://github.com/ChaoDiDiaoAA/Flowmate/issues/109)（唯一 Issue） | 实施计划：[FM-074-PLAN.md](./FM-074-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified
+> 任务 ID: FM-074 | 任务规格：[FM-074](../../issue/FM-074-分别验证双平台故障矩阵和会话回归.md) [GitHub #109](https://github.com/ChaoDiDiaoAA/Flowmate/issues/109)（唯一 Issue） | 实施计划：[FM-074-PLAN.md](./FM-074-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #209](https://github.com/ChaoDiDiaoAA/Flowmate/pull/209) · 8224b61
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md) | 验证 Skill: [verify-flowmate](../../../.agents/skills/verify-flowmate/SKILL.md)
 > M3 / W8 / Lane V · 验证协调者 · G15 四端与故障 · 验证排位 46 · 企业 OA · FM22-06
 
@@ -86,10 +86,10 @@ flowchart TD
 - [x] Build：按平台隔离账号、申请和回执。逐行执行 O01 至 O16 和 OA-D01 至 OA-D06，保留失败尝试和版本。 核对 62 至 73 的内部接口与 FS、DT 各六项。运行 `bun run typecheck`。
 - [x] Observable result：飞书-O01 · 已接受候选，尚未关联处置凭证。创建草稿受阻，平台调用 0
 - [x] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/fault-matrix.integration.test.ts`。核对第 4 节 U01 所有用例，目标用例非零且退出码为 0。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。两个隔离平台副本及四端，两平台分别列出通过、阻塞、未测与失败，检查四端同一回执，不复用另一平台结果。 记录在 `docs/verification/issue-FM-074/oa/U01/`。
+- [x] Live：launch → doctor → drive → evidence → cleanup。两个隔离平台副本及四端，两平台分别列出通过、阻塞、未测与失败，检查四端同一回执，不复用另一平台结果。 记录在 `docs/verification/issue-FM-074/oa/U01/`。
 - [ ] Perf：故障回放耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
 - [x] Regression：模拟关闭读权限、旧事件晚到和断电恢复，检查原有百票、记忆与会话无回归。 检查原记录仍可追溯，额外外发为零。
-- [ ] Commit/PR：FM-074 第 1 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
+- [x] Commit/PR：FM-074 第 1 单元已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 核对 32 个故障及会话证据
 - Depends on: U01 交付契约及隔离基线，核对版本和授权。
@@ -99,10 +99,10 @@ flowchart TD
 - [x] Build：模拟关闭读权限、旧事件晚到和断电恢复，检查原有百票、记忆与会话无回归。 核对 62 至 73 的内部接口与 FS、DT 各六项。运行 `bun run typecheck`。
 - [x] Observable result：钉钉-O01 · 已接受候选，尚未关联处置凭证。创建草稿受阻，平台调用 0
 - [x] Unit：`bun --no-env-file test --isolate --timeout 30000 ./tests/oa/fault-matrix.integration.test.ts`。核对第 4 节 U02 所有用例，目标用例非零且退出码为 0。
-- [ ] Live：launch → doctor → drive → evidence → cleanup。两个隔离平台副本及四端，删去钉钉 O05 的实例核验证据，汇总只能阻断相关行及下游，不得以飞书记录补足。 记录在 `docs/verification/issue-FM-074/oa/U02/`。
+- [x] Live：launch → doctor → drive → evidence → cleanup。两个隔离平台副本及四端，删去钉钉 O05 的实例核验证据，汇总只能阻断相关行及下游，不得以飞书记录补足。 记录在 `docs/verification/issue-FM-074/oa/U02/`。
 - [ ] Perf：故障回放耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
 - [x] Regression：删去钉钉 O05 的实例核验证据，汇总只能阻断相关行及下游，不得以飞书记录补足。 检查原记录仍可追溯，额外外发为零。
-- [ ] Commit/PR：FM-074 第 2 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
+- [x] Commit/PR：FM-074 第 2 单元已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -195,7 +195,7 @@ flowchart TD
 - 隔离环境与 fixture：按平台分开测试副本、账号、原单和时间窗，记录版本和工具。
 - 失败尝试：保留原记录、错误和重试原因，屏蔽认证信息、正文及个人标识。
 - 清理：仅回收测试进程和副本。复查未决事项与原始数据。
-- 未验证/阻塞：当前未执行。真实平台创建、正式审批和受控试点须单独授权。
+- 未验证/阻塞：隔离检查已执行，见实测记录。真实平台创建、正式审批和受控试点须单独授权。
 
 **v2.2.8 交接复验。** 原 97 个样例加 6 个个人 OA 样例和 1 个团队样例，共 104 个预置场景。新上传的动态会话不计入固定分母。S98 与 S102 同为 1286 元，核对 FM-231 和 FM-240 不串单。S99 查 DT-832，S100 验重复事件，S101 验离线回查，S103 验钉钉部门。S10235 对应团队申请 FM-235，仅授权管理视图可见。全新隔离工作区中，用内置合成票核对 FP-1001、W48、113 元、FM-236、FS-836 与 S10236。预置编号只用于演示。生产按显式绑定查原票和原事项，禁止用会话号推算申请号。
 
@@ -203,8 +203,8 @@ flowchart TD
 
 - Feature Map 影响：双平台故障。Wave 或大功能完成后进入 Source Wave → Live Pass → Triage。核对 双平台故障 的失败记录、恢复步骤和权限变化。 同版复验并回写地图、缺口和 G15 四端与故障，缺陷另立 Issue。
 - Doc Drift / Harness Gap：按真实配方更正并重跑。Product Gap：单独登记缺陷，外环不修产品。
-- [ ] 将结果、证据与剩余风险同步到 [FM-074](../../issue/FM-074-分别验证双平台故障矩阵和会话回归.md) [#109](https://github.com/ChaoDiDiaoAA/Flowmate/issues/109) 和 [总控](../../architecture/DEVELOP.md)，核对下游 75 的解锁条件。
-- [ ] 分别记录本地、实机、OCR、提交、PR、CI、主线合并和关单。未来执行须按有效授权办理，不执行远程 CI。
+- [x] 将结果、证据与剩余风险同步到 [FM-074](../../issue/FM-074-分别验证双平台故障矩阵和会话回归.md) [#109](https://github.com/ChaoDiDiaoAA/Flowmate/issues/109) 和 [总控](../../architecture/DEVELOP.md)，核对下游 75 的解锁条件。
+- [x] 分别记录本地、实机、OCR、提交、PR、CI、主线合并和关单。远程 CI 未执行。
 
 ## 6. 风险、迁移与回滚
 

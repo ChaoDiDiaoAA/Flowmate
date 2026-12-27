@@ -1,6 +1,6 @@
 # PLAN — 持久化平台事件并按实例详情确认状态
 
-> 任务 ID: FM-070 | 任务规格：[FM-070](../../issue/FM-070-持久化平台事件并按实例详情确认状态.md) [GitHub #105](https://github.com/ChaoDiDiaoAA/Flowmate/issues/105)（唯一 Issue） | 实施计划：[FM-070-PLAN.md](./FM-070-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified
+> 任务 ID: FM-070 | 任务规格：[FM-070](../../issue/FM-070-持久化平台事件并按实例详情确认状态.md) [GitHub #105](https://github.com/ChaoDiDiaoAA/Flowmate/issues/105)（唯一 Issue） | 实施计划：[FM-070-PLAN.md](./FM-070-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #197](https://github.com/ChaoDiDiaoAA/Flowmate/pull/197) · 60de25b
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md) | 验证 Skill: [verify-flowmate](../../../.agents/skills/verify-flowmate/SKILL.md)
 > M3 / W8 / Lane O · 审批领域负责人 · G14 受理与回写 · 验证排位 43 · 企业 OA · FM22-06
 
@@ -52,7 +52,7 @@ flowchart TD
 - [x] Live：launch → doctor → drive → evidence → cleanup。长连接回放和独立 inbox，同一事件到达三次只产生一次有效转换，任务通过但实例未完成时保持审批中。 记录在 `docs/verification/issue-FM-070/oa/U01/`。
 - [ ] Perf：接收一条通知耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
 - [x] Regression：断开事件通道后使用 67 的只读补查，恢复后重放同一实例不重复写入。 检查原记录仍可追溯，额外外发为零。
-- [ ] Commit/PR：FM-070 第 1 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
+- [x] Commit/PR：FM-070 第 1 单元已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 复核平台详情与离线缺口
 - Depends on: U01 交付契约及隔离基线，核对版本和授权。
@@ -65,7 +65,7 @@ flowchart TD
 - [x] Live：launch → doctor → drive → evidence → cleanup。长连接回放和独立 inbox，跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功。 记录在 `docs/verification/issue-FM-070/oa/U02/`。
 - [ ] Perf：接收一条通知耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
 - [x] Regression：跨组织、未知来源、过期实例或写库失败时不得更新决定。落库失败不能记录为处理成功。 检查原记录仍可追溯，额外外发为零。
-- [ ] Commit/PR：FM-070 第 2 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
+- [x] Commit/PR：FM-070 第 2 单元已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -88,14 +88,14 @@ flowchart TD
 - 隔离环境与 fixture：按平台分开测试副本、账号、原单和时间窗，记录版本和工具。
 - 失败尝试：保留原记录、错误和重试原因，屏蔽认证信息、正文及个人标识。
 - 清理：仅回收测试进程和副本。复查未决事项与原始数据。
-- 未验证/阻塞：当前未执行。真实平台创建、正式审批和受控试点须单独授权。
+- 未验证/阻塞：隔离检查已执行，见实测记录。真实平台创建、正式审批和受控试点须单独授权。
 
 ## 5. Outer Loop 与交付
 
 - Feature Map 影响：事件核验。Wave 或大功能完成后进入 Source Wave → Live Pass → Triage。核对 事件核验 的失败记录、恢复步骤和权限变化。 同版复验并回写地图、缺口和 G14 受理与回写，缺陷另立 Issue。
 - Doc Drift / Harness Gap：按真实配方更正并重跑。Product Gap：单独登记缺陷，外环不修产品。
-- [ ] 将结果、证据与剩余风险同步到 [FM-070](../../issue/FM-070-持久化平台事件并按实例详情确认状态.md) [#105](https://github.com/ChaoDiDiaoAA/Flowmate/issues/105) 和 [总控](../../architecture/DEVELOP.md)，核对下游 71 的解锁条件。
-- [ ] 分别记录本地、实机、OCR、提交、PR、CI、主线合并和关单。未来执行须按有效授权办理，不执行远程 CI。
+- [x] 将结果、证据与剩余风险同步到 [FM-070](../../issue/FM-070-持久化平台事件并按实例详情确认状态.md) [#105](https://github.com/ChaoDiDiaoAA/Flowmate/issues/105) 和 [总控](../../architecture/DEVELOP.md)，核对下游 71 的解锁条件。
+- [x] 分别记录本地、实机、OCR、提交、PR、CI、主线合并和关单。远程 CI 未执行。
 
 ## 6. 风险、迁移与回滚
 
