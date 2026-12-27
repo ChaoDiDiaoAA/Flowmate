@@ -1,0 +1,8 @@
+.replay-approval { max-width: 46rem; padding: 1.5rem; margin: auto; background: Canvas; color: CanvasText; border-radius: 12px; font: 15px/1.6 "Microsoft YaHei", sans-serif; }
+.replay-approval fieldset { border: 1px solid #aebdc2; border-radius: 10px; padding: 1rem; min-width: 0; }
+.replay-approval legend { font-weight: 600; }
+.replay-approval textarea { display: block; box-sizing: border-box; width: 100%; margin: .3rem 0 1rem; font: inherit; padding: .5rem; border-radius: 6px; }
+.replay-approval button { min-height: 44px; border: 1px solid #20573f; background: Canvas; color: CanvasText; font: inherit; padding: .5rem 1rem; border-radius: 8px; margin: .25rem .5rem .25rem 0; }
+.replay-approval button:last-child { color: white; background: #20573f; }
+.replay-approval button:disabled { opacity: .5; }
+.replay-approval [role=status] { min-height: 1.6em; overflow-wrap: anywhere; }
