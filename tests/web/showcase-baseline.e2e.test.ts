@@ -3,6 +3,18 @@ import { baselineErrors, showcase } from '../support/finance-scenarios.ts';
 
 test.use({ channel: 'chrome' });
 for (const surface of ['desktop', 'b', 'c', 'mobile'] as const) {
+  test(surface + ' keeps equal totals bound to separate source documents', async ({ page }, info) => {
+    await page.setViewportSize(surface === 'mobile' ? { width: 390, height: 844 } : { width: 1440, height: 930 });
+    const demo = await showcase(page, surface, info);
+    try {
+      for (const [id, state] of [[98, 'source'], [102, 'source'], [98, 'return']] as const) {
+        await demo.openExample(id);
+        await demo.captureBaseline(id, state);
+      }
+    } finally { await demo.cleanup(); }
+  });
+}
+for (const surface of ['desktop', 'b', 'c', 'mobile'] as const) {
   test(surface + ' static sample index and evidence replay', async ({ page }, info) => {
     const mobile = surface === 'mobile';
     await page.setViewportSize(mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 });
