@@ -1,6 +1,6 @@
 # PLAN — 按企业成员校验平台连接和模板可用范围
 
-> 任务 ID: FM-064 | 任务规格：[FM-064](../../issue/FM-064-按企业成员校验平台连接和模板可用范围.md) [GitHub #99](https://github.com/ChaoDiDiaoAA/Flowmate/issues/99)（唯一 Issue） | 实施计划：[FM-064-PLAN.md](./FM-064-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified
+> 任务 ID: FM-064 | 任务规格：[FM-064](../../issue/FM-064-按企业成员校验平台连接和模板可用范围.md) [GitHub #99](https://github.com/ChaoDiDiaoAA/Flowmate/issues/99)（唯一 Issue） | 实施计划：[FM-064-PLAN.md](./FM-064-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #188](https://github.com/ChaoDiDiaoAA/Flowmate/pull/188) · e6e6d00
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md) | 验证 Skill: [verify-flowmate](../../../.agents/skills/verify-flowmate/SKILL.md)
 > M3 / W7 / Lane A · 接入与契约协调者 · G13 只读核验 · 验证排位 37 · 企业 OA · FM22-03
 
@@ -53,7 +53,7 @@ flowchart TD
 - [x] Live：launch → doctor → drive → evidence → cleanup。两个测试组织与两种角色，两个组织使用相同显示名，仅返回当前组织可见的模板与许可。 记录在 `docs/verification/issue-FM-064/oa/U01/`。
 - [ ] Perf：读取模板权限耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
 - [x] Regression：模板改版或成员解绑后重用旧确认票据必须失败，审计只留业务引用与原因。 检查原记录仍可追溯，额外外发为零。
-- [ ] Commit/PR：FM-064 第 1 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
+- [x] Commit/PR：FM-064 第 1 单元已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 验证停写和失权传播
 - Depends on: U01 交付契约及隔离基线，核对版本和授权。
@@ -66,7 +66,7 @@ flowchart TD
 - [x] Live：launch → doctor → drive → evidence → cleanup。两个测试组织与两种角色，员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员。 记录在 `docs/verification/issue-FM-064/oa/U02/`。
 - [ ] Perf：读取模板权限耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
 - [x] Regression：员工离职或部门变更时旧草稿冻结。越权查询不返回字段、令牌和绑定人员。 检查原记录仍可追溯，额外外发为零。
-- [ ] Commit/PR：FM-064 第 2 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
+- [x] Commit/PR：FM-064 第 2 单元已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -95,8 +95,8 @@ flowchart TD
 
 - Feature Map 影响：连接与身份。Wave 或大功能完成后进入 Source Wave → Live Pass → Triage。核对 连接与身份 的失败记录、恢复步骤和权限变化。 同版复验并回写地图、缺口和 G13 只读核验，缺陷另立 Issue。
 - Doc Drift / Harness Gap：按真实配方更正并重跑。Product Gap：单独登记缺陷，外环不修产品。
-- [ ] 将结果、证据与剩余风险同步到 [FM-064](../../issue/FM-064-按企业成员校验平台连接和模板可用范围.md) [#99](https://github.com/ChaoDiDiaoAA/Flowmate/issues/99) 和 [总控](../../architecture/DEVELOP.md)，核对下游 65、66、75 的解锁条件。
-- [ ] 分别记录本地、实机、OCR、提交、PR、CI、主线合并和关单。未来执行须按有效授权办理，不执行远程 CI。
+- [x] 将结果、证据与剩余风险同步到 [FM-064](../../issue/FM-064-按企业成员校验平台连接和模板可用范围.md) [#99](https://github.com/ChaoDiDiaoAA/Flowmate/issues/99) 和 [总控](../../architecture/DEVELOP.md)，核对下游 65、66、75 的解锁条件。
+- [x] 分别记录本地、实机、OCR、提交、PR、CI、主线合并和关单。未来执行须按有效授权办理，不执行远程 CI。
 
 ## 6. 风险、迁移与回滚
 

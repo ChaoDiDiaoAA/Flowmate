@@ -29,6 +29,10 @@ node node_modules/@playwright/test/cli.js test tests/desktop/service-mode.e2e.te
 
 仅使用合成旧服务 SQLite 副本与一次性 PG。按[隔离实测](../../../../docs/verification/issue-FM-059/contracts/windows-20261227/results.md)运行 [pa-cutover](../../../../tests/journeys/pa-cutover.integration.test.ts)。先核对实例、写者、卷和原投递，再修改目标原件版本，确认拒绝切换。还原后录入补充进度，确认拒绝回切。该脚本只做预检，禁止据此报告生产迁移完成。
 
+## W7 授权与撤权
+
+使用隔离会话读取同组织报告，撤权后刷新，确认页面不再显示执行明细。导出按原目标和操作号读取。按[连接证据](../../../../docs/verification/issue-FM-064/oa/windows-20261227/results.md)准备两个组织，使用相同成员号和不同平台绑定，修改部门及模板版本，旧确认必须冻结。检查发件箱与原生实例计数不变。组件和路由的隔离验证不能代替正式宿主注册。
+
 ## Gotchas
 
 身份测试使用受控授权。跨组织授权不能替代研究资料、私有历史及每个业务写入点的独立核验。原件与解析不能靠同名配对。旧库归属只在专属副本中试迁移，不对当前产品库运行。正式部署未配置企业身份源时，不能把页面拒绝状态记成真实登录通过。

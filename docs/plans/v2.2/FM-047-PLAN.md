@@ -1,6 +1,6 @@
 # PLAN — 按授权导出脱敏评测证据并恢复失败的传输
 
-> 任务 ID: FM-047 | 任务规格：[FM-047](../../issue/FM-047-按授权导出脱敏评测证据并恢复失败的传输.md) [GitHub #82](https://github.com/ChaoDiDiaoAA/Flowmate/issues/82)（唯一 Issue） | 实施计划：[PLAN.md](./FM-047-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
+> 任务 ID: FM-047 | 任务规格：[FM-047](../../issue/FM-047-按授权导出脱敏评测证据并恢复失败的传输.md) [GitHub #82](https://github.com/ChaoDiDiaoAA/Flowmate/issues/82)（唯一 Issue） | 实施计划：[PLAN.md](./FM-047-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #190](https://github.com/ChaoDiDiaoAA/Flowmate/pull/190) · 3d9ef01<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L465) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M3 / W7 / Lane X · 评测负责人 · G7 回归 · 验证排位 38 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -114,7 +114,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-047-TC-16。从「隔离本地报告与外发资格」触发一次并观察「未配置或命中禁发字段时外发数为零」。记录 U01/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U01 前后，测扫描及传输耗时、实际外发字节和重复远端对象数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，未配置端点、无授权或扫描不通过时不外发。导出中断保留本地报告和原成绩，查明远端接收状态后才能恢复。 检查 U01/after。
-- [ ] Commit/PR：FM-047-U01「隔离本地报告与外发资格」关联 FM-047，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-047-U01「隔离本地报告与外发资格」关联 FM-047，高风险，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 核对传输身份
 
@@ -128,7 +128,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-047-TC-17。从「核对传输身份」触发一次并观察「重复恢复无多余远端对象，本地报告不丢失」。记录 U02/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U02 前后，测扫描及传输耗时、实际外发字节和重复远端对象数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，本地报告先保存，外发资格与导出状态独立。重复恢复须核实远端对象。 检查 U02/after。
-- [ ] Commit/PR：FM-047-U02「核对传输身份」关联 FM-047，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-047-U02「核对传输身份」关联 FM-047，高风险，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U03 — 区分本地成功与外发待查
 
@@ -142,7 +142,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-047-TC-06。在获准沙箱中用含合成密钥标记的试验检查脱敏，提供一组未授权访问。中断传输后核对本地报告仍可读，恢复后按执行号比对远端对象数量和允许字段。缺沙箱单列待验。 记录 U03/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U03 前后，测扫描及传输耗时、实际外发字节和重复远端对象数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，向禁止外发的字段写入合成秘密标记并撤掉导出授权。检查发送次数为零，本地原报告仍在，证据只记检测结果。 检查 U03/after。
-- [ ] Commit/PR：FM-047-U03「区分本地成功与外发待查」关联 FM-047，常规，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-047-U03「区分本地成功与外发待查」关联 FM-047，常规，建议第 3 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -210,8 +210,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。复查匿名化、评分超时、零作业、证据保留和版本一致性，交给 49。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-049](../../issue/FM-049-按四端实机证据复核全量场景和外环缺口.md) [#84](https://github.com/ChaoDiDiaoAA/Flowmate/issues/84) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 已按研发 Goal 在本地检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 
