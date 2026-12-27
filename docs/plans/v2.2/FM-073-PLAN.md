@@ -1,6 +1,6 @@
 # PLAN — 让 C 端和手机从原待办补件并查看回执
 
-> 任务 ID: FM-073 | 任务规格：[FM-073](../../issue/FM-073-让 C 端和手机从原待办补件并查看回执.md) [GitHub #108](https://github.com/ChaoDiDiaoAA/Flowmate/issues/108)（唯一 Issue） | 实施计划：[FM-073-PLAN.md](./FM-073-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified
+> 任务 ID: FM-073 | 任务规格：[FM-073](../../issue/FM-073-让 C 端和手机从原待办补件并查看回执.md) [GitHub #108](https://github.com/ChaoDiDiaoAA/Flowmate/issues/108)（唯一 Issue） | 实施计划：[FM-073-PLAN.md](./FM-073-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #200](https://github.com/ChaoDiDiaoAA/Flowmate/pull/200) · 20edd3c
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md) | 验证 Skill: [verify-flowmate](../../../.agents/skills/verify-flowmate/SKILL.md)
 > M3 / W8 / Lane W · 工作区与记忆负责人 · G15 四端与故障 · 验证排位 45 · 企业 OA · FM22-06
 
@@ -56,7 +56,7 @@ flowchart TD
 - [x] Live：launch → doctor → drive → evidence → cleanup。电脑、手机和限速网络，手机补件后电脑看到同一申请新版本。返回原会话仍能回看旧实例和原件。 记录在 `docs/verification/issue-FM-073/oa/U01/`。
 - [ ] Perf：390 像素宽下切页 20 次，比较首屏、滚动位置、重复提交次数与订阅残留。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
 - [x] Regression：切到另一申请再收到旧响应，当前页面不串单。真实决定仅在原生平台完成。 检查原记录仍可追溯，额外外发为零。
-- [ ] Commit/PR：FM-073 第 1 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
+- [x] Commit/PR：FM-073 第 1 单元已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 验证窄屏断线后回到原会话
 - Depends on: U01 交付契约及隔离基线，核对版本和授权。
@@ -69,7 +69,7 @@ flowchart TD
 - [x] Live：launch → doctor → drive → evidence → cleanup。电脑、手机和限速网络，撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览。 记录在 `docs/verification/issue-FM-073/oa/U02/`。
 - [ ] Perf：390 像素宽下切页 20 次，比较首屏、滚动位置、重复提交次数与订阅残留。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
 - [x] Regression：撤权后返回页面不显示缓存正文。过期确认保留可编辑输入并要求重新预览。 检查原记录仍可追溯，额外外发为零。
-- [ ] Commit/PR：FM-073 第 2 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
+- [x] Commit/PR：FM-073 第 2 单元已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -92,7 +92,7 @@ flowchart TD
 - 隔离环境与 fixture：按平台分开测试副本、账号、原单和时间窗，记录版本和工具。
 - 失败尝试：保留原记录、错误和重试原因，屏蔽认证信息、正文及个人标识。
 - 清理：仅回收测试进程和副本。复查未决事项与原始数据。
-- 未验证/阻塞：当前未执行。真实平台创建、正式审批和受控试点须单独授权。
+- 未验证/阻塞：隔离检查已执行，见实测记录。真实平台创建、正式审批和受控试点须单独授权。
 
 **v2.2.8 交接复验。** S98 与 S102 同为 1286 元，核对 FM-231 和 FM-240 不串单。S99 查 DT-832，S100 验重复事件，S101 验离线回查，S103 验钉钉部门。S10235 对应团队申请 FM-235，仅授权管理视图可见。全新隔离工作区中，用内置合成票核对 FP-1001、W48、113 元、FM-236、FS-836 与 S10236。预置编号只用于演示。生产按显式绑定查原票和原事项，禁止用会话号推算申请号。
 
@@ -100,8 +100,8 @@ flowchart TD
 
 - Feature Map 影响：个人申请。Wave 或大功能完成后进入 Source Wave → Live Pass → Triage。核对 个人申请 的失败记录、恢复步骤和权限变化。 同版复验并回写地图、缺口和 G15 四端与故障，缺陷另立 Issue。
 - Doc Drift / Harness Gap：按真实配方更正并重跑。Product Gap：单独登记缺陷，外环不修产品。
-- [ ] 将结果、证据与剩余风险同步到 [FM-073](../../issue/FM-073-让 C 端和手机从原待办补件并查看回执.md) [#108](https://github.com/ChaoDiDiaoAA/Flowmate/issues/108) 和 [总控](../../architecture/DEVELOP.md)，核对下游 74 的解锁条件。
-- [ ] 分别记录本地、实机、OCR、提交、PR、CI、主线合并和关单。未来执行须按有效授权办理，不执行远程 CI。
+- [x] 将结果、证据与剩余风险同步到 [FM-073](../../issue/FM-073-让 C 端和手机从原待办补件并查看回执.md) [#108](https://github.com/ChaoDiDiaoAA/Flowmate/issues/108) 和 [总控](../../architecture/DEVELOP.md)，核对下游 74 的解锁条件。
+- [x] 分别记录本地、实机、OCR、提交、PR、CI、主线合并和关单。远程 CI 未执行。
 
 ## 6. 风险、迁移与回滚
 

@@ -1,6 +1,6 @@
 # PLAN — 核对在途申请并演练停写撤权与恢复
 
-> 任务 ID: FM-076 | 任务规格：[FM-076](../../issue/FM-076-核对在途申请并演练停写撤权与恢复.md) [GitHub #111](https://github.com/ChaoDiDiaoAA/Flowmate/issues/111)（唯一 Issue） | 实施计划：[FM-076-PLAN.md](./FM-076-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified
+> 任务 ID: FM-076 | 任务规格：[FM-076](../../issue/FM-076-核对在途申请并演练停写撤权与恢复.md) [GitHub #111](https://github.com/ChaoDiDiaoAA/Flowmate/issues/111)（唯一 Issue） | 实施计划：[FM-076-PLAN.md](./FM-076-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #207](https://github.com/ChaoDiDiaoAA/Flowmate/pull/207) · b7b2922
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md) | 验证 Skill: [verify-flowmate](../../../.agents/skills/verify-flowmate/SKILL.md)
 > M3 / W8 / Lane Z · 部署与迁移负责人 · G8 总验、G16 试点与停写 · 验证排位 48 · 企业 OA · FM22-08
 
@@ -52,7 +52,7 @@ flowchart TD
 - [ ] Live：launch → doctor → drive → evidence → cleanup。测试卷、未决申请和断网窗口，断电再启动没有新发送。获只读授权后按旧实例逐笔核实，审批回执和版本历史可追溯。 记录在 `docs/verification/issue-FM-076/oa/U01/`。
 - [ ] Perf：在途清单回读耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
 - [x] Regression：回退程序保留新增表、原凭证和未决队列。恢复前重新执行两端故障矩阵并核权。 检查原记录仍可追溯，额外外发为零。
-- [ ] Commit/PR：FM-076 第 1 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
+- [x] Commit/PR：FM-076 第 1 单元已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 演练只读恢复和程序回退
 - Depends on: U01 交付契约及隔离基线，核对版本和授权。
@@ -65,7 +65,7 @@ flowchart TD
 - [ ] Live：launch → doctor → drive → evidence → cleanup。测试卷、未决申请和断网窗口，未核清的 UNKNOWN、过期身份、老版本回执不得恢复外发或重放旧操作。 记录在 `docs/verification/issue-FM-076/oa/U02/`。
 - [ ] Perf：在途清单回读耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
 - [x] Regression：未核清的 UNKNOWN、过期身份、老版本回执不得恢复外发或重放旧操作。 检查原记录仍可追溯，额外外发为零。
-- [ ] Commit/PR：FM-076 第 2 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
+- [x] Commit/PR：FM-076 第 2 单元已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -88,14 +88,14 @@ flowchart TD
 - 隔离环境与 fixture：按平台分开测试副本、账号、原单和时间窗，记录版本和工具。
 - 失败尝试：保留原记录、错误和重试原因，屏蔽认证信息、正文及个人标识。
 - 清理：仅回收测试进程和副本。复查未决事项与原始数据。
-- 未验证/阻塞：当前未执行。真实平台创建、正式审批和受控试点须单独授权。
+- 未验证/阻塞：隔离检查已执行，见实测记录。真实平台创建、正式审批和受控试点须单独授权。
 
 ## 5. Outer Loop 与交付
 
 - Feature Map 影响：停写恢复。Wave 或大功能完成后进入 Source Wave → Live Pass → Triage。核对 停写恢复 的失败记录、恢复步骤和权限变化。 同版复验并回写地图、缺口和 G8 总验、G16 试点与停写，缺陷另立 Issue。
 - Doc Drift / Harness Gap：按真实配方更正并重跑。Product Gap：单独登记缺陷，外环不修产品。
-- [ ] 将结果、证据与剩余风险同步到 [FM-076](../../issue/FM-076-核对在途申请并演练停写撤权与恢复.md) [#111](https://github.com/ChaoDiDiaoAA/Flowmate/issues/111) 和 [总控](../../architecture/DEVELOP.md)，核对下游 49 的解锁条件。
-- [ ] 分别记录本地、实机、OCR、提交、PR、CI、主线合并和关单。未来执行须按有效授权办理，不执行远程 CI。
+- [x] 将结果、证据与剩余风险同步到 [FM-076](../../issue/FM-076-核对在途申请并演练停写撤权与恢复.md) [#111](https://github.com/ChaoDiDiaoAA/Flowmate/issues/111) 和 [总控](../../architecture/DEVELOP.md)，核对下游 49 的解锁条件。
+- [x] 分别记录本地、实机、OCR、提交、PR、CI、主线合并和关单。远程 CI 未执行。
 
 ## 6. 风险、迁移与回滚
 

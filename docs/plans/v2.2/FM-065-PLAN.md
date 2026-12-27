@@ -1,6 +1,6 @@
 # PLAN — 核验飞书原生审批模板和实例读写契约
 
-> 任务 ID: FM-065 | 任务规格：[FM-065](../../issue/FM-065-核验飞书原生审批模板和实例读写契约.md) [GitHub #100](https://github.com/ChaoDiDiaoAA/Flowmate/issues/100)（唯一 Issue） | 实施计划：[FM-065-PLAN.md](./FM-065-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified
+> 任务 ID: FM-065 | 任务规格：[FM-065](../../issue/FM-065-核验飞书原生审批模板和实例读写契约.md) [GitHub #100](https://github.com/ChaoDiDiaoAA/Flowmate/issues/100)（唯一 Issue） | 实施计划：[FM-065-PLAN.md](./FM-065-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #192](https://github.com/ChaoDiDiaoAA/Flowmate/pull/192) · 6efacd8
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md) | 验证 Skill: [verify-flowmate](../../../.agents/skills/verify-flowmate/SKILL.md)
 > M3 / W8 / Lane FS · 飞书适配负责人 · G13 只读核验 · 验证排位 39 · 企业 OA · FM22-03
 
@@ -51,7 +51,7 @@ flowchart TD
 - [ ] Live：launch → doctor → drive → evidence → cleanup。飞书测试企业和脱敏实例，只读查获准的测试原单，核对实例、审批人、金额和时间线。APPROVED 与原生结果一致。 记录在 `docs/verification/issue-FM-065/oa/U01/`。
 - [ ] Perf：按实例读详情耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
 - [x] Regression：模板必填变化时中止并刷新映射，重放旧事件不能覆盖当前详情。 检查原记录仍可追溯，额外外发为零。
-- [ ] Commit/PR：FM-065 第 1 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
+- [x] Commit/PR：FM-065 第 1 单元已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 校验控件投影与回执
 - Depends on: U01 交付契约及隔离基线，核对版本和授权。
@@ -64,7 +64,7 @@ flowchart TD
 - [ ] Live：launch → doctor → drive → evidence → cleanup。飞书测试企业和脱敏实例，HTTP 成功但业务码失败或缺 instance_code 时不得标为已创建。uuid 冲突转查原单。 记录在 `docs/verification/issue-FM-065/oa/U02/`。
 - [ ] Perf：按实例读详情耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
 - [x] Regression：HTTP 成功但业务码失败或缺 instance_code 时不得标为已创建。uuid 冲突转查原单。 检查原记录仍可追溯，额外外发为零。
-- [ ] Commit/PR：FM-065 第 2 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
+- [x] Commit/PR：FM-065 第 2 单元已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -87,14 +87,14 @@ flowchart TD
 - 隔离环境与 fixture：按平台分开测试副本、账号、原单和时间窗，记录版本和工具。
 - 失败尝试：保留原记录、错误和重试原因，屏蔽认证信息、正文及个人标识。
 - 清理：仅回收测试进程和副本。复查未决事项与原始数据。
-- 未验证/阻塞：当前未执行。真实平台创建、正式审批和受控试点须单独授权。
+- 未验证/阻塞：隔离检查已执行，见实测记录。真实平台创建、正式审批和受控试点须单独授权。
 
 ## 5. Outer Loop 与交付
 
 - Feature Map 影响：飞书适配。Wave 或大功能完成后进入 Source Wave → Live Pass → Triage。核对 飞书适配 的失败记录、恢复步骤和权限变化。 同版复验并回写地图、缺口和 G13 只读核验，缺陷另立 Issue。
 - Doc Drift / Harness Gap：按真实配方更正并重跑。Product Gap：单独登记缺陷，外环不修产品。
-- [ ] 将结果、证据与剩余风险同步到 [FM-065](../../issue/FM-065-核验飞书原生审批模板和实例读写契约.md) [#100](https://github.com/ChaoDiDiaoAA/Flowmate/issues/100) 和 [总控](../../architecture/DEVELOP.md)，核对下游 67、69 的解锁条件。
-- [ ] 分别记录本地、实机、OCR、提交、PR、CI、主线合并和关单。未来执行须按有效授权办理，不执行远程 CI。
+- [x] 将结果、证据与剩余风险同步到 [FM-065](../../issue/FM-065-核验飞书原生审批模板和实例读写契约.md) [#100](https://github.com/ChaoDiDiaoAA/Flowmate/issues/100) 和 [总控](../../architecture/DEVELOP.md)，核对下游 67、69 的解锁条件。
+- [x] 分别记录本地、实机、OCR、提交、PR、CI、主线合并和关单。远程 CI 未执行。
 
 ## 6. 风险、迁移与回滚
 

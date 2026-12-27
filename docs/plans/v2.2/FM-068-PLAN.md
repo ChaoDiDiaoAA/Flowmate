@@ -1,6 +1,6 @@
 # PLAN — 按费用占用规则创建草稿并确认唯一发送意图
 
-> 任务 ID: FM-068 | 任务规格：[FM-068](../../issue/FM-068-按费用占用规则创建草稿并确认唯一发送意图.md) [GitHub #103](https://github.com/ChaoDiDiaoAA/Flowmate/issues/103)（唯一 Issue） | 实施计划：[FM-068-PLAN.md](./FM-068-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified
+> 任务 ID: FM-068 | 任务规格：[FM-068](../../issue/FM-068-按费用占用规则创建草稿并确认唯一发送意图.md) [GitHub #103](https://github.com/ChaoDiDiaoAA/Flowmate/issues/103)（唯一 Issue） | 实施计划：[FM-068-PLAN.md](./FM-068-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #195](https://github.com/ChaoDiDiaoAA/Flowmate/pull/195) · a150e1c
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md) | 验证 Skill: [verify-flowmate](../../../.agents/skills/verify-flowmate/SKILL.md)
 > M3 / W8 / Lane O · 审批领域负责人 · G14 受理与回写 · 验证排位 41 · 企业 OA · FM22-05
 
@@ -53,7 +53,7 @@ flowchart TD
 - [x] Live：launch → doctor → drive → evidence → cleanup。同费用双账号双标签页，双击确认、两平台竞抢同一费用，仅一条有效申请链和一份发送意图。同键同参返回原回执。 记录在 `docs/verification/issue-FM-068/oa/U01/`。
 - [ ] Perf：本地确认事务耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
 - [x] Regression：提交响应丢失后按原键查询，模拟事务中断后申请和发件箱不可半提交。 检查原记录仍可追溯，额外外发为零。
-- [ ] Commit/PR：FM-068 第 1 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
+- [x] Commit/PR：FM-068 第 1 单元已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 原子受理并查回原回执
 - Depends on: U01 交付契约及隔离基线，核对版本和授权。
@@ -66,7 +66,7 @@ flowchart TD
 - [x] Live：launch → doctor → drive → evidence → cleanup。同费用双账号双标签页，换平台、换模板、确认过期或同键改正文时拒绝。202 仅表示 QUEUED。 记录在 `docs/verification/issue-FM-068/oa/U02/`。
 - [ ] Perf：本地确认事务耗时。同环境同输入对照 main 与候选版本，使用脱敏回放预热后测 20 次。中位数上升超过 10% 先复测归因，未解释回退不得放行。禁止压测企业接口。
 - [x] Regression：换平台、换模板、确认过期或同键改正文时拒绝。202 仅表示 QUEUED。 检查原记录仍可追溯，额外外发为零。
-- [ ] Commit/PR：FM-068 第 2 单元待执行。提交、PR、OCR、合并和关闭均无记录，远程 CI 未执行。
+- [x] Commit/PR：FM-068 第 2 单元已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -89,7 +89,7 @@ flowchart TD
 - 隔离环境与 fixture：按平台分开测试副本、账号、原单和时间窗，记录版本和工具。
 - 失败尝试：保留原记录、错误和重试原因，屏蔽认证信息、正文及个人标识。
 - 清理：仅回收测试进程和副本。复查未决事项与原始数据。
-- 未验证/阻塞：当前未执行。真实平台创建、正式审批和受控试点须单独授权。
+- 未验证/阻塞：隔离检查已执行，见实测记录。真实平台创建、正式审批和受控试点须单独授权。
 
 **v2.2.8 交接复验。** 全新隔离工作区中，用内置合成票核对 FP-1001、W48、113 元、FM-236、FS-836 与 S10236。预置编号只用于演示。生产按显式绑定查原票和原事项，禁止用会话号推算申请号。 W44 同额票不能改绑到 W48。
 
@@ -97,8 +97,8 @@ flowchart TD
 
 - Feature Map 影响：申请确认。Wave 或大功能完成后进入 Source Wave → Live Pass → Triage。核对 申请确认 的失败记录、恢复步骤和权限变化。 同版复验并回写地图、缺口和 G14 受理与回写，缺陷另立 Issue。
 - Doc Drift / Harness Gap：按真实配方更正并重跑。Product Gap：单独登记缺陷，外环不修产品。
-- [ ] 将结果、证据与剩余风险同步到 [FM-068](../../issue/FM-068-按费用占用规则创建草稿并确认唯一发送意图.md) [#103](https://github.com/ChaoDiDiaoAA/Flowmate/issues/103) 和 [总控](../../architecture/DEVELOP.md)，核对下游 69 的解锁条件。
-- [ ] 分别记录本地、实机、OCR、提交、PR、CI、主线合并和关单。未来执行须按有效授权办理，不执行远程 CI。
+- [x] 将结果、证据与剩余风险同步到 [FM-068](../../issue/FM-068-按费用占用规则创建草稿并确认唯一发送意图.md) [#103](https://github.com/ChaoDiDiaoAA/Flowmate/issues/103) 和 [总控](../../architecture/DEVELOP.md)，核对下游 69 的解锁条件。
+- [x] 分别记录本地、实机、OCR、提交、PR、CI、主线合并和关单。远程 CI 未执行。
 
 ## 6. 风险、迁移与回滚
 
