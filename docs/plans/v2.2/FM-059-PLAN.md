@@ -1,6 +1,6 @@
 # PLAN — 核验旧服务端数据迁移与回切
 
-> 任务 ID: FM-059 | 任务规格：[FM-059](../../issue/FM-059-核验旧服务端数据迁移与回切.md) [GitHub #94](https://github.com/ChaoDiDiaoAA/Flowmate/issues/94)（唯一 Issue） | 实施计划：[PLAN.md](./FM-059-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified<br>
+> 任务 ID: FM-059 | 任务规格：[FM-059](../../issue/FM-059-核验旧服务端数据迁移与回切.md) [GitHub #94](https://github.com/ChaoDiDiaoAA/Flowmate/issues/94)（唯一 Issue） | 实施计划：[PLAN.md](./FM-059-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #181](https://github.com/ChaoDiDiaoAA/Flowmate/pull/181) · a7c5594<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L458) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W6 / Lane Z · 迁移负责人 · G11 切换与恢复 · 验证排位 34 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -93,7 +93,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-059-TC-09。从「预检原始归属」触发一次并观察「无法读取旧环境时不判定为空，不允许切换」。记录 U01/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U01 前后，测导入核验耗时、未匹配引用数和并存写者数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，未部署可创建独立空测试工作区，禁止搬本地库。旧实例失联则延期核验，不按空库处理。 检查 U01/after。
-- [ ] Commit/PR：FM-059-U01「预检原始归属」关联 FM-059，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-059-U01「预检原始归属」关联 FM-059，高风险，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 核对目标副本
 
@@ -107,7 +107,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-059-TC-10。从「核对目标副本」触发一次并观察「旧 ID 与凭据逐项可查，缺一项不切换」。记录 U02/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U02 前后，测导入核验耗时、未匹配引用数和并存写者数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，先查旧 writer、原 Work 到 nativeSubmissionId 和 deliveryId 的对应关系。目标专库尚无新增业务写入时可回切。已有新增写入时先停写、保存差量、验证反向导入再回切。未验证只读。 检查 U02/after。
-- [ ] Commit/PR：FM-059-U02「核对目标副本」关联 FM-059，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-059-U02「核对目标副本」关联 FM-059，高风险，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U03 — 演练回切
 
@@ -121,7 +121,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [x] Live：launch → doctor → drive → evidence → cleanup。FM-059-TC-06。在隔离副本核对表数、外键、文件版本、原生目录、模型和停止凭据。目标 OFF 时切换，旧路由禁止派发。 记录 U03/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U03 前后，测导入核验耗时、未匹配引用数和并存写者数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [x] Regression：执行 R，首次新写入前可验证旧路由回切。已有新增进度时必须先核验增量与反向导入，禁止旧快照覆盖。 检查 U03/after。
-- [ ] Commit/PR：FM-059-U03「演练回切」关联 FM-059，高风险，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-059-U03「演练回切」关联 FM-059，高风险，建议第 3 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -184,7 +184,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。逐项收 W01–12、M01–12、D01–16 和 F01–16 证据。实机未复现的卡片不得记为 clean。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-060](../../issue/FM-060-联验百票冷启动与未知外部效果.md) [#95](https://github.com/ChaoDiDiaoAA/Flowmate/issues/95) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
 - [ ] 未来获授权的研发 Goal 执行本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。
 
 ## 6. 风险、迁移与回滚

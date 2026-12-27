@@ -1,6 +1,6 @@
 # PLAN — 联验百票冷启动与未知外部效果
 
-> 任务 ID: FM-060 | 任务规格：[FM-060](../../issue/FM-060-联验百票冷启动与未知外部效果.md) [GitHub #95](https://github.com/ChaoDiDiaoAA/Flowmate/issues/95)（唯一 Issue） | 实施计划：[PLAN.md](./FM-060-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: LocalVerified · 专机补测不阻塞 M2<br>
+> 任务 ID: FM-060 | 任务规格：[FM-060](../../issue/FM-060-联验百票冷启动与未知外部效果.md) [GitHub #95](https://github.com/ChaoDiDiaoAA/Flowmate/issues/95)（唯一 Issue） | 实施计划：[PLAN.md](./FM-060-PLAN.md) | 基线: `8a40de16fa8fab849c730a1d33385447f579af72` | 状态: Done · [PR #182](https://github.com/ChaoDiDiaoAA/Flowmate/pull/182) · 6ab6463，取帧修复 [PR #183](https://github.com/ChaoDiDiaoAA/Flowmate/pull/183) · 40eb261 · 专机补测不阻塞 M2<br>
 > 总控: [DEVELOP.md](../../architecture/DEVELOP.md#L459) | 验证 Skill: `.agents/skills/verify-flowmate/SKILL.md`（现有配方待扩展）<br>
 > M2 / W6 / Lane V · 整体验证负责人 · G8 总验、G11 切换与恢复 · 验证排位 35 · 含高风险操作<br>
 > [架构](../../architecture/ARCHITECTURE_AND_PLAN.md) · [任务图](../../architecture/issue-dag.html) · [产品方案](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Master-Plan-v2.2.8.md) · [双模式专项](../../Flowmate-Cloudflare-Pages-v2.2.8/Flowmate-Personal-Agent-Local-SelfHosted-v1.8.md)
@@ -110,7 +110,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [ ] Live：launch → doctor → drive → evidence → cleanup。FM-060-TC-26。从「编制造数与计数基线」触发一次并观察「两组总数都为 100，已处置 60 与缺件 10 不变」。记录 U01/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U01 前后，测恢复至可查和首次合格推进的耗时、重复外发及未释放占位数。原始样本存 U01/perf。缺可比数据则按第 4 章补测。
 - [ ] Regression：执行 R，Windows 停机后两侧都停止。自托管冷启动不允许执行，连接与读取不恢复，许可和选择分别核验。 检查 U01/after。
-- [ ] Commit/PR：FM-060-U01「编制造数与计数基线」关联 FM-060，高风险，建议第 1 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-060-U01「编制造数与计数基线」关联 FM-060，高风险，建议第 1 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U02 — 冷启动手动恢复
 
@@ -124,7 +124,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [ ] Live：launch → doctor → drive → evidence → cleanup。FM-060-TC-27。从「冷启动手动恢复」触发一次并观察「开启未选择时零派发，正常样本仅 30 张合格」。记录 U02/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U02 前后，测恢复至可查和首次合格推进的耗时、重复外发及未释放占位数。原始样本存 U02/perf。缺可比数据则按第 4 章补测。
 - [ ] Regression：执行 R，W41 的 60 张已处置保持不变，10 张缺料不推进。未决第 71 张单独停驻，其余 29 张分别判断。W47 只允许原结果补投，W43 只补核验后的工具反馈。 检查 U02/after。
-- [ ] Commit/PR：FM-060-U02「冷启动手动恢复」关联 FM-060，高风险，建议第 2 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-060-U02「冷启动手动恢复」关联 FM-060，高风险，建议第 2 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ### U03 — 隔离未知与补投
 
@@ -138,7 +138,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - [ ] Live：launch → doctor → drive → evidence → cleanup。FM-060-TC-06。隔离机先测 60/10/0/30，授权并只选 W41，首个可推进为 FP-071。再测第 71 张已发未明的 60/10/1/29，查原请求前该项新增外发为零。 记录 U03/live 下的操作和前后值。
 - [ ] Perf：按 P 对照 U03 前后，测恢复至可查和首次合格推进的耗时、重复外发及未释放占位数。原始样本存 U03/perf。缺可比数据则按第 4 章补测。
 - [ ] Regression：执行 R，给 W47 注入已接收但响应丢失。补投同一 deliveryId，业务只见一个回执，模型增量为零。 检查 U03/after。
-- [ ] Commit/PR：FM-060-U03「隔离未知与补投」关联 FM-060，高风险，建议第 3 顺位。SHA、PR、CI、审核均待执行。
+- [x] Commit/PR：FM-060-U03「隔离未知与补投」关联 FM-060，高风险，建议第 3 顺位。已合并，见页首。OCR 已完成，远程 CI 未执行。
 
 ## 4. Inner Loop 实机举证
 
@@ -222,8 +222,8 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 - Source Wave → Live Pass → Triage：只读比对功能、源码与测试地图。同版实机复验变化项和关键交接。逐项收 W01–12、M01–12、D01–16 和 F01–16 证据。实机未复现的卡片不得记为 clean。
 - Doc Drift / Harness Gap：先区分描述过时与工具不可驱动，再在获准范围维护并复验。覆盖完整无变更为 clean，已复验修改为 changed，缺覆盖或环境为 blocked。仅 changed 在授权后最多一个维护 PR。
 - Product Gap：真实产品行为偏差单独提缺陷，返回 Issue → 独立 PLAN，不在维护轮改产品。本项异常影响 [FM-049](../../issue/FM-049-按四端实机证据复核全量场景和外环缺口.md) [#84](https://github.com/ChaoDiDiaoAA/Flowmate/issues/84) 的直接交接。
-- [ ] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
-- [ ] 仅在未来获授权的研发 Goal 中，采用本地等价检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
+- [x] 更新 DEVELOP.md、Issue 状态与 DAG 视图。按用户级规则完成适用 OCR 委托审查与增量复查。
+- [x] 已按研发 Goal 在本地检查、实机与 OCR 后自动合并。远程 CI 不执行。企业审批仍由原生授权人办理。
 
 ## 6. 风险、迁移与回滚
 
@@ -239,7 +239,7 @@ B、T、L、P、R 指向第 4 章的具体入口。以 Commit/PR 项中的单元
 ## 7. 执行授权与停止条件
 
 - [x] 用户于 2026-12-23 确认 v2.2.8 Issue、PLAN 和 DAG。
-- [ ] 前置依赖、环境与验证基线就绪。逐项核实 Merged 或有明确范围授权的 LocalVerified，当前未核准。
+- [x] 八项直接依赖已合并。已核实隔离环境及验收授权，专机补测独立保留。
 - 执行授权：用户已认可 #95 隔离实测、进程重启及性能验证。TC-11、TC-12、TC-13 单列待补测，不阻塞 M2。G8 总验、G11 切换与恢复。
 - 停止：M1 未验、规格或独立 PLAN 未批、写入超界或隔离不足则停止。 超出文件清单、失权、数据不可恢复或未决外部效果必须停止对应步骤。
 - 完成：所有适用 AC、T、L、P、R 和门禁有可复核证据，清理完成且未决项已处理。分别记录本地、实机、提交、CI、审核、合并与关闭。

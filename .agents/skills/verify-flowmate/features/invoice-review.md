@@ -30,6 +30,10 @@ node node_modules/@playwright/test/cli.js test tests/desktop/resources.e2e.test.
 
 核对[四个分支](../../../../docs/verification/issue-FM-003/baseline/windows-20261226/results.md)。未授权时基础技能可发现，表格工具声明和回执均为零。正常页、空页和无效页各有一次声明和一次回执，分别返回表格、空数组和明确错误。两组测试各 4 项，界面截图不能证明模型收到哪些工具。
 
+## W6 百票冷启动
+
+按[运行条件](../../../../docs/verification/issue-FM-060/live/windows-20261227/results.md)准备隔离库后串行运行 [Windows 恢复用例](../../../../tests/journeys/windows-pa-recovery.e2e.test.ts)。未提供测试库时记为跳过。终止测试控制进程后复用原库，确认 OFF，断开再连接，启用但未选择时零派发。只选 W41，正常组 FP-071 一次，未决组零次。核对离屏截图、派发关联和剩余 77 秒。进程重启不能证明整机断电恢复。#95 TC-11 至 TC-13 待专机补测。
+
 ## Gotchas
 
 2026-12-15 在 Node.js 24.23.0、Bun 1.4.4 下实际通过。本轮完整发票测试文件也已通过；以后单独运行 accept-export 时，不能据此认证其他失败路径。
