@@ -41,7 +41,7 @@
 
 ## W9 整版证据核对
 
-按[四端回放](showcase.md)逐项检查目录和原单。对照[同版结果](../../../../docs/verification/issue-FM-049/regression/windows-20261227/results.md)及[未放行条件](../../../../docs/verification/issue-FM-049/outer-loop/results.md)。本地工程通过，企业试点仍待验。实体手机另行补测，不阻塞 #84。
+按[四端回放](showcase.md)逐项检查目录和原单。对照[同版结果](../../../../docs/verification/issue-FM-049/regression/windows-20261227/results.md)及[未放行条件](../../../../docs/verification/issue-FM-049/outer-loop/results.md)。本地工程与[双平台本人自审](../../../../docs/verification/issue-FM-075/oa/windows-20261227/results.md)通过。只读核对已绑定的原实例。飞书 UUID 仅大小写不同可匹配。钉钉空附件可无值，缺 UUID 且未绑定原实例时必须隔离。生产签认另验。实体手机另行补测，不阻塞 #84。
 
 ## 日常检查与专项交接
 

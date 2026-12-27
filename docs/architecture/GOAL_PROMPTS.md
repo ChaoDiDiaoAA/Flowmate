@@ -1282,7 +1282,7 @@ B 端创建批次，桌面确认 A 缺件、B 独立完成。手机提交待办 
 前置 74、64。G16 试点与停写，排位 47。Z 泳道的部署与迁移负责人负责，候选并行 无。
 依序完成 U01 核对试点名单与限额 → U02 按单留存脱敏回执。核验 3 项 AC 及 5 个 TC。
 独占 tests/journeys/oa-pilot/、docs/operations/oa-pilot.md、tests/oa/pilot.integration.test.ts。本项本次仅编制计划，不真实发单，不放开全租户，不付款。
-契约为 checkPilot(tenant,provider,capMinor) → PermitResult。先用隔离租户演练停写。仅在独立企业授权、财务签认和只读核对通过后，每个平台各验证一笔明确无支付的低额测试申请。 记录本人确认、Worker 实际创建、原生人员办理、事件或查询、PG 回写和四端回执。两个平台分别判定。
+契约为 checkPilot(tenant,provider,capMinor) → PermitResult。本轮两笔本人自审已完成，授权已用完。仅回查原实例，禁止重发。生产上线前另验独立财务签认。 记录本人确认、Worker 实际创建、原生人员办理、事件或查询、PG 回写和四端回执。两个平台分别判定。
 发现错人、错额或重复立即停止相关租户外发，保留只读对账。钉钉未查清时只做失败路径。 缺签认、无许可或高于租户上限时出站为零。任何一端失败都不能切换另一端重发。
 记录 docs/verification/issue-FM-075/oa/ 的证据、清理、外环、阻塞与解锁结果，完成本项后结束。
 ```
