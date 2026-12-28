@@ -120,7 +120,10 @@ export function connectionAuthority(options:Options){
     const ids=current?[proof.templateId]:[];
     if(templates)return {templates:ids,binding:current?'active':'missing',
       fields:current?fieldList.parse(options.fields(proof.templateId,proof.templateRevision)):[]};
-    return {provider,templates:ids,read:!!current,send:!!current&&status.send,checkedAt:new Date().toISOString()};
+    const management=current && actor.roles.includes('finance') && actor.roles.includes('admin')
+      ? {id:connectionId,revision:proof.revision,scope:[...members]} : undefined;
+    return {provider,templates:ids,read:!!current,send:!!current&&status.send,checkedAt:new Date().toISOString(),
+      ...(management?{management}:{})};
   }
   return {workspaceId,orgId,connectionId,provider,allowed,checkConnection,revalidate,inspect,configure,capabilities};
 }

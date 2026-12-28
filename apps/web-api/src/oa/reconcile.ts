@@ -2,6 +2,7 @@ import {z} from 'zod';
 import {isDeepStrictEqual} from 'node:util';
 import {OperationKey,type Principal} from '@flowmate/contracts';
 import {ApprovalError,originalClaim,requireApproval,sameExpense,type ApprovalDatabase,type Match} from '../../../../packages/core/src/oa/reconcile.ts';
+import {recordClaimTransition} from '../../../../packages/core/src/oa/projection.ts';
 import {failure} from '../dispatch.ts';
 
 const requestBody=z.object({revision:z.number().int().positive().safe()}).strict();
@@ -62,7 +63,8 @@ export function createReconcileRoute(db:ApprovalDatabase,allowed:(actor:Principa
           const [bound]=await tx`SELECT external_id FROM pa.oa_instance WHERE claim_id=${claimId} AND revision=${revision}`;
           requireApproval(bound?.external_id===item.instanceId,409,'instance_conflict');
         }
-        await tx`UPDATE pa.oa_claim SET phase=${state} WHERE claim_id=${claimId}`;
+        if(state!==claim.phase)await recordClaimTransition(tx,db.scope,claimId,revision,claim.seq+1,state,'reconciliation',
+          state==='PENDING'?match.detail.instanceId:claim.original.instanceId,null);
         await tx`INSERT INTO pa.oa_operation VALUES(${command},${'resolve:'+operationId},${JSON.stringify({state})}::text::jsonb)`;
         requireApproval(allowed(user,action));
         return result({state},200);

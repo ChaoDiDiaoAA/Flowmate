@@ -19,7 +19,7 @@ export function platformDecision(detail:Pick<Detail,'provider'|'status'|'result'
   return 'HOLD';
 }
 
-async function record(tx:TransactionSQL,scope:ApprovalScope,claimId:string,revision:number,seq:number,
+export async function recordClaimTransition(tx:TransactionSQL,scope:ApprovalScope,claimId:string,revision:number,seq:number,
   state:ApprovalState,source:string,externalId:string|null,opinionRef:string|null){
   const {instanceId,workspaceId,tenantId}=scope;
   const [link]=await tx`SELECT item.work_id,item.item_id,s.session_id FROM pa.oa_claim_item item JOIN pa.oa_session_bindings s
@@ -29,9 +29,9 @@ async function record(tx:TransactionSQL,scope:ApprovalScope,claimId:string,revis
   await tx`INSERT INTO pa.oa_claim_events(instance_id,workspace_id,tenant_id,claim_id,seq,revision,external_id,
     action,occurred_at,source,opinion_ref) VALUES(${keys},${seq},${revision},${externalId},${state},clock_timestamp(),${source},${opinionRef})`;
   await tx`UPDATE pa.oa_claim SET state_seq=${seq},phase=${state},revision=${revision} WHERE claim_id=${claimId}`;
-  for(const consumer of ['claim','notice','session:'+link.session_id,'work:'+link.work_id,'item:'+link.work_id+':'+link.item_id])
-    await tx`INSERT INTO pa.oa_projection(instance_id,workspace_id,tenant_id,claim_id,seq,consumer)
-      VALUES(${keys},${seq},${consumer})`;
+  const consumers=['claim','notice','session:'+link.session_id,'work:'+link.work_id,'item:'+link.work_id+':'+link.item_id];
+  await tx`INSERT INTO pa.oa_projection(instance_id,workspace_id,tenant_id,claim_id,seq,consumer)
+    SELECT ${keys},${seq},consumer FROM jsonb_array_elements_text(${JSON.stringify(consumers)}::text::jsonb) AS changes(consumer)`;
   const [work]=await tx`UPDATE pa.works SET revision=revision+1 WHERE work_id=${link.work_id} RETURNING revision`;
   const requestId='oa:'+claimId+':'+seq;
   const receipt={claimId,revision,stateSeq:seq,state,itemId:String(link.item_id),sessionId:link.session_id};
@@ -64,7 +64,7 @@ export async function projectDecision(tx:TransactionSQL,scope:ApprovalScope,clai
   if(reversal)await tx`INSERT INTO pa.oa_audit(instance_id,workspace_id,tenant_id,actor_id,role_name,source,
       trace_id,revision,reason,previous_state,next_state) VALUES(${scope.instanceId},${scope.workspaceId},${scope.tenantId},
       'connector','system',${claimId},${crypto.randomUUID()},${detail.revision},'reversal_review',${phase},'HOLD')`;
-  const result=await record(tx,scope,claimId,detail.revision,seq+1,state,'verified',detail.instanceId,opinionRef);
+  const result=await recordClaimTransition(tx,scope,claimId,detail.revision,seq+1,state,'verified',detail.instanceId,opinionRef);
   requireApproval(authorized());
   return result;
 }
@@ -93,7 +93,7 @@ export async function reviseClaim(tx:TransactionSQL,scope:ApprovalScope,actor:Pr
   await tx`INSERT INTO pa.oa_version(instance_id,workspace_id,tenant_id,claim_id,revision,connection_id,snapshot,template_revision,external_ref)
     VALUES(${keys},${id},${revision},${connectionId},${JSON.stringify({...current,uuid:crypto.randomUUID()})}::text::jsonb,
       ${current.templateRevision},${id+'-v'+revision})`;
-  const receipt=await record(tx,scope,id,revision,seq+1,'DRAFT','revision',null,null);
+  const receipt=await recordClaimTransition(tx,scope,id,revision,seq+1,'DRAFT','revision',null,null);
   await tx`INSERT INTO pa.oa_operation VALUES(${keys},${crypto.randomUUID()},${id},${revision},${key},
     ${actor.userId},${JSON.stringify(intent)}::text::jsonb,'revise',${JSON.stringify(receipt)}::text::jsonb)`;
   return receipt;

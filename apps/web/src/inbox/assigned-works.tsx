@@ -15,6 +15,11 @@ const detail = z.object({ todo, candidate:z.object({jobId:id,candidateId:id,sequ
 const item = z.object({ itemId: id, document: detail.shape.document, state: z.enum(['pending','waiting','running','review','disposed']) });
 const labels = { pending: '待办理', waiting: '待补充', running: '办理中', review: '待复核', disposed: '已处置' };
 
+export function readAssignedItems(workId:string,signal:AbortSignal) {
+  if(!/^[1-9]\d{0,15}$/.test(workId))return Promise.reject(Error('invalid_work'));
+  return pageRows('works/'+workId,item,signal);
+}
+
 async function pageRows<T>(path: string, schema: z.ZodType<T>, signal: AbortSignal) {
   const rows: T[] = [];
   let cursor: string | null = null;
@@ -105,7 +110,7 @@ function Inbox({ openTodo, clearDetail, embedded, overview }: Props) {
               {...row,state:'submitted' as const,revision}:row)});
         });
       } else {
-        const next = await pageRows('works/' + selected,item,controller.signal);
+        const next = await readAssignedItems(String(selected),controller.signal);
         if (controller.signal.aborted) return;
         setItems(next);
         if (!next.length) { setMessage('事项没有可见发票。'); return; }
