@@ -54,6 +54,7 @@ test('resource details preserve the directory filters, pagination, and keyboard 
       dialog.showMessageBox = async () => ({ response: 1, checkboxChecked: false });
     }, file);
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '长期记忆', exact: true }).click();
+    await page.getByRole('button',{name:'打开资源工作台',exact:true}).click();
     const panel = page.getByRole('region', { name: 'OpenViking 管理', exact: true });
     await panel.getByRole('button', { name: '选择管理身份' }).click();
     await expect(panel).toContainText('账户 team');

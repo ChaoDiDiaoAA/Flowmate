@@ -156,6 +156,98 @@ test('desktop web search defaults off and an enabled task can turn it off after 
   } finally { if (app) await closeDesktopFixture(app, userData); }
 });
 
+async function prepareLocalResearch(page:Page,port:number,count:number){
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '深度研究', exact: true }).waitFor({ timeout: 20000 });
+    const created = await page.evaluate(async ({baseUrl,count}) => {
+      const state = await window.flowmate.getState(); if (!state.ok) throw Error(state.error.code);
+      const saved = await window.flowmate.saveSettings({ ...state.data.settings, models: [{ id: 'checkpoint-ui', credentialRef: '00000000000000000000000000000031',
+        name: 'Checkpoint fixture', kind: 'custom', providerId: null, baseUrl: `${baseUrl}/v1`, model: 'checkpoint-ui', api: 'openai-completions',
+        contextWindow: 64000, maxTokens: 4096, reasoning: false }], defaultModelId: 'checkpoint-ui' }, { modelId: 'checkpoint-ui', apiKey: 'synthetic-checkpoint-key' });
+      if (!saved.ok) throw Error(saved.error.code);
+      const artifactIds:number[]=[];
+      for(let i=0;i<count;i++){
+        const material=await window.flowmate.importResearchMaterial({title:'Checkpoint policy '+i+'.md',format:'markdown',text:'Policy '+i+' requires local execution.'});
+        if(!material.ok)throw Error(material.error.code);
+        artifactIds.push(material.data.artifactId);
+      }
+      const session = await window.flowmate.createSession({ title: 'Checkpoint research' }); if (!session.ok) throw Error(session.error.code);
+      const task = await window.flowmate.createResearchTask({ sessionId: session.data.sessionId, title: 'Checkpoint research',
+        sourcePolicy: { web: false, domains: [], artifactIds, documentIds: [] } });
+      if (!task.ok) throw Error(task.error.code);
+      return { task: task.data, artifactIds };
+    }, {baseUrl:'http://127.0.0.1:'+port,count});
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '深度研究', exact: true }).click();
+    await selectSavedResearch(page, 'Checkpoint research');
+    await page.getByRole('button', { name: '研究会话', exact: true }).click();
+    await page.getByRole('textbox', { name: '消息输入框', exact: true }).fill('Plan the selected local policy research.');
+    return created;
+}
+
+test('a revised plan resumes only the third source after an explicit stop', async ({},testInfo) => {
+  test.setTimeout(65000);
+  const userData=await mkdtemp(join(tmpdir(),'flowmate-resume-third-'));
+  let requests=0;
+  let ids:number[]=[];
+  const held=Promise.withResolvers<void>();
+  const provider=await createHttpProvider(async request=>{
+    expect(request.headers.get('authorization')).toBe('Bearer synthetic-checkpoint-key');
+    const step=++requests;
+    // Hold the third model turn after the first two source receipts have been saved.
+    if(step===7)await held.promise;
+    const sourceIndex=step===5?0:step===6?1:step===8?2:-1;
+    const tool=step===1||step===3?{name:'save_research_plan',args:{
+      question:'Which policies apply?',scope:step===1?'Local documents.':'Review three local documents in sequence.',
+      dimensions:[{id:'policy',title:'Policy',questions:[{id:'local',question:'What do these policies require?',evidenceNeeded:['Selected policies']}]}],
+      sourcePolicy:{web:false,domains:[],artifactIds:ids,documentIds:[]},stopConditions:['All three policies are available.'],
+      execution:{budget:{maxModelCalls:12,maxToolCalls:16,toolTimeoutMs:10000},timeoutMs:60000,stopGraceMs:5000},
+      steps:ids.map((artifactId,index)=>({id:'read-'+index,questionIds:['local'],tool:'read_research_local',input:{artifactId,documentId:null}}))
+    }}:sourceIndex>=0?{name:'read_research_local',args:{artifactId:ids[sourceIndex],documentId:null,stepId:'read-'+sourceIndex}}:null;
+    const delta=tool?{role:'assistant',tool_calls:[{index:0,id:'local-'+step,type:'function',function:{name:tool.name,arguments:JSON.stringify(tool.args)}}]}:
+      {role:'assistant',content:'Review the saved sources.'};
+    const event=(delta:object,finish_reason:string|null)=>'data: '+JSON.stringify({choices:[{index:0,delta,finish_reason}]})+'\n\n';
+    return new Response(event(delta,null)+event({},tool?'tool_calls':'stop')+'data: [DONE]\n\n',{headers:{'content-type':'text/event-stream'}});
+  });
+  let app:Awaited<ReturnType<typeof electron.launch>>|undefined;
+  try{
+    app=await electron.launch({executablePath:join(root,'node_modules/electron/dist/electron.exe'),
+      args:[join(root,'out/main/index.js')],env:environment(userData)});
+    const page=await app.firstWindow();
+    page.setDefaultTimeout(10000);
+    const created=await prepareLocalResearch(page,provider.port,3);
+    ids=created.artifactIds;
+    const button=(name:string)=>page.getByRole('button',{name,exact:true});
+    const sources=async()=>page.evaluate(async researchId=>{
+      const reply=await window.flowmate.listResearchSources({researchId});
+      if(!reply.ok)throw Error(reply.error.code);
+      return reply.data.items.map(row=>({id:row.sourceSnapshotId,artifactId:row.artifactId}));
+    },created.task.researchId);
+    await button('发送').click();
+    await expect(button('确认并开始')).toBeEnabled();
+    await page.getByLabel('计划修改',{exact:true}).fill('Review the three documents in sequence.');
+    await button('修改计划').click();
+    await expect(page.getByText(/调整步骤顺序 · 计划版本 2/)).toBeVisible({timeout:10000});
+    await button('确认并开始').click();
+    await expect.poll(()=>requests,{timeout:15000}).toBe(7);
+    const first=await sources();
+    expect(first.map(row=>row.artifactId).sort()).toEqual(ids.slice(0,2).sort());
+    await button('停止研究').first().click();
+    await expect(button('继续研究')).toBeEnabled({timeout:12000});
+    await expect(page.getByText('已提交停止请求，正在等待确认。',{exact:true})).toHaveCount(0);
+    held.resolve();
+    expect(requests).toBe(7);
+    await page.screenshot({path:testInfo.outputPath('stopped-two-sources.png')});
+    await button('继续研究').click();
+    await expect.poll(()=>requests,{timeout:12000}).toBe(9);
+    const completed=await sources();
+    expect(completed).toHaveLength(3);
+    expect(completed).toEqual(expect.arrayContaining(first));
+    expect(completed.map(row=>row.artifactId).sort()).toEqual([...ids].sort());
+  }finally{
+    held.resolve();
+    try{if(app)await closeDesktopFixture(app,userData)}finally{await provider.stop()}
+  }
+});
+
 test('research restores unfinished steps after relaunch and acquires them only after Continue', async () => {
   test.setTimeout(90000);
   const userData = await mkdtemp(join(tmpdir(), 'flowmate-research-checkpoint-ui-'));
@@ -184,26 +276,8 @@ test('research restores unfinished steps after relaunch and acquires them only a
     const launch = () => electron.launch({ executablePath: join(root, 'node_modules/electron/dist/electron.exe'),
       args: [join(root, 'out/main/index.js')], env: environment(userData), timeout: 30000 });
     app = await launch(); let page = await app.firstWindow();
-    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '深度研究', exact: true }).waitFor({ timeout: 20000 });
-    const created = await page.evaluate(async baseUrl => {
-      const state = await window.flowmate.getState(); if (!state.ok) throw Error(state.error.code);
-      const saved = await window.flowmate.saveSettings({ ...state.data.settings, models: [{ id: 'checkpoint-ui', credentialRef: '00000000000000000000000000000031',
-        name: 'Checkpoint fixture', kind: 'custom', providerId: null, baseUrl: `${baseUrl}/v1`, model: 'checkpoint-ui', api: 'openai-completions',
-        contextWindow: 64000, maxTokens: 4096, reasoning: false }], defaultModelId: 'checkpoint-ui' }, { modelId: 'checkpoint-ui', apiKey: 'synthetic-checkpoint-key' });
-      if (!saved.ok) throw Error(saved.error.code);
-      const material = await window.flowmate.importResearchMaterial({ title: 'Checkpoint policy.md', format: 'markdown', text: 'The selected policy requires local execution.' });
-      if (!material.ok) throw Error(material.error.code);
-      const session = await window.flowmate.createSession({ title: 'Checkpoint research' }); if (!session.ok) throw Error(session.error.code);
-      const task = await window.flowmate.createResearchTask({ sessionId: session.data.sessionId, title: 'Checkpoint research',
-        sourcePolicy: { web: false, domains: [], artifactIds: [material.data.artifactId], documentIds: [] } });
-      if (!task.ok) throw Error(task.error.code);
-      return { task: task.data, artifactId: material.data.artifactId };
-    }, `http://127.0.0.1:${provider.port}`);
-    artifactId = created.artifactId;
-    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '深度研究', exact: true }).click();
-    await selectSavedResearch(page, 'Checkpoint research');
-    await page.getByRole('button', { name: '研究会话', exact: true }).click();
-    await page.getByRole('textbox', { name: '消息输入框', exact: true }).fill('Plan the selected local policy research.');
+    const created=await prepareLocalResearch(page,provider.port,1);
+    artifactId=created.artifactIds[0]!;
     await page.getByRole('button', { name: '发送', exact: true }).click();
     await page.getByRole('button', { name: '确认并开始', exact: true }).click();
     await expect(page.getByRole('button', { name: '继续研究', exact: true })).toBeEnabled();
@@ -339,9 +413,9 @@ test('research desktop creates and confirms a plan, reads local evidence, export
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '深度研究', exact: true }).click();
     await expect(page.getByRole('heading', { name: '深度研究', exact: true })).toBeVisible();
     await expect(page.getByText('Search service settings', { exact: true })).toHaveCount(0);
-    await expect(page.getByText('还没有研究。写下一个问题即可开始。', { exact: true })).toBeVisible();
-    expect(await page.evaluate(async () => {
-      [...document.querySelectorAll('button')].find(button => button.textContent === '刷新研究')!.click();
+    await expect(page.getByText('还没有研究。点击“新建研究”，写下一个问题即可开始。', { exact: true })).toBeVisible();
+    expect(await page.getByRole('button', { name: '刷新研究', exact: true }).evaluate(async button => {
+      (button as HTMLButtonElement).click();
       await Promise.resolve(); return document.querySelector('.research-list')?.getAttribute('aria-busy');
     })).toBe('true');
     await expect(page.locator('.research-list')).toHaveAttribute('aria-busy', 'false');

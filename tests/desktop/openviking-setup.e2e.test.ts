@@ -53,6 +53,7 @@ test('P/A/S management connects by a verified role and checks a lost mutation af
     const page = await app.firstWindow();
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '长期记忆', exact: true }).click();
+    await page.getByRole('button',{name:'打开资源工作台',exact:true}).click();
     return page.getByRole('region', { name: 'OpenViking 管理', exact: true });
   };
   const choose = async (role: keyof typeof files) => {
@@ -402,6 +403,24 @@ test('the desktop searches an authorized memory through its original chat input'
     await searchPanel.getByRole('button', { name: '搜索记忆', exact: true }).click();
     await expect(panel).toContainText('Keep invoice explanations concise.');
     await expect(panel).not.toContainText('Unapproved memory.');
+    expect(searches).toBe(1);
+    await page.getByTestId('workspace-sidebar').getByRole('button',{name:'长期记忆',exact:true}).click();
+    const home=page.locator('.memory-home');
+    await home.getByRole('button',{name:'查看记忆'}).click();
+    const preference=home.getByRole('dialog',{name:'已授权的偏好'});
+    await expect(preference).toContainText('Keep invoice explanations concise.');
+    await expect(preference).not.toContainText('Unapproved memory.');
+    await preference.getByRole('button',{name:'关闭',exact:true}).click();
+    await expect(home.getByRole('button',{name:'恢复召回'})).toBeVisible();
+    await home.getByRole('button',{name:'查看记忆'}).click();
+    await preference.getByRole('button',{name:'恢复召回'}).click();
+    await expect(preference).toHaveCount(0);
+    await home.getByRole('button',{name:'查看记忆'}).click();
+    await preference.getByRole('button',{name:'暂停召回'}).click();
+    await expect(home).toContainText('已暂停召回。原会话仍可查看。');
+    await expect(home).not.toContainText('Keep invoice explanations concise.');
+    expect(await page.evaluate(()=>window.flowmate.memory.getSettings())).toMatchObject({
+      ok:true,data:{settings:{recallEnabled:false,captureMode:'explicit'}}});
     expect(searches).toBe(1);
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
   finally { if (app) await closeDesktopFixture(app, userData, failure); await memory.stop(); await model.stop(); }

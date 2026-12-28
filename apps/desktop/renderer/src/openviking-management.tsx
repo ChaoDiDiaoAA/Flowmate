@@ -5,6 +5,7 @@ import {
   type OpenVikingManagementReceipt, type OpenVikingManagementView,
 } from '../../../../packages/contracts/src/openviking-management.ts';
 import { OpenVikingOperationForm } from './openviking-operation-form.tsx';
+import { MemoryWorkspace, type MemoryContext } from './memory.tsx';
 import {
   openVikingOutputMethods, openVikingRecord, openVikingPageInput, openVikingWorkbenchSections,
   type OpenVikingRowTarget, type OpenVikingSectionId,
@@ -178,6 +179,7 @@ type OperationResult = {
   receiptId?: string;
 };
 type OpenVikingManagementPanelProps = {
+  memoryContext: MemoryContext;
   sidebar?: HTMLElement | null;
   onOpenFollowup?: () => void;
   onBack?: () => void;
@@ -197,8 +199,10 @@ function workspaceScrollFor(button: HTMLButtonElement): ScrollSnapshot | undefin
   }
 }
 
-export function OpenVikingManagementPanel({ sidebar, onOpenFollowup, onBack, active = true }: OpenVikingManagementPanelProps) {
+export function OpenVikingManagementPanel({ sidebar, onOpenFollowup, onBack, active = true, memoryContext }: OpenVikingManagementPanelProps) {
   const [connection, setConnection] = useState<OpenVikingManagementView | null>(null);
+  const [managing, setManaging] = useState(false);
+  const memoryHome = !onBack && !managing;
   const [sectionId, setSectionId] = useState<OpenVikingSectionId>('directory');
   const [operation, setOperation] = useState<SelectedOperation | null>(null);
   const [detailOperation, setDetailOperation] = useState<SelectedOperation | null>(null);
@@ -304,6 +308,7 @@ export function OpenVikingManagementPanel({ sidebar, onOpenFollowup, onBack, act
       detailTrail.current = [];
       returnFocus.current = undefined;
       setConnection(connected.data);
+      setManaging(true);
       setTarget(null);
       setDetailOperation(null);
       setDetailResult(undefined);
@@ -431,7 +436,11 @@ export function OpenVikingManagementPanel({ sidebar, onOpenFollowup, onBack, act
       if (originalConnectionId.current !== currentId) return;
       if (!response.ok) {
         if (response.error.code === 'operation_cancelled') setNotice(readableError(response.error.code));
-        else setError(readableError(response.error.code));
+        else {
+          setListResults({}); setSectionResult(undefined); setDetailResult(undefined);
+          detailTrail.current = [];
+          setError(readableError(response.error.code));
+        }
         return;
       }
       const receiptId = currentReceipt?.method === method && currentReceipt.operationId !== receipt?.operationId
@@ -561,7 +570,11 @@ export function OpenVikingManagementPanel({ sidebar, onOpenFollowup, onBack, act
   </section>;
 
   const followup = <section className="ov-followup" aria-label="OpenViking 管理跟进">
-    {!connection ? <div className="ov-followup-empty">
+    {memoryHome ? <div className="ov-followup-empty">
+      <h3>记忆范围</h3>
+      <p className="ov-muted">查看记忆时可核对原消息或发票处理阶段。保存前请确认授权范围。</p>
+      {pending && <p role="status">有待确认的管理操作，请返回资源工作台核对回执。</p>}
+    </div> : !connection ? <div className="ov-followup-empty">
       <h3>尚未连接</h3><p className="ov-muted">连接管理身份后，这里会显示操作进度和回执。</p>
     </div> : <>
       <div className="ov-followup-context">
@@ -579,12 +592,14 @@ export function OpenVikingManagementPanel({ sidebar, onOpenFollowup, onBack, act
     </>}
   </section>;
 
-  return <section className="ov-workbench" aria-label="OpenViking 管理" ref={workbench}>
+  return <>
+    {active && memoryHome && <MemoryWorkspace context={memoryContext} />}
+    <section className="ov-workbench" data-memory-home={memoryHome} aria-label="OpenViking 管理" ref={workbench}>
     <header className="ov-header">
       <div className="ov-heading">
         {onBack && <button type="button" className="ov-back" onClick={onBack}>返回长期记忆</button>}
-        <h1>OpenViking</h1>
-        {connection && <div className="ov-identity">
+        {memoryHome ? <h2>OpenViking 资源工作台</h2> : <h1>OpenViking</h1>}
+        {connection && !memoryHome && <div className="ov-identity">
           <span className="ov-connected"><span aria-hidden="true" />已连接</span>
           <span>{connection.location === 'cloud' ? '云端工作区' : '本机'}</span>
           <span>{roleNames[connection.role]}</span>
@@ -592,20 +607,23 @@ export function OpenVikingManagementPanel({ sidebar, onOpenFollowup, onBack, act
         </div>}
       </div>
       <div className="ov-header-actions">
-        <button type="button" className={connection ? 'secondary-button' : 'primary-button'}
-          disabled={!!busy} onClick={connect}>{connection ? '切换管理身份' : '选择管理身份'}</button>
-        {connection && <button type="button" className="secondary-button" disabled={!!busy} onClick={disconnect}>断开连接</button>}
-        {onOpenFollowup && !sidebar && connection && <button type="button" className="secondary-button" onClick={onOpenFollowup}>打开管理跟进</button>}
+        {!onBack && <button type="button" className="secondary-button" disabled={!!busy}
+          onClick={() => setManaging(memoryHome)}>{memoryHome ? '打开资源工作台' : '返回长期记忆'}</button>}
+        {!memoryHome && <button type="button" className={connection ? 'secondary-button' : 'primary-button'}
+          disabled={!!busy} onClick={connect}>{connection ? '切换管理身份' : '选择管理身份'}</button>}
+        {connection && !memoryHome && <button type="button" className="secondary-button" disabled={!!busy} onClick={disconnect}>断开连接</button>}
+        {onOpenFollowup && !sidebar && connection && !memoryHome && <button type="button" className="secondary-button" onClick={onOpenFollowup}>打开管理跟进</button>}
       </div>
     </header>
     {busy && <p className="ov-feedback ov-muted" role="status">{busy}</p>}
     {error && <p className="ov-feedback ov-error" role="alert">{error}</p>}
     {notice && <p className="ov-feedback ov-muted" role="status">{notice}</p>}
-    {!connection && !busy && <div className="ov-empty">
+    {memoryHome && <p className="ov-muted">管理身份仅用于资源运维，不会更改会话的记忆服务。</p>}
+    {!memoryHome && !connection && !busy && <div className="ov-empty">
       <h2>连接 OpenViking 管理服务</h2>
       <p>选择本机或自托管工作区的管理身份文件。切换管理身份不会迁移历史或改变原会话的记忆服务。</p>
     </div>}
-    {connection && <>
+    {connection && !memoryHome && <>
       {!sidebar && receiptView}
       <div className="ov-body" hidden={!!target}>
         <nav className="ov-navigation" aria-label="管理分类">
@@ -653,5 +671,5 @@ export function OpenVikingManagementPanel({ sidebar, onOpenFollowup, onBack, act
       </div>}
     </>}
     {active && sidebar && createPortal(followup, sidebar)}
-  </section>;
+  </section></>;
 }

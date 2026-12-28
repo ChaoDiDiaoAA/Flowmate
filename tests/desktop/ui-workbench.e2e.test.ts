@@ -606,7 +606,7 @@ test('each desktop route fits its content at all acceptance sizes and restores t
         await expect(target).toBeFocused();
         await target.press('Enter');
         await expect(target).toHaveAttribute('aria-current', 'page');
-        const heading = name === 'Personal Agent' ? '发票事项' : name === '发票' ? '我的发票' : name === '原件工作台' ? '工作区原件' : name === '工作区' ? '会话' : name === '长期记忆' ? 'OpenViking' : name === '处理历史' ? '票据处理记录' : name === '评测' ? '评测中心' : name;
+        const heading = name === 'Personal Agent' ? '发票事项' : name === '发票' ? '我的发票' : name === '原件工作台' ? '工作区原件' : name === '工作区' ? '会话' : name === '处理历史' ? '票据处理记录' : name === '评测' ? '评测中心' : name;
         await expect(main.getByRole('heading', { name: heading, exact: true, level: 1 })).toBeVisible();
         await expectThreeColumns();
         if (name === '发票') await expect(main.getByRole('region', { name: '发票列表', exact: true })).toBeVisible();
@@ -620,7 +620,12 @@ test('each desktop route fits its content at all acceptance sizes and restores t
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('flowmate.workspace-focus.v1') ?? '{}').page)).toBe('openviking');
     await page.reload();
     await expect(nav.getByRole('button', { name: '长期记忆', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(main.getByRole('heading',{name:'长期记忆',exact:true})).toBeVisible();
+    await expect(main.getByRole('button',{name:'选择管理身份',exact:true})).toHaveCount(0);
+    await main.getByRole('button',{name:'打开资源工作台',exact:true}).click();
     await expect(main.getByRole('button', { name: '选择管理身份', exact: true })).toBeVisible();
+    await main.getByRole('button',{name:'返回长期记忆',exact:true}).click();
+    await expect(main.getByRole('heading',{name:'长期记忆',exact:true})).toBeVisible();
     expect(await page.evaluate(() => window.flowmate.listSessions())).toMatchObject({ ok: true, data: { items: [] } });
 
     for (const theme of ['light', 'dark']) {

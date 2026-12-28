@@ -6,6 +6,7 @@ import type { DocumentSnapshot, ResearchTask, ResearchPlan, ResearchReport, Rese
   Claim, ResearchIntent, ResearchPlanBody, Result } from '@flowmate/contracts';
 import { StepOrder } from '../../../../packages/ui/src/research-plan/step-order.tsx';
 import './research-page.css';
+import './work-memory/desktop-research-memory.css';
 
 type Props = { ready: boolean; canRun: boolean; selectedId: number | null; refreshToken: string; restoreError: string | null; resumeBlocked: boolean;
   documents: DocumentSnapshot[]; onSelect(researchId: number | null): void; onCreated(task: ResearchTask, draft: string): void; onUpdated(task: ResearchTask): void;
@@ -45,9 +46,35 @@ function researchTime(value: string) {
   return new Date(value).toLocaleString('zh-CN', { hour12: false });
 }
 
+export function researchCatalogRow(task: ResearchTask, query: string, documents: DocumentSnapshot[]) {
+  const term = query.trim().toLowerCase();
+  if (/^#\d+$/.test(term) && term !== '#' + task.researchId) return null;
+  if (term && !task.title.toLowerCase().includes(term) && String(task.researchId) !== term.replace(/^#/, '')
+    && !documents.some(doc => !doc.isHidden && doc.status === 'available' && task.sourcePolicy.documentIds.includes(doc.documentRef.id)
+      && doc.displayName.toLowerCase().includes(term))) return null;
+  const steps = task.workflow?.planId === task.currentPlanId ? task.workflow.steps : [];
+  const progress = steps.length
+    ? `${steps.filter(step => step.status === 'succeeded').length} / ${steps.length} 项采集完成`
+    : `${localCount(task.sourcePolicy)} 份已选本地资料`;
+  const action = task.status === 'completed' && task.currentReportId ? '阅读报告'
+    : task.status === 'awaiting_confirmation' ? '核对计划'
+    : task.status === 'planning' && !task.currentRunId ? '制定计划'
+    : task.status === 'interrupted' || task.status === 'cancelled' ? '查看停止点' : '查看进度';
+  return { progress, action };
+}
+
+export function canResumeResearch(task: ResearchTask, latest: ResearchTask, plan: Pick<ResearchPlan, 'planId' | 'revision' | 'researchId'>) {
+  return latest.researchId === task.researchId && plan.researchId === task.researchId && latest.sessionId === task.sessionId
+    && latest.currentPlanId === plan.planId && task.currentPlanId === plan.planId && latest.planConfirmed && task.planConfirmed
+    && latest.currentRunId === task.currentRunId && latest.status === task.status && latest.updatedAt === task.updatedAt
+    && ['cancelled', 'interrupted', 'partial', 'failed'].includes(latest.status)
+    && (latest.workflow ? latest.workflow.planId === plan.planId && latest.workflow.revision === plan.revision : !task.workflow);
+}
+
 export function ResearchPage(props: Props) {
   const [tasks, setTasks] = useState<ResearchTask[]>([]), [taskCursor, setTaskCursor] = useState<number | null>(null);
   const [statusFilter, setStatusFilter] = useState('');
+  const [catalogQuery, setCatalogQuery] = useState('');
   const [catalogLoading, setCatalogLoading] = useState(false), [catalogError, setCatalogError] = useState<{ before?: number } | null>(null);
   const [task, setTask] = useState<ResearchTask | null>(null), [plan, setPlan] = useState<ResearchPlan | null>(null);
   const [currentRun, setCurrentRun] = useState<RunSnapshot | null>(null);
@@ -257,16 +284,18 @@ export function ResearchPage(props: Props) {
   }, [view, props.ready, props.selectedId, plan?.planId, selectedReportPlanId, selectedReportResearchId, selectedReportRevision]);
   useEffect(() => {
     setDocument(null); setReferenceNumber(null); setDocumentError(null); setFormat('markdown');
-    if (view !== 'Report' || !props.ready || citedReportId === undefined || citedResearchId === undefined) return;
+    if (view !== 'Report' || !props.ready || citedReportId === undefined || citedResearchId === undefined || citedResearchId !== props.selectedId) return;
     let current = true;
     void window.flowmate.queryResearchReportDocument({ researchId: citedResearchId, reportId: citedReportId })
       .then(result => {
         if (!current) return;
-        if (result.ok && result.data.reportId === citedReportId && result.data.researchId === citedResearchId) setDocument(result.data);
-        else setDocumentError('无法读取报告中的引用。');
+        if (result.ok && result.data.reportId === citedReportId && result.data.researchId === citedResearchId
+          && result.data.report.planId === selectedReportPlanId && result.data.report.revision === selectedReportRevision) setDocument(result.data);
+        else setDocumentError(!result.ok && result.error.code === 'research_source_denied'
+          ? '来源授权已失效，无法显示引文。' : '无法读取报告中的引用。');
       }).catch(() => { if (current) setDocumentError('无法读取报告中的引用。'); });
     return () => { current = false; };
-  }, [view, props.ready, citedReportId, citedResearchId, documentRetry]);
+  }, [view, props.ready, props.selectedId, citedReportId, citedResearchId, selectedReportPlanId, selectedReportRevision, documentRetry]);
 
   const activeDocument = document?.reportId === citedReportId && document?.researchId === citedResearchId ? document : null;
   const reference = activeDocument?.references.find(item => item.number === referenceNumber);
@@ -279,16 +308,14 @@ export function ResearchPage(props: Props) {
     return <button key={key} type="button" className="text-button"
       aria-label={`引用 ${item.number}`} aria-expanded={referenceNumber === item.number}
       onClick={event => {
-        evidenceGeneration.current++;
-        setEvidence(null); setInspectedClaim(null); setEvidenceError(''); setEvidenceLoading(false); setSelectedSourceId(item.source.sourceSnapshotId);
         evidenceOpener.current = event.currentTarget;
-        props.onFollowup(); setReferenceNumber(item.number);
+        void readEvidence(item.source.sourceSnapshotId, item.locator.start, Math.min(4000, item.locator.end - item.locator.start), item);
       }}>[{item.number}]</button>;
   }
   function renderSentences(sentences: ResearchSentence[]) {
     return sentences.map((sentence, index) => <span key={index}>{sentence.text.trim()}{sentence.citations.map(citation => renderCitation(citation))}{' '}</span>);
   }
-  function renderReference(item: ResearchReference) {
+  function renderReference(item: ResearchReference, quote: string) {
     const { source, locator } = item;
     return <section ref={referencePanel} tabIndex={-1} aria-label="选中的引用">
       <h3>{source.title}</h3>
@@ -296,7 +323,7 @@ export function ResearchPage(props: Props) {
         <span className="research-badge" data-tone="info">引用 [{item.number}]</span></div>
       {sourceDetails(source)}
       <h4>绑定原文</h4>
-      <pre className="research-prose">{locator.quote}</pre>
+      <pre className="research-prose">{quote}</pre>
       <p className="research-help">这段引文用于{statusLabel(item.relation)}报告结论。</p>
       <div className="button-row">
         <button type="button" className="secondary-button" onClick={() => void readEvidence(source.sourceSnapshotId, locator.start, Math.min(4000, locator.end - locator.start))}>查看保存的原文</button>
@@ -309,7 +336,7 @@ export function ResearchPage(props: Props) {
   async function openWebSource(source: SourceSnapshot) {
     await operate(async () => { need(await window.flowmate.openResearchSource({ researchId: source.researchId, sourceSnapshotId: source.sourceSnapshotId })); });
   }
-  async function readEvidence(sourceSnapshotId: number, offset = 0, limit = 4000) {
+  async function readEvidence(sourceSnapshotId: number, offset = 0, limit = 4000, citation?: ResearchReference) {
     if (!task || task.researchId !== props.selectedId) return;
     const token = ++evidenceGeneration.current;
     props.onFollowup();
@@ -325,6 +352,11 @@ export function ResearchPage(props: Props) {
       }
       const result = receipt.data;
       if (result.source.researchId !== task.researchId || result.source.sourceSnapshotId !== sourceSnapshotId || result.excerpt.start !== offset) throw new Error();
+      if (citation) {
+        if (citation.source.runId !== result.source.runId || citation.source.toolCallId !== result.source.toolCallId
+          || !citation.locator.quote.startsWith(result.excerpt.quote)) throw new Error();
+        setReferenceNumber(citation.number);
+      }
       setEvidence(result);
     } catch { if (token === evidenceGeneration.current) setEvidenceError('无法读取保存的原文。'); }
     finally { if (token === evidenceGeneration.current) setEvidenceLoading(false); }
@@ -367,7 +399,11 @@ export function ResearchPage(props: Props) {
   const dateRange = { day: '一天', week: '一周', month: '一个月', year: '一年' } as const;
   const reportFeedback = !creating && view === 'Report' && report !== null && task?.researchId === props.selectedId;
   const currentTask = !creating && task?.researchId === props.selectedId ? task : null;
-  const visibleTasks = tasks.filter(item => !statusFilter || item.status === statusFilter);
+  const visibleTasks = tasks.flatMap(item => {
+    if (statusFilter && item.status !== statusFilter) return [];
+    const row = researchCatalogRow(item, catalogQuery, props.documents);
+    return row ? [{ item, ...row }] : [];
+  });
   const materialDocuments = [...new Map([...props.documents, ...formDocuments].map(item => [item.documentRef.id, item])).values()]
     .filter(item => !item.isHidden && item.status === 'available');
   const taskTabs = ['Plan', 'Evidence', 'Report'] as const;
@@ -381,7 +417,8 @@ export function ResearchPage(props: Props) {
     && !currentRunStopped && !props.running && !props.stopping);
   const stopped = currentTask?.status === 'cancelled' || currentTask?.status === 'interrupted';
   const stopUncertain = observationPending && (stopped || Boolean(currentRun?.cancelRequestedAt || currentRun?.cleanup.lateObservationRequired));
-  const workflow = currentTask?.workflow?.planId === plan?.planId ? currentTask?.workflow : undefined;
+  const workflow = currentTask?.workflow && currentTask.workflow.planId === plan?.planId
+    && currentTask.workflow.revision === plan.revision ? currentTask.workflow : undefined;
   const planSteps = plan?.body.steps;
   const localSteps = planSteps?.filter(step => step.tool === 'read_research_local');
   const webSteps = planSteps?.filter(step => step.tool !== 'read_research_local');
@@ -455,7 +492,7 @@ export function ResearchPage(props: Props) {
       {source.kind === 'web' && <p className="research-help">{source.address}<br />
         {source.publishedAt ? '发布日期 ' + researchTime(source.publishedAt) : '发布日期未知'}</p>}
       {source.truncated && <p className="research-help">这里只保存了来源的部分内容。</p>}
-      {source.verificationGap && <p className="research-help">原文已不可用，可继续阅读已保存的引用。</p>}
+      {source.verificationGap && <p className="research-help">原文已不可用，可继续阅读已保存的报告。</p>}
     </div>;
   }
 
@@ -489,7 +526,7 @@ export function ResearchPage(props: Props) {
         try{
           const latest=need(await window.flowmate.queryResearchTask(task.researchId));
           if(token!==generation.current)return;
-          if(latest.currentPlanId!==plan.planId||latest.planConfirmed||latest.status!=='awaiting_confirmation'){
+          if(latest.researchId!==task.researchId||latest.sessionId!==task.sessionId||latest.currentPlanId!==plan.planId||latest.planConfirmed||latest.status!=='awaiting_confirmation'){
             setError('这版计划已变化，请刷新后核对。');return;
           }
           props.onRun(task, '我确认此研究计划。请在已授权的资料范围和执行限制内开展研究。',
@@ -499,11 +536,18 @@ export function ResearchPage(props: Props) {
         finally{setSaving(false);}
       }}>确认并开始</button>;
     if (canContinue && plan) return <button type="button" className="primary-button" disabled={actionBlocked || resumeBlocked} title={actionReason}
-      onClick={() => props.onRun(task, reportPending
-        ? '继续已确认的研究计划。先使用已经保存的结论和来源组织正式报告。只补报告缺少的证据，为报告保存和逐句审核预留调用次数。'
-        : '继续已确认的研究计划，复用已取得的资料，并完成剩余步骤。',
-        { researchId: task.researchId, phase: 'researching', plan: { planId: plan.planId, revision: plan.revision }, continuation: true },
-        plan.body.execution)}>继续研究</button>;
+      onClick={() => void operate(async () => {
+        const token = generation.current;
+        const reply = await window.flowmate.queryResearchTask(task.researchId);
+        if (token !== generation.current) return;
+        const latest = need(reply);
+        if (!canResumeResearch(task, latest, plan)) throw Error('研究进度或计划已变化，请刷新后核对。');
+        props.onRun(latest, reportPending
+          ? '继续已确认的研究计划。先使用已经保存的结论和来源组织正式报告。只补报告缺少的证据，为报告保存和逐句审核预留调用次数。'
+          : '继续已确认的研究计划，复用已取得的资料，并完成剩余步骤。',
+          { researchId: task.researchId, phase: 'researching', plan: { planId: plan.planId, revision: plan.revision }, continuation: true },
+          plan.body.execution);
+      })}>继续研究</button>;
     return <button type="button" className="primary-button" disabled={actionBlocked} title={actionReason}
       onClick={() => prepareNextPlan(task)}>{plan ? '重新执行研究' : '生成计划'}</button>;
   }
@@ -572,15 +616,18 @@ export function ResearchPage(props: Props) {
     return <><h4>{statusLabel(claim.verification.status)}</h4><p className="research-prose">{claim.text}</p>
       {claim.verification.status === 'error' ? <p>这项依据暂时无法核对。</p>
         : claim.verification.reasons.length > 0 && <ul>{claim.verification.reasons.map((reason, index) => <li key={index}>{reason}</li>)}</ul>}
-      {claim.evidence.map((item, index) => <div className="research-claim-evidence" key={index}><p>{statusLabel(item.relation)}：{item.ref.locator.quote}</p>
+      {claim.evidence.map((item, index) => <div className="research-claim-evidence" key={index}><p>{statusLabel(item.relation)} · 来源 #{item.ref.sourceSnapshotId}</p>
         <button type="button" className="text-button" onClick={event => {
           if (!showingEvidence) evidenceOpener.current = event.currentTarget;
           void readEvidence(item.ref.sourceSnapshotId, item.ref.locator.start);
         }}>查看原文</button></div>)}</>;
   }
-  return <section className="page-content research-page" aria-label="深度研究工作区">
+  const catalogOpen = !creating && props.selectedId === null;
+  return <section className="page-content research-page" data-catalog={catalogOpen} aria-label="深度研究工作区">
+    {catalogOpen && <div className="work-memory-context"><span>深度研究</span><small>桌面端</small></div>}
     <header className="research-heading">
-      <h1 ref={listHeading} tabIndex={-1}>深度研究</h1>
+      <div><h1 ref={listHeading} tabIndex={-1}>深度研究</h1>
+        {catalogOpen && <p className="research-help">选择工作区资料，确认计划后再采集资料并生成报告。</p>}</div>
       {currentTask ? <div className="research-task-toolbar" aria-label="当前研究操作">
         <select aria-label="研究任务" value={String(currentTask.researchId)} disabled={saving || catalogLoading}
           onChange={event => {
@@ -600,13 +647,13 @@ export function ResearchPage(props: Props) {
         </label>
         {mainAction(currentTask)}
       </div> : <div className="button-row">
-        <button type="button" className="secondary-button" disabled={!props.ready || loading || catalogLoading || saving || creating} onClick={() => {
-          if (props.selectedId === null) void readCatalog(); else void refresh();
-        }}>刷新研究</button>
         <button ref={newResearchButton} type="button" className="primary-button" disabled={!props.ready || saving || creating} onClick={() => {
           props.onFollowup(); closeEvidence(); setWebEnabled(false); setWebConfigured(null); setMaterialKind('');
           setCreating(true); setError(null); setMessage(null);
-        }}>新建研究</button>
+        }}><span aria-hidden="true">＋</span> 新建研究</button>
+        <button type="button" className="secondary-button" disabled={!props.ready || loading || catalogLoading || saving || creating} onClick={() => {
+          if (props.selectedId === null) void readCatalog(); else void refresh();
+        }}><span aria-hidden="true">⟳</span> 刷新研究</button>
       </div>}
     </header>
     {props.restoreError && <p role="alert" className="notice bad research-error">{props.restoreError}</p>}
@@ -618,24 +665,30 @@ export function ResearchPage(props: Props) {
     {message && !reportFeedback && <p role="status" className="notice research-feedback">{message}</p>}
     {loading && <p role="status" className="research-loading">正在读取研究…</p>}
     <section className="research-list" aria-label="研究列表" hidden={creating || props.selectedId !== null} aria-busy={catalogLoading}>
-      <div className="research-list-tools"><label className="field"><span>研究状态</span><select value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
+      <div className="research-list-tools">
+        <input type="search" className="work-memory-search" aria-label="搜索研究" placeholder="搜索研究标题、编号或工作区文档"
+          value={catalogQuery} onChange={event => setCatalogQuery(event.target.value)} />
+        <select aria-label="研究状态" value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
         <option value="">全部研究</option>
         {(['planning', 'awaiting_confirmation', 'researching', 'completed', 'partial', 'failed', 'cancelled', 'interrupted'] as const)
           .map(value => <option key={value} value={value}>{statusLabel(value)}</option>)}
-      </select></label>{statusFilter && taskCursor !== null && <p className="research-help">仅筛选已加载的研究。</p>}</div>
+      </select></div>
+      {(statusFilter || catalogQuery) && taskCursor !== null && <p className="research-help">仅筛选已加载的研究。</p>}
       {catalogLoading && <p role="status">正在读取研究列表…</p>}
       {catalogError && <p role="alert">无法读取研究列表。 <button type="button" className="text-button" onClick={() => void readCatalog(catalogError.before)}>重试</button></p>}
-      {!visibleTasks.length && !catalogLoading && !catalogError && <p>{statusFilter ? '已加载的研究中没有匹配项。' : '还没有研究。写下一个问题即可开始。'}</p>}
-      <ul className="research-task-index">{visibleTasks.map(item => <li key={item.researchId}>
+      {!visibleTasks.length && !catalogLoading && !catalogError && <p className="work-memory-empty">{statusFilter || catalogQuery ? '已加载的研究中没有匹配项。' : '还没有研究。点击“新建研究”，写下一个问题即可开始。'}</p>}
+      <ul className="research-task-index">{visibleTasks.map(({ item, progress, action }) => <li key={item.researchId}>
         <button type="button" className="research-task" disabled={!props.ready || saving} onClick={event => {
           evidenceOpener.current = null;
           listPosition.current = { button: event.currentTarget, scroll: event.currentTarget.closest('main')?.scrollTop ?? 0 };
           props.onSelect(item.researchId);
-        }}><strong>{item.title}</strong><span className="research-task-state">{statusLabel(item.status)}</span>
-        <span className="research-help">{item.workflow
-          ? new Set(item.workflow.steps.flatMap(step => step.sourceSnapshotId === null ? [] : [step.sourceSnapshotId])).size + ' 个已取得来源'
-          : localCount(item.sourcePolicy) + ' 份已选本地资料'}</span>
-        <time dateTime={item.updatedAt}>{new Date(item.updatedAt).toLocaleDateString('zh-CN')}</time></button>
+        }}><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+          <path d="M12 6Q8 3 2 5v15q6-2 10 1 4-3 10-1V5q-6-2-10 1v15"/></svg>
+          <span className="research-index-title"><strong>{item.title}</strong>
+            <span className="research-task-state">#{item.researchId}　·　{item.status === 'planning' && !item.currentRunId ? '待规划' : statusLabel(item.status)}　·　{progress}</span>
+          </span>
+          <time dateTime={item.updatedAt}>{new Date(item.updatedAt).toLocaleDateString('zh-CN')}</time>
+          <span className="research-index-action">{action} ›</span></button>
       </li>)}</ul>
       {taskCursor !== null && <button type="button" className="secondary-button" disabled={catalogLoading} onClick={() => void readCatalog(taskCursor)}>加载更早研究</button>}
     </section>
@@ -687,12 +740,12 @@ export function ResearchPage(props: Props) {
             <div>
               <div className="research-title-line"><h2 ref={detailHeading} tabIndex={-1}>{currentTask.title}</h2>
                 <span className="research-badge" data-tone={phaseTone}>{phase}</span></div>
-              <p className="research-help">{localCount(currentTask.sourcePolicy)} 份本地资料 · 网页搜索{webLooksEnabled ? '已开启' : '已关闭'}</p>
+              <p className="research-help">研究 #{currentTask.researchId} · {plan && `计划第 ${plan.revision} 版 · `}{localCount(currentTask.sourcePolicy)} 份本地资料 · 网页搜索{webLooksEnabled ? '已开启' : '已关闭'}</p>
             </div>
             <div className="button-row research-detail-links">
               <button type="button" className="text-button" disabled={saving} onClick={returnToCatalog}>返回研究列表</button>
               <button type="button" className="text-button" disabled={loading || saving} onClick={() => {
-                void refresh(); void readCatalog();
+                closeEvidence(); setDocumentRetry(value => value + 1); void refresh(); void readCatalog();
               }}>刷新研究</button>
               <button ref={newResearchButton} type="button" className="text-button" disabled={!props.ready || saving} onClick={() => {
                 props.onFollowup(); closeEvidence(); setWebEnabled(false); setWebConfigured(null); setMaterialKind('');
@@ -919,10 +972,10 @@ export function ResearchPage(props: Props) {
       {showingEvidence && currentTask ? <div className="research-card research-inspector">
         <div className="research-section-heading"><h2>来源检查器</h2>
           <button type="button" className="text-button" onClick={() => closeEvidence(true)}>返回研究跟进</button></div>
-        {reference && renderReference(reference)}
+        {reference && evidence && renderReference(reference, evidence.excerpt.quote)}
         {evidenceLoading && <p role="status">正在读取保存的资料…</p>}
         {evidenceError && <section ref={referencePanel} tabIndex={-1}><p role="alert">{evidenceError}</p></section>}
-        {evidence && <section ref={referencePanel} tabIndex={-1} aria-label="保存的原文">
+        {evidence && !reference && <section ref={referencePanel} tabIndex={-1} aria-label="保存的原文">
           <h3>{evidence.source.title}</h3>
           <span className="research-badge" data-tone="success">{sourceKind(evidence.source)}</span>
           {sourceDetails(evidence.source)}
