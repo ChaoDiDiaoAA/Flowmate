@@ -1,4 +1,4 @@
-import {useEffect,useLayoutEffect,useRef,useState} from 'react';
+import {type ReactNode,useEffect,useLayoutEffect,useRef,useState} from 'react';
 import type {ApprovalState} from '../../../contracts/src/oa-state.ts';
 import {currentClaim, displayedState, historyState} from './claim-state.ts';
 import './ledger.css';
@@ -14,21 +14,51 @@ export type LedgerProps={
   subscribe?:(update:(notice:{claimId:string;stateSeq:number})=>void)=>()=>void;
 };
 const names={feishu:'飞书',dingtalk:'钉钉'};
-const states:Record<string,string>={DRAFT:'草稿',QUEUED:'等待发送',SENDING:'发送中',UNKNOWN:'待查原单',HOLD:'待核验',
+export const approvalLabels:Record<string,string>={DRAFT:'草稿',QUEUED:'等待发送',SENDING:'发送中',UNKNOWN:'待查原单',HOLD:'待核验',
   PENDING:'审批中',APPROVED:'已通过',REJECTED:'已驳回',CANCELED:'已撤回'};
 const money=new Intl.NumberFormat('zh-CN',{style:'currency',currency:'CNY'});
 const pageSize=40;
 export function ApprovalLedger(props:LedgerProps){
   return <Ledger {...props} key={JSON.stringify([props.scope,props.roles,props.initialClaimId,props.connection])}/>;
 }
-export function LedgerRows({items,open}:{items:Claim[];open:(item:Claim)=>void}){
+
+const statusGroups = [
+  ['草稿','DRAFT'], ['审批中','QUEUED','SENDING','PENDING'], ['待核验','UNKNOWN','HOLD'],
+  ['已通过','APPROVED'], ['已驳回','REJECTED'], ['已撤回','CANCELED'],
+] as const;
+
+export function filterApprovals(rows:Claim[],label:string) {
+  const group=statusGroups.find(([name])=>name===label);
+  return group?rows.filter(row=>group.some(value=>value===displayedState(row))):rows;
+}
+
+export function ApprovalOverview({items,personal,mobile,busy,refresh,filter,select,children}:{
+  items:Claim[];personal?:boolean;busy:boolean;refresh():void;
+  filter:string;select(label:string):void;children?:ReactNode;mobile?:boolean;
+}) {
+  const displayed = items.map(displayedState);
+  return <div className="oa-overview">
+    <small>FLOWMATE　 /　{mobile?'移动办理':personal?'个人申请':'财务复核'}　 ·　当前列表</small>
+    <header><h2>{mobile?'随身审批':personal?'我的审批':'团队审批'}</h2>
+      <button className="oa-refresh" disabled={busy} onClick={refresh}>刷新</button>{children&&<div className="oa-actions">{children}</div>}</header>
+    <dl>{statusGroups.map(([label,...group])=>{
+      const count=displayed.filter(state=>group.some(item=>item===state)).length;
+      return label==='已撤回' && !count && filter!==label ? null : <div key={label}><dt><button aria-pressed={filter===label} disabled={busy} onClick={()=>select(filter===label?'':label)}>{label}</button></dt><dd>{busy?'—':count}</dd></div>;
+    })}</dl>
+  </div>;
+}
+export function LedgerRows({items,open,personal}:{items:Claim[];open:(item:Claim)=>void;personal?:boolean}){
   return <ul className="oa-rows">{items.map(item=><li key={item.claimId}>
-    <button data-claim={item.claimId} aria-label={'查看申请 '+item.claimId} onClick={()=>open(item)}>
+    <button data-claim={item.claimId} aria-label={personal?item.purpose+' · '+names[item.provider]:'查看申请 '+item.claimId} onClick={()=>open(item)}>
+      <i className="oa-provider" aria-hidden="true">{item.provider==='feishu'?'↗':'ϟ'}</i>
       <span><b>{item.purpose}</b><small>{item.claimId} · {names[item.provider]} · v{item.revision}</small></span>
-      <span><b>{money.format(item.amountMinor/100)}</b><small data-state={displayedState(item)}>{states[displayedState(item)]}</small></span>
-    </button></li>)}</ul>;
+      <span><b>{money.format(item.amountMinor/100)}</b><small data-state={displayedState(item)}>{approvalLabels[displayedState(item)]}</small></span>
+    </button>
+    <div className="oa-linkage"><span>{item.claimId} · v{item.revision}　{item.instanceId || '暂无平台单号'}</span>
+      {item.sessionId && <small>会话 {item.sessionId}</small>}</div></li>)}</ul>;
 }
 function Ledger({roles,request,openSource,initialClaimId,connection,subscribe}:LedgerProps){
+  const [filter,setFilter]=useState('');
   const [provider,setProvider]=useState(''),[exceptions,setExceptions]=useState(false);
   const [items,setItems]=useState<Claim[]>([]),[detail,setDetail]=useState<Claim|null>(null);
   const [offset,setOffset]=useState(0),[next,setNext]=useState<string|null>(null);
@@ -122,10 +152,12 @@ function Ledger({roles,request,openSource,initialClaimId,connection,subscribe}:L
     }catch{if(token===generation.current)setNotice('回执待查，请用原操作重试。');}
     finally{setConfirm(false);gate.current=false;setBusy(false);}
   }
-  const filtered=exceptions?items.filter(row=>['UNKNOWN','HOLD'].includes(displayedState(row))):items;
+  const queue=exceptions?items.filter(row=>['UNKNOWN','HOLD'].includes(displayedState(row))):items;
+  const filtered=filterApprovals(queue,filter);
   if(denied)return <p role="status">无权查看当前审批台账。</p>;
   return <section className="oa-ledger" aria-label="团队审批" ref={panel}>
-    <header><h2>团队审批</h2><button disabled={busy} onClick={()=>void load(detail?.claimId)}>刷新</button></header>
+    {detail?<header><h2>团队审批</h2><button disabled={busy} onClick={()=>void load(detail.claimId)}>刷新</button></header>:
+      <ApprovalOverview items={queue} filter={filter} select={value=>{setFilter(value);setOffset(0)}} busy={busy||!!notice&&!items.length} refresh={()=>void load()}/>}
     {notice&&<p role="status">{notice}</p>}
     {detail?<article>
       <button onClick={()=>{generation.current++;selection.current=undefined;setNotice('');setDetail(null);setConfirm(false);if(!items.length)void load();}}>返回台账</button>
@@ -133,14 +165,14 @@ function Ledger({roles,request,openSource,initialClaimId,connection,subscribe}:L
       <p>{names[detail.provider]} · {detail.claimId} · v{detail.revision}</p>
       <div className="oa-origin">持续事项 {detail.workId}　·　{detail.invoiceId}　·　序号 {detail.stateSeq}</div>
       <h4>审批回写{detail.sessionId?' · 会话 '+detail.sessionId:''}</h4>
-      <div className="oa-receipt"><strong data-state={stale?'HOLD':displayedState(detail)}>{states[stale?'HOLD':displayedState(detail)]}</strong>
+      <div className="oa-receipt"><strong data-state={stale?'HOLD':displayedState(detail)}>{approvalLabels[stale?'HOLD':displayedState(detail)]}</strong>
         {(stale||displayedState(detail)==='HOLD')&&<p>原单信息待核验。请核对平台实例与当前修订。</p>}
         <p>{detail.instanceId??'尚无原生实例号'}</p>
         <small>{detail.checkedAt?'原生详情 · '+new Date(detail.checkedAt).toLocaleString('zh-CN'):'尚未核验原单'}</small>
         {finance&&!stale&&detail.history?.at(-1)?.opinion&&<p className="oa-opinion">审批意见　{detail.history.at(-1)?.opinion}</p>}
         {detail.state==='REJECTED'&&(!finance||stale||!detail.history?.at(-1)?.opinion)&&<p>当前没有可查看的审批意见。</p>}
         <details><summary>流转记录 · {detail.history?.length??0}</summary>
-          {!stale&&detail.history?.map(event=><p key={event.seq}>v{event.revision} · {states[historyState(event,detail)]??event.action}
+          {!stale&&detail.history?.map(event=><p key={event.seq}>v{event.revision} · {approvalLabels[historyState(event,detail)]??event.action}
             {finance&&!stale&&event.opinion&&event!==detail.history?.at(-1)&&<span> · 审批意见　{event.opinion}</span>}</p>)}</details>
       </div>
       <footer><button onClick={()=>openSource('invoice',detail.invoiceId)}>查看原票</button>
@@ -152,8 +184,8 @@ function Ledger({roles,request,openSource,initialClaimId,connection,subscribe}:L
         <button autoFocus onClick={()=>setConfirm(false)}>返回</button><button disabled={busy} onClick={()=>void act(true)}>确认停写</button></div>}
     </article>:<>
       <nav aria-label="平台筛选">{[['','全部平台'],['feishu','飞书'],['dingtalk','钉钉']].map(([id,name])=>
-        <button key={id} aria-pressed={provider===id} onClick={()=>{setProvider(id);setOffset(0);}}>{name}</button>)}
-        <button aria-pressed={exceptions} onClick={()=>{setExceptions(!exceptions);setOffset(0);}}>异常队列</button></nav>
+        <button key={id} aria-pressed={provider===id} onClick={()=>{setProvider(id);setFilter('');setOffset(0);}}>{name}</button>)}
+        <button aria-pressed={exceptions} onClick={()=>{setExceptions(!exceptions);setFilter('');setOffset(0);}}>异常队列</button></nav>
       <LedgerRows items={filtered.slice(offset,offset+pageSize)} open={row=>{prior.current=row.claimId;void load(row.claimId);}}/>
       {!filtered.length&&<p>暂无匹配的审批记录。</p>}
       <footer><button disabled={offset===0} onClick={()=>setOffset(offset-pageSize)}>上一页</button>

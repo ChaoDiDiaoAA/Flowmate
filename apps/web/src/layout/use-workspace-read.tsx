@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
-import type { z } from 'zod';
 
 // Discard stale data when the requested object changes or the session is revoked.
-export function useWorkspaceRead<T>(url:string, schema:z.ZodType<T>, personal=false) {
-  const [value,setValue]=useState<{url:string;personal:boolean;data:T}>();
+export function useWorkspaceRead<T>(url:string, schema:{parse(input:unknown):T}, personal?:boolean) {
+  const [value,setValue]=useState<{url:string;personal?:boolean;data:T}>();
   const [failure,setFailure]=useState('');
   const [revision,refresh]=useState(0);
   useEffect(()=>{
@@ -13,7 +12,7 @@ export function useWorkspaceRead<T>(url:string, schema:z.ZodType<T>, personal=fa
     window.addEventListener('flowmate:session-change',deny);
     void (async()=>{
       try{
-        const r=await fetch(url,{headers:personal?{'X-Flowmate-View':'personal'}:undefined,cache:'no-store',redirect:'error',
+        const r=await fetch(url,{headers:personal===undefined?undefined:{'X-Flowmate-View':personal?'personal':'finance'},cache:'no-store',redirect:'error',
           signal:AbortSignal.any([controller.signal,AbortSignal.timeout(10000)])});
         if(controller.signal.aborted)return;
         if([401,403,404].includes(r.status))return deny();

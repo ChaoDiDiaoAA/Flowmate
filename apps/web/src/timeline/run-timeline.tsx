@@ -1,17 +1,17 @@
 import './run-timeline.css';
 import {useEffect,useState} from 'react';
 
-type Target={scope:string;runId:number;todoId?:number;workId?:number};
+type Target={scope:string;runId:number;personal?:boolean;todoId?:number;workId?:number};
 type Activity={eventId:number;runId:number;label:string;occurredAt:string};
 type Call={callId:string;tool:string;state:'done'|'running'|'failed';elapsedMs:number|null};
 type Page<T>={items:T[];next:string|null;modelMs?:number|null;waitMs?:number|null};
 const duration=(value?:number|null)=>value===null||value===undefined?'不可用':value+' 毫秒';
 
 export function RunTimeline(target:Target){
-  return <History key={JSON.stringify([target.scope,target.runId,target.todoId,target.workId])} {...target}/>;
+  return <History key={JSON.stringify([target.scope,target.personal,target.runId,target.todoId,target.workId])} {...target}/>;
 }
 
-function History({runId,todoId,workId}:Target){
+function History({runId,todoId,workId,personal}:Target){
   const filters=new URLSearchParams();
   if(todoId)filters.set('todoId',String(todoId));
   if(workId)filters.set('workId',String(workId));
@@ -28,7 +28,7 @@ function History({runId,todoId,workId}:Target){
     async function read<T>(path:string,params:string):Promise<Page<T>>{
       const search=new URLSearchParams(params);
       if(query?.cursor)search.set('cursor',query.cursor);
-      const result=await fetch('/api/v1/'+path+'?'+search,{signal,cache:'no-store'});
+      const result=await fetch('/api/v1/'+path+'?'+search,{signal,cache:'no-store',redirect:'error',headers:personal?{'X-Flowmate-View':'personal'}:undefined});
       if(!result.ok)throw result.status;
       return result.json();
     }
@@ -42,7 +42,7 @@ function History({runId,todoId,workId}:Target){
       query.kind==='activity'?null:read<Call>('runs/'+runId+'/timeline',''),
     ]).then(([events,tools])=>{
       if(signal.aborted)return;
-      if(events)setActivity(old=>merge(events,old,row=>row.eventId));
+      if(events)setActivity(old=>merge({...events,items:events.items.filter(row=>row.runId===runId)},old,row=>row.eventId));
       if(tools)setCalls(old=>merge(tools,old,row=>row.callId));
       request(null);
     }).catch(status=>{
@@ -52,7 +52,7 @@ function History({runId,todoId,workId}:Target){
       else setFailed(true);
     });
     return ()=>controller.abort();
-  },[query,filter,runId]);
+  },[query,filter,runId,personal]);
   const measured=calls?.items.filter(call=>call.elapsedMs!==null)??[];
   const total=measured.reduce((sum,row)=>sum+row.elapsedMs!,0);
   const slowest=measured.reduce<Call|undefined>((best,row)=>!best||row.elapsedMs!>best.elapsedMs!?row:best,undefined);

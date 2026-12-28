@@ -109,6 +109,13 @@ test.skipIf(!database)('connection scope follows the member, department, templat
     offline=false;
     expect((await send(check,probe,'offline',1,second)).status).toBe(200);
     expect(await (await send(admin,{...patch,revision:2,send:true},'enable',2,second)).json()).toMatchObject({revision:3,send:true});
+    const financeAdmin={...second,roles:['finance','admin']};
+    expect((await (await send('capabilities',undefined,'',1,financeAdmin)).json()).management)
+      .toEqual({id:'same',scope:['member'],revision:3});
+    for(const roles of [['finance'],['admin'],['applicant']]) {
+      const reply=await send('capabilities',undefined,'',1,{...second,roles});
+      expect(await reply.json()).not.toHaveProperty('management');
+    }
     expect(await (await send(admin,{...patch,revision:3},'disable',3,second)).json()).toMatchObject({revision:4,send:false});
     expect((await (await send('capabilities',undefined,'',1,second)).json()).send).toBe(false);
     expect((await send(admin,{...patch,revision:2,send:true},'enable',2,second)).status).toBe(200);

@@ -34,6 +34,14 @@ test.skipIf(!database)('read-only reconciliation preserves the original claim th
       await tx`INSERT INTO pa.oa_connection(instance_id,workspace_id,tenant_id,connection_id,provider,org_id,app_id,epoch,enabled,template_id,template_revision)
         VALUES(${keys},'c','feishu','org','app',1,true,'template',1)`;
       await tx`INSERT INTO pa.oa_claim VALUES(${keys},'claim','expense','applicant',1,'UNKNOWN',0)`;
+      const work=tx`${instanceId},${workspaceId},41`;
+      await tx`INSERT INTO pa.works VALUES(${work},'org','applicant',2,'completed','{}')`;
+      await tx`INSERT INTO pa.items VALUES(${work},7,'accepted','{}','{}')`;
+      await tx`INSERT INTO pa.source_files VALUES(${work},10,'v1','{"expenseId":"expense"}')`;
+      await tx`INSERT INTO pa.candidates VALUES(${work},7,3,2,'{}')`;
+      await tx`INSERT INTO pa.operations VALUES(${work},'accepted','{}','{}')`;
+      await tx`INSERT INTO pa.oa_claim_item VALUES(${keys},'claim','expense',41,7,10,'v1',3,2,'accepted',128000,'CNY')`;
+      await tx`INSERT INTO pa.oa_session_bindings VALUES(${keys},'claim','S98',false)`;
       await tx`INSERT INTO pa.oa_version(instance_id,workspace_id,tenant_id,claim_id,revision,connection_id,snapshot,external_ref)
         VALUES(${keys},'claim',1,'c','{"applicant":"member","amountMinor":128000,"currency":"CNY","templateId":"template"}','R-v1')`;
     });
@@ -97,6 +105,12 @@ test.skipIf(!database)('read-only reconciliation preserves the original claim th
     expect((await (await send('v1',finance,second.operationId)).json()).state).toBe('HOLD');
     expect((await send('dup',finance,second.operationId)).status).toBe(403);
     expect((await (await send('v2',{...finance,userId:'b'},second.operationId)).json()).state).toBe('PENDING');
+    const history=await db.transaction(async tx=>tx`SELECT seq,action FROM pa.oa_claim_events ORDER BY seq`);
+    expect(history.at(-1)?.action).toBe('PENDING');
+    const sequence=Number(history.at(-1)?.seq);
+    expect(sequence).toBeGreaterThan(0);
+    const projections=await db.transaction(async tx=>tx`SELECT consumer FROM pa.oa_projection WHERE seq=${sequence}`);
+    expect(projections.map((row:{consumer:string})=>row.consumer).sort()).toEqual(['claim','item:41:7','notice','session:S98','work:41']);
     const before=calls;
     expect((await worker.reconcile('claim',1,1000)).state).toBe('MATCH');
     expect(calls).toBe(before);
