@@ -1,0 +1,52 @@
+.fm-task.resources { container:resources / inline-size; padding-block:12px 28px; }
+.resources > h2 { font-size:28px; }
+.resources :is(.team-evaluation,.profile-probe,.extension-status,.prompt-versions,.replay-approval) {
+  margin:16px 0 0; color:var(--fm-fg); background:transparent; max-width:none; font:inherit; border:0; padding:0;
+}
+.resources :is(.team-evaluation,.profile-probe,.extension-status,.prompt-versions,.replay-approval) :is(h2,h3) {
+  margin:12px 0 8px; font-size:17px; color:inherit;
+}
+.resources :is(.team-evaluation,.profile-probe,.extension-status,.prompt-versions,.replay-approval) p { margin:8px 0; color:var(--fm-muted); }
+.resources :is(.team-evaluation,.profile-probe,.extension-status,.prompt-versions,.replay-approval) button,
+.resources .evaluation-settings button {
+  min-height:36px; margin:4px 7px 4px 0; padding:7px 12px; color:var(--fm-accent); background:var(--fm-hover);
+  font:inherit; border:1px solid transparent; border-radius:11px; cursor:pointer;
+}
+.resources :is(.team-evaluation,.profile-probe,.extension-status,.prompt-versions) button:enabled:hover { color:var(--fm-accent); background:var(--fm-surface); border-color:var(--fm-border); }
+.resources .task-tabs { gap:2px; margin:14px 0; }
+.resources .task-tabs button { margin:0; font-size:13px; color:var(--fm-muted); background:transparent; }
+.resources .task-tabs button[aria-pressed=true] { background:var(--fm-hover); color:var(--fm-accent); }
+.resources .evaluation-summary { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin:16px 0; }
+.resources :is(.evaluation-summary article,.metric-group,.report-panel,.profile-probe,.extension-status article,.prompt-versions) {
+  padding:14px 16px; border-radius:16px; border:1px solid var(--fm-border); background:var(--strong); min-width:0;
+}
+.resources .evaluation-summary strong { display:block; margin:6px 0; font-size:25px; font-variant-numeric:tabular-nums; }
+.resources .evaluation-summary small,.resources .metric-group summary span { color:var(--fm-muted); font-size:13px; }
+.resources .metric-group summary span { float:right; }
+.resources .metric-group,.resources .extension-status article { margin:8px 0; }
+.resources .metric-group details { border-top:1px solid var(--fm-border); margin-top:10px; }
+.resources summary { cursor:pointer; }
+.resources .team-evaluation summary:hover { color:var(--fm-accent); }
+.resources :is(.evaluation-settings,.report-panel form) {
+  margin-top:12px; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr)); align-items:end; gap:14px;
+}
+.resources .report-panel form p { grid-column:1/-1; }
+.resources label { display:grid; gap:5px; }
+.resources .profile-probe select { margin:0 0 12px; }
+.resources .profile-probe .task-tabs + h2 { margin-top:24px; }
+.resources .prompt-versions :is(textarea,pre) { color:var(--fm-fg); background:var(--fm-bg); overflow-wrap:anywhere; white-space:pre-wrap; }
+.resources .team-evaluation ul { list-style:none; padding:0; }
+.resources .team-evaluation li button { background:var(--strong); border:1px solid var(--fm-border); width:100%; min-height:56px; text-align:left; }
+@container resources (max-width:460px) {
+  .resources .evaluation-summary { grid-template-columns:1fr; }
+  .resources .evaluation-summary article { display:flex; gap:12px; align-items:center; justify-content:space-between; }
+  .resources .evaluation-summary strong { font-size:19px; }
+  .resources button { min-height:44px; }
+}
+.resources > details > summary { list-style:none; font-weight:600; }
+.resources > details > summary::after { content:'展开'; float:right; font-weight:400; }
+.resources > details[open] > summary::after { content:'收起'; }
+.resources > details .prompt-versions { background:transparent; padding:0; border:0; }
+.resources > details pre { white-space:pre-wrap; overflow-wrap:anywhere; }
+.resources > details label { margin-top:12px; }
+.resources .report-panel[hidden] { display:none; }
