@@ -87,3 +87,13 @@ bun --no-env-file test --isolate --timeout 30000 ./tests/oa/applicant-view.integ
 ```
 
 主线定向检查 30 项通过。[研究](research.md)恢复与授权另测 8 项。桌面聊天、研究、接受导出及[静态回放](showcase.md)与交付覆盖共 19 项通过。静态数据不能证明宿主已经接入共享控件。完整导航在 W13 和 W14 验收。
+## W13 桌面入口与授权
+
+2026-12-29 复验 [#238 的桌面交付](../../../../docs/verification/issue-FM-096/desktop-delivery/windows-20261229-0032/results.md)。运行隔离自检和下列四条正式路径，再单独回放静态站。正式路径与静态回放合计 14 项通过。整套测试的失败、跳过和分批复测见 [TC-04](../../../../docs/verification/issue-FM-096/desktop-delivery/windows-20261229-0032/U02/FM-096-TC-04/results.md)。
+
+```powershell
+node --import tsx scripts/verification/doctor.ts desktop
+node node_modules/@playwright/test/cli.js test tests/desktop/desktop.e2e.test.ts tests/desktop/invoice-form.e2e.test.ts tests/desktop/research.e2e.test.ts tests/journeys/authorized-startup.e2e.test.ts tests/desktop/showcase-baseline.e2e.test.ts tests/web/showcase-baseline.e2e.test.ts --workers=1 --reporter=list --grep 'desktop sends directly|accept-export|research desktop creates and confirms|four product surfaces|showcase-baseline'
+```
+
+桌面模型、会话和版本冲突见[聊天与历史](chat-history.md)。同名目录与撤权见[研究与记忆](research.md)。Web 入口的 W14 步骤用于联调，待 G21 确认主线结果。

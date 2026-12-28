@@ -58,7 +58,7 @@ if ($LASTEXITCODE) { throw '同源、身份、回执或快捷指令验证失败'
 
 ## W8 企业审批
 
-1. 配置隔离服务的受信身份和审批工作区。宽屏 Web 打开「快捷指令」，窄屏与移动端打开「全部功能」，再选「OA 审批」。桌面在已授权服务的 Electron 会话中用 Ctrl+K 进入。主进程读取 FLOWMATE_OA_ORIGIN，生产仅接受 HTTPS 服务根地址。未配置或缺财务身份时入口禁用。
+1. 配置隔离服务的受信身份和审批工作区。宽屏 Web 打开「快捷指令」，窄屏与移动端打开「全部功能」，再选「OA 审批」。桌面在已授权服务的 Electron 会话中用 Ctrl+K 进入。主进程读取 FLOWMATE_OA_ORIGIN，生产仅接受 HTTPS 服务根地址。未配置或缺财务身份时，快捷指令中的审批入口禁用。桌面侧栏的“OA 审批”在连接后可点击，点击后重新核对权限。失效时检查受限原因和旧申请清除情况。
 2. 财务按平台打开原申请，核对来源、实例和上次核验。经办人从本人列表打开同一会话。手机补件、电脑回看旧版本。丢响应后按原键查询，不能再次发送。撤权后刷新，正文应消失。
 3. 使用空白隔离 PG 逐个运行 tests/oa/ 下的测试文件。每次使用独立测试库和普通应用角色，禁止连接正式库。FM_OA_RECEIPT_UI=1 额外在 Chrome 挂载四端组件。缺 FM_TEST_DB 时跳过的数据库用例须单独运行。
 4. 参照[停写恢复](../../../../docs/operations/oa-recovery.md)中断隔离数据库，重新挂载原测试卷。FM_TEST_OA_PROVIDER 分别指定 feishu、dingtalk。用 FM_REOPEN_TEST=1 比较在途状态和原回执。没有原测试库时不得使用此参数。
@@ -103,3 +103,9 @@ if ($LASTEXITCODE) { throw '同源、身份、回执或快捷指令验证失败'
 ```powershell
 bun --no-env-file test --isolate --timeout 30000 ./tests/workspace/private-folders.integration.test.ts ./tests/desktop/cloud-ssh-launch.integration.test.ts ./tests/runtime-durable/storage.integration.test.ts ./tests/runtime-durable/pa-restart.integration.test.ts
 ```
+
+## 四端正式入口与回执（W14 联调）
+
+- B 端从 `/b/home` 的队列打开票项，再核对版本和可交付金额。创建事项时先返回修改，确认前写入应为零。确认后只登记一次。进入 `/b/team`，按事项编号选择开放待办，转派后丢弃第一份回执。查询原操作，核对请求号和新版本。[批次与转派测试](../../../../tests/web/business-ledger.integration.test.ts)使用受控服务。
+- C 端和移动端从本人待办点击“看原件”。关闭原件后检查列表位置与焦点。检查补件历史和撤权清屏。手机在会话选择器内打开指定会话，关闭助手再返回，确认没有发送草稿。
+- 使用同时具备申请和财务角色的合成主体。个人视图的审批、资料和研究读取仅使用申请人权限。切到 B 端后仍须由服务端确认财务角色。通过[路由测试](../../../../tests/web/route-coverage.integration.test.ts)检查 42 个入口的控件和横向溢出，再用[四端授权启动](../../../../tests/journeys/authorized-startup.e2e.test.ts)核对正式服务与撤权。
