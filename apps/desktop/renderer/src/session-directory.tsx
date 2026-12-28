@@ -42,6 +42,7 @@ type Props = {
   workingDirectory: string;
   onChooseDirectory(): void;
   onClearDirectory(): void;
+  onMemory(): void;
   onCreate(title?:string): void;
   onContinue(sessionId: number): void;
   onOpenResearch(researchId: number): void;
@@ -99,6 +100,21 @@ export function SessionDirectory(props: Props) {
   const previewSession = preview && (props.sessions.find(session => session.sessionId === preview.sessionId) ?? preview);
   return <section className="page-content session-directory">
     <section aria-label="会话列表" hidden={preview !== null}>
+      <div className="directory-location"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true"><path d="M3 6a2 2 0 0 1 2-2h5l3 3h7a1 1 0 0 1 1 1v11H3zM4 10h16"/></svg>
+        工作区<small>桌面端</small></div>
+      <div className="directory-scope">
+        <h2>我的文件夹</h2>
+        <p>点击会话标题继续对话。打开详情可回看消息、依据与分支。</p>
+        <div className="directory-folders">
+          <button type="button" className="directory-selected" disabled={!props.ready || props.busy} onClick={props.onChooseDirectory}>
+            <strong>{props.workingDirectory.split(/[\\/]/).at(-1)||'本地工作区'}</strong>
+            <small>{props.workingDirectory?'更换工作目录':'选择工作目录'}</small>
+          </button>
+          <button type="button" disabled={!props.ready || props.busy} onClick={props.onMemory}>
+            <strong>长期记忆</strong><small>管理记忆与授权　›</small>
+          </button>
+        </div>
+      </div>
       <header className="session-directory-heading">
         <h1 ref={listHeading} tabIndex={-1}>会话</h1>
         <button className="secondary-button" type="button" disabled={props.busy||!props.ready}
@@ -134,13 +150,18 @@ export function SessionDirectory(props: Props) {
           <button type="button" className="text-button" onClick={() => { setFilter(''); setQuery(''); }}>清除筛选</button></>
           : <><p>还没有会话。</p><button type="button" className="primary-button" onClick={()=>creation.current?.showModal()} disabled={props.busy}>创建第一条对话</button></>}
       </div>}
+      <p className="directory-count">已加载 · {matching.length} 条会话</p>
       <ul className="session-directory-rows">{matching.map(session => {
         const status = statusOf(session, props.activeSessionId);
         return <li className={`chat-directory-row ${session.sessionId === props.selectedSessionId ? 'selected' : ''}`}
           data-session-id={session.sessionId} key={session.sessionId}>
+          <span className="session-symbol" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7"><path d="M4 4h16v13H9l-5 4zM8 9h8M8 13h5"/></svg>
+          </span>
           {session.status==='active' && !session.deletePending && !session.modelUseBlocked && session.historyState==='recoverable' &&
             <a href={'#session-'+session.sessionId} className="text-button" aria-disabled={!props.ready||props.busy}
               onClick={event=>{event.preventDefault();if(props.ready&&!props.busy)props.onContinue(session.sessionId);}}>{titleOf(session)}</a>}
+          <small className="session-origin">S{session.sessionId} · 桌面端 · {session.status==='archived'?'已归档':'进行中'}</small>
           <button type="button" className="chat-directory-open" aria-label={'查看详情 '+titleOf(session)} disabled={!props.ready} onClick={event => {
             returnTarget.current = { button: event.currentTarget, scroll: event.currentTarget.closest('main')?.scrollTop ?? 0 };
             setRemoved(null); setPreview(session);

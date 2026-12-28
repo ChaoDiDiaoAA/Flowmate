@@ -37,7 +37,7 @@ test('keeps the workbench in the center and one right-side composer across new a
     const workbench = main.getByRole('heading', { name: '工作台', exact: true });
     const chat = page.getByRole('complementary', { name: '助手', exact: true });
     await expect(workbench).toBeVisible();
-    await expect(chat.getByRole('heading', { name: 'Agent Copilot', exact: true })).toBeVisible();
+    await expect(chat.getByRole('heading', { name: '复核助手', exact: true })).toBeVisible();
     await expect(page.getByRole('navigation', { name: '工作区导航' }).getByRole('button').first()).toHaveAccessibleName('Personal Agent');
     const shortcuts = page.getByTestId('assistant-start-actions');
     await expect(main.locator(shortcuts)).toBeVisible();
@@ -77,7 +77,8 @@ test('keeps the workbench in the center and one right-side composer across new a
     await expect(input).toHaveValue('Keep this unsent home draft.');
     expect(await composer.evaluate(element => element === document.querySelector('[aria-label="消息输入框"]'))).toBe(true);
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'Personal Agent', exact: true }).click();
-    await expect(page.getByRole('heading', { name: '连接云端工作区', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '发票事项', exact: true })).toBeVisible();
+    await expect(page.getByRole('region',{name:'运行环境'})).toContainText('Pi Durable');
     await expect(page.getByRole('button', { name: '事项跟进', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(input).toBeHidden();
     await page.getByRole('button', { name: '普通对话', exact: true }).click();
@@ -86,6 +87,15 @@ test('keeps the workbench in the center and one right-side composer across new a
     expect(await composer.evaluate(element => element.isConnected)).toBe(true);
     await expect(input).toHaveValue('Keep this unsent home draft.');
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    const creation = page.getByRole('dialog', { name: '新建对话' });
+    await expect(creation.getByText('关联工作区原件')).toBeVisible();
+    const sessionCount = await page.locator('.sidebar-chat').count();
+    await creation.getByRole('button', {name:'取消'}).click();
+    await expect(page.locator('.sidebar-chat')).toHaveCount(sessionCount);
+    await expect(input).toHaveValue('Keep this unsent home draft.');
+    await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await creation.getByLabel('对话名称').fill('原件复核');
+    await page.getByRole('dialog', { name: '新建对话' }).getByRole('button', { name: '创建并打开' }).click();
     await expect(workbench).toBeVisible();
     await expect(input).toBeFocused();
     await expect.poll(() => page.evaluate(async () => {
@@ -107,7 +117,7 @@ test('keeps the workbench in the center and one right-side composer across new a
     await expect(input).toHaveValue('Keep this conversation draft.');
     expect(await composer.evaluate(element => element === document.querySelector('[aria-label="消息输入框"]'))).toBe(true);
     await expect(page.getByRole('separator', { name: '调整助手宽度', exact: true })).toBeVisible();
-    await page.getByRole('button', { name: '会话', exact: true }).click();
+    await page.getByRole('button', { name: '工作区', exact: true }).click();
     await expect(page.getByRole('heading', { name: '会话', exact: true })).toBeVisible();
     const sessionRow = page.locator(`.chat-directory-row[data-session-id="${sessionId}"] .chat-directory-open`);
     await sessionRow.click();
@@ -200,7 +210,7 @@ test('keeps directory and settings usable while hiding technical composer contro
   page.setDefaultTimeout(10_000);
   let checkpoint = 'directory and hidden controls';
   try {
-    await page.getByRole('button', { name: '会话', exact: true }).click();
+    await page.getByRole('button', { name: '工作区', exact: true }).click();
     await page.getByText('工作目录', { exact: true }).click();
     await expect(page.getByRole('button', { name: '选择目录', exact: true })).toBeVisible();
     await expect(page.getByText('Tools on this device', { exact: true })).toHaveCount(0);
@@ -244,7 +254,7 @@ test('keeps directory and settings usable while hiding technical composer contro
     await page.getByRole('tab', { name: '长期记忆', exact: true }).click();
     await page.getByRole('region', { name: '长期记忆', exact: true }).getByRole('tab', { name: '记忆库', exact: true }).click();
     await page.getByRole('button', { name: '打开 OpenViking', exact: true }).click();
-    await expect(page.getByTestId('workspace-sidebar').getByRole('button', { name: 'OpenViking', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(page.getByTestId('workspace-sidebar').getByRole('button', { name: '长期记忆', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(page.getByRole('button', { name: '管理跟进', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: '返回长期记忆', exact: true }).click();
     await expect(page.getByRole('tab', { name: '长期记忆', exact: true })).toHaveAttribute('aria-selected', 'true');
@@ -446,7 +456,7 @@ test('the assistant header sends the chosen model and thinking level while keepi
     await model.selectOption('reasoning');
     await thinking.selectOption('high');
     const toolbar = page.getByRole('group', { name: '助手工具栏', exact: true });
-    await expect(toolbar.getByRole('heading', { name: 'Agent Copilot', exact: true })).toBeVisible();
+    await expect(toolbar.getByRole('heading', { name: '复核助手', exact: true })).toBeVisible();
     await expect(thinking.locator('option:checked')).toHaveText('推理：High');
     const assertSingleRow = async () => {
       const boxes = await Promise.all([toolbar.getByRole('heading').boundingBox(), model.boundingBox(), thinking.boundingBox()]);
@@ -495,6 +505,7 @@ test('the assistant header sends the chosen model and thinking level while keepi
     await page.setViewportSize({ width: 1440, height: 900 });
     const firstSessionId = await page.locator('.sidebar-chat.selected').getAttribute('data-session-id');
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await page.getByRole('dialog', { name: '新建对话' }).getByRole('button', { name: '创建并打开' }).click();
     await expect(model).toHaveValue('ordinary');
     await expect(thinking).toHaveValue('off');
     await page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`).click();
@@ -548,7 +559,7 @@ test('each desktop route fits its content at all acceptance sizes and restores t
   const { app, page, userData } = await launch();
   let failure: Error | undefined;
   try {
-    const destinations = ['Personal Agent', '发票', '工作区', '处理历史', '会话', '深度研究', '活动记录', '模型', '评测', '提示词', '技能', '扩展', 'OpenViking', '设置'];
+    const destinations = ['Personal Agent', '发票', '原件工作台', '处理历史', '工作区', '深度研究', '活动记录', '模型', '评测', '提示词', '技能', '扩展', '长期记忆', '设置'];
     await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN');
     const nav = page.getByTestId('workspace-sidebar');
     const assistant = page.getByRole('complementary', { name: '助手', exact: true });
@@ -558,21 +569,23 @@ test('each desktop route fits its content at all acceptance sizes and restores t
       expect(left && center && right).toBeTruthy();
       expect(left!.x + left!.width).toBeCloseTo(center!.x, 0);
       expect(center!.x + center!.width).toBeCloseTo(right!.x, 0);
-      expect(center!.y).toBeCloseTo(right!.y, 0);
+      const inset=await page.evaluate(()=>matchMedia('(min-width:1200px)').matches ? 12 : 0);
+      expect(right!.y).toBeCloseTo(center!.y + inset, 0);
+      expect(right!.height).toBeCloseTo(center!.height - inset * 2, 0);
       expect(right!.width).toBeGreaterThanOrEqual(300);
     }
     const main = page.getByTestId('main-content');
     const composer = page.getByRole('textbox', { name: '消息输入框', exact: true });
     const shortcuts = page.getByTestId('assistant-start-actions');
     const sizes = [{ width: 1440, height: 900 }, { width: 1280, height: 800 }, { width: 980, height: 720 }];
-    const shortcutTargets = [{ name: '打开 Personal Agent', heading: '连接云端工作区', page: 'personal' },
-      { name: '打开发票', heading: '发票', page: 'workspace' }, { name: '打开深度研究', heading: '深度研究', page: 'research' }];
+    const shortcutTargets = [{ name: '打开 Personal Agent', heading: '发票事项', page: 'personal' },
+      { name: '打开发票', heading: '我的发票', page: 'workspace' }, { name: '打开深度研究', heading: '深度研究', page: 'research' }];
     for (const [index, size] of sizes.entries()) {
       await page.setViewportSize(size);
       await expect(shortcuts).toBeVisible();
       await expectThreeColumns();
       await expect(page.getByRole('separator', { name: '调整助手宽度', exact: true }))
-        .toHaveAttribute('aria-valuenow', size.width >= 1200 ? '440' : '380');
+        .toHaveAttribute('aria-valuenow', '380');
       await composer.focus();
       await expect(composer).toBeFocused();
       await page.screenshot({ path: test.info().outputPath(`${size.width}-00.png`) });
@@ -593,7 +606,7 @@ test('each desktop route fits its content at all acceptance sizes and restores t
         await expect(target).toBeFocused();
         await target.press('Enter');
         await expect(target).toHaveAttribute('aria-current', 'page');
-        const heading = name === 'Personal Agent' ? '连接云端工作区' : name === '工作区' ? '本地工作区' : name === '评测' ? '评测中心' : name;
+        const heading = name === 'Personal Agent' ? '发票事项' : name === '发票' ? '我的发票' : name === '原件工作台' ? '工作区原件' : name === '工作区' ? '会话' : name === '长期记忆' ? 'OpenViking' : name === '处理历史' ? '票据处理记录' : name === '评测' ? '评测中心' : name;
         await expect(main.getByRole('heading', { name: heading, exact: true, level: 1 })).toBeVisible();
         await expectThreeColumns();
         if (name === '发票') await expect(main.getByRole('region', { name: '发票列表', exact: true })).toBeVisible();
@@ -603,10 +616,10 @@ test('each desktop route fits its content at all acceptance sizes and restores t
     }
     await page.reload();
     await expect(nav.getByRole('button', { name: '设置', exact: true })).toHaveAttribute('aria-current', 'page');
-    await nav.getByRole('button', { name: 'OpenViking', exact: true }).press('Enter');
+    await nav.getByRole('button', { name: '长期记忆', exact: true }).press('Enter');
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('flowmate.workspace-focus.v1') ?? '{}').page)).toBe('openviking');
     await page.reload();
-    await expect(nav.getByRole('button', { name: 'OpenViking', exact: true })).toHaveAttribute('aria-current', 'page');
+    await expect(nav.getByRole('button', { name: '长期记忆', exact: true })).toHaveAttribute('aria-current', 'page');
     await expect(main.getByRole('button', { name: '选择管理身份', exact: true })).toBeVisible();
     expect(await page.evaluate(() => window.flowmate.listSessions())).toMatchObject({ ok: true, data: { items: [] } });
 

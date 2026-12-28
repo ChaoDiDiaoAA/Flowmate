@@ -64,6 +64,8 @@ test('four product surfaces require the current member and cannot use the demo a
       await shortcut.click();
       await page.getByRole('button', { name: 'OA 审批', exact: true }).click({ timeout: 5000 });
       await expect(page.getByText('暂无匹配的审批记录')).toBeVisible();
+      const platforms=page.getByRole('dialog',{name:'团队审批台账'}).locator('nav');
+      await expect(platforms).toHaveCSS('flex-direction','row');
       await capture(page, 'desktop-allowed');
       await revoke('desktop');
       await page.getByRole('button', { name: '刷新', exact: true }).click();

@@ -93,7 +93,7 @@ test('conversation directory keeps read-only messages and branch previews bound 
       ipcMain.removeHandler('flowmate:list-sessions');
       ipcMain.handle('flowmate:list-sessions', (event, options) => list(event, { ...options, limit: 1 }));
     });
-    await f.page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话', exact: true }).click();
+    await f.page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
     const list = f.page.getByRole('region', { name: '会话列表', exact: true });
     await expect(list.getByRole('listitem')).toHaveCount(1);
     await list.getByRole('button', { name: '加载更早会话', exact: true }).click();
@@ -631,7 +631,7 @@ test('P9 T08 fix1 rejects a late fork selection after real pending Workspace res
     const composer = f.page.getByRole('textbox', { name: '消息输入框' });
     await clickSidebarItem(f.page, f.page.locator(`.sidebar-chat[data-session-id="${other.data.sessionId}"]`)); await composer.fill('Other preserved draft');
     await clickSidebarItem(f.page, f.page.locator(`.sidebar-chat[data-session-id="${f.seed.sessionId}"]`)); await composer.fill('Original preserved draft');
-    await f.page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
+    await f.page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '原件工作台', exact: true }).click();
     const changed = await f.page.evaluate(async sessionId => { const current = await window.flowmate.readWorkspace(); if (!current.ok) return current;
       return window.flowmate.updateWorkspace({ expectedRevision: current.data.revision, change: { kind: 'session', sessionId } }); }, other.data.sessionId);
     expect(changed.ok).toBe(true);

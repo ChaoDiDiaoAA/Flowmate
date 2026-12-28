@@ -70,6 +70,7 @@ it('P6 Activity reads persistent processing through Electron without another mod
       { modelId: 'p6-observation', apiKey: 'synthetic-p6-controlled-key' });
     }, `http://127.0.0.1:${server.port}`)).toMatchObject({ ok: true });
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await page.getByRole('dialog', { name: '新建对话' }).getByRole('button', { name: '创建并打开' }).click();
     await openAssistantIfCollapsed(page);
     await page.getByRole('textbox', { name: '消息输入框' }).fill('P6 original body must never appear in a runtime event.');
     await page.getByRole('button', { name: '发送', exact: true }).click();
@@ -82,7 +83,7 @@ it('P6 Activity reads persistent processing through Electron without another mod
       return runs.ok && runs.data.items[0] ? { runId: runs.data.items[0].runId, sessionId } : null;
     });
     expect(identity).not.toBeNull(); if (!identity) return;
-    expect(await page.locator('.rail .nav-item').count()).toBe(14);
+    expect(await page.locator('.rail .nav-item').count()).toBe(15);
     await page.locator('.rail').getByRole('button', { name: '活动记录', exact: true }).click();
     await expect(page.getByTestId('activity-page')).toBeVisible();
     await expect(page.getByLabel('选择会话', { exact: true })).toHaveValue(String(identity.sessionId));
@@ -732,8 +733,8 @@ async function captureDesktopViews(page: Page) {
   if (!root) return;
   mkdirSync(root, { recursive: true });
   const nav = page.getByRole('navigation', { name: '工作区导航' });
-  expect(await page.locator('.rail .nav-item').count()).toBe(14);
-  for (const name of ['发票', '工作区', '处理历史', '会话', '活动记录', '模型', '评测', '提示词', '技能', '扩展', '设置']) {
+  expect(await page.locator('.rail .nav-item').count()).toBe(15);
+  for (const name of ['发票', '原件工作台', '处理历史', '工作区', '活动记录', '模型', '评测', '提示词', '技能', '扩展', '设置']) {
     expect(await page.locator('.rail').getByRole('button', { name, exact: true }).count()).toBe(1);
   }
   for (const name of ['连接', '已批准结果']) {
@@ -743,9 +744,9 @@ async function captureDesktopViews(page: Page) {
     await page.locator('.rail').getByRole('button', { name: '设置' }).click();
     await page.getByLabel('主题').selectOption(theme);
     await page.setViewportSize({ width: 1440, height: 900 });
-    for (const [label, slug] of [['会话', 'chats'], ['设置', 'settings']] as const) {
+    for (const [label, slug] of [['工作区', 'chats'], ['设置', 'settings']] as const) {
       await page.locator('.rail').getByRole('button', { name: label, exact: true }).click();
-      await page.getByRole('heading', { name: label, exact: true }).waitFor({ state: 'visible' });
+      await page.getByRole('heading', { name: label === '工作区' ? '会话' : label, exact: true }).waitFor({ state: 'visible' });
       await page.screenshot({ path: join(root, `1440x900-${theme}-${slug}.png`), fullPage: false });
     }
     for (const [width, height] of [[1440, 900], [1280, 800], [980, 720]] as const) {
@@ -1031,7 +1032,7 @@ it(`desktop manages same-Run inputs, recovers whitespace ${unknownMode} ${unknow
     await expect(page.getByText(/^Inputs ·/)).toHaveCount(0);
     await expect(page.getByTestId('session-input')).toHaveCount(0);
     expect(requests).toHaveLength(1);
-    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话', exact: true }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
     const reviewBaseline = await page.evaluate(() => window.flowmate.readWorkspace());
     await page.getByRole('region', { name: '会话列表', exact: true }).getByRole('button', { name: /Other P5 chat/ }).click();
     const otherPreview = page.getByRole('region', { name: '会话回看', exact: true });
@@ -1056,7 +1057,7 @@ it(`desktop manages same-Run inputs, recovers whitespace ${unknownMode} ${unknow
       .toMatchObject({ ok: true, data: { items: [{ runId }] } });
     await expect(page.locator('[data-testid="chat-turn"][data-message-role="user"]')).toHaveCount(3);
     const callsBeforeManagement = requests.length;
-    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话', exact: true }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
     const preview = await openSessionPreview(page, sessionId);
     await confirmSessionStatus(page);
     await expect(preview.getByRole('button', { name: '继续对话', exact: true })).toHaveCount(0);
@@ -1095,7 +1096,7 @@ it(`desktop manages same-Run inputs, recovers whitespace ${unknownMode} ${unknow
     await page.getByLabel('默认 模型请求数', { exact: true }).fill('31');
     await page.getByRole('button', { name: '保存运行限制', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: '已保存运行限制。' })).toBeVisible();
-    await page.getByRole('button', { name: '会话', exact: true }).click();
+    await page.getByRole('button', { name: '工作区', exact: true }).click();
     await page.locator(`.chat-directory-row[data-session-id="${sessionId}"] .chat-directory-open`).click();
     await page.getByRole('region', { name: '会话回看', exact: true }).getByRole('button', { name: '继续对话', exact: true }).click();
     await composer.fill('P5 unknown receipt input');
@@ -1134,7 +1135,7 @@ it(`desktop manages same-Run inputs, recovers whitespace ${unknownMode} ${unknow
       return inputs.ok ? inputs.data.items[0]?.processingStatus : null;
     }).toBe('cancelled');
     const callsAfterStop = requests.length;
-    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话', exact: true }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
     const stoppedPreview = await openSessionPreview(page, sessionId);
     await confirmSessionStatus(page);
     await confirmSessionStatus(page, true);
@@ -1164,7 +1165,7 @@ it(`desktop manages same-Run inputs, recovers whitespace ${unknownMode} ${unknow
     })).toMatchObject({ ok: true });
     expect(await page.evaluate(request => window.flowmate.submitInput(request), originalPrompt)).toMatchObject(originalReceipt);
     expect(requests).toHaveLength(callsAfterStop);
-    expect(await page.locator('.rail .nav-item').count()).toBe(14);
+    expect(await page.locator('.rail .nav-item').count()).toBe(15);
     const closingApp = electronApp;
     electronApp = null;
     await closeDesktopFixture(closingApp, userData);
@@ -1242,6 +1243,7 @@ it('desktop discloses the active Run and frozen invoice after the viewed invoice
     const ordinaryChat = page.getByRole('button', { name: '普通对话', exact: true });
     await expect(invoiceList.getByRole('button', { name: 'Invoice 000002', exact: true })).toBeVisible();
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await page.getByRole('dialog', { name: '新建对话' }).getByRole('button', { name: '创建并打开' }).click();
     await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '发票', exact: true }).click();
     await openInvoice('Invoice 000001');
     await ordinaryChat.click();
@@ -1270,6 +1272,7 @@ it('desktop discloses the active Run and frozen invoice after the viewed invoice
     await expect(page.locator('.chat-context')).toContainText('正在使用：Invoice 000001');
     await expect(page.locator('.chat-context')).toContainText('Invoice 000001');
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await page.getByRole('dialog', { name: '新建对话' }).getByRole('button', { name: '创建并打开' }).click();
     await expect(page.locator('.chat-context')).not.toContainText('正在使用：Invoice 000001');
     await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${original.sessionId}"]`));
     await expect(page.locator('.chat-context')).toContainText('正在使用：Invoice 000001');
@@ -1312,6 +1315,7 @@ it(`desktop preserves a newer draft during Send preparation and ${outcome} admis
       { modelId: 'preparation-model', apiKey: 'synthetic-preparation-key' });
     }, `http://127.0.0.1:${server.port}`)).toMatchObject({ ok: true });
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await page.getByRole('dialog', { name: '新建对话' }).getByRole('button', { name: '创建并打开' }).click();
     const composer = page.getByRole('textbox', { name: '消息输入框' });
     const originalDraft = outcome.startsWith('unknown-whitespace') ? '  Original preparation input  ' : 'Original preparation input';
     await openAssistantIfCollapsed(page);
@@ -1403,6 +1407,7 @@ it(`desktop reports ${limit} exhaustion and preserves the frozen allowance`, asy
     await page.reload();
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20_000 });
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await page.getByRole('dialog', { name: '新建对话' }).getByRole('button', { name: '创建并打开' }).click();
     await page.getByRole('button', { name: '设置', exact: true }).click();
     await page.getByRole('tab', { name: '运行与后台', exact: true }).click();
     await page.getByLabel('默认 模型请求数', { exact: true }).fill(limit === 'model' ? '1' : '4');
@@ -1723,6 +1728,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
       }
     });
     await page.locator('.sidebar-new-chat').click();
+    await page.getByRole('dialog', { name: '新建对话' }).getByRole('button', { name: '创建并打开' }).click();
     await page.keyboard.type('Draft after creation failure.');
     await electronApp.evaluate(() => (globalThis as unknown as { sessionIpcGate: { release: (() => void) | null } }).sessionIpcGate.release?.());
     await page.getByText('无法保存更改，请重试。', { exact: true }).waitFor({ state: 'visible' });
@@ -1737,6 +1743,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
       gate.waiting = new Promise<void>((resolveGate) => { gate.release = resolveGate; });
     });
     await page.locator('.sidebar-new-chat').click();
+    await page.getByRole('dialog', { name: '新建对话' }).getByRole('button', { name: '创建并打开' }).click();
     expect(await composer.evaluate((element) => element === document.activeElement)).toBe(true);
     await page.keyboard.type('Draft for second conversation.');
     expect(await page.getByRole('button', { name: '发送', exact: true }).isDisabled()).toBe(true);
@@ -1763,6 +1770,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
       gate.waiting = new Promise<void>((resolveGate) => { gate.release = resolveGate; });
     });
     await page.locator('.sidebar-new-chat').click();
+    await page.getByRole('dialog', { name: '新建对话' }).getByRole('button', { name: '创建并打开' }).click();
     await page.keyboard.type('Draft for the pending conversation.');
     await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`));
     expect(await composer.inputValue()).toBe('');
@@ -1782,7 +1790,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     expect(await composer.inputValue()).toBe('Draft for the pending conversation.');
     await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${secondSessionId}"]`));
     expect(await composer.inputValue()).toBe('Draft for second conversation.');
-    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话' }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区' }).click();
     await (await deleteDirectorySession(page, pendingChatId)).getByRole('button', { name: '确认删除请求', exact: true }).click();
     await page.locator(`.chat-directory-row[data-session-id="${pendingChatId}"]`).waitFor({ state: 'detached' });
     expect(Number(await page.locator('.sidebar-chat.selected').getAttribute('data-session-id'))).toBe(secondSessionId);
@@ -1800,6 +1808,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     expect(await composer.inputValue()).toBe('Draft for first conversation.');
     expect(requestBodies).toHaveLength(2);
     await page.locator('.sidebar-new-chat').click();
+    await page.getByRole('dialog', { name: '新建对话' }).getByRole('button', { name: '创建并打开' }).click();
     await page.keyboard.type('Draft while the previous history is loading.');
     await page.waitForFunction((previousId) => {
       const selected = document.querySelector('.sidebar-chat.selected')?.getAttribute('data-session-id');
@@ -1813,7 +1822,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
       gate.channels = [];
       gate.release?.();
     });
-    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话' }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区' }).click();
     await (await deleteDirectorySession(page, createdWhileLoadingId)).getByRole('button', { name: '确认删除请求', exact: true }).click();
     await page.locator(`.chat-directory-row[data-session-id="${createdWhileLoadingId}"]`).waitFor({ state: 'detached' });
     await clickSidebarItem(page, page.locator(`.sidebar-chat[data-session-id="${firstSessionId}"]`));
@@ -1940,7 +1949,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     await electronApp.evaluate(() => (globalThis as typeof globalThis & { newChatEntryGate: { releaseUpdate: (() => void) | null } }).newChatEntryGate.releaseUpdate?.());
     await expect(newChatSendButton).toBeEnabled();
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({ ok: true, data: { sessionId: legacyId } });
-    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '原件工作台', exact: true }).click();
     await electronApp.evaluate(() => { (globalThis as typeof globalThis & { newChatEntryGate: { blockRestore: boolean } }).newChatEntryGate.blockRestore = true; });
     const refreshWorkspaceButton = page.getByTestId('workspace-page').getByRole('button', { name: '刷新工作区', exact: true });
     await refreshWorkspaceButton.click();
@@ -2039,7 +2048,7 @@ it('desktop sends directly, keeps drafts editable and restores native history af
     await page.locator('[data-testid="chat-turn"]').filter({ hasText: 'Continue the older chat.' })
       .waitFor({ state: 'visible', timeout: 20_000 });
     expect(Number(await page.locator('.sidebar-chat.selected').getAttribute('data-session-id'))).toBe(currentSessionId);
-    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话' }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区' }).click();
     const olderRow = page.locator(`.chat-directory-row[data-session-id="${legacyId}"]`);
     const cancelDelete = await deleteDirectorySession(page, legacyId);
     await expect(cancelDelete).toContainText('永久删除');
@@ -3109,7 +3118,7 @@ it('desktop completes import, Start Task, Run, candidate source and Activity wit
     await page.getByRole('button', { name: /返回处理历史/ }).click();
     await expect(historyRow).toBeFocused();
     await captureDesktopViews(page);
-    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话' }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区' }).click();
     const candidateChatId = Number(await page.locator('.chat-directory-row.selected').getAttribute('data-session-id'));
     await expect((await openSessionPreview(page, candidateChatId)).getByRole('button', { name: '从会话列表移除', exact: true })).toBeEnabled();
     await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '发票', exact: true }).click();
@@ -3173,7 +3182,7 @@ it('desktop completes import, Start Task, Run, candidate source and Activity wit
     await page.getByRole('button', { name: '从列表移除', exact: true }).click();
     await removeHistory.getByRole('button', { name: '确认移除', exact: true }).click();
     await page.getByText('还没有处理记录').waitFor({ state: 'visible', timeout: 10_000 });
-    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话' }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区' }).click();
     const selectedChat = page.locator('.chat-directory-row.selected');
     const selectedChatId = Number(await selectedChat.getAttribute('data-session-id'));
     const cancelChatDelete = await deleteDirectorySession(page, selectedChatId, true);

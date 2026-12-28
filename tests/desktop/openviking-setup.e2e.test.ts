@@ -52,7 +52,7 @@ test('P/A/S management connects by a verified role and checks a lost mutation af
       args: [join(root, 'out/main/index.js')], env: { ...env, FLOWMATE_TEST_MODE: '1', FLOWMATE_TEST_USER_DATA_ROOT: userData } });
     const page = await app.firstWindow();
     await page.setViewportSize({ width: 1440, height: 900 });
-    await page.getByTestId('workspace-sidebar').getByRole('button', { name: 'OpenViking', exact: true }).click();
+    await page.getByTestId('workspace-sidebar').getByRole('button', { name: '长期记忆', exact: true }).click();
     return page.getByRole('region', { name: 'OpenViking 管理', exact: true });
   };
   const choose = async (role: keyof typeof files) => {

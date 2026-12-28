@@ -26,7 +26,7 @@ export function fitPanelWidths(preferred: Widths, width: number, navigationExpan
   return { sidebar, assistant };
 }
 
-export function usePanelLayout(navigationExpanded: boolean, conversationOpen: boolean) {
+export function usePanelLayout(navigationExpanded: boolean) {
   const shellRef = useRef<HTMLDivElement>(null);
   const [preferred, setPreferred] = useState(() => {
     try { return parsePanelWidths(localStorage.getItem(STORAGE_KEY)); }
@@ -35,7 +35,7 @@ export function usePanelLayout(navigationExpanded: boolean, conversationOpen: bo
   const [width, setWidth] = useState(() => window.innerWidth), [dragging, setDragging] = useState(false);
   const latest = useRef(preferred);
   const drag = useRef<{ side: Side; x: number; initial: number; pointerId: number; element: HTMLDivElement } | null>(null);
-  const defaults = conversationOpen && width >= 1200 ? { ...DEFAULT_PANEL_WIDTHS, assistant: 440 } : DEFAULT_PANEL_WIDTHS;
+  const defaults = DEFAULT_PANEL_WIDTHS;
   const fitted = fitPanelWidths(preferred ?? defaults, width, navigationExpanded);
   function save() { try { if (latest.current) localStorage.setItem(STORAGE_KEY, JSON.stringify(latest.current)); } catch { /* Keep the current layout when storage is unavailable. */ } }
   function release() {

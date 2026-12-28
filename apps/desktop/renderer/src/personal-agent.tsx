@@ -121,15 +121,21 @@ function InvoiceWorkDialog({ title, onClose, children }: { title: string; onClos
   </dialog>;
 }
 
-export function PersonalAgentPage(props: Omit<Props, 'location'> & { mode: 'local' | 'cloud'; onModeChange(mode: 'local' | 'cloud'): void }) {
-  const location = <PersonalWorkspaceModes mode={props.mode} onModeChange={props.onModeChange} workbench={props.workbench} />;
-  return props.mode === 'local' ? <PersonalAgentWorkspace {...props} location={location} /> : <CloudPersonalWorkspace {...props} location={location} />;
+export function PersonalAgentPage(props: Omit<Props, 'location'> & { mode: 'local' | 'cloud' | undefined; onModeChange(mode: 'local' | 'cloud'): void }) {
+  const [initialMode] = useState(() => {
+    if (props.mode) return props.mode;
+    const saved = readCloudConnection(localStorage);
+    return saved.ok && !saved.data ? 'local' : 'cloud';
+  });
+  const mode = props.mode ?? initialMode;
+  const location = <PersonalWorkspaceModes mode={mode} onModeChange={props.onModeChange} workbench={props.workbench} />;
+  return mode === 'local' ? <PersonalAgentWorkspace {...props} location={location} /> : <CloudPersonalWorkspace {...props} location={location} />;
 }
 
 export function PersonalWorkspaceModes({ mode, onModeChange, workbench }: { mode: 'local' | 'cloud'; onModeChange(mode: 'local' | 'cloud'): void; workbench?: true }) {
   return <div className="invoice-work-segment" role="group" aria-label={workbench ? '工作区位置' : '事项位置'}>
     <button type="button" aria-pressed={mode === 'local'} onClick={() => onModeChange('local')}>本地工作区</button>
-    <button type="button" aria-pressed={mode === 'cloud'} onClick={() => onModeChange('cloud')}>云端工作区</button>
+    <button type="button" aria-pressed={mode === 'cloud'} onClick={() => onModeChange('cloud')}>自托管工作区</button>
   </div>;
 }
 
@@ -264,7 +270,7 @@ function CloudPersonalWorkspace(props: Props) {
   return <>
     {!workspaceAvailable && <PersonalWorkspaceBar location={props.location} disabled={busy} workbench={props.workbench} />}
     {!workspaceAvailable && <section className="page-content personal-agent-page personal-connect-page" aria-label="发票事项工作区">
-      <header className="invoice-work-header"><div><h1>连接云端工作区</h1>
+      <header className="invoice-work-header"><div><h1>连接自托管工作区</h1>
         <p>执行位置为 Docker 自托管。通过 SSH 连接自己的实例。切换工作区不会迁移事项、队列或回执。</p></div></header>
       <p className="notice personal-cloud-state" role="status">{busy || !checkedConnection ? '正在连接云端工作区…'
         : workspaceMismatch ? '请先断开与保存工作区不匹配的连接。' : '尚未连接。连接后可读取对应工作区的事项。'}</p>
@@ -1003,6 +1009,16 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
           <button type="button" disabled={saving} onClick={() => { setCreating(false); if (props.workbenchEntry?.kind === 'create') props.onReturnToWorkbench?.(); }}>保留草稿并关闭</button>
           <button type="submit" className="primary-button" disabled={writeDisabled || changedSelection || !draft.goal.trim() || draft.documents.length === 0}>提交事项</button></div>
       </div></form> : null}
+    {showingList && !props.workbench && <section className="agent-runtime" aria-label="运行环境">
+      <small>{cloud?'自托管模式　/　Docker':'本地模式　/　Pi Durable'}</small>
+      <h2>{cloud?'自托管工作区':'桌面进程'}</h2>
+      <p>{props.ready?'已连接':'连接中断'}　·　{agent?.configuration.modelId ?? '尚未配置模型'}</p>
+      <dl>{[
+        [filter==='all'?'已加载事项':'筛选结果',works.length],
+        ['可继续',works.filter(row=>row.status==='open'&&row.execution.requiresContinue&&!row.execution.stopUnconfirmed).length],
+        ['停止待核验',works.filter(row=>row.execution.stopUnconfirmed).length],
+      ].map(([label,count])=><div key={label}><dt>{label}</dt><dd>{loading||error||!props.ready?'—':count}</dd></div>)}</dl>
+    </section>}
     {showingList && <section className="invoice-work-list" aria-label="事项列表" aria-busy={loading}>
       <div className="invoice-work-segment" role="group" aria-label="按事项状态筛选">{workFilters.map(([value, label]) => <button key={value} type="button"
         aria-pressed={filter === value} disabled={saving || !props.ready} onClick={() => {

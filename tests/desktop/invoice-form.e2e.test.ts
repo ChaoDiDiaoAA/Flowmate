@@ -192,7 +192,7 @@ it(`real Fill and manual form public chain: ${outcome}`, async () => {
     if (outcome === 'workspace-source-race') {
       checkpoint = 'Workspace evidence stays read-only when an earlier parsed-page reply arrives late';
       const beforeEvidence = requests.length;
-      await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
+      await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '原件工作台', exact: true }).click();
       await page.getByRole('tab', { name: '结果', exact: true }).click();
       await page.getByRole('button', { name: '编辑结果', exact: true }).click();
       await page.getByLabel('发票号码', { exact: true }).fill('UNSAVED-MANUAL');
@@ -354,7 +354,7 @@ it(`real Fill and manual form public chain: ${outcome}`, async () => {
       await page.getByRole('group', { name: '右栏视图', exact: true }).getByRole('button', { name: '普通对话', exact: true }).click();
       const model = page.getByTestId('agent-chat-panel').getByRole('combobox', { name: '模型', exact: true });
       await model.selectOption('assistant-choice');
-      await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
+      await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '原件工作台', exact: true }).click();
       await page.getByRole('group', { name: '工作区右栏', exact: true }).getByRole('button', { name: 'Agent Copilot', exact: true }).click();
       await expect(model).toHaveValue('assistant-choice');
       await page.getByRole('button', { name: '选择发票号码', exact: true }).click();
@@ -699,7 +699,7 @@ it(`real Fill and manual form public chain: ${outcome}`, async () => {
       // then explicitly open the saved candidate instead of retargeting it automatically.
       checkpoint = `${outcome}: explicitly discard retained old copy and edit saved candidate`;
       const nav = page.getByRole('navigation', { name: '工作区导航' });
-      await nav.getByRole('button', { name: '会话', exact: true }).click();
+      await nav.getByRole('button', { name: '工作区', exact: true }).click();
       await page.getByRole('dialog', { name: '发票有未保存的更改' }).getByRole('button', { name: '放弃更改', exact: true }).click();
       await nav.getByRole('button', { name: '发票', exact: true }).click();
       await page.getByRole('group', { name: '发票视图', exact: true }).getByRole('button', { name: '结果', exact: true }).click();
@@ -715,7 +715,7 @@ it(`real Fill and manual form public chain: ${outcome}`, async () => {
         data: { candidate: { origin: 'human_edit', basedOnCandidateId: 2, fields: { invoiceNumber: { raw: 'AFTER-QUERY-3' } } } } });
       expect(requests).toHaveLength(beforeQuery); return;
     }
-    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '会话', exact: true }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
     await page.getByRole('dialog', { name: '发票有未保存的更改' }).waitFor();
     await page.getByRole('button', { name: '继续编辑', exact: true }).click();
     expect(await page.getByLabel('发票号码', { exact: true }).inputValue()).toBe('MANUAL-FORM-2');
@@ -737,7 +737,7 @@ it(`real Fill and manual form public chain: ${outcome}`, async () => {
     if (outcome === 'save-on-close' || outcome === 'discard-on-close') {
       checkpoint = outcome;
       if (outcome === 'save-on-close') {
-        await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
+        await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '原件工作台', exact: true }).click();
         await page.getByRole('button', { name: '选择税额', exact: true }).click();
         await page.getByRole('tab', { name: '原件', exact: true }).click();
         await page.getByRole('tab', { name: '结果', exact: true }).click();

@@ -42,6 +42,7 @@ test('resizes and remembers panels without disturbing drafts, with keyboard, the
     const widths = await page.evaluate(() => ['.desktop-shell', 'main'].map(selector => document.querySelector(selector)!.getBoundingClientRect().width));
     expect(widths[1]).toBeCloseTo(widths[0]! - 320 - 480, 1);
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await page.getByRole('dialog', { name: '新建对话' }).getByRole('button', { name: '创建并打开' }).click();
     const workbench = page.getByTestId('main-content');
     const chat = page.getByRole('complementary', { name: '助手', exact: true });
     await expect(workbench.getByRole('heading', { name: '工作台', exact: true })).toBeVisible();
