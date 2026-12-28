@@ -240,6 +240,8 @@ export function App() {
   const pageRef = useRef(page); pageRef.current = page;
   const [focusRestored, setFocusRestored] = useState(false);
   const [settingsTab, setSettingsTab] = useState(readSettingsTab);
+  const settingsOrigin = useRef<Page>('conversation');
+  const newConversation = useRef<HTMLDialogElement>(null);
   useEffect(() => { rememberSettingsTab(settingsTab); }, [settingsTab]);
   const [modelEntry, setModelEntry] = useState<'list' | 'evaluation'>('list');
   const [openVikingVisited, setOpenVikingVisited] = useState(initialFocus?.page === 'openviking');
@@ -706,6 +708,8 @@ export function App() {
     if (next.ready && next.settings.revision < settingsRevision.current) return false;
     if (hostReadyRef.current !== next.ready) {
       workspaceHostEpoch.current++;
+      newConversation.current?.close();
+      settingsOrigin.current = 'conversation';
       publishWorkspaceState(resetWorkspaceHost(workspaceStateRef.current, workspaceHostEpoch.current));
       documentReadGeneration.current++;
       candidateQuerySequence.current++;
@@ -1094,26 +1098,31 @@ export function App() {
     const { active } = openDesktop(view, mode, revision, position);
     if (!active) return;
     if (active === 'Performance' || active === 'General' || active === 'Diagnostics') {
-      if (await navigate('settings', false, revision)) setSettingsTab(active);
+      if (await navigate('settings', false, revision)) selectSettingsCategory(active, true);
     } else await navigate(active, false, revision);
   }
 
   async function changeConnection(action: 'refresh' | 'toggle') {
     const service = state?.backgroundService;
-    if (changingConnection || !service) return;
+    if (changingConnection) return;
     const sequence = ++serviceOperation.current;
     const generation = hostStateSequence.current;
     const current = () => sequence === serviceOperation.current && generation === hostStateSequence.current;
     setChangingConnection(true);
     try {
       const api = window.flowmate.backgroundService;
-      if (action === 'toggle' && !service.installationId) return;
-      const result = action === 'refresh' ? await api.getServiceState() :
-        service.state === 'ready' || service.state === 'stopping'
-          ? await api.disconnect({ installationId: service.installationId! })
-          : await api.connect({ installationId: service.installationId! });
-      if (!current()) return;
-      if (!result.ok) setNotice({ tone: 'bad', message: errorMessage(result) });
+      if (action === 'toggle') {
+        if (!service?.installationId) return;
+        const result = service.state === 'ready' || service.state === 'stopping'
+          ? await api.disconnect({ installationId: service.installationId })
+          : await api.connect({ installationId: service.installationId });
+        if (!current()) return;
+        if (!result.ok) setNotice({ tone: 'bad', message: errorMessage(result) });
+      } else if (service) {
+        const result = await api.getServiceState();
+        if (!current()) return;
+        if (!result.ok) setNotice({ tone: 'bad', message: errorMessage(result) });
+      }
       const refreshed = await window.flowmate.getState();
       if (!current()) return;
       if (refreshed.ok) receiveDesktopState(refreshed.data);
@@ -1162,6 +1171,7 @@ export function App() {
     documentReadGeneration.current++;
     candidateQuerySequence.current++;
     workspaceCandidateGeneration.current++;
+    if (next === 'settings' && page !== 'settings') settingsOrigin.current = page;
     setPage(next);
     setNavOpen(false);
     if (next !== 'tasks') setLinkedHistoryJobId(null);
@@ -2164,8 +2174,9 @@ export function App() {
   }
 
   async function createNewSession(preserveDraft = false, fromDirectory = false, title?: string): Promise<SessionSnapshot | null> {
+    const epoch = workspaceHostEpoch.current;
     if (!await confirmFormLeave()) return null;
-    if (!state?.ready || sessionLoading || sessionMutating) return null;
+    if (!state?.ready || !hostReadyRef.current || epoch !== workspaceHostEpoch.current || sessionLoading || sessionMutating) return null;
     const priorDraft = chatInputRef.current;
     const initialPreference = selectedSessionIdRef.current === null ? newSessionModelPreference.current : {};
     allowInitialSessionSelection.current = false;
@@ -2178,6 +2189,7 @@ export function App() {
     setSessionLoading(true);
     chatComposerRef.current?.focus();
     const created = await window.flowmate.createSession(title ? { title } : {}).catch(() => null).finally(() => setSessionLoading(false));
+    if (epoch !== workspaceHostEpoch.current) return null;
     if (!created) {
       if (current()) setNotice({ tone: 'bad', message: '创建结果待确认，请先刷新会话列表。' });
       return null;
@@ -3392,8 +3404,9 @@ export function App() {
           onClick={() => void stopEvaluation()}>停止评测</button>}
       </section>;
 
+  const restricted = state?.ready === false;
   return (
-    <div ref={panels.shellRef} style={panels.style} className={`desktop-shell theme-${profileDraft.theme} ${panels.dragging ? 'panels-resizing' : ''}`}>
+    <div ref={panels.shellRef} data-restricted={restricted} style={panels.style} className={`desktop-shell theme-${profileDraft.theme} ${panels.dragging ? 'panels-resizing' : ''}`}>
       {panels.separators}
       {rejectPrompt && <div role="dialog" aria-modal="true" aria-label="拒绝发票结果"
         style={{ position: 'fixed', inset: 0, zIndex: 100, background: 'rgba(0,0,0,.45)', display: 'grid', placeItems: 'center' }}>
@@ -3414,16 +3427,16 @@ export function App() {
       <aside className={`rail ${navOpen ? 'expanded' : ''}`} data-testid="workspace-sidebar"
         onKeyDown={(event) => { if (event.key === 'Escape' && navOpen) { setNavOpen(false); navToggleRef.current?.focus(); } }}>
         <div className="brand-lockup">
-          <span className="brand-mark" aria-hidden="true">F</span>
+          <span className="brand-mark" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round"><path d="m2 8 10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg></span>
           <span className="brand-wordmark"><strong>Flowmate</strong><small>本地工作区</small></span>
           <button ref={navToggleRef} type="button" className="rail-toggle" aria-label={navOpen ? '收起导航' : '展开导航'}
             aria-expanded={navOpen} onClick={() => setNavOpen((open) => !open)}>{navOpen ? '×' : '☰'}</button>
         </div>
         <button className="sidebar-new-chat" type="button" aria-label="新建对话" title="新建对话" disabled={!state?.ready || sessionLoading || sessionMutating}
-          onClick={() => { void navigate('conversation').then(moved => { if (moved) void createNewSession(); }); }}>
+          onClick={() => { void navigate('conversation', false, position.revision).then(moved => { if (moved) void createNewSession(); }); }}>
           <NavigationIcon name="new-chat" /><span>新建对话</span>
         </button>
-        <nav aria-label="工作区导航">
+        <nav aria-label="工作区导航" inert={!position.connected}>
           <span className="rail-caption">工作</span>
           {([
             ['personal', 'Personal Agent'],
@@ -3435,7 +3448,7 @@ export function App() {
             ['activity', pageLabels['activity']],
           ] as const).map(([target, label]) => <button key={target} type="button"
             className={`nav-item ${page === target ? 'active' : ''}`} aria-label={label} title={label}
-            aria-current={page === target ? 'page' : undefined} onClick={() => navigate(target)}>
+            aria-current={page === target ? 'page' : undefined} onClick={() => navigate(target, false, position.revision)}>
             <span className="nav-glyph"><NavigationIcon name={target} /></span><span>{label}</span>
           </button>)}
           <span className="rail-caption setup-caption">配置</span>
@@ -3448,11 +3461,11 @@ export function App() {
             ['openviking', pageLabels.openviking],
           ] as const).map(([target, label]) => <button key={target} type="button"
             className={`nav-item ${page === target ? 'active' : ''}`} aria-label={label} title={label}
-            aria-current={page === target ? 'page' : undefined} onClick={() => navigate(target)}>
+            aria-current={page === target ? 'page' : undefined} onClick={() => navigate(target, false, position.revision)}>
             <span className="nav-glyph"><NavigationIcon name={target} /></span><span>{label}</span>
           </button>)}
         </nav>
-        <section className="sidebar-recents" aria-label="最近会话">
+        <section className="sidebar-recents" aria-label="最近会话" hidden={!position.connected}>
           <div className="sidebar-section-head"><span>最近会话</span><button type="button" onClick={() => navigate('chats')}>查看全部</button></div>
           {sessions.filter(session => session.status === 'active').slice(0, 5).map((session) => <div key={session.sessionId} className="sidebar-chat-row">{sidebarRenameId === session.sessionId
             ? <form className="sidebar-chat-edit" onSubmit={async (event) => {
@@ -3489,23 +3502,66 @@ export function App() {
       </aside>
 
       <main ref={workspaceMain} className={`workspace${conversationOpen ? ' conversation-workspace' : ''}`} data-testid="main-content">
-        {conversationOpen && <><header className="conversation-workspace-header">本地工作区</header>
+        {(conversationOpen || (restricted && page !== 'settings')) && <><header className="conversation-workspace-header">本地工作区</header>
         <section className="conversation-home" aria-labelledby="conversation-home-title">
-          <h1 id="conversation-home-title">工作台</h1>
-          <p>在右侧发起对话，或从下方打开一个工作入口。</p>
-          <h2>快速入口</h2>
+          {position.connected ? <>
+          <section className="desktop-overview">
+            <span className="desktop-badge">本地工作台</span>
+            <h1 id="conversation-home-title" aria-label="工作台">开始新的工作</h1>
+            <p>在当前工作区创建对话，或从右侧继续提问。</p>
+            <button className="desktop-primary" onClick={() => void openShortcut('workspace-detail', position.mode, position.revision)}>打开工作区</button>
+            <dl>
+              <div><dt>当前目录</dt><dd>{workingDirectory.split(/[\\/]/).at(-1) || '未选择'}</dd></div>
+              <div><dt>最近会话</dt><dd>{sessions.filter(item => item.status === 'active').slice(0, 5).length}</dd></div>
+              <div><dt>原件</dt><dd>{documents.length} 份</dd></div>
+            </dl>
+          </section>
           <div className="conversation-shortcuts" data-testid="assistant-start-actions">
+            <h2>当前工作区</h2>
+            <button type="button" aria-label="准备新对话" disabled={sessionLoading || sessionMutating}
+              onClick={() => newConversation.current?.showModal()}>
+              <span className="conversation-shortcut-icon"><NavigationIcon name="new-chat" /></span>
+              <span className="conversation-shortcut-copy"><strong>新建对话</strong><small>命名并确认新会话，取消后保留原稿</small></span>
+              <NavigationIcon name="chevron-right" />
+            </button>
             {([
               ['personal', 'Personal Agent', '打开 Personal Agent', '跟进发票事项'],
               ['workspace', '发票', '打开发票', '查看原件和识别结果'],
               ['research', '深度研究', '打开深度研究', '创建研究并核对来源'],
             ] as const).map(([target, label, accessibleName, description]) =>
-              <button key={target} type="button" aria-label={accessibleName} onClick={() => void navigate(target)}>
+              <button key={target} type="button" aria-label={accessibleName} onClick={() => void navigate(target, false, position.revision)}>
                 <span className="conversation-shortcut-icon"><NavigationIcon name={target} /></span>
                 <span className="conversation-shortcut-copy"><strong>{label}</strong><small>{description}</small></span>
                 <NavigationIcon name="chevron-right" />
               </button>)}
           </div>
+          <dialog ref={newConversation} className="desktop-create" aria-labelledby="create-chat-title"
+            onClose={event => event.currentTarget.querySelector('form')?.reset()}>
+            <form onSubmit={event => {
+              event.preventDefault();
+              if (!newConversation.current?.open || position.revision !== workspaceHostEpoch.current) return;
+              const title = String(new FormData(event.currentTarget).get('title') ?? '').trim();
+              newConversation.current.close();
+              void createNewSession(false, true, title);
+            }}>
+              <h2 id="create-chat-title">新建对话</h2>
+              <label>对话名称<input name="title" maxLength={120} placeholder="可选" /></label>
+              <p>创建后在本机工作区打开，不会发送当前草稿。</p>
+              <footer><button type="button" onClick={() => newConversation.current?.close()}>取消</button>
+                <button className="desktop-primary" disabled={sessionLoading || sessionMutating}>创建对话</button></footer>
+            </form>
+          </dialog>
+          </> : <section className="desktop-overview" role="status">
+            <span className="desktop-badge">访问受限</span>
+            <h1 id="conversation-home-title">暂时无法打开工作区</h1>
+            <p>工作台尚未连接。恢复后请重新选择操作。</p>
+            <button disabled={changingConnection || !state} onClick={() => void changeConnection('refresh')}>重新检查</button>
+          </section>}
+          <footer className="desktop-tools">
+            <button onClick={() => void openShortcut('General', position.mode, position.revision)}>工作台设置</button>
+            <button onClick={() => void openShortcut('Performance', position.mode, position.revision)}>运行与后台</button>
+            <button onClick={() => void openShortcut('Diagnostics', position.mode, position.revision)}>网络诊断</button>
+          </footer>
         </section></>}
         {openVikingVisited && <div hidden={page !== 'openviking'}>
           <OpenVikingManagementPanel active={page === 'openviking'} sidebar={openVikingSidebar}
@@ -3721,6 +3777,7 @@ export function App() {
             onSaved={async () => { const next = await window.flowmate.getState(); if (next.ok) receiveDesktopState(next.data); }} />
         ) : page === 'openviking' && !keepMemorySettings ? null : (
           <SettingsWorkbench heading={keepMemorySettings ? '设置' : pageLabels[page]} hidden={keepMemorySettings}
+            onBack={() => void navigate(settingsOrigin.current, false, position.revision)}
             tab={page === 'settings' || keepMemorySettings ? settingsTab : null} onSelect={selectSettingsCategory}
             status={<>{notice && <div className={`notice ${notice.tone}`} role="status">{notice.message}</div>}
               {!state?.ready && <p className="notice bad" role="alert">工作台连接尚未就绪。部分设置暂不可用。</p>}</>}>
@@ -3849,7 +3906,7 @@ export function App() {
           </SettingsWorkbench>
         )}
       </main>
-      <div className={invoicePageOpen || modelPageOpen || instructionPageOpen || page === 'skills' || page === 'extensions' || page === 'chats' || page === 'research' || page === 'activity' || page === 'evaluation' || page === 'openviking' ? 'invoice-work-sidebar' : 'invoice-work-sidebar-inactive'}>
+      <div hidden={restricted} className={invoicePageOpen || modelPageOpen || instructionPageOpen || page === 'skills' || page === 'extensions' || page === 'chats' || page === 'research' || page === 'activity' || page === 'evaluation' || page === 'openviking' ? 'invoice-work-sidebar' : 'invoice-work-sidebar-inactive'}>
       {workbenchOpen ? <div className="invoice-work-sidebar-switch" role="group" aria-label="工作区右栏">
         <button type="button" aria-pressed={workbenchChat} onClick={() => setWorkbenchSide('chat')}>Agent Copilot</button>
         <button type="button" aria-pressed={!workbenchChat} data-workbench-entry="followup" onClick={() => setWorkbenchSide('followup')}>事项跟进</button>
