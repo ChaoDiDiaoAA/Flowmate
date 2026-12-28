@@ -1,0 +1,88 @@
+import { useState } from 'react';
+import { assignedAmount, type AssignedItem, type AssignedTodo, type AssignedWork } from '../../../inbox/assigned-works';
+import type { EntryKey } from '../../../navigation/entries';
+import { EntryIcon } from '../../../navigation/entry-icon';
+
+type Props = {
+  view: EntryKey; surface:'c'|'mobile'; navigate(view:EntryKey):void;
+  todos: AssignedTodo[] | null; works: AssignedWork[]; items: AssignedItem[];
+  message:string; open(id:number, showOriginal:boolean, button:HTMLButtonElement):void; reload():void; inspectWork(id:number):void;
+};
+const states = { open:'待补材料', submitted:'待复核', closed:'已结束' };
+const steps = { pending:'待办理', waiting:'待补充', running:'办理中', review:'待复核', disposed:'已处置' };
+const headings:Partial<Record<EntryKey,string>> = {
+  matters:'报销持续事项',review:'工作区原件',original:'原件 · 选择票据',invoices:'发票台账',
+  process:'处理 · 选择票据',library:'原件与解析资料',supplement:'补充材料',
+};
+
+export function AssignedQueue({ view, surface, navigate, todos, works, items, message, open, reload, inspectWork }: Props) {
+  const [filter,setFilter]=useState('');
+  const [search,setSearch]=useState('');
+  const [workId,setWorkId]=useState<number>();
+  const selected=works.find(row=>row.workId===workId);
+  const rows=todos??[];
+  const visible=rows.filter(row=>(!filter||filter===row.state) &&
+    ('待办 '+row.todoId+' 事项 W'+row.workId+' 第 '+row.itemId+' 项 '+(row.invoice?.invoiceNumber??'')+' '+(row.invoice?.sellerName??'')).toLowerCase().includes(search.trim().toLowerCase()));
+  const mobile=surface==='mobile';
+  const matters=view==='matters';
+  const original=view==='original'||view==='review';
+  const result=view==='result';
+  const concise=original||view==='process'||result;
+  const copy=original?'选择一张票据查看原件与定位信息。':view==='library'?'选择本人待办后拍照或上传材料。':
+    view==='process'?'选择一张票据查看处理信息。':'补充说明单独保存，原件保持只读。';
+
+  return <section className="fm-task" aria-label="本人办理范围">
+    {!result&&<><header><h2>{headings[view]}</h2>{!concise&&<button onClick={reload}>刷新回执</button>}</header>
+      {concise&&<div className="task-actions">
+        <button onClick={()=>navigate('result')}>复核与导出 ↗</button>
+        {view==='process'&&<button onClick={()=>navigate('matters')}>我的事项 ↗</button>}
+      </div>}
+      <p>{copy}</p></>}
+    {!concise&&<div className="task-actions">
+      {!matters && <button onClick={()=>navigate('matters')}>我的事项 ↗</button>}
+      {!original && <button onClick={()=>navigate(mobile?'original':'review')}>查看原件 ↗</button>}
+      <button onClick={()=>navigate('result')}>复核与导出 ↗</button>
+      {matters && <button onClick={()=>navigate('oa')}>OA 审批 ↗</button>}
+      {view==='invoices' && <button onClick={()=>navigate('library')}>拍照 / 上传 ↗</button>}
+    </div>}
+    {message && <p role="status">{message}{concise&&!todos&&message.includes('重新加载')&&<button onClick={reload}>重新加载</button>}</p>}
+    {todos && <>
+      {(matters || view==='invoices') && <div className="task-summary">
+        {matters && <><small>个人事项</small><h3>{mobile?'随身办理':'我的复核清单'}</h3>
+          <p>补齐材料后查收回执，已提交的原件不会被覆盖。</p></>}
+        <dl>{Object.entries(states).map(([key,label])=><div key={key}>
+          <dt>{label}</dt><dd>{rows.filter(row=>row.state===key).length}</dd>
+        </div>)}</dl>
+      </div>}
+      {matters && works.length>0 && <section aria-label="事项进度">
+        <h3>获准事项 · {works.length}</h3>
+        {works.map(work=><button className="task-row" key={work.workId} data-work={work.workId}
+          aria-expanded={work===selected} onClick={()=>{setWorkId(work.workId);inspectWork(work.workId)}}>
+          <span><strong>事项 W{work.workId}</strong><small>修订 {work.revision}</small></span>
+          <span>{work.closed?'已结束':'办理中'}　›</span>
+        </button>)}
+        {selected && items.length>0 && <div className="task-panel">
+          <h3>W{selected.workId} · {items.filter(i=>i.state==='disposed').length} / {items.length} 张已处置</h3>
+          {items.map(i=><p key={i.itemId}>发票 {i.document.id} · {i.document.version} · {steps[i.state]}</p>)}
+        </div>}
+      </section>}
+      {!concise&&<><div className="task-search">
+        <h3>{view==='library'?'绑定资料':'待办清单'} · {visible.length}</h3>
+        <input type="search" aria-label="筛选待办" placeholder="票号、销售方或事项号" value={search} onChange={e=>setSearch(e.target.value)}/>
+      </div>
+      <div className="task-tabs" role="group" aria-label="待办状态">
+        <button aria-pressed={!filter} onClick={()=>setFilter('')}>全部 {rows.length}</button>
+        {Object.entries(states).map(([key,label])=><button key={key} aria-pressed={filter===key}
+          onClick={()=>setFilter(key)}>{label} {rows.filter(row=>row.state===key).length}</button>)}
+      </div></>}
+      {!rows.length ? <p>暂无待办</p> : !visible.length && <p>没有匹配的待办。<button onClick={()=>{setSearch('');setFilter('')}}>清空筛选</button></p>}
+      {visible.map(row=><button key={row.todoId} className="task-row" data-todo={row.todoId} onClick={event=>open(row.todoId,false,event.currentTarget)}>
+        {!concise&&<EntryIcon name="invoices"/>}
+        {row.invoice?<span><strong>{row.invoice.invoiceNumber} · {row.invoice.sellerName}</strong>
+          <small>待办 {row.todoId}　·　{assignedAmount(row.invoice)}</small></span>:
+          <span><strong>待办 {row.todoId} · 事项 W{row.workId}</strong><small>第 {row.itemId} 项　·　修订 {row.revision}</small></span>}
+        <span>{states[row.state]}　›</span>
+      </button>)}
+    </>}
+  </section>;
+}
