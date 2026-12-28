@@ -8,7 +8,7 @@ const closure = z.object({ unresolved:count, pendingWrites:count, closed:z.boole
 const outcome = z.object({ workId:count, itemId:count, disposition:z.enum(['accepted','excluded','rejected']), revision:count });
 type Props = {
   scope:string; csrf:string; workId:number; itemId:number; revision:number;
-  decisionRef?:string; canReadClosure:boolean; refresh():void;
+  decisionRef?:string; canReadClosure:boolean; refresh(notice:string):void;
   lookup(requestId:string, signal:AbortSignal):Promise<unknown>;
 };
 export function DispositionPanel(props:Props) {
@@ -64,8 +64,8 @@ function Panel({csrf,workId,itemId,decisionRef,revision,canReadClosure,refresh,l
             'Idempotency-Key':key,'If-Match':'"' + revision + '"'},
           body:JSON.stringify({decision:kind === 'accepted' ? {kind,decisionRef} : {kind,reason:reason.trim()}}) });
         if (controller.signal.aborted) return;
-        if ([401,403,404].includes(result.status)) { setDenied(true); setReason(''); refresh(); return; }
-        if (result.status === 412) { setNotice('修订已变化，请核对最新状态后再处置。'); refresh(); return; }
+        if ([401,403,404].includes(result.status)) { setDenied(true); setReason(''); refresh('原票或接受凭据已不可用。'); return; }
+        if (result.status === 412) { setNotice('修订已变化，请核对最新状态后再处置。'); refresh('修订已变化，请核对最新状态后再处置。'); return; }
         if (result.status === 409 || result.status === 422) { setNotice('无法关联，请核对原票凭据或最终理由。'); return; }
         if (!result.ok) throw Error();
         raw = await result.json();
@@ -73,7 +73,7 @@ function Panel({csrf,workId,itemId,decisionRef,revision,canReadClosure,refresh,l
       if (controller.signal.aborted) return;
       const data = outcome.parse(raw);
       if (data.workId !== workId || data.itemId !== itemId || data.disposition !== kind) throw Error();
-      setSaved(true); setPending(''); setNotice('本票最终处置已保存。'); setCheck(n => n+1); refresh();
+      setSaved(true); setPending(''); setNotice('本票最终处置已保存。'); setCheck(n => n+1); refresh('本票最终处置已保存。');
     } catch {
       if (!controller.signal.aborted) { setPending(key); setNotice('处置结果待查，请核对原回执。'); }
     } finally { if (!controller.signal.aborted) { active.current=null; setBusy(false); } }
