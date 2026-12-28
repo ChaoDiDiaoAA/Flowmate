@@ -1,0 +1,94 @@
+.personal-research {
+  container: research-desk / inline-size;
+  padding-block-start: 10px;
+  min-width: 0;
+}
+.personal-research > form .task-actions {
+  justify-content: space-between;
+  margin: 18px 0 16px;
+}
+.personal-research > form .task-actions button {
+  min-height: 40px;
+  border-radius: 12px;
+  background: var(--strong);
+  border: 1px solid var(--border);
+  color: var(--fm-fg);
+}
+.personal-research > form .task-actions button[type=submit] {
+  background: var(--blue);
+  color: var(--fm-surface);
+  box-shadow: 0 4px 10px color-mix(in srgb, var(--blue) 22%, transparent);
+}
+.personal-research .research-lookup, .personal-research .research-filter {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+.personal-research .research-lookup input[type=search] {
+  flex: 1 1 200px;
+  min-height: 40px;
+  padding-inline: 16px;
+  border-radius: 22px;
+}
+.personal-research .research-lookup :is(button,select), .personal-research .research-filter select {
+  min-height: 40px;
+  border-radius: 12px;
+  font-size: 13px;
+}
+.personal-research .research-empty, .personal-research .task-row {
+  min-height: 80px;
+  margin: 12px 0 0;
+  padding: 14px 20px;
+  border-radius: 17px;
+}
+.personal-research .research-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: var(--strong);
+  border: 1px solid var(--border);
+}
+.personal-research :is(.research-empty,.task-row) svg { color: var(--blue); flex: none; }
+.personal-research .research-empty p, .personal-research .research-filter strong {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--fm-muted);
+  margin: 4px 0 0;
+}
+.personal-research .task-tabs { margin: 18px 0 12px; }
+.personal-research .task-tabs strong { margin-right: auto; }
+.personal-research .task-row span:last-child {
+  flex: none;
+  padding: 9px;
+  border-radius: 10px;
+  color: var(--blue);
+  background: var(--soft);
+}
+.personal-research .task-row + button:not(.task-row) { margin-top: 12px; }
+.personal-research .review-plan { padding: 0; }
+.personal-research .review-plan h2, .personal-research .claim-reader h2 { font-size: 19px; }
+.personal-research .claim-reader { max-width: none; }
+.personal-research .rs-quote {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 14px 0;
+  padding: 14px 16px;
+  background: var(--soft);
+  border-inline-start: 3px solid var(--blue);
+  border-radius: 0 10px 10px 0;
+}
+@container research-desk (max-width: 440px) {
+  .personal-research .task-row { padding: 12px; }
+  .personal-research .task-row svg { display: none; }
+  .personal-research .task-tabs strong { width: 100%; }
+  .personal-research form :is(button,select,input) { flex: auto; min-height: 44px; }
+}
+.research-directory { margin-top:18px; }
+.research-directory header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+.research-directory header button { border-radius:12px; padding:8px 12px; background:var(--strong); color:inherit; border:1px solid var(--border); }
+.research-directory input { width:100%; margin-bottom:8px; }
+.research-directory .task-row strong { display:block; overflow-wrap:anywhere; }
+.research-directory .task-row svg { flex:none; }
+.research-directory .task-row span:last-child { white-space:nowrap; }

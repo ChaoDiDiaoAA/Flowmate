@@ -10,9 +10,18 @@ export function createResearchPlans(options:ResearchReviewPort&{database:Pick<Da
   return async (request:Request,actor:Principal)=>{
     const url=new URL(request.url);
     const path=/^\/api\/v1\/research(?:\/([1-9]\d*)\/plan(\/confirm)?)?$/.exec(url.pathname);
-    if(!path||url.search||!actor.roles.length)return failure(404,'not_found');
+    if(!path||!actor.roles.length)return failure(404,'not_found');
     try{
       const researchId=path[1]?id.parse(Number(path[1])):null;
+      if(!researchId&&request.method==='GET'){
+        const cursor=url.searchParams.get('cursor');
+        if(url.searchParams.size!==Number(cursor!==null)||cursor!==null&&!/^[1-9]\d*$/.test(cursor))
+          return failure(422,'input_invalid');
+        const before=cursor?id.parse(Number(cursor)):undefined;
+        const page=await options.database.read(({synchronous})=>researchReview(synchronous,actor,options).list(before));
+        return Response.json(page,{headers:{'Cache-Control':'no-store'}});
+      }
+      if(url.search)return failure(404,'not_found');
       if(researchId&&!path[2]&&request.method==='GET'){
         const plan=await options.database.read(({synchronous})=>researchReview(synchronous,actor,options).read(researchId));
         return Response.json(plan,{headers:{'Cache-Control':'no-store',ETag:'"'+plan.revision+'"'}});

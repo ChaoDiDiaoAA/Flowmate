@@ -44,10 +44,16 @@ test.skipIf(!database)('the original expense has one owner, a bound preview and 
       headers:{'Content-Type':'application/json','Idempotency-Key':key,'If-Match':'"1"'},body:JSON.stringify(body)}),user);
     const input={workId:'41',itemId:'7',dispositionRequestId:'disposed',provider:'feishu',purpose:'Travel'};
     expect((await send('','unverified',{...input,dispositionRequestId:'other'})).status).toBe(422);
+    const sources=(user=actor)=>route(new Request(base+'/sources'),user);
+    expect(await (await sources()).json()).toEqual({items:[{invoiceId:'10',workId:'41',itemId:'7',
+      dispositionRequestId:'disposed',provider:'feishu'}],next:null});
+    expect(await (await sources({...actor,userId:'other'})).json()).toEqual({items:[],next:null});
+    expect((await sources({...actor,roles:['finance']})).status).toBe(403);
     const response=await send('','draft',input);
     expect(response.status).toBe(201);
     const draft=await response.json();
     expect(draft.amountMinor).toBe(22600);
+    expect(await (await sources()).json()).toEqual({items:[],next:null});
     expect(await (await send('','draft',input)).json()).toEqual(draft);
     expect((await send('','draft',{...input,purpose:'Other'})).status).toBe(409);
     expect((await send('','again',input)).status).toBe(409);

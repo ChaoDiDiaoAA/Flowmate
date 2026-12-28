@@ -89,6 +89,22 @@ export function researchReview(db:Database,actor:Principal,port:ResearchReviewPo
       documents,steps:JSON.parse(row.steps),web:row.web===1};
   }
   return {
+    list(before?:number){
+      const rows=db.query<ReviewRow>(`SELECT * FROM (
+        SELECT *,row_number() OVER (PARTITION BY coalesce(research_id,id) ORDER BY revision DESC) AS position
+        FROM workspace_research_plans WHERE org_id=? AND user_id=?
+      ) WHERE position=1 AND coalesce(research_id,id)<? ORDER BY coalesce(research_id,id) DESC LIMIT 31`)
+        .all(...owner,before??Number.MAX_SAFE_INTEGER);
+      const page=rows.slice(0,30);
+      const items=page.flatMap(row=>{
+        const documents=sources.parse(JSON.parse(row.documents));
+        if(!documents.every(doc=>port.allowed(db,actor,doc)))return [];
+        const summary={researchId:row.research_id??row.id,revision:row.revision,planId:row.id};
+        return [{...summary,...(canWrite()?{question:row.question,confirmed:row.run_id!==null,sourceCount:documents.length}:{})}];
+      });
+      const last=page.at(-1);
+      return {items,next:rows.length>30&&last?String(last.research_id??last.id):null};
+    },
     read(researchId:number){
       const row=load(researchId);
       const {planId,revision,steps,documents,web}=view(row);

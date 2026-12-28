@@ -105,7 +105,38 @@ export function expenseClaims(db:ApprovalDatabase,policy:ClaimPolicy){
       return receipt;
     });
   }
+  // Show only owned, accepted items on the active connection. Creation rechecks the full expense in its own transaction.
+  async function sources(actor:Principal,cursor?:string){
+    authorize(actor);
+    return db.transaction(async tx=>{
+      const rows=await tx`SELECT w.work_id::text AS "workId",i.item_id::text AS "itemId",
+          f.document_id::text AS "invoiceId",o.request_id AS "dispositionRequestId",a.provider
+        FROM pa.works w JOIN pa.items i USING(instance_id,workspace_id,work_id)
+        JOIN pa.source_files f USING(instance_id,workspace_id,work_id)
+        JOIN pa.operations o USING(instance_id,workspace_id,work_id)
+        JOIN pa.oa_connection a ON a.instance_id=w.instance_id AND a.workspace_id=w.workspace_id
+        JOIN pa.oa_identity m ON m.instance_id=a.instance_id AND m.workspace_id=a.workspace_id
+          AND m.tenant_id=a.tenant_id AND m.connection_id=a.connection_id
+        WHERE w.instance_id=${instanceId} AND w.workspace_id=${workspaceId} AND w.org_id=${actor.orgId}
+          AND w.user_id=${actor.userId} AND w.status<>'cancelled' AND i.disposition='accepted'
+          AND a.tenant_id=${tenantId} AND a.connection_id=${connectionId} AND a.org_id=w.org_id AND a.enabled
+          AND a.template_id IS NOT NULL AND m.user_id=w.user_id AND m.valid_until>clock_timestamp()
+          AND m.department IS NOT NULL AND m.platform_user IS NOT NULL
+          AND f.document_id::text=i.facts->>'document_id' AND f.version=i.facts->>'document_version'
+          AND f.facts->>'expenseId' IS NOT NULL AND o.request->>'requestId'=o.request_id
+          AND o.request->>'itemId'=i.item_id::text AND o.request->>'workId'=w.work_id::text
+          AND o.request->'decision'=i.decision AND o.receipt->>'receipt' IS NOT NULL
+          AND NOT EXISTS(SELECT 1 FROM pa.oa_claim c WHERE c.expense_id=f.facts->>'expenseId')
+          AND (w.work_id::text || ':' || o.request_id)>${cursor??''}
+        ORDER BY w.work_id::text || ':' || o.request_id LIMIT 51`;
+      authorize(actor);
+      const items=rows.slice(0,50);
+      const last=items.at(-1);
+      return {items,next:rows.length>50&&last?last.workId+':'+last.dispositionRequestId:null};
+    });
+  }
   return {
+    sources,
     create:(actor:Principal,key:string,input:DraftRequest)=>issue(actor,key,{input}),
     preview:(actor:Principal,key:string,claimId:string,revision:number)=>issue(actor,key,{claimId,revision}),
     confirmDraft:(actor:Principal,key:string,claimId:string,revision:number,confirmation:string)=>

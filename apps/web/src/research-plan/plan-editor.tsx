@@ -3,15 +3,15 @@ import {StepOrder} from '../../../../packages/ui/src/research-plan/step-order.ts
 
 type Material={id:number;version:string};
 type Plan={planId:number;revision:number;steps:string[];documents:Material[];web:boolean;summary?:boolean;confirmed?:boolean};
-type Props={scope:string;csrf:string;researchId?:number;documents:Material[];canConfirm:boolean};
+type Props={scope:string;personal?:boolean;csrf:string;researchId?:number;documents:Material[];canConfirm:boolean};
 const Sources=memo(function Sources({items}:{items:Material[]}){
   return <ul>{items.map(item=><li key={item.id}>材料 {item.id} · {item.version}</li>)}</ul>;
 });
 export function ResearchPlan(props:Props){
-  return <Editor key={JSON.stringify([props.scope,props.researchId,props.canConfirm])} {...props}/>;
+  return <Editor key={JSON.stringify([props.scope,props.personal,props.researchId,props.canConfirm])} {...props}/>;
 }
 
-function Editor({csrf,researchId,documents,canConfirm}:Props){
+function Editor({csrf,personal,researchId,documents,canConfirm}:Props){
   const [target,setTarget]=useState(researchId),[question,setQuestion]=useState('');
   const [plan,setPlan]=useState<Plan>(),[draft,setDraft]=useState<Plan>();
   const [message,setMessage]=useState(''),[busy,setBusy]=useState(false);
@@ -31,7 +31,7 @@ function Editor({csrf,researchId,documents,canConfirm}:Props){
     const abort=new AbortController();
     if(target){
       setBusy(true);
-      void fetch(path,{cache:'no-store',signal:abort.signal}).then(async response=>{
+      void fetch(path,{cache:'no-store',signal:abort.signal,redirect:'error',headers:personal?{'X-Flowmate-View':'personal'}:undefined}).then(async response=>{
         if(abort.signal.aborted)return;
         if([401,403,404].includes(response.status)){revoke();return;}
         if(!response.ok)throw Error('unavailable');
@@ -41,7 +41,7 @@ function Editor({csrf,researchId,documents,canConfirm}:Props){
         .finally(()=>{if(!abort.signal.aborted)setBusy(false);});
     }
     return ()=>{mounted.current=false;abort.abort();};
-  },[path,refresh]);
+  },[path,refresh,personal]);
   const editable=canConfirm&&!plan?.summary&&!plan?.confirmed&&!run;
   async function submit(kind:'create'|'edit'|'confirm'|'retry'){
     if(active.current||!editable||busy)return;
@@ -101,7 +101,11 @@ function Editor({csrf,researchId,documents,canConfirm}:Props){
       <button type="button" disabled={disabled||!question.trim()||!documents.length} onClick={()=>void submit('create')}>生成计划</button>
     </>}
     {current&&<p>计划 {current.planId} · 版本 {current.revision}</p>}
-    {current&&!editable&&<p>{current.confirmed||run?'此版本已受理':'只读摘要'}</p>}
+    {current&&!editable&&<>
+      <p>{current.confirmed||run?'此版本已受理':'只读摘要'}</p>
+      <ol>{current.steps?.map((step,index)=><li key={index}>{step}</li>)}</ol>
+      {current.documents?.length>0&&<Sources items={current.documents}/>}
+    </>}
     {current&&editable&&<>
       <Sources items={current.documents}/>
       <fieldset disabled={disabled}><legend>本次允许使用的材料</legend>
