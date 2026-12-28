@@ -1,0 +1,11 @@
+.approval-browser {
+  width:min(94vw,900px); max-height:88vh; color:var(--foreground); background:var(--background);
+  border:1px solid var(--border); border-radius:22px; padding:18px; box-shadow:0 24px 70px #102e512b;
+}
+.approval-browser::backdrop { background:rgb(10 20 32 / 32%); }
+.approval-browser > button {
+  padding:9px 14px; color:var(--foreground); background:var(--surface);
+  border:1px solid var(--border); border-radius:11px; cursor:pointer;
+}
+.approval-browser > [role=status]:empty { display:none; }
+.approval-browser > .oa-ledger { margin-top:14px; }

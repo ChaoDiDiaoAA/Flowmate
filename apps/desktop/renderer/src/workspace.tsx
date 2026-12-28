@@ -5,6 +5,7 @@ import type { CandidateJobDetail, CandidateSummary, DocumentOriginalImage, Docum
 import { invoiceFieldLabels as labels, sameWorkspaceSelection, type WorkspaceState } from './workspace-state.ts';
 
 import './workspace-page.css';
+import './invoice-ledger/invoice-review.css';
 import { PrivateFolders, type DesktopFolders } from './folders/private-folders.tsx';
 
 const fieldStates = { present: '已识别', missing: '缺失', ambiguous: '需要核对', unreadable: '无法识别', not_applicable: '不适用' } as const;
@@ -27,7 +28,8 @@ export function InvoiceFieldDetails({ value, path, issues, showSources = true }:
 type Evidence = { source: SourceRef; text: string | null; loading: boolean; error: string | null };
 type DocumentRef = DocumentSnapshot['documentRef'];
 
-function WorkspaceInvoicePicker({ document, onChoose, onClose, onOpenInvoices }: {
+function WorkspaceInvoicePicker({ document, onChoose, onClose, onOpenInvoices, inline = false }: {
+  inline?: boolean;
   document: DocumentSnapshot | null;
   onChoose(reference: DocumentRef): Promise<boolean>;
   onClose(): void; onOpenInvoices(): void;
@@ -106,14 +108,7 @@ function WorkspaceInvoicePicker({ document, onChoose, onClose, onOpenInvoices }:
     }
   }
 
-  return <dialog ref={dialog} className="invoice-work-dialog workspace-invoice-picker" aria-labelledby="workspace-picker-title"
-    onCancel={event => { event.preventDefault(); if (!choosing.current) onClose(); }}>
-    <header><h2 id="workspace-picker-title">选择发票</h2>
-      <button className="text-button" type="button" disabled={selectedId !== null} onClick={onClose}>关闭</button>
-    </header>
-    <label className="field"><span>查找已加载的发票</span>
-      <input type="search" autoFocus value={filter} onChange={event => setFilter(event.target.value)} />
-    </label>
+  const results = <>
     {loading && <p role="status">正在读取发票…</p>}
     {error && <p role="alert">{error}<button className="text-button" type="button" onClick={() => void load(readErrorCursor)}>重试</button></p>}
     {choosingError && <p role="status">{choosingError}</p>}
@@ -122,6 +117,7 @@ function WorkspaceInvoicePicker({ document, onChoose, onClose, onOpenInvoices }:
       <li key={item.documentRef.id}>
         <button className="text-button" type="button" disabled={selectedId !== null || item.status !== 'available'} onClick={() => void choose(item)}>
           <strong>{item.displayName}</strong>
+          {inline && item.status === 'available' && <span>{item.pageCount} 页 · {item.documentRef.version}　›</span>}
           {selectedId === item.documentRef.id && <span>正在切换…</span>}
           {selectedId !== item.documentRef.id && item.documentRef.id === document?.documentRef.id && <span>当前发票</span>}
           {item.status !== 'available' && <span>资料不可用</span>}
@@ -131,6 +127,17 @@ function WorkspaceInvoicePicker({ document, onChoose, onClose, onOpenInvoices }:
       {!documents.length && !loading && !error && <button type="button" className="primary-button" onClick={onOpenInvoices}>前往导入发票</button>}
       {cursor !== null && <button className="secondary-button" type="button" disabled={loading || selectedId !== null} onClick={() => void load(cursor)}>加载更多发票</button>}
     </footer>
+  </>;
+  if (inline) return <section aria-label="可选原件">{results}</section>;
+  return <dialog ref={dialog} className="invoice-work-dialog workspace-invoice-picker" aria-labelledby="workspace-picker-title"
+    onCancel={event => { event.preventDefault(); if (!choosing.current) onClose(); }}>
+    <header><h2 id="workspace-picker-title">选择发票</h2>
+      <button className="text-button" type="button" disabled={selectedId !== null} onClick={onClose}>关闭</button>
+    </header>
+    <label className="field"><span>查找已加载的发票</span>
+      <input type="search" autoFocus value={filter} onChange={event => setFilter(event.target.value)} />
+    </label>
+    {results}
   </dialog>;
 }
 
@@ -191,7 +198,7 @@ export function WorkspacePage(props: {
   const currentDocument = !!document && document.documentRef.id === workspace?.documentRef?.id && document.documentRef.version === workspace.documentRef.version;
   const parsedPage = currentDocument && props.parsedPage?.documentRef.id === document.documentRef.id
     && props.parsedPage.documentRef.version === document.documentRef.version && props.parsedPage.parsedArtifactId === document.parsedArtifactId ? props.parsedPage : null;
-  const original = currentDocument && props.original?.documentRef.id === document.documentRef.id
+  const original = currentDocument && document.status === 'available' && !props.materialError && props.original?.documentRef.id === document.documentRef.id
     && props.original.documentRef.version === document.documentRef.version ? props.original : null;
   const workspaceJobId = workspace?.jobId;
   const workspaceCandidateId = workspace?.candidateRef?.id;
@@ -209,7 +216,7 @@ export function WorkspacePage(props: {
     setResultCursor(null); setResultListLoading(false); setResultListError(false);
     if (workspaceJobId) void loadResults();
     return () => { resultListGeneration.current++; };
-  }, [workspaceJobId, workspaceCandidateId, props.candidate?.candidate.candidateId]);
+  }, [workspaceJobId, workspaceCandidateId, documentId, documentVersion, props.candidate?.candidate.candidateId]);
 
   async function loadResults(beforeSequence?: number) {
     if (!workspaceJobId) return;
@@ -232,7 +239,9 @@ export function WorkspacePage(props: {
   }
 
   const viewingPreview = previewId !== null && previewId !== workspaceCandidateId;
-  const candidate = viewingPreview ? preview : props.candidate;
+  const loaded = viewingPreview ? preview : props.candidate;
+  const candidate = currentDocument && loaded && loaded.documentRef.id === documentId &&
+    loaded.documentRef.version === documentVersion && loaded.candidate.jobId === workspaceJobId ? loaded : null;
   const candidateMatches = !!candidate && candidate.candidate.jobId === workspaceJobId && candidate.candidate.candidateId === workspaceCandidateId
     && candidate.candidate.sequence === workspace?.candidateRef?.sequence && candidate.documentRef.id === documentId
     && candidate.documentRef.version === documentVersion;
@@ -317,11 +326,11 @@ export function WorkspacePage(props: {
     <thead><tr><th scope="col">字段</th><th scope="col">结果</th><th scope="col">依据与选材</th></tr></thead><tbody>{rows}</tbody>
   </table>;
 
-  return <section className="page-content workspace-page" data-testid="workspace-page">
+  return <section className={workspace?.documentRef ? 'page-content workspace-page' : 'page-content workspace-page invoice-catalog'} data-testid="workspace-page">
     {props.folders && <PrivateFolders {...props.folders} />}
     <header className="workspace-object-header">
       <div className="workspace-heading-row">
-        <div><h1>{workspace?.documentRef ? document?.displayName ?? '正在读取发票…' : '本地工作区'}</h1>
+        <div><h1 className={workspace?.documentRef ? undefined : 'review-heading'}>{workspace?.documentRef ? document?.displayName ?? '正在读取发票…' : '工作区原件'}</h1>
           <p>{workspace?.documentRef ? '本地资料' : '核对发票原件、解析依据和结果。'}</p></div>
         <div className="workspace-actions">
           <button type="button" className="text-button" disabled={props.state.status === 'saving'}
@@ -334,10 +343,12 @@ export function WorkspacePage(props: {
       </div>
     </header>
     {workspace?.documentRef ? job && <p className="workspace-task-name" data-testid="workspace-summary">当前处理 · {job.goal}</p>
-      : <section className="workspace-empty" data-testid="workspace-summary">
-        <h2>未选择发票</h2><p>选择一张发票后，可查看原件、核对结果和选用资料。</p>
-        <div className="workspace-actions"><button ref={pickerButton} type="button" className="primary-button" disabled={!dependentReady}
+      : <section data-testid="workspace-summary">
+        <p className="review-caption">未选择发票 · 选择一张票据查看原件与定位信息。</p>
+        <div className="review-actions"><button ref={pickerButton} type="button" disabled={!dependentReady}
           onClick={() => setPickerOpen(true)}>选择发票</button><button type="button" className="secondary-button" onClick={props.onOpenInvoices}>前往发票</button></div>
+        {dependentReady && !pickerOpen && <WorkspaceInvoicePicker inline document={null} onChoose={props.onChooseDocument}
+          onOpenInvoices={props.onOpenInvoices} onClose={closePicker} />}
       </section>}
     {pickerOpen && <WorkspaceInvoicePicker document={document} onChoose={props.onChooseDocument} onOpenInvoices={props.onOpenInvoices} onClose={closePicker} />}
     {props.state.status !== 'ready' && <div className={`notice ${props.state.status === 'loading' || props.state.status === 'saving' ? 'info' : 'bad'}`} role="status">

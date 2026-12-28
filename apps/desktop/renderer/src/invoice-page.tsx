@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { CandidateJobDetail, CandidateSummary, DocumentOriginalImage, DocumentSnapshot, JobSnapshot, SourceRef, WorkspaceSnapshot } from '@flowmate/contracts';
 import { invoiceFieldLabels } from './workspace-state.ts';
 import './invoice-page.css';
+import { InvoiceSummary } from './invoice-ledger/invoice-summary';
 
 const pageSize = 20;
 const statusLabels = { new: '待处理', pending: '待处理', running: '处理中', waiting: '待核对', completed: '已处理',
@@ -106,13 +107,15 @@ export function InvoicesPage(props: Props) {
   const [refresh, setRefresh] = useState(0);
   const [metadata, setMetadata] = useState<ReadonlyMap<number, CandidateJobDetail>>(new Map());
   const [view, setView] = useState<'original' | 'result'>('original');
-  const [confirmation, setConfirmation] = useState<'remove' | 'revoke' | null>(null);
+  const [intent, setIntent] = useState<{action:'remove'|'revoke'; ref:DocumentSnapshot['documentRef']} | null>(null);
   const confirmDialog = useRef<HTMLDialogElement>(null);
   const listPosition = useRef<{ id: number; top: number } | null>(null);
   const section = useRef<HTMLElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
   const detailDocumentId = document?.documentRef.id;
   const detailDocumentVersion = document?.documentRef.version;
+  const confirmation = intent && intent.ref.id === detailDocumentId && intent.ref.version === detailDocumentVersion
+    ? intent.action : null;
   const inDetail = document !== null;
   useEffect(() => {
     if (!props.importSummary?.successCount) return;
@@ -134,19 +137,24 @@ export function InvoicesPage(props: Props) {
   const allDocuments = catalog?.documents ?? props.documents;
   const allJobs = catalog?.jobs ?? props.jobs;
   const latestJobs = new Map<number, JobSnapshot>();
-  for (const job of allJobs) if (!latestJobs.has(job.documentRef.id)) latestJobs.set(job.documentRef.id, job);
+  const versions = new Map(allDocuments.map(item => [item.documentRef.id, item.documentRef.version]));
+  for (const job of allJobs) if (!latestJobs.has(job.documentRef.id) && versions.get(job.documentRef.id) === job.documentRef.version) {
+    latestJobs.set(job.documentRef.id, job);
+  }
   function invoiceMetadata(document: DocumentSnapshot, job?: JobSnapshot) {
     const record = metadata.get(document.documentRef.id);
-    return record && record.documentRef.version === document.documentRef.version
+    return document.status === 'available' && record && record.documentRef.version === document.documentRef.version && record.candidate.jobId === job?.jobId
       && record.candidate.candidateId === (job?.acceptedCandidateId ?? job?.currentCandidateId) ? record.candidate : null;
   }
   const queryText = query.trim().toLocaleLowerCase();
   const matches = allDocuments.filter(document => {
     const job = latestJobs.get(document.documentRef.id);
-    const number = invoiceMetadata(document, job)?.fields.invoiceNumber;
+    const fields = invoiceMetadata(document, job)?.fields;
     const status = invoiceStatus(document, job);
-    const statusMatches = filter === 'all' || filter === status && status !== 'new' || filter === 'pending' && status === 'new';
-    return statusMatches && (!queryText || [document.displayName, number?.normalized ?? number?.raw ?? '']
+    const statusMatches = filter === 'all' || filter === status && status !== 'new' || filter === 'pending' && status === 'new'
+      || filter === 'review' && (status === 'waiting' || !!job?.acceptedCandidateId || !!job?.currentCandidateId);
+    return statusMatches && (!queryText || [document.displayName, fields?.invoiceNumber?.normalized ?? fields?.invoiceNumber?.raw ?? '',
+      fields?.sellerName?.normalized ?? fields?.sellerName?.raw ?? '']
       .some(value => value.toLocaleLowerCase().includes(queryText)));
   });
   const pageCount = Math.max(1, Math.ceil(matches.length / pageSize));
@@ -164,7 +172,7 @@ export function InvoicesPage(props: Props) {
     const pending = metadataDocuments.flatMap(document => {
       const job = latestJobs.get(document.documentRef.id);
       const id = job?.acceptedCandidateId ?? job?.currentCandidateId;
-      return !job || !id || invoiceMetadata(document, job) ? [] : [{ jobId: job.jobId, id }];
+      return document.status !== 'available' || !job || !id || invoiceMetadata(document, job) ? [] : [{ jobId: job.jobId, id }];
     });
     setMetadataLoading(pending.length > 0);
     void (async () => {
@@ -183,6 +191,7 @@ export function InvoicesPage(props: Props) {
   }, [inDetail, metadataKey]);
 
   useEffect(() => {
+    setIntent(null);
     const savedView = historical ? props.historicalView : workspace?.activeView;
     setView(savedView === 'candidate' ? 'result' : 'original');
     const scroller = section.current?.closest('main');
@@ -230,13 +239,16 @@ export function InvoicesPage(props: Props) {
 
   const result = candidate?.documentRef.id === detailDocumentId && candidate?.documentRef.version === detailDocumentVersion
     ? candidate?.candidate : null;
-  const activeCandidate = result?.candidateId === workspace?.candidateRef?.id;
+  const activeCandidate = !!result && result.candidateId === workspace?.candidateRef?.id
+    && result.sequence === workspace.candidateRef.sequence && result.jobId === workspace.jobId;
   const status = document ? invoiceStatus(document, props.currentJob ?? undefined) : null;
   const filtering = catalogLoading || (!!queryText && metadataLoading);
-  const image = props.original;
+  const image = document?.status === 'available' && !props.materialError &&
+    props.original?.documentRef.id === detailDocumentId && props.original?.documentRef.version === detailDocumentVersion
+    ? props.original : null;
   const viewNotice = props.notice && <p className={`notice ${props.notice.tone}`} role="status">{props.notice.message}</p>;
 
-  return <section ref={section} className="page-content invoice-product">
+  return <section ref={section} className={document ? 'page-content invoice-product' : 'page-content invoice-product invoice-catalog'}>
     {document ? <header className="invoice-product-header">
       <button type="button" className="text-button" onClick={props.onBack}>‹ 返回发票列表</button>
       <div className="invoice-product-title"><div><h1 ref={heading} tabIndex={-1}>{document.displayName}</h1>
@@ -253,16 +265,31 @@ export function InvoicesPage(props: Props) {
                 }}><option value="" disabled>选择格式</option><option value="csv">CSV</option><option value="markdown">Markdown</option><option value="json">JSON</option></select>
               </label>}
               {result && <button type="button" className="text-button" disabled={!props.dependentReady || props.processing} onClick={props.onPrepare}>重新处理</button>}
-              <button type="button" className="text-button" disabled={props.revoking} onClick={() => setConfirmation('revoke')}>撤销模型访问权限</button>
-              <button type="button" className="text-button danger-text" disabled={props.removing} onClick={() => setConfirmation('remove')}>从列表移除</button>
+              <button type="button" className="text-button" disabled={props.revoking} onClick={() => setIntent({action:'revoke',ref:document.documentRef})}>撤销模型访问权限</button>
+              <button type="button" className="text-button danger-text" disabled={props.removing} onClick={() => setIntent({action:'remove',ref:document.documentRef})}>从列表移除</button>
             </div>
           </details>}
         </div>
       </div>
-    </header> : <header className="invoice-product-header invoice-product-title">
-      <h1 ref={heading} tabIndex={-1}>发票</h1>
-      <button type="button" className="primary-button" title="可一次选择多个发票材料文件夹"
-        disabled={props.importing} onClick={props.onImport}>{props.importing ? '正在导入…' : '导入发票'}</button>
+    </header> : <header>
+      <h2 className="review-caption">发票</h2>
+      <h1 ref={heading} tabIndex={-1} className="review-heading">我的发票</h1>
+      <div className="review-actions">
+        <button type="button" onClick={() => { setFilter('review'); setPage(1); }}>复核与导出 ↗</button>
+        <button type="button" onClick={() => {
+          setQuery(''); setFilter('all'); setPage(1);
+          section.current?.querySelector<HTMLInputElement>('input[type=search]')?.focus();
+        }}>发票管理 ↗</button>
+      </div>
+      <div className="review-import">
+        <div className="invoice-product-title">
+          <div><strong>发票复核</strong><p>本地资料 · {allDocuments.length} 张</p></div>
+          <button type="button" className="primary-button" title="可一次选择多个发票材料文件夹"
+            disabled={props.importing} onClick={props.onImport}>{props.importing ? '正在导入…' : '导入发票'}</button>
+        </div>
+        <p>选择发票材料文件夹，导入后核对原件与候选结果。</p>
+        <p>金额按本页票据和币种分别汇总。已接受金额不代表可交付金额。</p>
+      </div>
     </header>}
     {viewNotice}
     {!document && !props.importing && props.importSummary && <section aria-label="发票导入结果" className="invoice-product-import-result">
@@ -277,10 +304,25 @@ export function InvoicesPage(props: Props) {
       </details>}
     </section>}
     {!document && <section aria-label="发票列表" className="invoice-product-list">
+      {!!visible.length && <InvoiceSummary loading={catalogLoading || metadataLoading}
+        rows={visible.map(item => invoiceMetadata(item,latestJobs.get(item.documentRef.id)))} />}
+      <div className="review-chips" role="group" aria-label="快速筛选">
+        {(['all','pending','waiting','completed'] as const).map(value => (
+          <button key={value} type="button" aria-pressed={filter === value} onClick={() => { setFilter(value); setPage(1); }}>
+            {value === 'all' ? '全部票据' : statusLabels[value]}<span>{value === 'all' ? allDocuments.length :
+              allDocuments.filter(item => {
+                const status = invoiceStatus(item, latestJobs.get(item.documentRef.id));
+                return status === value || value === 'pending' && status === 'new';
+              }).length}</span>
+          </button>
+        ))}
+      </div>
       <div className="invoice-product-filters">
-        <input type="search" aria-label="查找发票" placeholder="输入名称或发票号码" value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} />
+        <strong>筛选结果 · {matches.length}</strong>
+        <input type="search" aria-label="查找发票" placeholder="票号、名称或销售方" value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} />
         <select aria-label="发票状态" value={filter} onChange={event => { setFilter(event.target.value); setPage(1); }}>
           <option value="all">全部状态</option>
+          <option value="review">复核与导出</option>
           {Object.entries(statusLabels).filter(([value]) => value !== 'new').map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </div>
@@ -292,19 +334,20 @@ export function InvoicesPage(props: Props) {
           : catalog && <><h2>还没有发票</h2><p>导入发票后，可查看原件并核对结果。</p></>}
       </div>}
       {visible.length > 0 && <div className="invoice-product-table-wrap"><table className="invoice-product-table">
-        <thead><tr><th>发票</th><th>日期</th><th>交易方</th><th>价税合计</th><th>状态</th></tr></thead>
+        <thead><tr><th>销售方 / 票号</th><th>价税合计</th><th>处理状态</th></tr></thead>
         <tbody>{visible.map(item => {
           const id = item.documentRef.id;
           const job = latestJobs.get(id);
           const fields = invoiceMetadata(item, job)?.fields;
-          const field = (name: 'invoiceNumber' | 'issueDate' | 'buyerName' | 'sellerName' | 'totalAmount') => fields?.[name].normalized ?? fields?.[name].raw;
+          const field = (name: 'invoiceNumber' | 'issueDate' | 'buyerName' | 'sellerName' | 'totalAmount' | 'currency') => fields?.[name]?.normalized ?? fields?.[name]?.raw;
           const status = invoiceStatus(item, job);
           return <tr key={id}>
             <td><button type="button" className="text-button invoice-product-open" data-invoice-document={id} onClick={() => {
               listPosition.current = { id, top: section.current?.closest('main')?.scrollTop ?? 0 };
               props.onOpen(id);
-            }}>{item.displayName}</button>{field('invoiceNumber') && <small>{field('invoiceNumber')}</small>}</td>
-            <td>{field('issueDate') ?? '—'}</td><td>{field('buyerName') ?? field('sellerName') ?? '—'}</td><td>{field('totalAmount') ?? '—'}</td>
+            }}>{item.displayName}</button><small>{[field('sellerName'), field('invoiceNumber'), field('issueDate')].filter(Boolean).join(' · ')}</small>
+            {field('buyerName') && <small>购买方 · {field('buyerName')}</small>}</td>
+            <td>{field('totalAmount') ? [field('currency'),field('totalAmount')].filter(Boolean).join(' ') : '—'}</td>
             <td><span className="invoice-work-badge" data-state={status === 'completed' ? 'completed' : status === 'failed' ? 'rejected' : 'open'}>{statusLabels[status]}</span></td>
           </tr>;
         })}</tbody>
@@ -327,7 +370,7 @@ export function InvoicesPage(props: Props) {
       </div>
       <div className="invoice-product-detail" data-view={view}>
         <section className="invoice-product-paper" aria-label="发票原件">
-          <h2>原件</h2>
+          <h2>原件</h2><p>原件版本 {document.documentRef.version}</p>
           {image ? <figure><img src={`data:${image.mimeType};base64,${image.base64}`} alt="发票原件第 1 页" /></figure>
             : <p className="invoice-product-hint">{props.materialLoading ? '正在读取原件…' : '无法读取原件。'}</p>}
           {props.materialError && <button type="button" className="text-button" onClick={props.onRefresh}>重试读取原件</button>}
@@ -341,6 +384,7 @@ export function InvoicesPage(props: Props) {
             </select>
           </label>}
           {result ? <>
+            <p>候选 v{result.sequence} · 原件 {document.documentRef.version}</p>
             {result.issues.length > 0 && <aside className="invoice-product-hint">有 {result.issues.length} 项待核对，请对照原件。</aside>}
             <dl className="invoice-product-values">{Object.entries(result.fields).map(([name, field]) =>
               <div key={name} id={`invoice-field-${name}`} tabIndex={-1}><dt>{invoiceFieldLabels[name]}</dt>
@@ -354,19 +398,21 @@ export function InvoicesPage(props: Props) {
             {!historical && !activeCandidate && workspace?.jobId && <button type="button" className="secondary-button"
               onClick={() => props.onSelectCandidate(workspace.jobId!, result.candidateId)}>选用结果</button>}
           </> : <p className="invoice-product-hint">{historical ? '已保存的结果可在处理历史中查询。' : '尚无结果。'}</p>}
-          {!historical && props.formControls}
+          {/* The saved candidate can advance while its original draft still needs a receipt check. */}
+          {!historical && workspace?.documentRef?.id === detailDocumentId &&
+            workspace?.documentRef?.version === detailDocumentVersion && props.formControls}
         </section>
       </div>
       {confirmation && <dialog ref={confirmDialog} className="invoice-work-dialog" aria-labelledby="invoice-confirm-title"
-        onCancel={event => { event.preventDefault(); setConfirmation(null); }}>
+        onCancel={event => { event.preventDefault(); setIntent(null); }}>
         <header><h2 id="invoice-confirm-title">{confirmation === 'remove' ? '移除发票' : '撤销模型访问权限'}</h2></header>
         <p>{document.displayName}</p>
         <p>{confirmation === 'remove'
           ? '发票将从列表移除。将保留处理历史和已保存结果。相关会话将转为只读。'
           : '正在进行的回复将停止，曾使用此发票的会话将转为只读。已发送到远程模型的内容无法撤回。'}</p>
-        <div className="button-row"><button className="secondary-button" type="button" onClick={() => setConfirmation(null)}>取消</button>
+        <div className="button-row"><button className="secondary-button" type="button" onClick={() => setIntent(null)}>取消</button>
           <button className="secondary-button danger-text" type="button" onClick={() => {
-            setConfirmation(null);
+            setIntent(null);
             if (confirmation === 'remove') props.onRemove(document.documentRef.id);
             else props.onRevoke();
           }}>{confirmation === 'remove' ? '确认移除' : '确认撤销'}</button>

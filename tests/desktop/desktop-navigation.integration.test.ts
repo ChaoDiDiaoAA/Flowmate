@@ -114,7 +114,7 @@ test('finance shortcut only shows receipts for the current desktop connection',a
     await page.goto('https://desktop.test/');
     await page.addScriptTag({content:files.find(file=>file.path.endsWith('.js'))!.text});
     await page.getByRole('button',{name:'快捷指令'}).click();
-    await page.getByRole('button',{name:'OA 审批'}).click();
+    await page.getByRole('dialog',{name:'快捷指令'}).getByRole('button',{name:'OA 审批',exact:true}).click();
     await page.getByText('住宿报销').waitFor();
     const click=(name:string)=>page.getByRole('button',{name,exact:true}).click();
     const writes=()=>page.evaluate(()=>Reflect.get(window,'writes'));
