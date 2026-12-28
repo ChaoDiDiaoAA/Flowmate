@@ -3558,6 +3558,8 @@ export function App() {
             <button disabled={changingConnection || !state} onClick={() => void changeConnection('refresh')}>重新检查</button>
           </section>}
           <footer className="desktop-tools">
+            {restricted && selectedSessionId !== null && historyForkRequests.current.has(selectedSessionId) &&
+              <button onClick={() => openSessionDetails(selectedSessionId)}>会话详情</button>}
             <button onClick={() => void openShortcut('General', position.mode, position.revision)}>工作台设置</button>
             <button onClick={() => void openShortcut('Performance', position.mode, position.revision)}>运行与后台</button>
             <button onClick={() => void openShortcut('Diagnostics', position.mode, position.revision)}>网络诊断</button>
