@@ -19,7 +19,7 @@ test('draft cannot supply an execution grant or duplicate a document', () => {
 const database = process.env.FM_TEST_DB;
 test.skipIf(!database)('finance registers a fixed group once, without dispatch, and can safely rename it', async () => {
   if (!database || !/^flowmate_pa_test_[a-f0-9]{12}$/.test(database)) throw Error('test database required');
-  const options = { adapter: 'postgres' as const, hostname: '127.0.0.1', port: 54321, database };
+  const options = { adapter: 'postgres' as const, hostname: '127.0.0.1', port: Number(process.env.FM_TEST_PORT ?? 54321), database };
   const migrator = new SQL({ ...options, username: database + '_migrator', password: process.env.FM_TEST_MIGRATOR! });
   const sql = new SQL({ ...options, username: database + '_app', password: process.env.FM_TEST_PASS! });
   const binding = { instanceId: randomUUID(), workspaceId: randomUUID(), scope: actor };
@@ -37,6 +37,12 @@ test.skipIf(!database)('finance registers a fixed group once, without dispatch, 
         'content-type': 'application/json', 'Idempotency-Key': key, ...(method === 'PATCH' ? { 'If-Match': match } : {}) } : {},
         body: body ? JSON.stringify(body) : undefined }), user);
     const create = (body: unknown, key = 'one') => send('POST', '', body, key);
+    const profile = await send('GET','/profile?personalAgentId=1');
+    expect(profile.status).toBe(200);
+    expect(await profile.json()).toEqual({personalAgentId:1,location:'自托管工作区',revision:2,model:'original',
+      thinking:'off',skills:['review-v2'],budget:100,childLimit:2});
+    expect((await send('GET','/profile?personalAgentId=2')).status).toBe(404);
+    expect((await send('GET','/profile?personalAgentId=1&role=finance')).status).toBe(422);
     const results = await Promise.all([create(intent), create(intent)]);
     expect(results.map(r => r.status)).toEqual([201, 201]);
     const first = await results[0]!.json();
@@ -132,6 +138,12 @@ test('a scoped draft survives reload, then a lost create response uses only the 
       expect(await page.locator('input:checked').count()).toBe(100);
       expect(posts).toBe(0);
       await page.getByText('确认创建事项').click();
+      const review=page.getByRole('dialog',{name:'新建票据事项'});
+      await review.getByText('100 张 · 不重复').waitFor();
+      await review.getByRole('button',{name:'返回修改'}).click();
+      expect(posts).toBe(0);
+      await page.getByText('确认创建事项').click();
+      await review.getByRole('button',{name:'确认创建',exact:true}).click();
       await page.getByText('尚未确认结果，请查询原回执。').waitFor();
       await page.reload();
       await page.getByText('查询原回执').click();

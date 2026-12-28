@@ -58,7 +58,7 @@ export function readRegisteredPages(db: Db, actor: Principal, ref: { id: number;
 
 export function createMaterialHandler(options: Options) {
   const { database, allowed } = options;
-  const cursors = new Map<string, { user: string; org: string; q: string; before: number }>();
+  const cursors = new Map<string, { user: string; org: string; q: string; todo: number | null; before: number }>();
   const visible = (actor: Principal, row: Row) => actor.orgId === row.org && (actor.userId === row.user || actor.roles.includes('finance'))
     && allowed(actor, row.todo ?? undefined, row.id);
 
@@ -87,16 +87,20 @@ export function createMaterialHandler(options: Options) {
     if (!list && !Number.isSafeInteger(id)) return missing();
     if (method === 'GET' && list) {
       const size = url.searchParams.get('limit') ?? '20', limit = Number(size), q = url.searchParams.get('q') ?? '', cursor = url.searchParams.get('cursor');
+      const targetTodo = url.searchParams.get('todoId');
+      if (targetTodo !== null && (!/^[1-9]\d*$/.test(targetTodo) || !Number.isSafeInteger(Number(targetTodo)))) return invalid();
+      const todo = targetTodo === null ? null : Number(targetTodo);
       if (!/^[1-9]\d*$/.test(size) || limit > 100 || q.length > 256
-        || [...url.searchParams.keys()].some(k => !['q', 'cursor', 'limit'].includes(k) || url.searchParams.getAll(k).length !== 1)) return invalid();
+        || [...url.searchParams.keys()].some(k => !['q', 'cursor', 'limit', 'todoId'].includes(k) || url.searchParams.getAll(k).length !== 1)) return invalid();
       return database.read(({ db }) => {
         const prior = cursor === null ? undefined : cursors.get(cursor);
-        if (cursor !== null && (!prior || prior.user !== actor.userId || prior.org !== actor.orgId || prior.q !== q)) return invalid();
+        if (cursor !== null && (!prior || prior.user !== actor.userId || prior.org !== actor.orgId || prior.q !== q || prior.todo !== todo)) return invalid();
         let before = prior?.before ?? Number.MAX_SAFE_INTEGER;
         const page: Row[] = [];
         while (page.length <= limit) {
           const rows = db.query<Row>(`SELECT id,version,org,user,todo,name,state FROM material_intake
-            WHERE org=? AND hidden=0 AND instr(name,?)>0 AND id<? ORDER BY id DESC LIMIT 100`).all(actor.orgId, q, before);
+            WHERE org=? AND hidden=0 AND instr(name,?)>0 AND id<? AND (? IS NULL OR todo=?)
+            ORDER BY id DESC LIMIT 100`).all(actor.orgId, q, before, todo, todo);
           for (const row of rows) if (visible(actor, row)) page.push(row);
           if (rows.length < 100) break;
           before = rows.at(-1)!.id;
@@ -106,7 +110,7 @@ export function createMaterialHandler(options: Options) {
           next = randomUUID();
           // Old cursors expire on restart or eviction. Reopen the first page with the current grants.
           if (cursors.size >= 512) cursors.delete(cursors.keys().next().value!);
-          cursors.set(next, { user: actor.userId, org: actor.orgId, q, before: page[limit - 1]!.id });
+          cursors.set(next, { user: actor.userId, org: actor.orgId, q, todo, before: page[limit - 1]!.id });
         }
         return json({ items: page.slice(0, limit).map(row => ({ ...receipt(row), name: row.name })), next });
       });

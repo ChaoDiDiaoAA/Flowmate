@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { EvidenceViewer, ReviewHistory, type EvidenceRef, type Evidence } from '../../../../packages/ui/src/evidence/evidence-viewer.tsx';
 
-export function EvidenceReader(props: { scope: string; target: EvidenceRef; onClose(): void }) {
+type ReaderProps = { scope:string; personal?:boolean; turnPage?(page:number):void; target:EvidenceRef; onClose():void };
+export function EvidenceReader(props: ReaderProps) {
   const { scope, target } = props;
-  return <OriginalPage key={JSON.stringify([scope, target.document.id, target.document.version, target.page, target.field, target.jobId])} {...props} />;
+  return <OriginalPage key={JSON.stringify([scope, props.personal, target.document.id, target.document.version, target.page, target.field, target.jobId])} {...props} />;
 }
-function OriginalPage({ target, onClose }: { target: EvidenceRef; onClose(): void }) {
+function OriginalPage({ target, personal, turnPage, onClose }: ReaderProps) {
+  const [pageCount,setPageCount]=useState<number>();
   const [content, setContent] = useState<Evidence | null>(null);
   const [history, setHistory] = useState<Evidence['history']>([]);
   const [failed, setFailed] = useState(false);
@@ -20,7 +22,7 @@ function OriginalPage({ target, onClose }: { target: EvidenceRef; onClose(): voi
     const release = () => { if (url) URL.revokeObjectURL(url); url = undefined };
     const reset = () => { controller.abort(); release(); setHistory([]); setContent(null); setFailed(true) };
     const read = async (path: string) => {
-      const result = await fetch(path, { signal, cache: 'no-store' });
+      const result = await fetch(path, { signal, cache: 'no-store', redirect:'error',headers:personal?{'X-Flowmate-View':'personal'}:undefined });
       if (!result.ok) throw Error('not_found');
       return result;
     };
@@ -39,7 +41,9 @@ function OriginalPage({ target, onClose }: { target: EvidenceRef; onClose(): voi
           await image.decode();
         }
       }
-      if (!signal.aborted) setContent({ text: page.text, boxes: page.boxes, url, mime: original.type, history: [] });
+      if(signal.aborted){release();return;}
+      setPageCount(Number.isSafeInteger(page.pageCount)&&page.pageCount>=target.page?page.pageCount:undefined);
+      setContent({ text: page.text, boxes: page.boxes, url, mime: original.type, history: [] });
     }
     setContent(null); setFailed(false); setHistory([]);
     if (target.jobId) void read('/api/v1/jobs/' + target.jobId + '/history?limit=100').then(r => r.json()).then(data => {
@@ -50,7 +54,14 @@ function OriginalPage({ target, onClose }: { target: EvidenceRef; onClose(): voi
     window.addEventListener('flowmate:session-change', reset);
     window.addEventListener('pagehide', reset);
     return () => { controller.abort(); release(); window.removeEventListener('flowmate:session-change', reset); window.removeEventListener('pagehide', reset) };
-  }, [attempt, target.document.id, target.document.version, target.page, target.field, target.jobId]);
-  if (content) return <EvidenceViewer target={target} content={{...content,history}} onClose={onClose} />;
-  return <section><button onClick={onClose}>返回列表</button>{failed ? <p role="alert">无法读取该版本，请核对原件权限。<button onClick={() => retry(n => n + 1)}>重新核对</button></p> : <p role="status">正在读取原件…</p>}<ReviewHistory items={history}/></section>;
+  }, [attempt, personal, target.document.id, target.document.version, target.page, target.field, target.jobId]);
+  if (content) return <>
+    {turnPage&&pageCount&&pageCount>1&&<div className="task-actions" role="group" aria-label="原件翻页">
+      <button disabled={target.page===1} onClick={()=>turnPage(target.page-1)}>上一页</button>
+      <span>第 {target.page} / {pageCount} 页</span>
+      <button disabled={target.page===pageCount} onClick={()=>turnPage(target.page+1)}>下一页</button>
+    </div>}
+    <EvidenceViewer target={target} content={{...content,history}} onClose={onClose} />
+  </>;
+  return <section><button onClick={onClose}>返回列表</button>{failed ? <p role="alert">无法读取该版本，请核对原件权限。{turnPage&&target.page!==1&&<button onClick={()=>turnPage(1)}>回到首页</button>}<button onClick={() => retry(n => n + 1)}>重新核对</button></p> : <p role="status">正在读取原件…</p>}<ReviewHistory items={history}/></section>;
 }

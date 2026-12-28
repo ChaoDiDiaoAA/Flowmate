@@ -5,7 +5,19 @@ import { authorityBinding, createAuthorityStore } from '../storage/self-hosted/a
 import { canManageWork, canOpenWork, type Assignment, type AccessChange, type TodoChange, type WorkTerminal } from './work-access.ts';
 
 type Target = { revision: number; state: 'open' | 'submitted' | 'closed' } & Assignment;
-type TodoRow = { work_id: string; item_id: string; todo_id: string; revision: string; facts: Parameters<typeof documentOf>[0] };
+const invoicePreview = z.object({
+  invoiceNumber:z.string().trim().min(1),sellerName:z.string().trim().min(1),
+  currency:z.string().regex(/^[A-Z]{3}$/),total:z.string().regex(/^-?\d+(?:\.\d{1,6})?$/),
+});
+function previewOf(fields:string|null) {
+  if(!fields)return;
+  try {
+    const values=JSON.parse(fields).values;
+    return invoicePreview.safeParse({invoiceNumber:values.invoiceNumber.normalized,sellerName:values.sellerName.normalized,
+      currency:values.currency.normalized,total:values.totalAmount.normalized}).data;
+  } catch { return undefined; }
+}
+type TodoRow = { fields:string|null; candidate_id:string|null; sequence:string|null; job_id:string|null; submitted:boolean; work_id: string; item_id: string; todo_id: string; revision: string; facts: Parameters<typeof documentOf>[0] };
 type WorkRow = { work_id: string; revision: string; status: string; attempt: string | null };
 type Item = { itemId: number; document: { id: number; version: string }; state: string };
 type MemberCheck = (tx: TransactionSQL, orgId: string, userId: string) => Promise<boolean>;
@@ -96,19 +108,32 @@ export async function createAssignmentScope(sql: SQL, binding: z.input<typeof au
       const visible = tx`w.org_id=${owner.orgId} AND w.user_id=${owner.userId}
         AND w.facts->'access' @> ${grant}::text::jsonb`;
       if (list === 'todos') {
-        const rows = await tx<TodoRow[]>`SELECT t.work_id,t.item_id,t.todo_id,w.revision,i.facts FROM pa.todos t
+        const rows = await tx<TodoRow[]>`SELECT t.work_id,t.item_id,t.todo_id,w.revision,i.facts,
+          c.candidate_id,c.sequence,c.facts->>'job_id' AS job_id,c.facts->>'fields_json' AS fields,
+          EXISTS (SELECT 1 FROM pa.inputs s JOIN pa.operations o USING(instance_id,workspace_id,work_id,request_id)
+            WHERE s.work_id=t.work_id AND s.item_id=t.item_id AND s.todo_id=t.todo_id
+              AND o.request->>'actor'=${actor.userId} AND o.receipt->>'operation'='supplement') AS submitted
+          FROM pa.todos t
           JOIN pa.works w USING(instance_id,workspace_id,work_id)
           JOIN pa.items i USING(instance_id,workspace_id,work_id,item_id)
+          LEFT JOIN pa.candidates c ON (i.instance_id,i.workspace_id,i.work_id,i.item_id)=(c.instance_id,c.workspace_id,c.work_id,c.item_id)
+            AND i.facts->>'candidate_id'=c.candidate_id::text AND i.facts->>'candidate_sequence'=c.sequence::text
+            AND i.facts->>'job_id'=c.facts->>'job_id'
           WHERE ${visible} AND t.active AND w.status='open' AND i.disposition='unresolved'
             AND w.facts->'assignments' @> jsonb_build_array(jsonb_build_object('assigneeId',${actor.userId}::text,
               'itemId',t.item_id,'todoId',t.todo_id))
             ${id === null ? tx`` : tx`AND t.todo_id=${id}`} ${before === null ? tx`` : tx`AND t.todo_id<${before}`}
           ORDER BY t.todo_id DESC LIMIT ${limit+1}`;
-        const todos = Array.from(rows, row => ({ workId: Number(row.work_id), itemId: Number(row.item_id),
-          todoId: Number(row.todo_id), revision: Number(row.revision), state: 'open' as const }));
+        const todos = Array.from(rows, row => ({ invoice:previewOf(row.fields),workId: Number(row.work_id), itemId: Number(row.item_id),
+          todoId: Number(row.todo_id), revision: Number(row.revision), state: row.submitted ? 'submitted' as const : 'open' as const }));
         if (id === null) return todos;
         if (todos.length !== 1) return null;
-        return { todo: todos[0]!, document: documentOf(rows[0]!.facts) };
+        const todo = todos[0]!;
+        const document = documentOf(rows[0]!.facts);
+        // Only a pinned candidate on this assigned item can open the comparison.
+        const binding=rows[0]!;
+        const candidate=binding.candidate_id&&{jobId:Number(binding.job_id),candidateId:Number(binding.candidate_id),sequence:Number(binding.sequence)};
+        return {todo,document,...(candidate&&Object.values(candidate).every(n=>Number.isSafeInteger(n)&&n>0)?{candidate}:{})};
       }
       if (id === null) {
         const rows = await tx<WorkRow[]>`SELECT w.work_id,w.revision,w.status,

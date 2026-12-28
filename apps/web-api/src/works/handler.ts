@@ -69,6 +69,26 @@ export async function createWorkRoute(sql: SQL, binding: Binding, resolve: Resol
   });
   async function route(request: Request, actor: Principal) {
     const url = new URL(request.url), method = request.method;
+    if (url.pathname === '/api/v1/works/profile') {
+      if (method !== 'GET' || !owns(actor)) return missing();
+      const raw = url.searchParams.get('personalAgentId');
+      if (url.searchParams.size !== 1 || !raw || !/^[1-9]\d*$/.test(raw) || !Number.isSafeInteger(Number(raw))) return invalid();
+      const personalAgentId = Number(raw);
+      // The profile preview grants no document access. Registration checks the selected versions again.
+      try {
+        return await sql.begin(async tx => {
+          await selectWorkspace(tx);
+          const candidate = await resolve(tx, actor, personalAgentId, []);
+          if (!candidate) return missing();
+          const result = config.safeParse(candidate);
+          if (!result.success) return failure(422, 'profile_disabled');
+          const {revision,modelId,thinkingLevel,skills,budget,childLimit,tools} = result.data;
+          const device = PERSONAL_DESKTOP_TOOL_NAMES.some(tool=>tools.includes(tool)) ? 'desktop'
+            : PERSONAL_BROWSER_TOOL_NAMES.some(tool=>tools.includes(tool)) ? 'browser' : undefined;
+          return reply({personalAgentId,location:'自托管工作区',revision,model:modelId,thinking:thinkingLevel,skills,budget,childLimit,device});
+        });
+      } catch { return failure(503, 'unavailable'); }
+    }
     const path = /^\/api\/v1\/works(?:\/([1-9]\d*))?$/.exec(url.pathname);
     if (!path || !owns(actor)) return missing();
     const id = path[1] ? Number(path[1]) : null;

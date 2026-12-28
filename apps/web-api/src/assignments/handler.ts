@@ -21,6 +21,28 @@ export function createAssignmentRoute(scope: AssignmentScope, terminal: WorkTerm
   return async (request: Request, actor: Principal): Promise<Response> => {
     const { pathname, searchParams } = new URL(request.url);
     try {
+      if (request.method === 'GET' && terminal === 'finance') {
+        const path = /^\/api\/v1\/works\/([1-9]\d*)\/access(?:\/operations\/([^/]+))?$/.exec(pathname);
+        if (!path || searchParams.size || !Number.isSafeInteger(Number(path[1]))) return missing();
+        const workId = Number(path[1]);
+        if (path[2]) {
+          const key = OperationKey.safeParse(path[2]);
+          if (!key.success) return invalid();
+          const result = await scope.receipt(actor,workId,key.data);
+          return result ? reply({workId,requestId:key.data,revision:result.revision}) : missing();
+        }
+        // Only the owner can list assignable targets. Member IDs are checked at the time of the change.
+        const result = await scope.withWork(actor,'finance',workId,async tx=>{
+          const [work] = await tx`SELECT revision FROM pa.works WHERE work_id=${workId}`;
+          const targets = await tx`SELECT item_id::float8 AS "itemId",todo_id::float8 AS "todoId"
+            FROM pa.todos t JOIN pa.items USING(instance_id,workspace_id,work_id,item_id)
+            JOIN pa.works w USING(instance_id,workspace_id,work_id)
+            WHERE work_id=${workId} AND t.active AND disposition='unresolved' AND w.status='open'
+            ORDER BY item_id,todo_id`;
+          return {workId,revision:Number(work.revision),targets:Array.from(targets)};
+        });
+        return result ? reply(result,result.revision) : missing();
+      }
       if (request.method === 'GET') {
         const path = /^\/api\/v1\/me\/(works|todos)(?:\/([1-9]\d*))?$/.exec(pathname);
         if (!path || terminal === 'desktop' || terminal === 'finance') return missing();

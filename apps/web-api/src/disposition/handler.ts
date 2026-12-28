@@ -41,7 +41,17 @@ export function createDispositionRoute(database: Pick<DbHandle,'read'|'transacti
   async function route(request: Request, actor: Principal): Promise<Response> {
     const url = new URL(request.url);
     const path = /^\/api\/v1\/works\/([1-9]\d*)\/(?:closure|items\/([1-9]\d*)\/disposition)$/.exec(url.pathname);
-    if (!path || url.search || request.method !== (path[2] ? 'POST' : 'GET')) return missing();
+    if (!path) return missing();
+    if(path[2]&&request.method==='GET'){
+      const workId=Number(path[1]),itemId=Number(path[2]);
+      const key=url.searchParams.get('requestId');
+      if(!key||url.searchParams.size!==1||!Number.isSafeInteger(workId)||!Number.isSafeInteger(itemId))return invalid();
+      try {
+        const receipt=await lookup(actor,workId,itemId,key);
+        return receipt?reply(receipt):missing();
+      } catch { return failure(503,'unavailable'); }
+    }
+    if (url.search || request.method !== (path[2] ? 'POST' : 'GET')) return missing();
     const workId = Number(path[1]);
     if (!Number.isSafeInteger(workId)) return invalid();
     try {

@@ -13,7 +13,7 @@ const historyPage = z.object({ items: z.array(candidate), next: z.string().min(1
 export interface EvidenceSource {
   allowed(actor: Principal, kind: 'document' | 'job', id: number, version?: string, field?: string): Promise<boolean>;
   readEvidence(actor: Principal, document: DocumentRef, page: number, field?: string): Promise<{
-    document: DocumentRef; page: number; text: string; boxes: z.infer<typeof box>[];
+    document: DocumentRef; page: number; pageCount?:number; text: string; boxes: z.infer<typeof box>[];
   } | null>;
   original(actor: Principal, document: DocumentRef): Promise<{ document: DocumentRef; bytes: Uint8Array; mime: string } | null>;
   history(actor: Principal, jobId: number, limit: number, cursor?: string): Promise<z.infer<typeof historyPage> | null>;
@@ -58,6 +58,7 @@ export function createEvidenceRoute(source: EvidenceSource) {
     if (!row || row.page !== page || !matches(row.document) || typeof row.text !== 'string') return missing();
     const boxes = z.array(box).safeParse(row.boxes);
     if (!boxes.success || !await permitted()) return missing();
-    return json({ page, version, text: row.text, boxes: boxes.data });
+    if(row.pageCount!==undefined && (!Number.isSafeInteger(row.pageCount)||row.pageCount<page))return missing();
+    return json({ page, version, pageCount:row.pageCount, text: row.text, boxes: boxes.data });
   };
 }

@@ -84,6 +84,9 @@ test('only a matching acceptance can be linked; duplicate commands retain one cl
   const receipt = await result.json();
   expect(await route.lookup(actor,work.workId,items[0]!.itemId,'link')).toMatchObject({operation:'disposeItem',requestId:'link'});
   expect(await route.lookup(actor,work.workId,items[1]!.itemId,'link')).toBeNull();
+  const receiptUrl=url+'/items/'+items[0]!.itemId+'/disposition?requestId=link';
+  expect(await (await route(new Request(receiptUrl),actor)).json()).toMatchObject({operation:'disposeItem',requestId:'link'});
+  expect((await route(new Request(receiptUrl),{...actor,roles:['finance']})).status).toBe(404);
   expect(receipt).toMatchObject({itemId:items[0]!.itemId,revision:work.revision+1,disposition:'accepted'});
   expect(await closure()).toMatchObject({unresolved:1,closed:false});
   const excluded = {kind:'excluded',reason:'不属于本批次'};
