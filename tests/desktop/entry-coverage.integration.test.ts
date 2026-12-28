@@ -16,7 +16,8 @@ test('disconnect invalidates an open team receipt and the old shortcut', async (
         if (!request) return {status: 200, scope: 'test'};
         window.calls.push(request.path);
         return {status: 200, body: {items: [{
-          claimId: 'team', provider: 'feishu', purpose: '隔离团队单', state: 'PENDING', amountMinor: 500, revision: 1
+          claimId: 'team', provider: 'feishu', purpose: '隔离团队单', state: 'PENDING', amountMinor: 500,
+          revision: 1, stateSeq: 1, instanceId: 'test-instance', workId: '41', invoiceId: '71'
         }], next: null}};
       };
       function show(connected) {

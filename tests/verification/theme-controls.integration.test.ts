@@ -4,7 +4,7 @@ import { chromium } from 'playwright';
 
 test('primary and secondary actions preserve theme, accessible states and single confirmation', async () => {
   const fixture = buildSync({
-    bundle: true, write: false, platform: 'browser', jsx: 'automatic',
+    bundle: true, write: false, outdir: 'out', platform: 'browser', jsx: 'automatic',
     define: { 'process.env.NODE_ENV': '"production"' },
     stdin: { resolveDir: process.cwd(), loader: 'tsx', contents: `
       import { createRoot } from 'react-dom/client';
@@ -28,14 +28,17 @@ test('primary and secondary actions preserve theme, accessible states and single
             </section>)}
         </div>);
     ` },
-  }).outputFiles[0].text;
+  }).outputFiles;
   const browser = await chromium.launch({ channel: 'chrome' });
   try {
     const page = await browser.newPage({ hasTouch: true, reducedMotion: 'reduce' });
     page.setDefaultTimeout(3000);
     await page.setContent('<style>button:disabled {opacity:.48}</style><main></main>');
     await page.addStyleTag({ path: 'packages/ui/src/theme/panels.css' });
-    await page.addScriptTag({ content: fixture });
+    for (const file of fixture) {
+      if (file.path.endsWith('.css')) await page.addStyleTag({ content: file.text });
+      else await page.addScriptTag({ content: file.text });
+    }
     for (const surface of ['desktop', 'b', 'c', 'mobile']) {
       await page.setViewportSize({ width: surface === 'mobile' ? 390 : 1440, height: 900 });
       for (const theme of ['light','dark']) {
