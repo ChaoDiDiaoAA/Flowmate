@@ -34,6 +34,7 @@ import { applyMessageUpsert, mergeSavedHistory, messageViewsForDisplay, type Mes
 import { SkillsPage } from './skills.tsx';
 import { PromptOptimizer } from './prompt-optimizer.tsx';
 import { BusinessInstructions } from './business-instructions.tsx';
+import './desktop-resource-pages.css';
 import { ExtensionsPage } from './extensions.tsx';
 import { InputCommands } from './input-commands.tsx';
 import { Subagents } from './subagents.tsx';
@@ -224,7 +225,7 @@ export function App() {
   const [activityChatOpen, setActivityChatOpen] = useState(false);
   const [evaluationSidebar, setEvaluationSidebar] = useState<HTMLDivElement | null>(null);
   const [evaluationChatOpen, setEvaluationChatOpen] = useState(false);
-  const [promptTab, setPromptTab] = useState<'optimize' | 'instructions'>('optimize');
+  const [promptTab, setPromptTab] = useState<'optimize' | 'instructions'>('instructions');
   const [instructionChatOpen, setInstructionChatOpen] = useState(false);
   const [instructionSidebar, setInstructionSidebar] = useState<HTMLDivElement | null>(null);
   const instructionPageOpen = page === 'prompts' && promptTab === 'instructions';
@@ -244,7 +245,7 @@ export function App() {
   const [focusRestored, setFocusRestored] = useState(false);
   const [settingsTab, setSettingsTab] = useState(readSettingsTab);
   const settingsOrigin = useRef<Page>('conversation');
-  const [creatingChat, setCreatingChat] = useState(false);
+  const [creatingChat, setCreatingChat] = useState<{documentId?:number}|null>(null);
   const [approvalSlot,setApprovalSlot] = useState<HTMLDivElement | null>(null);
   useEffect(() => { rememberSettingsTab(settingsTab); }, [settingsTab]);
   const [modelEntry, setModelEntry] = useState<'list' | 'evaluation'>('list');
@@ -712,7 +713,7 @@ export function App() {
     if (next.ready && next.settings.revision < settingsRevision.current) return false;
     if (hostReadyRef.current !== next.ready) {
       workspaceHostEpoch.current++;
-      setCreatingChat(false);
+      setCreatingChat(null);
       settingsOrigin.current = 'conversation';
       publishWorkspaceState(resetWorkspaceHost(workspaceStateRef.current, workspaceHostEpoch.current));
       documentReadGeneration.current++;
@@ -1091,6 +1092,11 @@ export function App() {
     chatInputRef.current = value;
     chatDrafts.current.set(draftKey(selectedSessionIdRef.current), value);
     setChatInput(value);
+  }
+
+  function appendReviewPrompt(prompt:string) {
+    updateChatInput(chatInputRef.current ? chatInputRef.current + '\n\n' + prompt : prompt);
+    chatComposerRef.current?.focus();
   }
 
   const position = {
@@ -3424,10 +3430,10 @@ export function App() {
             <button className="danger-action" disabled={!rejectReason.trim()} onClick={() => void decideInvoiceResult('reject', rejectReason)}>拒绝结果</button>
           </div></section></div>}
       {creatingChat && <ConversationDialog directory={workingDirectory} documents={documents}
-        selectedId={workspace?.documentRef?.id} onClose={() => setCreatingChat(false)}
+        selectedId={creatingChat.documentId ?? workspace?.documentRef?.id} onClose={() => setCreatingChat(null)}
         onCreate={async (title, directory, original) => {
           const epoch = position.revision;
-          setCreatingChat(false);
+          setCreatingChat(null);
           if (!await navigate('conversation', false, epoch) || epoch !== workspaceHostEpoch.current) return;
           const current = workspaceRef.current?.documentRef;
           if (current?.id !== original?.id || current?.version !== original?.version) {
@@ -3458,7 +3464,7 @@ export function App() {
             aria-expanded={navOpen} onClick={() => setNavOpen((open) => !open)}>{navOpen ? '×' : '☰'}</button>
         </div>
         <button className="sidebar-new-chat" type="button" aria-label="新建对话" title="新建对话" disabled={!state?.ready || sessionLoading || sessionMutating}
-          onClick={() => setCreatingChat(true)}>
+          onClick={() => setCreatingChat({})}>
           <NavigationIcon name="new-chat" /><span>新建对话</span>
         </button>
         <nav aria-label="工作区导航" inert={!position.connected}>
@@ -3535,11 +3541,8 @@ export function App() {
           {position.connected ? <>
           <ReviewHome documents={documents} folder={workingDirectory.split(/[\\/]/).at(-1) ?? ''}
             disabled={sessionLoading || sessionMutating}
-            newChat={() => setCreatingChat(true)}
-            draft={prompt => {
-              updateChatInput(chatInputRef.current ? chatInputRef.current + '\n\n' + prompt : prompt);
-              chatComposerRef.current?.focus();
-            }}
+            newChat={documentId => setCreatingChat({documentId})}
+            draft={appendReviewPrompt}
             open={target => void navigate(target, false, position.revision)}
             openFile={id => void navigate('workspace', false, position.revision).then(moved => {
               if (moved && position.revision === workspaceHostEpoch.current) void selectWorkspaceDocument(id);
@@ -3562,7 +3565,7 @@ export function App() {
           <OpenVikingManagementPanel active={page === 'openviking'} sidebar={openVikingSidebar}
             memoryContext={{ ready:Boolean(state?.ready), hostEpoch:workspaceHostEpoch.current,
               sessionId:selectedSessionId ?? workspace?.sessionId ?? null,
-              onWorkspace:()=>void navigate('chats'), onNewChat:()=>setCreatingChat(true) }}
+              onWorkspace:()=>void navigate('chats'), onNewChat:()=>setCreatingChat({}) }}
             onOpenFollowup={() => setOpenVikingChatOpen(false)}
             onBack={openVikingFromMemory ? () => void returnToMemorySettings() : undefined} />
         </div>}
@@ -3591,17 +3594,21 @@ export function App() {
           </section>}
 
         <section hidden={page !== 'prompts'} className="page-content prompt-workbench">
-          <header className="page-heading prompt-heading"><h1>提示词</h1></header>
+          <div className="work-memory-context"><span>提示词</span><small>桌面端</small></div>
+          <header className="page-heading prompt-heading"><div>
+            <h1>{instructionPageOpen ? '业务指令' : '提示词优化'}</h1>
+            <p>{instructionPageOpen ? '按任务选择指令。更换版本前，先核对适用范围和已保存的内容。' : '核对优化结果后，再决定是否加入对话草稿。'}</p>
+          </div></header>
           <div className="prompt-tabs" role="tablist" aria-label="提示词视图">
-            {([['optimize', '提示词优化'], ['instructions', '业务指令']] as const).map(([value, label]) =>
+            {([['instructions', '业务指令'], ['optimize', '提示词优化']] as const).map(([value, label]) =>
               <button type="button" key={value} id={'prompt-tab-' + value} role="tab" aria-selected={promptTab === value}
                 aria-controls={'prompt-view-' + value} tabIndex={promptTab === value ? 0 : -1}
                 onClick={() => { setPromptTab(value); setInstructionChatOpen(false); }}
                 onKeyDown={event => {
                   if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
                   event.preventDefault();
-                  const next = event.key === 'Home' ? 'optimize' : event.key === 'End' ? 'instructions'
-                    : value === 'optimize' ? 'instructions' : 'optimize';
+                  const first = event.key === 'Home' || (event.key !== 'End' && value === 'optimize');
+                  const next = first ? 'instructions' : 'optimize';
                   setPromptTab(next); setInstructionChatOpen(false); document.getElementById('prompt-tab-' + next)?.focus();
                 }}>{label}</button>)}
           </div>
@@ -3775,7 +3782,8 @@ export function App() {
             onSelect={() => setSkillsChatOpen(false)} onExtensions={() => void navigate('extensions')}
             onSaved={async () => { const next = await window.flowmate.getState(); if (next.ok) receiveDesktopState(next.data); }} />
         ) : page === 'openviking' && !keepMemorySettings ? null : (
-          <SettingsWorkbench heading={keepMemorySettings ? '设置' : pageLabels[page]} hidden={keepMemorySettings}
+          <SettingsWorkbench heading={keepMemorySettings ? '设置' : page === 'models' ? '模型管理' : pageLabels[page]}
+            sectionLabel={page === 'models' ? '模型' : undefined} hidden={keepMemorySettings}
             onBack={() => void navigate(settingsOrigin.current, false, position.revision)}
             tab={page === 'settings' || keepMemorySettings ? settingsTab : null} onSelect={selectSettingsCategory}
             status={<>{notice && <div className={`notice ${notice.tone}`} role="status">{notice.message}</div>}
@@ -3816,7 +3824,7 @@ export function App() {
               onAdd={startNewModel} onViewModel={setViewedModelId} onSelect={selectModel} onDraft={setDraft} onKey={setApiKey}
               onRefreshCatalog={() => void refreshCatalog()} onSave={saveConfiguration} onSetDefault={id => void setDefaultModel(id)}
               onRemove={removeModel} onRemoveKey={logoutModel} onCheck={() => void testConnection()} onStopCheck={() => void cancelRequest()}
-              evaluation={page === 'models' && state ? <EvaluationModels revision={state.settings.revision} settings={state.settings.evaluation}
+              evaluation={page === 'models' && state ? role => <EvaluationModels selectedRole={role} revision={state.settings.revision} settings={state.settings.evaluation}
                 credentials={state.evaluationCredentials} ready={state.ready} onSaved={async () => {
                   const next = await window.flowmate.getState(); if (!next.ok) throw Error('Saved settings unavailable'); receiveDesktopState(next.data);
                 }} /> : undefined} />}
@@ -3999,6 +4007,12 @@ export function App() {
         hidden={page === 'chats' || page === 'skills' && !skillsChatOpen || page === 'extensions' && !extensionChatOpen || instructionPageOpen && !instructionChatOpen || invoicePageOpen && !invoiceSidebarChat || modelPageOpen && !modelChatOpen || page === 'research' && !researchChatOpen || page === 'activity' && !activityChatOpen || page === 'evaluation' && !evaluationChatOpen || page === 'openviking' && !openVikingChatOpen}
         showHiddenModelControls={!instructionPageOpen && page !== 'skills' && page !== 'extensions' && page !== 'openviking' && page !== 'personal' && page !== 'evaluation' && !workbenchOpen}
         conversation={conversationOpen}
+        home={conversationOpen && position.connected ? {
+          folder: workingDirectory.split(/[\\/]/).at(-1) || '本地工作区',
+          create: () => setCreatingChat({}), disabled: sessionLoading || sessionMutating,
+          directory: () => void navigate('chats',false,position.revision),
+          draft:appendReviewPrompt,
+        } : undefined}
         evaluationStatusControl={conversationOpen ? evaluationStatusControl : null}
         notice={conversationOpen || page === 'research' || page === 'workspace-detail' || page === 'personal' ? notice : null}
         runtimeStatus={conversationOpen && (!state?.ready || runtimeReadFailed || runtimeState?.blocked) ? runtimeStatus : null}
@@ -4172,6 +4186,7 @@ function turnFromRun(run: AgentRunSnapshot): ChatTurn {
 }
 
 function AgentChatPanel({
+  home,
   conversation, hidden, showHiddenModelControls = true, notice, runtimeStatus, evaluationStatusControl,
   hostEpoch, hostReady,
   selectedSessionId,
@@ -4222,6 +4237,7 @@ function AgentChatPanel({
   conversation: boolean;
   hidden?: boolean;
   showHiddenModelControls?: boolean;
+  home?: { folder:string; create():void; disabled:boolean; directory():void; draft(text:string):void };
   notice: Notice;
   runtimeStatus: ReactNode;
   evaluationStatusControl: ReactNode;
@@ -4327,7 +4343,7 @@ function AgentChatPanel({
   const activeModel = assistantModels.find(model => model.id === selectedModelId);
   const canAdjustThinking = thinkingLevels.some(level => level !== 'off');
   const assistantHeader = <header className="chat-panel-head chat-assistant-toolbar" role="group" aria-label="助手工具栏">
-      {!inInvoiceWorkbench && <h2>复核助手</h2>}
+      {!inInvoiceWorkbench && !home && <h2>复核助手</h2>}
       <div className="chat-model-selectors">
         <div className="chat-toolbar-control"><select aria-label="模型" title={activeModel?.name ?? '模型'} value={activeModel?.id ?? ''}
           disabled={modelControlsDisabled || !assistantModels.length} onChange={event => onModelChange(event.target.value === '__default' ? '' : event.target.value)}>
@@ -4346,6 +4362,13 @@ function AgentChatPanel({
       </div>
     </header>;
   const assistantControls = <>
+    {home && <div className="review-assistant-head">
+      <header><h2><span aria-hidden="true">✧</span> 复核助手</h2>
+        <button type="button" disabled={home.disabled} onClick={home.create}>＋ 新对话</button></header>
+      <button type="button" onClick={home.directory} title="查看会话目录">
+        <NavigationIcon name="chats"/>工作区 <b>{home.folder}</b><span aria-hidden="true">›</span>
+      </button>
+    </div>}
     {assistantHeader}
     {modelNotice && <p className="chat-save-feedback" role="status">{modelNotice}</p>}
     {contextName && !conversation && <div className="chat-object-context">
@@ -4375,6 +4398,12 @@ function AgentChatPanel({
     {busy && activeRunModel && <div className="chat-run-model">正在使用 {activeRunModel.name} 回复{selectedModelId !== activeRunModel.id && <span>下次发送时使用新模型。</span>}</div>}
     <div className="chat-transcript" ref={transcriptRef} role="log" aria-live="polite" aria-relevant="additions text">
       <div className="chat-history-actions">
+        {home && <>
+          <button className="chat-more-runs" type="button" onClick={()=>home.draft('请按原件列出每张发票的未税金额、税额和价税合计，并指出缺少的材料。')}>填入示例</button>
+          <button className="chat-more-runs" type="button" disabled={!selectedSession || typeof childParent!=='number'}
+            title={typeof childParent==='number'?'查看当前回答和来源':'当前会话暂无可查阅的回答'}
+            onClick={()=>{if(typeof childParent==='number')onInspectRun(childParent)}}>查看依据</button>
+        </>}
         {hasOlderRuns && <button type="button" className="chat-more-runs" onClick={onLoadOlderRuns} disabled={historyLoading}>更早的消息</button>}
         {selectedSessionId !== null && <button type="button" className="chat-more-runs" onClick={onRefreshHistory} disabled={historyLoading}>
           {historyLoading ? '正在加载历史…' : '刷新历史'}</button>}
@@ -4447,6 +4476,7 @@ function AgentChatPanel({
       {(selectedSession?.historyState === 'legacy-read-only' || selectedSession?.historyState === 'invalid') && input.trim() && <button className="secondary-button" type="button" disabled={!canNewChatAndSend} onClick={onNewChatAndSend}>新建对话并发送</button>}
       {canGenerate && <button className={`generate-toggle ${goalMode === 'save-candidate' ? 'selected' : ''}`} type="button" aria-pressed={goalMode === 'save-candidate'} onClick={() => onGoalModeChange(goalMode === 'save-candidate' ? 'answer' : 'save-candidate')}>生成结果 {goalMode === 'save-candidate' ? '用于下一条消息' : ''}</button>}
       <InputCommands input={input} onChange={onInputChange} onSend={() => void send()} composerRef={composerRef}
+        example={home ? ()=>home.draft('哪些发票还需要补充材料？请标注原件和页码。') : undefined}
         sessionId={selectedSessionId} ready={hostReady} busy={busy} />
       <div className="chat-composer-foot"><span>{busy ? '选择如何追加消息' : '回车发送，Shift+回车换行'}</span>
         {busy ? <><button className="secondary-button" type="button" disabled={!canAppend || !input.trim()} onClick={() => onAppend('steer')}>补充当前回复</button>

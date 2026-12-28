@@ -84,6 +84,7 @@ test('resizes and remembers panels without disturbing drafts, with keyboard, the
       for (const name of ['模型', '评测', '提示词', '技能', '设置']) {
         await page.getByRole('button', { name, exact: true }).click();
         expect(await page.locator('main').evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+        if (name === '提示词') await page.getByRole('tab',{name:'提示词优化',exact:true}).click();
         if (name === '提示词') expect(await page.locator('.prompt-editors').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length)).toBe(1);
       }
       await page.screenshot({ path: test.info().outputPath('panel-layout-'+theme+'.png') });

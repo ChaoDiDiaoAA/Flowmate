@@ -6,7 +6,7 @@ import { MemoryConnectionConfigurationSchema, MemorySettingsViewSchema } from '.
 import { ServiceMemoryConfigurationRequestSchema } from '../../../packages/core/src/configuration/service-memory-credentials.ts';
 import { verifyOpenVikingIdentity } from '../../../packages/core/src/openviking/identity.ts';
 import { createDesktopOpenVikingManagement } from './openviking-management.ts';
-import { ResourceRefSchema } from '@flowmate/contracts';
+import { ResourceIdSchema, ResourceRefSchema } from '@flowmate/contracts';
 import { BrowserOwnerSchema, BrowserSelectionSchema, CloudDesktopWorkspaceSchema, DesktopOwnerSchema, DesktopWindowSelectionSchema, InvoiceWorkGetResultSchema, type BrowserReadView, type DesktopActionView, type DesktopBridgeRequest, type DesktopBridgeResult } from '@flowmate/contracts';
 import { connectKimiMcp, resolveKimiPaths } from './kimi-mcp.ts';
 import { createKimiDesktop, handleKimiDesktopRequest, isOwnDesktopWindow } from './kimi-desktop.ts';
@@ -1081,7 +1081,27 @@ function registerIpc(): void {
       finally { if (configurationWrite) configurationWriting = false; }
     });
   };
-  handle('flowmate:approval-query', async (event, raw, ...extra) => {
+  const folderId = z.number().int().positive().safe();
+  const cursor = z.string().min(1).max(512).optional();
+  const writeKey = z.string().uuid();
+  const preferenceCommand = z.discriminatedUnion('kind', [
+    z.object({kind:z.literal('folders'), cursor}).strict(),
+    z.object({kind:z.literal('policy'), folderId}).strict(),
+    z.object({kind:z.literal('list'), folderId, q:z.string().max(2000), cursor}).strict(),
+    z.object({kind:z.literal('save'), folderId, key:writeKey, text:z.string().trim().min(1).max(2000), confirmed:z.literal(true)}).strict(),
+    z.object({kind:z.literal('forget'), folderId, key:writeKey, memoryId:folderId, rev:folderId}).strict(),
+    z.object({kind:z.literal('recall'), folderId, key:writeKey, enabled:z.boolean(), rev:folderId}).strict(),
+  ]);
+  const editionDraft=z.object({base:ResourceIdSchema,body:z.string().max(65000).refine(value=>!!value.trim())});
+  const editionCommand=z.discriminatedUnion('kind',[
+    z.object({kind:z.literal('current'),promptId:ResourceIdSchema}).strict(),
+    z.object({kind:z.literal('preview'),promptId:ResourceIdSchema,draft:editionDraft.strict()}).strict(),
+    z.object({kind:z.literal('publish'),promptId:ResourceIdSchema,draft:editionDraft.strict(),rev:z.number().int().positive().safe(),key:writeKey}).strict(),
+    z.object({kind:z.literal('receipt'),promptId:ResourceIdSchema,key:writeKey}).strict(),
+  ]);
+  const workspaceRequest = (channel:'approval'|'preferences'|'editions') => async (
+    event:Electron.IpcMainInvokeEvent, raw?:unknown, ...extra:unknown[]
+  ) => {
     const origin = process.env.FLOWMATE_OA_ORIGIN;
     const denied = { status: 403 };
     if (extra.length) return denied;
@@ -1104,16 +1124,78 @@ function registerIpc(): void {
     const membership = z.object({ userId: z.string().min(1), orgId: z.string().min(1), roles: z.array(z.string()),
       expiresAt: z.string().datetime({offset:true}) });
     const actor = membership.parse(await response.json());
-    if (!current() || !actor.roles.includes('finance') || Date.parse(actor.expiresAt) <= Date.now()) return denied;
-    const scope = JSON.stringify([actor.orgId, actor.userId, workspace, epoch, generation, event.sender.id]);
+    const eligible = (roles:string[]) => channel==='editions' ? roles.includes('configurator')
+      : roles.includes('finance') || (channel==='preferences' && roles.includes('applicant'));
+    if (!current() || !eligible(actor.roles) || Date.parse(actor.expiresAt) <= Date.now()) return denied;
+    const scope = JSON.stringify([actor.orgId, actor.userId, workspace, epoch, generation, event.sender.id, channel]);
     if (raw === undefined) return { status: 200, scope, expiresAt: actor.expiresAt };
+    async function deliver(url:string, init:RequestInit) {
+      if(!current() || Date.parse(actor.expiresAt)<=Date.now())return denied;
+      const result=await read(url,init);
+      const body=result.ok?await result.json():null;
+      if (!current()) return denied;
+      const latest = await read('/api/v1/me');
+      if (!latest.ok || latest.headers.get('X-Flowmate-Workspace') !== workspace) return denied;
+      const member = membership.parse(await latest.json());
+      if (!current() || member.orgId !== actor.orgId || member.userId !== actor.userId ||
+          !eligible(member.roles) || Date.parse(member.expiresAt) <= Date.now()) return denied;
+      return {status:result.status,body};
+    }
+    if(channel==='editions'){
+      const input=z.object({scope:z.literal(scope),command:editionCommand}).strict().safeParse(raw);
+      if(!input.success)return denied;
+      const command=input.data.command;
+      const path='/api/v1/prompts/'+encodeURIComponent(command.promptId);
+      if(command.kind==='current')return deliver(path+'/versions?limit=1',{});
+      if(command.kind==='receipt'){
+        const reply=await deliver('/api/v1/operations/'+command.key,{});
+        if(!('body' in reply)||reply.status!==200)return {status:reply.status};
+        const operation=z.object({requestId:z.literal(command.key),resourceId:z.literal(command.promptId),
+          operationId:ResourceIdSchema,state:z.literal('committed')}).safeParse(reply.body?.operation);
+        return operation.success?{status:200,body:{operation:operation.data}}:{status:404};
+      }
+      const csrf=response.headers.get('X-Flowmate-CSRF');
+      if(!csrf||Buffer.byteLength(command.draft.body)>65000)return denied;
+      const headers:Record<string,string>={Origin:origin,'X-Flowmate-CSRF':csrf,'Content-Type':'application/json'};
+      if(command.kind==='publish'){
+        headers['If-Match']='"'+command.rev+'"';
+        headers['Idempotency-Key']=command.key;
+      }
+      return deliver(path+(command.kind==='publish'?'/versions':'/preview'),
+        {method:'POST',headers,body:JSON.stringify(command.draft)});
+    }
+    if(channel==='preferences'){
+      const input=z.object({scope:z.literal(scope),command:preferenceCommand}).strict().safeParse(raw);
+      if(!input.success)return denied;
+      const command=input.data.command;
+      const folders='/api/v1/me/folders';
+      if(command.kind==='folders')return deliver(folders+(command.cursor?'?cursor='+encodeURIComponent(command.cursor):''),{});
+      const folder=folders+'/'+command.folderId;
+      if(command.kind==='policy')return deliver(folder+'/memory-policy',{});
+      if(command.kind==='list'){
+        const params=new URLSearchParams({q:command.q});
+        if(command.cursor)params.set('cursor',command.cursor);
+        return deliver(folder+'/memories?'+params,{});
+      }
+      const csrf=response.headers.get('X-Flowmate-CSRF');
+      if(!csrf)return denied;
+      const headers:Record<string,string>={Origin:origin,'X-Flowmate-CSRF':csrf,'Idempotency-Key':command.key};
+      if(command.kind!=='save')headers['If-Match']='"'+command.rev+'"';
+      if(command.kind==='forget')return deliver(folder+'/memories/'+command.memoryId,{method:'DELETE',headers});
+      headers['Content-Type']='application/json';
+      return command.kind==='recall'
+        ? deliver(folder+'/memory-policy',{method:'PATCH',headers,body:JSON.stringify({allowRecall:command.enabled})})
+        : deliver(folder+'/memories',{method:'POST',headers,
+            body:JSON.stringify({text:command.text,source:{kind:'manual'},confirmed:command.confirmed})});
+    }
     const query = z.object({scope:z.literal(scope),path:z.string().max(512),
       revision:z.number().int().positive().safe().optional(),key:z.string().uuid().optional()}).strict().safeParse(raw);
     if (!query.success) return denied;
     const {path,revision,key}=query.data;
     if (!path.endsWith('/reconcile') && (revision !== undefined || key !== undefined)) return denied;
     const base='/api/v2/workspaces/'+workspace+'/';
-    let url:string,init:RequestInit={};
+    // Dual-role members default to personal records unless the trusted finance view is explicit.
+    let url:string,init:RequestInit={headers:{'X-Flowmate-View':'finance'}};
     if (path === 'claims' || path.startsWith('claims?')) {
       const filters = new URLSearchParams(path.slice(7));
       if (new Set(filters.keys()).size !== filters.size) return denied;
@@ -1134,16 +1216,11 @@ function registerIpc(): void {
       init={method:'POST',headers:{'Content-Type':'application/json','X-Flowmate-CSRF':csrf,
         Origin:origin,'If-Match':'"'+revision+'"','Idempotency-Key':key},body:JSON.stringify({revision})};
     } else return denied;
-    const result=await read(url,init);
-    const body=result.ok?await result.json():null;
-    if (!current()) return denied;
-    const latest = await read('/api/v1/me');
-    if (!latest.ok || latest.headers.get('X-Flowmate-Workspace') !== workspace) return denied;
-    const member = membership.parse(await latest.json());
-    if (!current() || member.orgId !== actor.orgId || member.userId !== actor.userId ||
-        !member.roles.includes('finance') || Date.parse(member.expiresAt) <= Date.now()) return denied;
-    return {status:result.status,body};
-  });
+    return deliver(url,init);
+  };
+  handle('flowmate:approval-query',workspaceRequest('approval'));
+  handle('flowmate:folder-preferences',workspaceRequest('preferences'));
+  handle('flowmate:prompt-editions',workspaceRequest('editions'));
   handle('flowmate:cloud-state', async (_event, ...args) => args.length ? fail(appError('input_invalid', 'input', 'The cloud state request is invalid.')) : cloudDesktop.state());
   handle('flowmate:desktop-start', async (_event, ...args) => {
     if (args.length) return fail(appError('input_invalid', 'input', 'Desktop startup takes no arguments.'));

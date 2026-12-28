@@ -4,7 +4,8 @@ import { skillIntroduction } from './skill-introductions.ts';
 
 const introduction = (item: InputCommandItem) => item.group === 'Skills' ? skillIntroduction(item.description) : item.description;
 
-export function InputCommands({ input, onChange, onSend, composerRef, sessionId, ready, busy }: {
+export function InputCommands({ input, onChange, onSend, composerRef, sessionId, ready, busy, example }: {
+  example?():void;
   input: string; onChange(text: string): void; onSend(): void; composerRef: RefObject<HTMLTextAreaElement | null>;
   sessionId: number | null; ready: boolean; busy: boolean;
 }) {
@@ -12,32 +13,47 @@ export function InputCommands({ input, onChange, onSend, composerRef, sessionId,
   const [dismissed, setDismissed] = useState(false), [error, setError] = useState<string | null>(null);
   const reads = useRef(0), alive = useRef(true), composing = useRef(false);
   const query = input.startsWith('/') && !/\s/.test(input) ? input.slice(1).toLowerCase() : null;
-  const matches = query === null ? [] : items.filter(item => item.text.toLowerCase().includes(query));
+  const [picking,showSkills]=useState(false);
+  const skillsOnly=!!example && picking;
+  const matches = skillsOnly ? items.filter(item=>item.group==='Skills') :
+    query === null ? [] : items.filter(item => item.text.toLowerCase().includes(query));
   const open = matches.length > 0 && !dismissed;
   useEffect(() => { alive.current = true; return () => { alive.current = false; reads.current++; }; }, []);
-  useEffect(() => { setDismissed(false); setSelected(0); }, [input]);
+  useEffect(() => { setDismissed(false); setSelected(0); showSkills(false); }, [input,sessionId,!!example]);
   useEffect(() => {
     const token = ++reads.current; setItems([]); setError(null);
-    if (query === null || !ready) return;
+    if ((query === null && !skillsOnly) || !ready) return;
     void window.flowmate.listInputCommands(sessionId ? { sessionId } : {}).then(result => {
       if (!alive.current || reads.current !== token) return;
-      if (result.ok) setItems(result.data); else setError(result.error.message);
+      if (result.ok) {
+        setItems(result.data);
+        if(skillsOnly&&!result.data.some(item=>item.group==='Skills'))setError('当前会话暂无可选技能。');
+      } else setError(result.error.message);
     }).catch(() => { if (alive.current && reads.current === token) setError('快捷命令不可用，草稿已保留。'); });
-  }, [query !== null, sessionId, ready]);
+  }, [query !== null, sessionId, ready,skillsOnly]);
   function choose(item: InputCommandItem) {
     if (!item.available || busy && item.group !== 'Skills') return;
-    onChange(item.text); setDismissed(true); composerRef.current?.focus();
+    onChange(skillsOnly ? item.text+input.replace(/^\/skill:\S*\s*/, '') : item.text);
+    showSkills(false); setDismissed(true); composerRef.current?.focus();
   }
   return <><label className="sr-only" htmlFor="agent-chat-input">消息输入框</label>
+    {example&&<div className="review-assistant-actions">
+      <button type="button" disabled={!ready} aria-expanded={skillsOnly&&open} aria-haspopup="listbox"
+        onClick={()=>{showSkills(!picking);setDismissed(false);setSelected(0);composerRef.current?.focus()}}>选技能</button>
+      <button type="button" onClick={()=>{showSkills(false);example()}}>示例问题</button>
+    </div>}
     <textarea ref={composerRef} id="agent-chat-input" aria-label="消息输入框" value={input}
       aria-expanded={open} aria-controls={open ? 'input-command-list' : undefined}
       aria-activedescendant={open ? `input-command-${selected}` : undefined}
       onChange={event => onChange(event.target.value)} onCompositionStart={() => { composing.current = true; }}
       onCompositionEnd={() => { composing.current = false; }} onKeyDown={event => {
         if (composing.current || event.nativeEvent.isComposing) return;
+        if(skillsOnly&&!open&&(event.key==='Enter'||event.key==='Escape')){
+          event.preventDefault();event.stopPropagation();showSkills(false);return;
+        }
         if (open && ['ArrowDown', 'ArrowUp', 'Escape', 'Enter'].includes(event.key) && !event.shiftKey) {
           event.preventDefault(); event.stopPropagation();
-          if (event.key === 'Escape') setDismissed(true);
+          if (event.key === 'Escape') { setDismissed(true);showSkills(false); }
           else if (event.key === 'Enter') { if (matches[selected]) choose(matches[selected]!); }
           else setSelected(index => (index + (event.key === 'ArrowDown' ? 1 : -1) + matches.length) % matches.length);
         } else if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); onSend(); }

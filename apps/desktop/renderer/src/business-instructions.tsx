@@ -166,7 +166,8 @@ export function BusinessInstructions({ active, sidebar, hostEpoch, ready, revisi
           {viewed.files.map((file, index) => <option key={file.path} value={file.path}>
             {file.path === viewed.bodyFile ? '指令正文' : '附加内容 ' + (index + 1)}</option>)}
         </select></label> : <h3>指令正文</h3>}
-        <ResourceFile key={viewedKey + '/' + confirmedPath} identity={identity} ref={viewed.ref} path={confirmedPath} enabled={ready} retryOnly />
+        <ResourceFile key={viewedKey + '/' + confirmedPath} identity={identity} ref={viewed.ref} path={confirmedPath} enabled={ready} retryOnly
+          editor={confirmedPath===viewed.bodyFile?{title:instructionName(viewed),stale:blocked||!viewed.available}:undefined} />
       </div>}
     </section>}
     {!ready && <p className="prompt-notice" role="status">工作台暂不可用。</p>}

@@ -392,7 +392,7 @@ test('Evaluation runs the real isolated Agent with zero Judge and keeps global c
   try {
     const page = await app.firstWindow(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
     await page.getByRole('button', { name: '模型', exact: true }).click();
-    await page.getByRole('tab', { name: '评测模型', exact: true }).click();
+    await page.getByRole('tab', { name: '评测执行模型', exact: true }).click();
     const form = page.getByRole('form', { name: '评测执行模型设置' });
     await form.getByLabel('服务地址', { exact: true }).fill(`http://127.0.0.1:${server.port}/v1`);
     await form.getByLabel('模型标识', { exact: true }).fill('openai/gpt-4o-mini');
@@ -788,7 +788,7 @@ test('Models selects local Codex execution and scoring models independently with
     await expect.poll(() => page.evaluate(() => window.flowmate.getState()), { timeout: 20_000 })
       .toMatchObject({ ok: true, data: { ready: true } });
     await page.getByRole('button', { name: '模型', exact: true }).click();
-    await page.getByRole('tab', { name: '评测模型', exact: true }).click();
+    await page.getByRole('tab', { name: '评测执行模型', exact: true }).click();
     const agent = page.getByRole('form', { name: '评测执行模型设置' });
     await agent.getByRole('combobox', { name: '接口类型', exact: true }).selectOption('codex-cli', { timeout: 5_000 });
     const agentModel = agent.getByRole('combobox', { name: 'Codex 模型', exact: true });
@@ -798,6 +798,7 @@ test('Models selects local Codex execution and scoring models independently with
     await agent.getByRole('combobox', { name: '思考强度', exact: true }).selectOption('max');
     await agent.getByRole('button', { name: '保存执行模型', exact: true }).click();
     await expect(agent.getByText('执行模型配置已保存。')).toBeVisible();
+    await page.getByRole('tab',{name:'评分模型',exact:true}).click();
     const judge = page.getByRole('form', { name: '评测评分模型设置' });
     await judge.getByRole('combobox', { name: '接口类型', exact: true }).selectOption('codex-cli');
     const model = judge.getByRole('combobox', { name: 'Codex 模型', exact: true });
@@ -829,10 +830,19 @@ test('Models configures independent Evaluation Agent and Judge credentials witho
   try {
     const page = await app.firstWindow(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20_000 });
     await page.getByRole('button', { name: '模型', exact: true }).click();
-    await page.getByRole('tab', { name: '评测模型', exact: true }).click();
+    await page.getByRole('tab', { name: '评测执行模型', exact: true }).click();
     const originalState = await page.evaluate(() => window.flowmate.getState()); expect(originalState.ok).toBe(true);
     const agent = page.getByRole('form', { name: '评测执行模型设置' }), judge = page.getByRole('form', { name: '评测评分模型设置' });
-    await expect(agent).toBeVisible({ timeout: 5000 }); await expect(judge).toBeVisible();
+    const executionTab=page.getByRole('tab',{name:'评测执行模型',exact:true});
+    const scoringTab=page.getByRole('tab',{name:'评分模型',exact:true});
+    await expect(agent).toBeVisible({ timeout: 5000 });
+    await expect(judge).toBeHidden();
+    await executionTab.press('ArrowRight');
+    await expect(scoringTab).toBeFocused();
+    await expect(judge).toBeVisible();
+    await expect(agent).toBeHidden();
+    await scoringTab.press('ArrowLeft');
+    await expect(executionTab).toBeFocused();
     const baseUrl = `http://127.0.0.1:${server.port}/v1`;
     await agent.getByLabel('服务地址', { exact: true }).fill(baseUrl);
     await agent.getByLabel('模型标识', { exact: true }).fill('gpt-4o-mini');
@@ -840,6 +850,7 @@ test('Models configures independent Evaluation Agent and Judge credentials witho
     await agent.getByRole('button', { name: '保存执行模型', exact: true }).click();
     await expect(agent.getByText('密钥已安全保存。', { exact: true })).toBeVisible();
     await expect(agent.getByLabel('API 密钥', { exact: true })).toHaveValue('');
+    await page.getByRole('tab',{name:'评分模型',exact:true}).click();
     await expect(judge.getByLabel('超时时间（毫秒）', { exact: true })).toHaveValue('180000');
     await judge.getByLabel('服务地址', { exact: true }).fill(baseUrl);
     await judge.getByLabel('模型标识', { exact: true }).fill('gpt-4o-mini');
@@ -867,18 +878,27 @@ test('Models configures independent Evaluation Agent and Judge credentials witho
       await app.evaluate(({ BrowserWindow }, previous) => {
         BrowserWindow.getAllWindows()[0]?.webContents.send('flowmate:event', { type: 'host_state', state: { ...previous, ready: false } });
       }, originalState.data);
-      await expect(agent.getByRole('button', { name: '保存执行模型', exact: true })).toBeDisabled();
-      await expect(judge.getByRole('button', { name: '保存评分模型', exact: true })).toBeDisabled();
-      await expect(agent.getByText('密钥已安全保存。', { exact: true })).toBeVisible();
-      await expect(judge.getByText('密钥已安全保存。', { exact: true })).toBeVisible();
+      await expect(page.getByRole('heading',{name:'暂时无法打开工作区'})).toBeVisible();
+      for(const role of ['执行','评分']){
+        const form=page.locator('form[aria-label="评测'+role+'模型设置"]');
+        await expect(form).toBeHidden();
+        await expect(form.locator('button[type="submit"]')).toBeDisabled();
+        await expect(form).toContainText('密钥已安全保存。');
+      }
       await app.evaluate(({ BrowserWindow }, current) => {
         BrowserWindow.getAllWindows()[0]?.webContents.send('flowmate:event', { type: 'host_state', state: current });
       }, saved.data);
+      await expect(judge.getByText('密钥已安全保存。',{exact:true})).toBeVisible();
     }
+    await executionTab.click();
+    await expect(agent.getByText('密钥已安全保存。',{exact:true})).toBeVisible();
     await agent.getByLabel('服务地址', { exact: true }).fill(baseUrl + '/changed-target');
     await agent.getByRole('button', { name: '保存执行模型', exact: true }).click();
     await expect(agent.getByText('请为此模型配置 API 密钥。', { exact: true })).toBeVisible();
+    await scoringTab.click();
     await expect(judge.getByText('密钥已安全保存。', { exact: true })).toBeVisible();
+    await executionTab.click();
+    await expect(agent.getByLabel('服务地址',{exact:true})).toHaveValue(baseUrl+'/changed-target');
     await agent.getByRole('button', { name: '清除执行模型', exact: true }).click();
     await expect(agent.getByText('尚未保存连接。', { exact: true })).toBeVisible();
     const cleared = await page.evaluate(() => window.flowmate.getState());

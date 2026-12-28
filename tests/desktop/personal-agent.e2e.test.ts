@@ -43,12 +43,15 @@ async function expectInvoiceColumns(page: Page) {
     const main = document.querySelector<HTMLElement>('[data-testid="main-content"]')!;
     const center = main.getBoundingClientRect();
     const followup = document.querySelector('.invoice-work-sidebar')!.getBoundingClientRect();
-    return { rail: rail.width, center: center.width, followup: followup.width, columnsAdjacent:
+    return { rail: rail.width, center: center.width, followup: followup.width,
+      // Wide mode includes the outer gutter. Wait for ResizeObserver to apply the new grid too.
+      railReady: window.innerWidth < 1200 ? rail.width === 64 : rail.width + rail.left >= 200,
+      columnsAdjacent:
       Math.abs(rail.right - center.left) < 1 && Math.abs(center.right - followup.left) < 1,
       centerFits: main.scrollWidth <= main.clientWidth, followupFits: followup.right <= window.innerWidth,
       positions: [rail.left, rail.right, center.left, center.right, followup.left, followup.right, window.innerWidth] };
   });
-  await expect.poll(readWidths).toMatchObject({ columnsAdjacent: true, centerFits: true, followupFits: true });
+  await expect.poll(readWidths).toMatchObject({ railReady: true, columnsAdjacent: true, centerFits: true, followupFits: true });
   const widths = await readWidths();
   expect(widths.rail).toBeGreaterThanOrEqual(64);
   expect(widths.center).toBeGreaterThanOrEqual(360);

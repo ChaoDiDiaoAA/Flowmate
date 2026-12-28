@@ -721,7 +721,9 @@ export function EvaluationPage({ desktop, control, revision, onControl, onModelS
   }
 
   return <section className="page-content evaluation-page eval-workbench">
-    <header className="page-heading eval-workbench-heading"><h1 ref={title} tabIndex={-1}>评测中心</h1>
+    <div className="work-memory-context"><span>评测</span><small>桌面端</small></div>
+    <header className="page-heading eval-workbench-heading"><div><h1 ref={title} tabIndex={-1}>评测中心</h1>
+      <p>按评测集和运行记录核对结果、用例与评分依据。</p></div>
       <div className="button-row">
         <button className="secondary-button" disabled={modelsOpen || working} onClick={event => configureModels(event.currentTarget)}>配置评测模型</button>
         <button className="secondary-button" disabled={!readyForAll || blocked || working || modelsOpen}

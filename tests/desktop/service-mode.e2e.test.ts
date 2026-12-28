@@ -177,6 +177,7 @@ test('service-mode Personal candidates use the original Fill bridge through an e
       data: { sessionId: null, jobId: item.jobId, candidateRef: item.candidateRef, documentRef: item.documentRef } });
     expect(await page.evaluate(() => window.flowmate.listSessions())).toEqual({ ok: true, data: original.sessions }); expect(requests).toBe(2);
     await newChat.click();
+    await page.getByRole('dialog', {name:'新建对话',exact:true}).getByRole('button',{name:'创建并打开',exact:true}).click();
     await expect.poll(() => page.evaluate(async () => { const workspace = await window.flowmate.readWorkspace(); return workspace.ok && workspace.data.sessionId !== null; })).toBe(true);
     const selected = await page.evaluate(async () => { const workspace = await window.flowmate.readWorkspace(); if (!workspace.ok || workspace.data.sessionId === null) return null;
       const session = await window.flowmate.querySession(workspace.data.sessionId); return session.ok ? session.data : null; });
@@ -211,6 +212,7 @@ test('service-mode Personal candidates use the original Fill bridge through an e
       data: { runtimeKind: 'agent_session', availability: 'unusable', historyState: 'recoverable', modelUseBlocked: false } });
     await expect(discardChanges).toBeVisible(); await discardChanges.click();
     await newChat.click();
+    await page.getByRole('dialog', {name:'新建对话',exact:true}).getByRole('button',{name:'创建并打开',exact:true}).click();
     await expect.poll(() => page.evaluate(async oldSessionId => { const workspace = await window.flowmate.readWorkspace();
       return workspace.ok && workspace.data.sessionId !== null && workspace.data.sessionId !== oldSessionId; }, selected.sessionId)).toBe(true);
     const foreground = await page.evaluate(async () => { const workspace = await window.flowmate.readWorkspace(); if (!workspace.ok || workspace.data.sessionId === null) return null;

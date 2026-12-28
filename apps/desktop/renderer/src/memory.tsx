@@ -1,5 +1,5 @@
 import {WorkMemoryConsent} from './work-memory/consent.tsx';
-import {FolderPreferences,type PreferencePort} from '../../../../packages/ui/src/preferences/folder-preferences.tsx';
+import { PrivatePreferences } from './folders/private-preferences.tsx';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createCloudPersonalBridge } from './cloud-personal-bridge.ts';
 import { z } from 'zod';
@@ -69,7 +69,7 @@ function cloudMemory(workspaceId: string): MemoryApi {
   };
 }
 
-export type MemoryContext = { preferences?: PreferencePort; hostEpoch?: number; ready: boolean; sessionId: number | null;
+export type MemoryContext = { hostEpoch?: number; ready: boolean; sessionId: number | null;
   onWorkspace?():void; onNewChat?():void };
 
 export function MemoryWorkspace({ context }: { context: MemoryContext }) {
@@ -338,15 +338,14 @@ export function MemorySettingsPanel(props: MemoryContext & { standalone?: boolea
         <path d="M2 6a2 2 0 0 1 2-2h5l3 3h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2Z"/></svg>
       <div><small>当前位置</small>
         <strong>{location}{target === 'cloud' ? ` · ${workspace}` : props.sessionId ? ` · 会话 #${props.sessionId}` : ' · 未选择会话'}</strong>
-        {target === 'local' && <span>{props.preferences ? `当前目录 #${props.preferences.folderId}` : '目录偏好不可用'}</span>}
+        {target === 'local' && <span>会话记忆与私人目录偏好分别授权。</span>}
       </div>
     </section>}
     {props.standalone && target==='local' && <div className="memory-settings-actions">
       {props.onWorkspace && <button type="button" disabled={busy} onClick={props.onWorkspace}>返回工作区</button>}
       {props.onNewChat && <button type="button" disabled={busy} onClick={props.onNewChat}>新建对话</button>}
     </div>}
-    {target === 'local' && props.ready && props.preferences &&
-      <FolderPreferences key={props.hostEpoch} {...props.preferences}/>}
+    {props.standalone && target === 'local' && props.ready && <PrivatePreferences key={props.hostEpoch}/>}
     {props.standalone && view && <section className="memory-service" aria-label="记忆服务">
       <svg aria-hidden="true" width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
         <ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/></svg>

@@ -73,7 +73,7 @@ it('[F12-15/19/24/25] enables the extension, executes a real invoice tool, diagn
     }, `http://127.0.0.1:${provider.port}/v1`); expect(saved.ok).toBe(true);
     await page.reload(); await waitForHost(page);
     await page.getByRole('button', { name: '扩展', exact: true }).click();
-    await expect(page.getByRole('heading', { name: '扩展', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '扩展与权限', exact: true })).toBeVisible();
     await page.getByRole('region', { name: '扩展配置', exact: true }).getByRole('switch', { name: '启用发票核对', exact: true }).click(); await expect(page.getByRole('status').filter({ hasText: '已保存' })).toBeVisible();
     await page.getByRole('region', { name: '扩展配置', exact: true }).getByRole('button', { name: '发票核对', exact: true }).click();
     await expect(page.getByRole('combobox', { name: '会话', exact: true })).toHaveValue(String(seed.sessionId));

@@ -203,7 +203,11 @@ export function SkillsPage({ hostEpoch, ready, revision, sidebar, onSaved, onSel
   const hasListIssue = data?.diagnostics.some(issue => issue.resourceId === null || items.some(item => item.ref.id === issue.resourceId));
   const savedStateKnown = ready && data && !catalog.state.error && !write?.uncertain && data.settingsRevision >= revision;
   return <section className="page-content skills-workbench">
-    <header className="page-heading skills-heading"><h1 tabIndex={-1} id="skills-page-heading">技能</h1>
+    <div className="work-memory-context"><span>技能</span><small>桌面端</small></div>
+    <header className="page-heading skills-heading"><div>
+      <h1 tabIndex={-1} id="skills-page-heading">技能中心</h1>
+      <p>查看技能的用途、执行条件和当前版本。选择技能可以查看详情。</p>
+    </div>
       <div className="skills-actions">
         <button type="button" className="secondary-button" disabled={!ready || catalog.state.pending || saving.state.pending}
           onClick={() => void refresh()}>刷新技能</button>
@@ -232,7 +236,7 @@ export function SkillsPage({ hostEpoch, ready, revision, sidebar, onSaved, onSel
       <section className="skills-directory" aria-label="技能列表">
         <div className="skill-controls">
           <label className="field"><span className="sr-only">搜索技能</span><input ref={listSearch} type="search"
-            placeholder="搜索技能" value={search} onChange={event => setSearch(event.target.value)} /></label>
+            placeholder="名称、分类或 ID" value={search} onChange={event => setSearch(event.target.value)} /></label>
           <div className="skill-filters" role="group" aria-label="技能状态">
             {(Object.keys(filters) as (keyof typeof filters)[]).map(status =>
               <button className="text-button" type="button" key={status} aria-pressed={status === filter}
@@ -256,6 +260,9 @@ export function SkillsPage({ hostEpoch, ready, revision, sidebar, onSaved, onSel
             const showVersion = items.some(other => other !== item && (other.ref.id === item.ref.id || skillName(other) === name));
             return <article className="skill-row" key={key} data-selected={key === viewedKey} data-skill={item.ref.id} data-resource-version={item.ref.version}>
               <div className="skill-row-copy">
+                <svg className="skill-catalog-icon" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+                  <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>
+                </svg>
                 <button type="button" className="skill-name" title={summary || undefined} aria-current={key === viewedKey ? 'true' : undefined}
                   aria-controls={viewedKey ? 'skills-detail-pane' : undefined} onClick={event => openSkill(item, event.currentTarget)}>{name}</button>
                 {showVersion && <span className="skills-version">{item.ref.version}</span>}
