@@ -14,7 +14,7 @@ const receipt = InvoiceWorkSupplementReceiptSchema.innerType().extend({
 });
 
 type Props = { scope: string; csrf: string; todo: { workId: number; itemId: number; todoId: number; revision: number };
-  materials: readonly DocumentRef[]; readOnly?: boolean; refresh(): void };
+  materials: readonly DocumentRef[]; readOnly?: boolean; onSaved?(revision:number):void; refresh(): void };
 
 export function SupplementForm(props: Props) {
   const { workId,itemId,todoId } = props.todo;
@@ -22,7 +22,7 @@ export function SupplementForm(props: Props) {
   return <Form key={storage} {...props} storage={storage} />;
 }
 
-function Form({ storage, csrf, todo, materials, readOnly, refresh }: Props & { storage: string }) {
+function Form({ storage, csrf, todo, materials, readOnly, refresh, onSaved }: Props & { storage: string }) {
   const { workId,itemId,todoId,revision } = todo;
   const [draft,setDraft] = useState<SupplementDraft>({ text:'', materials:[] });
   const [pending,setPending] = useState<string | null>(() => {
@@ -66,7 +66,9 @@ function Form({ storage, csrf, todo, materials, readOnly, refresh }: Props & { s
       });
       if (controller.signal.aborted) return;
       if ([401,403,404].includes(response.status)) {
-        setDenied(true); setDraft({ text:'',materials:[] }); setLookup(''); return;
+        setDenied(true); setDraft({ text:'',materials:[] }); setLookup('');
+        window.dispatchEvent(new Event('flowmate:assignments-changed'));
+        return;
       }
       if (!query && [409,412,422].includes(response.status)) {
         sessionStorage.removeItem(storage); setPending(null);
@@ -81,6 +83,7 @@ function Form({ storage, csrf, todo, materials, readOnly, refresh }: Props & { s
       if (value.workId !== workId || value.itemId !== itemId || value.todoId !== todoId || value.requestId !== key)
         throw Error('different_target');
       if (pending || !query) sessionStorage.removeItem(storage);
+      if(pending||!query)onSaved?.(value.revision);
       setPending(null); setLookup(key); setSaved(true); setDraft({ text:'',materials:[] });
       const state = value.execution.kind === 'pending-boundary' ? '等待原尝试在安全边界读取。' : '未启动新尝试。';
       setMessage('已保存补件 ' + value.inputId + ' · 修订 ' + value.revision + '。' + state);
