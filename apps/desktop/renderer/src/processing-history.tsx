@@ -6,6 +6,7 @@ import { readInvoiceEvidence } from './invoice-evidence.ts';
 import { InvoiceFieldDetails, workspaceIssueLabel } from './workspace.tsx';
 import { invoiceFieldLabels } from './workspace-state.ts';
 import './processing-history.css';
+import './invoice-ledger/invoice-review.css';
 
 const jobStatuses = { pending: '待处理', running: '处理中', waiting: '等待处理', completed: '已完成', failed: '处理失败', cancelled: '已取消' };
 const resultStatuses = { generated: '待复核', accepted: '已接受', rejected: '已拒绝' };
@@ -35,6 +36,7 @@ export function ProcessingHistory({ ready, linkedJobId, documents, ...actions }:
 }) {
   const [jobId, setJobId] = useState(linkedJobId);
   const [invoiceId, setInvoiceId] = useState<number | null>(null);
+  const [recordTab, setRecordTab] = useState<HistoryTab>('result');
   const [jobs, setJobs] = useState<JobSnapshot[]>([]);
   const [names, setNames] = useState<Record<number, DocumentSnapshot>>({});
   const [cursor, setCursor] = useState<number | null>(null);
@@ -105,14 +107,37 @@ export function ProcessingHistory({ ready, linkedJobId, documents, ...actions }:
     .sort((a,b) => a.displayName.localeCompare(b.displayName, 'zh-CN'));
   const visibleJob = jobs.find(job => job.jobId === jobId);
   const emptyFollowup = <section className="processing-followup"><h2>本次处理</h2><p>选择一条记录查看结果与依据。</p></section>;
-  return <section className="page-content processing-history">
+  function filterByDocument(id: number | null) {
+    setInvoiceId(id);
+    setJobs([]);
+    setCursor(null);
+    void loadJobs(id);
+  }
+  return <section className="page-content processing-history invoice-catalog">
     <section aria-label="处理记录列表" hidden={jobId !== null}>
-      <header className="processing-toolbar"><h1 ref={listTitle} tabIndex={-1}>处理历史</h1>
+      <h2 className="review-caption">处理历史</h2>
+      <h1 className="review-heading" ref={listTitle} tabIndex={-1}>票据处理记录</h1>
+      <p className="review-caption">按发票回看每次处理的结果。历史快照只读。</p>
+      <div className="review-actions" role="group" aria-label="打开记录时显示">
+        <button type="button" aria-pressed={recordTab === 'result'} onClick={() => setRecordTab('result')}>结果版本 ↗</button>
+        <button type="button" aria-pressed={recordTab === 'process'} onClick={() => setRecordTab('process')}>操作流水 ↗</button>
+      </div>
+      <header className="processing-toolbar">
+        <div className="review-chips" role="radiogroup" aria-label="按票据快速筛选">
+          {[null,...catalog.slice(0,2)].map(doc => {
+            const id = doc?.documentRef.id ?? null;
+            return <label key={id ?? 'all'}>
+              <input type="radio" name="history-invoice" checked={invoiceId === id}
+                disabled={!ready} onChange={() => filterByDocument(id)} />
+              {doc?.displayName ?? '全部发票'}
+            </label>;
+          })}
+        </div>
         <div className="processing-actions">
           <select aria-label="按发票筛选处理记录" value={invoiceId ?? ''} disabled={!ready}
             onChange={event => {
               const id = event.target.value ? Number(event.target.value) : null;
-              setInvoiceId(id); setJobs([]); setCursor(null); void loadJobs(id);
+              filterByDocument(id);
             }}>
             <option value="">全部发票</option>
             {catalog.map(doc => <option key={doc.documentRef.id} value={doc.documentRef.id}>{doc.displayName}</option>)}
@@ -139,7 +164,7 @@ export function ProcessingHistory({ ready, linkedJobId, documents, ...actions }:
       {cursor !== null && <button type="button" className="secondary-button" disabled={!ready || loading}
         onClick={() => void loadJobs(invoiceId, cursor)}>加载更早记录</button>}
     </section>
-    {ready && jobId !== null ? <ProcessingRecord key={jobId} {...actions} jobId={jobId}
+    {ready && jobId !== null ? <ProcessingRecord key={jobId} {...actions} jobId={jobId} initialTab={recordTab}
       listed={!!visibleJob} back={back} removed={() => {
         setJobs(previous => previous.filter(job => job.jobId !== jobId));
         back();
@@ -152,15 +177,15 @@ export function ProcessingHistory({ ready, linkedJobId, documents, ...actions }:
 type HistoryTab = 'result' | 'process';
 type Evidence = { source: SourceRef; pending: boolean; text?: string; error?: string | null };
 
-function ProcessingRecord({ jobId, listed, back, removed, ...actions }: HistoryActions & {
-  jobId: number; listed: boolean; back(): void; removed(): void;
+function ProcessingRecord({ jobId, listed, initialTab, back, removed, ...actions }: HistoryActions & {
+  jobId: number; listed: boolean; initialTab: HistoryTab; back(): void; removed(): void;
 }) {
   const [job, setJob] = useState<JobSnapshot | null>(null);
   const [document, setDocument] = useState<DocumentSnapshot | null>(null);
   const [recordRead, setRecordRead] = useState(0);
   const [recordError, setRecordError] = useState(false);
   const [linkedJobVisible, setLinkedJobVisible] = useState(false);
-  const [tab, setTab] = useState<HistoryTab>('result');
+  const [tab, setTab] = useState<HistoryTab>(initialTab);
   const [options, setOptions] = useState<CandidateSummary[]>([]);
   const [resultCursor, setResultCursor] = useState<number | null>(null);
   const [resultsLoading, setResultsLoading] = useState(false);
@@ -281,7 +306,9 @@ function ProcessingRecord({ jobId, listed, back, removed, ...actions }: HistoryA
     return () => { versionRead.current++; sourceRead.current++; requestNavigation.current++; };
   }, [viewingId, documentId, documentVersion, option?.sequence]);
 
-  const candidate = result?.candidate.candidateId === viewingId ? result.candidate : null;
+  const candidate = result?.candidate.candidateId === viewingId && result.candidate.jobId === jobId
+    && result.documentRef.id === documentId && result.documentRef.version === documentVersion
+    && (!option || result.candidate.sequence === option.sequence) ? result.candidate : null;
   const recordListed = listed || linkedJobVisible;
   const available = recordListed && document?.status === 'available' && !document.isHidden;
   const canSetResult = job && available && job.status !== 'completed' && job.status !== 'running'
@@ -378,7 +405,7 @@ function ProcessingRecord({ jobId, listed, back, removed, ...actions }: HistoryA
     {evidence.text && <blockquote>{evidence.text}</blockquote>}
   </section> : <section className="processing-followup" aria-label="本次处理详情">
     <h2>本次处理</h2>
-    {job && <p>{document?.displayName ?? '发票'} · {jobStatuses[job.status]}</p>}
+    {job && <p>{document?.displayName ?? '发票'} · 原件 {job.documentRef.version} · {jobStatuses[job.status]}</p>}
     {!!issues.length && <><h3>待核对</h3><ul>{issues.map(([label, path]) => <li key={label}>{path
       ? <button type="button" className="text-button" onClick={() => focusField(path)}>{label}</button> : label}</li>)}</ul></>}
     {candidate && !issues.length && <p>此结果没有已记录的待核对项。</p>}

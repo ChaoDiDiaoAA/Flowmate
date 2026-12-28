@@ -1,0 +1,60 @@
+/* The invoice, original and history screens share the desktop's theme and viewport. */
+.invoice-product.invoice-catalog, .processing-history.invoice-catalog, .workspace-page.invoice-catalog {
+  --review-ink: light-dark(#0f172a, #f1f5fc);
+  --review-blue: light-dark(#0066cc, #72b8ff);
+  --review-wash: color-mix(in srgb,var(--review-blue) 10%,transparent);
+  --review-panel: light-dark(#ffffffcf,#202430db);
+  --review-line: light-dark(#dfe7f2,#ffffff20);
+  color:var(--review-ink);
+  padding:clamp(16px,4cqw,34px);
+  max-width:1200px;
+}
+.invoice-catalog .review-heading { font-size:clamp(24px,4cqw,32px); line-height:1.35; letter-spacing:-.04em; margin:10px 0 16px; }
+.invoice-catalog .review-caption { font-size:13px; margin:0; color:var(--foreground-muted); }
+.invoice-catalog .review-actions { display:flex; flex-wrap:wrap; gap:8px; margin-block:12px; }
+.invoice-catalog .review-actions button {
+  min-height:36px; padding:6px 12px; border:0; border-radius:11px; font-weight:600;
+  color:var(--review-blue); background:var(--review-wash);
+}
+.invoice-catalog .review-actions button:hover, .invoice-catalog .review-actions button[aria-pressed=true] {
+  background:color-mix(in srgb,var(--review-blue) 20%,transparent);
+}
+.invoice-catalog .review-import, .invoice-catalog .invoice-summary {
+  border:1px solid var(--review-line); border-radius:20px; padding:18px;
+  background:var(--review-panel); margin:12px 0 18px; box-shadow:0 5px 15px #0a427408;
+}
+.invoice-catalog .review-import .primary-button { border-radius:11px; background:linear-gradient(160deg,#087eae,#005bb1); color:white; padding:8px 14px; min-height:38px; }
+.invoice-catalog .review-import p, .invoice-catalog .invoice-summary p { color:var(--foreground-muted); font-size:13px; margin:10px 0 0; }
+.invoice-summary dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); margin:6px 0; }
+.invoice-summary dl > div { padding:0 clamp(4px,1.4cqw,12px); min-width:0; overflow-wrap:anywhere; }
+.invoice-summary dl > div + div { border-inline-start:1px solid var(--review-line); padding-inline-start:clamp(10px,3.6cqw,30px); }
+.invoice-summary dt { color:var(--foreground-muted); font-size:13px; }
+.invoice-summary dd { font-weight:680; font-size:clamp(17px,3.5cqw,28px); letter-spacing:-.035em; margin:6px 0 0; font-variant-numeric:tabular-nums; }
+.invoice-catalog .invoice-product-filters { align-items:center; justify-content:space-between; flex-wrap:wrap; margin:18px 0 8px; }
+.invoice-catalog .invoice-product-filters input { max-width:210px; min-height:39px; border-radius:22px; padding-inline:16px; }
+.invoice-catalog .invoice-product-filters select { max-width:136px; }
+.invoice-catalog .invoice-product-table-wrap, .invoice-catalog .processing-rows button, .invoice-catalog .workspace-picker-rows button {
+  background:var(--review-panel); border:1px solid var(--review-line); border-radius:15px;
+}
+.invoice-catalog .processing-rows button, .invoice-catalog .workspace-picker-rows button {
+  width:100%; display:flex; justify-content:space-between; gap:10px; align-items:center; text-align:left; min-height:72px; padding:12px 16px;
+}
+.invoice-catalog .processing-rows button:hover, .invoice-catalog .workspace-picker-rows button:hover { border-color:var(--review-blue); }
+.invoice-catalog .invoice-product-table :is(th,td) { padding:13px 12px; border-color:var(--review-line); }
+.invoice-catalog .invoice-product-open { font-weight:600; color:var(--review-ink); }
+.invoice-catalog .invoice-product-table td:nth-child(2) { font-weight:680; font-variant-numeric:tabular-nums; }
+.invoice-catalog .invoice-product-table td small { display:block; color:var(--foreground-muted); }
+.invoice-catalog .review-chips { display:flex; gap:6px; flex-wrap:wrap; margin:14px 0; }
+.invoice-catalog .review-chips button { border-radius:20px; border:1px solid var(--review-line); min-height:34px; background:var(--review-panel); padding:5px 10px; }
+.invoice-catalog .review-chips button[aria-pressed=true] { color:var(--review-blue); font-weight:650; box-shadow:0 2px 8px #0a427414; }
+.invoice-catalog .review-chips button span { margin-left:10px; }
+.invoice-catalog .review-chips label { position:relative; padding:7px 12px; border-radius:11px; overflow-wrap:anywhere; cursor:pointer; }
+.invoice-catalog .review-chips label:has(:checked) { background:var(--review-wash); color:var(--review-blue); font-weight:600; }
+.invoice-catalog .review-chips label:focus-within { outline:2px solid var(--review-blue); }
+.invoice-catalog .review-chips input[type=radio] { position:absolute; width:1px; height:1px; clip-path:inset(50%); }
+.invoice-catalog .invoice-product-filters strong { margin-right:auto; }
+.invoice-catalog .workspace-picker-rows { padding:0; list-style:none; display:grid; gap:8px; }
+@media(max-width:800px) {
+  .invoice-summary dl { grid-template-columns:1fr; gap:8px; }
+  .invoice-summary dl > div + div { padding-inline-start:4px; border:0; }
+}
