@@ -10,7 +10,7 @@ import { createAssignmentRoute } from '../../apps/web-api/src/assignments/handle
 const database = process.env.FM_TEST_DB;
 test.skipIf(!database)('transfer preserves the original todo and removes access on both terminals', async () => {
   if (!database || !/^flowmate_pa_test_[a-f0-9]{12}$/.test(database)) throw Error('test database required');
-  const options = { adapter: 'postgres' as const, hostname: '127.0.0.1', port: 54321, database };
+  const options = { adapter: 'postgres' as const, hostname: '127.0.0.1', port: Number(process.env.FM_TEST_PORT ?? 54321), database };
   const migration = new SQL({ ...options, username: database + '_migrator', password: process.env.FM_TEST_MIGRATOR! });
   const sql = new SQL({ ...options, username: database + '_app', password: process.env.FM_TEST_PASS! });
   const owner = { orgId: 'team', userId: 'finance', roles: ['finance'] };
@@ -25,13 +25,21 @@ test.skipIf(!database)('transfer preserves the original todo and removes access 
       await tx.unsafe('SET LOCAL ROLE ' + database + '_owner');
       const keys = tx`${instanceId},${workspaceId},7`;
       await tx`INSERT INTO pa.works VALUES(${keys},'team','finance',1,'open','{}')`;
-      await tx`INSERT INTO pa.items VALUES(${keys},1,'unresolved','{"id":101,"version":"v1"}',null)`;
+      await tx`INSERT INTO pa.items VALUES(${keys},1,'unresolved','{"id":101,"version":"v1","job_id":11,"candidate_id":14,"candidate_sequence":2}',null)`;
+      const fields_json=JSON.stringify({values:{invoiceNumber:{normalized:'A-001'},sellerName:{normalized:'文具店'},
+        totalAmount:{normalized:'113.00'},currency:{normalized:'CNY'},sellerTaxId:{normalized:'private'}}});
+      await tx`INSERT INTO pa.candidates VALUES(${keys},1,14,2,${JSON.stringify({job_id:11,fields_json})}::text::jsonb)`;
       await tx`INSERT INTO pa.todos VALUES(${keys},1,71,true,'{}')`;
     });
     const scope = await createAssignmentScope(sql, { instanceId, workspaceId, scope: owner },
       async (_tx, org, user) => org === owner.orgId && members.has(user));
     const pc = createAssignmentRoute(scope, 'personal'), phone = createAssignmentRoute(scope, 'mobile');
     const finance = createAssignmentRoute(scope, 'finance');
+    const access='http://localhost/api/v1/works/7/access';
+    expect(await (await finance(new Request(access),owner)).json()).toEqual({
+      workId:7,revision:1,targets:[{itemId:1,todoId:71}]});
+    expect((await pc(new Request(access),owner)).status).toBe(404);
+    expect((await finance(new Request(access),a)).status).toBe(404);
     const write = (key: string, revision: number, input: object, actor = owner) => {
       const grant = 'member' in input;
       return finance(new Request('http://localhost/api/v1/works/7/' + (grant ? 'access' : 'items/1/todos/71'), {
@@ -46,7 +54,12 @@ test.skipIf(!database)('transfer preserves the original todo and removes access 
     expect(await (await write('access',1,grant)).json()).toEqual({ revision:2 });
     expect((await write('access',1,{ ...grant, mobile:false })).status).toBe(409);
     expect((await write('assign',2,{assigneeId:'a'})).status).toBe(200);
+    expect(await (await finance(new Request(access+'/operations/assign'),owner)).json())
+      .toEqual({workId:7,requestId:'assign',revision:3});
     expect((await write('invalid',3,{assigneeId:'unknown'})).status).toBe(404);
+    expect((await (await read(a,'todos')).json()).items[0].invoice)
+      .toEqual({invoiceNumber:'A-001',sellerName:'文具店',currency:'CNY',total:'113.00'});
+    expect((await (await read(a,'todos/71')).json()).candidate).toEqual({jobId:11,candidateId:14,sequence:2});
     expect((await read(a,'todos/71',phone)).headers.get('ETag')).toBe('"3"');
     expect(await (await read(a,'works/7')).json()).toMatchObject({items:[{itemId:1}]});
     expect((await read({ ...a, orgId:'elsewhere' },'todos/71')).status).toBe(404);

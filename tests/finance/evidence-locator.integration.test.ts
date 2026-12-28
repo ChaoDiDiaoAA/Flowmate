@@ -27,7 +27,7 @@ test('history and original reads never use the active invoice or model permissio
     },
     async readEvidence(_, doc, page) {
       reads++; if (revoking) visible = false;
-      return { document: doc, page, text: 'seller A', boxes: [{ x: 0.2, y: 0.4, width: 0.2, height: 0.1 }] }
+      return { document: doc, page, pageCount:2, text: 'seller A', boxes: [{ x: 0.2, y: 0.4, width: 0.2, height: 0.1 }] }
     },
     async original(_, doc) { return { document: doc, bytes: new Uint8Array([1, 2, 3]), mime: 'image/png' } },
     async history() { return { items: [{ candidateId: 11, jobId: 9, sequence: 1, total: '113.00', currency: 'CNY', state: 'pending' }], next: null } },
@@ -35,7 +35,7 @@ test('history and original reads never use the active invoice or model permissio
   const route = createEvidenceRoute(source);
   const get = (path: string, user = actor) => route(new Request('https://test.invalid/api/v1/' + path), user);
   const path = 'documents/101/pages/1?version=v1&field=seller';
-  expect(await (await get(path)).json()).toMatchObject({ page: 1, version: 'v1', text: 'seller A' });
+  expect(await (await get(path)).json()).toMatchObject({ page: 1, pageCount:2, version: 'v1', text: 'seller A' });
   expect((await get(path.replace('v1', 'v2'))).status).toBe(404);
   expect((await get(path, { ...actor, userId: 'other' })).status).toBe(404);
   expect(reads).toBe(1);

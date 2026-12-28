@@ -28,6 +28,11 @@ test('fixed point totals use the entire visible cohort before paging and never r
   expect(page.totals).toEqual({currency:'CNY',invoice:'339.00',tax:'39.00',candidate:'226.00',deliverable:'0.00'});
   const next = await (await call('workId=7&currency=CNY&limit=1&cursor='+page.next)).json();
   expect(next.totals).toEqual(page.totals);
+  expect(next.distribution).toEqual(page.distribution);
+  expect(page.distribution.count).toBe(2);
+  expect(page.distribution.segments.map((entry:{amount:string})=>entry.amount)).toEqual(['113.00','226.00','0.00']);
+  expect(next.items[0].name).toBe('A-001');
+  expect(summarize([{...original,invoice:'-113.00'}],'CNY').distribution.segments.every(s=>s.percent===null)).toBe(true);
   expect(next.items[0].jobId).not.toBe(page.items[0].jobId);
   expect(next.next).toBeNull();
   expect((await call('currency=CNY&cursor='+page.next,{...finance,userId:'other'})).status).toBe(422);
@@ -115,7 +120,7 @@ test('a late page cannot replace a new filter, and revocation clears the monetar
       await search.fill('A-001'); await search.press('Enter'); await sent;
       await search.fill('B-002'); await search.press('Enter');
       await page.getByText('26.00',{exact:true}).waitFor(); gate.resolve();
-      await page.getByText('任务 12',{exact:true}).tap();
+      await page.getByRole('button',{name:'B-002',exact:true}).tap();
       expect(await page.title()).toBe('12');
       expect(await page.locator('li').count()).toBe(1);
       expect(await page.evaluate(() => document.body.scrollWidth<=innerWidth)).toBe(true);

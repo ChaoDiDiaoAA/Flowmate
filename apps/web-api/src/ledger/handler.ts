@@ -20,7 +20,7 @@ export function createLedgerRoute(read: (actor: Principal) => Promise<readonly L
     try {
       const rows = await read(actor);
       if (!rows) return failure(404,'not_found');
-      const { items,totals } = summarize(rows,currency,work === null ? undefined : Number(work),search);
+      const { items,totals,distribution } = summarize(rows,currency,work === null ? undefined : Number(work),search);
       const page = anchor ? items.filter(i => i.jobId < anchor.before) : items;
       const visible = page.slice(0,Number(limit));
       let next: string | null = null;
@@ -29,7 +29,7 @@ export function createLedgerRoute(read: (actor: Principal) => Promise<readonly L
         next = crypto.randomUUID();
         cursors.set(next,{scope,before:visible.at(-1)!.jobId});
       }
-      return Response.json({items:visible,totals,next},{headers:{'Cache-Control':'no-store'}});
+      return Response.json({items:visible,totals,distribution,next},{headers:{'Cache-Control':'no-store'}});
     } catch (error) {
       return error instanceof Error && error.message === 'amount_unconfirmed'
         ? failure(409,'amount_unconfirmed') : failure(503,'unavailable');

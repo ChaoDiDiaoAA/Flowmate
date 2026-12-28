@@ -11,7 +11,7 @@ import { disconnectOnce } from '../support/supplement-disconnect.ts';
 const database = process.env.FM_TEST_DB;
 test.skipIf(!database)('a lost reply preserves one input and never grants a new attempt', async () => {
   if (!database || !/^flowmate_pa_test_[a-f0-9]{12}$/.test(database)) throw Error('test database required');
-  const options = { adapter: 'postgres' as const, hostname: '127.0.0.1', port: 54321, database };
+  const options = { adapter: 'postgres' as const, hostname: '127.0.0.1', port: Number(process.env.FM_TEST_PORT ?? 54321), database };
   const migration = new SQL({ ...options, username: database + '_migrator', password: process.env.FM_TEST_MIGRATOR! });
   const sql = new SQL({ ...options, username: database + '_app', password: process.env.FM_TEST_PASS! });
   const owner = { orgId: 'team', userId: 'finance', roles: ['finance'] };
@@ -54,6 +54,7 @@ test.skipIf(!database)('a lost reply preserves one input and never grants a new 
     const { receipt } = await (await pc(lookup(),a)).json();
     expect(receipt).toMatchObject({operation:'supplement',workId:7,itemId:1,todoId:71,requestId:'sup-71',
       inputId:1,saved:true,revision:4,execution:{kind:'waiting',authorizationAccepted:false,attempt:null}});
+    expect(await scope.read(a,'personal','todos',71,null,1)).toMatchObject({todo:{state:'submitted',revision:4}});
     expect(checks).toBe(0);
     expect(JSON.stringify(receipt)).not.toContain(payload.text);
     expect(await (await finance(lookup(),owner)).json()).toEqual({receipt});

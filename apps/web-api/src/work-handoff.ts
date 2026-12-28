@@ -14,7 +14,7 @@ export function createWorkHandoff(scope: AssignmentScope, terminal: WorkTerminal
   return async (request: Request, actor: Principal) => {
     const path = new URL(request.url).pathname;
     if (/^\/api\/v1\/me\/(works|todos)(\/|$)/.test(path)
-      || /^\/api\/v1\/works\/\d+\/(access|items\/\d+\/todos\/\d+)$/.test(path)) return assignments(request,actor);
+      || /^\/api\/v1\/works\/\d+\/(access(?:\/operations\/[^/]+)?|items\/\d+\/todos\/\d+)$/.test(path)) return assignments(request,actor);
     if (/^\/api\/v1\/works\/\d+\/(operations\/[^/]+|items\/\d+\/todos\/\d+\/supplements)$/.test(path))
       return supplements(request,actor);
     return other ? other(request,actor) : failure(404,'not_found');

@@ -97,6 +97,15 @@ test('same-name versions stay independent across parse retries, foreign results 
     expect(await db.read(({ db }) => readRegisteredPages(db, actor, one.document, () => true))).toBeNull();
     expect((await (await call('documents', 'GET', '')).json()).items).toHaveLength(1);
     expect((await call(path + one.document.version, 'GET', '')).status).toBe(200);
+    expect((await call(next + '&todoId=42','GET','')).status).toBe(422);
+    const mine={...actor,userId:'mine',roles:['applicant']};
+    const form=new FormData();
+    form.set('file',new File(['example'],'receipt.md',{type:'text/markdown'}));
+    form.set('todoId','42');
+    const owned=await (await call('documents','POST','task-file',form,mine)).json();
+    expect(owned.state).toBe('ready');
+    expect((await (await call('documents?todoId=42','GET','',undefined,mine)).json()).items[0].document).toEqual(owned.document);
+    expect((await (await call('documents?todoId=71','GET','',undefined,mine)).json()).items).toEqual([]);
     const original = await db.read(({ db }) => db.query<{ original: Uint8Array }>('SELECT original FROM material_intake WHERE id=?').get(one.document.id));
     expect(Buffer.from(original!.original).toString()).toBe('one');
   } finally { await db.close(); }
