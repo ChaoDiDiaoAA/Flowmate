@@ -5,7 +5,7 @@ import {z} from 'zod';
 const schema=z.object({enabled:z.boolean(),allowRecall:z.boolean(),
   providerForNewSessions:z.enum(['native','openviking']),rev:z.number().int().positive().safe()}).strict();
 type Policy=z.infer<typeof schema>;
-type Props={folderId:number;scope:string;csrf:string;current:Policy['providerForNewSessions']};
+type Props={folderId:number;scope:string;csrf:string;current?:Policy['providerForNewSessions']};
 const labels={native:'Native',openviking:'OpenViking'};
 
 export function MemoryBinding(props:Props){
@@ -59,7 +59,7 @@ function Settings({folderId,csrf,current}:Props){
     {error&&<p role="alert">{error}</p>}
     {!policy&&!error&&<p role="status">读取策略中…</p>}
     {policy&&<fieldset disabled={busy||unknown}>
-      <legend>当前会话 · {labels[current]}</legend>
+      <legend>{current?'当前会话 · '+labels[current]:'当前目录 · 记忆策略'}</legend>
       <label>新会话默认引擎<select value={policy.providerForNewSessions}
         onChange={event=>void change({providerForNewSessions:event.target.value==='native'?'native':'openviking'})}>
         <option value="native">Native</option><option value="openviking">OpenViking</option>

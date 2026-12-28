@@ -3,14 +3,14 @@ import {z} from 'zod';
 import type {Citation} from '../../../../packages/contracts/src/answer-blocks.ts';
 import {ClaimReader,Review,DetailSchema,ReportSchema,type Detail} from '../../../../packages/ui/src/research-report/claim-reader.tsx';
 
-type Props={scope:string;researchId:number;reportId:number;csrf:string;canReview:boolean;full:boolean};
+type Props={scope:string;personal?:boolean;researchId:number;reportId:number;csrf:string;canReview:boolean;full:boolean};
 type Intent={verdict:'approve'|'reject';reason:string;key:string;revision:number};
 type Action={citation:Citation}|{review:Intent}|{format:'pdf'|'markdown'}|{read:true};
 
 export function ResearchReports(props:Props){
-  return <Reader key={JSON.stringify([props.scope,props.researchId,props.reportId,props.full,props.canReview])} {...props}/>;
+  return <Reader key={JSON.stringify([props.scope,props.personal,props.researchId,props.reportId,props.full,props.canReview])} {...props}/>;
 }
-function Reader({researchId,reportId,csrf,canReview,full}:Props){
+function Reader({personal,researchId,reportId,csrf,canReview,full}:Props){
   const base='/api/v1/research/'+researchId+'/reports/'+reportId;
   const [detail,show]=useState<Detail>();
   const [selected,select]=useState<Citation>();
@@ -45,7 +45,7 @@ function Reader({researchId,reportId,csrf,canReview,full}:Props){
         try{link.click();}finally{setTimeout(()=>URL.revokeObjectURL(link.href),0);}
         return;
       }
-      const response=await fetch(base,{signal,cache:'no-store'});
+      const response=await fetch(base,{signal,cache:'no-store',redirect:'error',headers:personal?{'X-Flowmate-View':'personal'}:undefined});
       if(!response.ok)throw response.status;
       const value=DetailSchema.parse(await response.json());
       if(value.report.reportId!==reportId)throw 404;
@@ -71,7 +71,7 @@ function Reader({researchId,reportId,csrf,canReview,full}:Props){
   useEffect(()=>{
     void load({read:true});
     return ()=>{current.current?.abort();current.current=null;};
-  },[base]);
+  },[base,personal]);
   return <section aria-label="研究报告">
     {error&&<p role="alert">{error}</p>}
     {busy&&<p role="status">核对中…</p>}

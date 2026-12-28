@@ -11,8 +11,13 @@ export function createDraftRoute(db:ApprovalDatabase,policy:ClaimPolicy){
   return async(request:Request,user:Principal)=>{
     const url=new URL(request.url);
     const path=/^\/api\/v2\/workspaces\/([^/]+)\/oa\/drafts(?:\/([^/]+)\/(preview|confirm))?$/.exec(url.pathname);
-    if(request.method!=='POST'||!path||path[1]!==db.scope.workspaceId)return failure(404,'not_found');
     try{
+      if(request.method==='GET'&&url.pathname==='/api/v2/workspaces/'+encodeURIComponent(db.scope.workspaceId)+'/oa/drafts/sources'){
+        const cursor=z.string().max(150).regex(/^[1-9]\d{0,18}:.+$/).optional().parse(url.searchParams.get('cursor')??undefined);
+        if(url.searchParams.size!==Number(!!cursor))return failure(422,'input_invalid');
+        return Response.json(await claims.sources(user,cursor),{headers:{'Cache-Control':'no-store'}});
+      }
+      if(request.method!=='POST'||!path||path[1]!==db.scope.workspaceId)return failure(404,'not_found');
       if(url.search||request.headers.get('content-type')?.split(';')[0]!=='application/json')return failure(422,'input_invalid');
       const key=OperationKey.parse(request.headers.get('Idempotency-Key'));
       const body=await request.json().catch(()=>null);

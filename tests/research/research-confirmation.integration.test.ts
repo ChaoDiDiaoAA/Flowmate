@@ -37,6 +37,13 @@ test('two windows cannot confirm an obsolete or revoked plan or enqueue it twice
     const update=()=>call(path,'PATCH',edit,'revise',first.revision);
     const current=await (await update()).json();
     expect(current.revision).toBe(first.revision+1);
+    const summary={researchId:first.researchId,planId:current.planId,revision:current.revision};
+    expect(await (await call('')).json()).toEqual({items:[{...summary,question:proposal.question,confirmed:false,sourceCount:3}],next:null});
+    const list=(user:typeof author)=>call('','GET',undefined,'list',1,user).then(response=>response.json());
+    expect(await list({...author,roles:['applicant']})).toEqual({items:[summary],next:null});
+    expect((await list({...author,userId:'another'})).items).toEqual([]);
+    expect((await list({...author,orgId:'another'})).items).toEqual([]);
+    expect((await call('?cursor=1&cursor=2')).status).toBe(422);
     expect(await (await update()).json()).toEqual(current);
     expect((await call(path,'PATCH',{...edit,web:false},'revise',first.revision)).status).toBe(409);
     expect((await call(path,'PATCH',edit,'late',first.revision)).status).toBe(412);
@@ -44,6 +51,7 @@ test('two windows cannot confirm an obsolete or revoked plan or enqueue it twice
     expect((await confirm(first,'stale')).status).toBe(412);
     expect((await confirm(current,'denied',{...author,roles:['applicant']})).status).toBe(404);
     active.delete(2);
+    expect((await list(author)).items).toEqual([]);
     expect((await confirm(current,'revoked')).status).toBe(404);
     active.set(2,'v2');
     expect((await confirm(current,'replaced')).status).toBe(404);

@@ -42,7 +42,9 @@ function Editor({scope,workspaceId,csrf,sessionId,source,openOriginal,onCreated,
     version.current++;intent.current=null;setView(undefined);setText('');setPreview(undefined);setDenied(true);
   }
   async function request(path:string,options?:RequestInit){
-    const response=await fetch(base+path,{credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000),...options});
+    const headers=new Headers(options?.headers);
+    headers.set('X-Flowmate-View','personal');
+    const response=await fetch(base+path,{credentials:'same-origin',cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000),...options,headers});
     if([401,403].includes(response.status)){revoke();throw Error('denied');}
     return response;
   }

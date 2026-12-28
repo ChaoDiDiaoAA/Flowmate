@@ -1,0 +1,63 @@
+.personal-claim {
+  max-width: 680px;
+  margin: 0 auto;
+  overflow-wrap: anywhere;
+  color: var(--fm-fg, CanvasText);
+}
+.personal-claim > header, .personal-claim > dialog header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.personal-claim > header strong, .personal-claim > dialog h2 {
+  flex: 1 1 160px;
+  font-size: 19px;
+  margin: 0;
+}
+.personal-claim > header button, .personal-claim > dialog button {
+  border-radius: 11px;
+  padding: 8px 12px;
+  min-height: 40px;
+  background: var(--fm-hover, ButtonFace);
+  border: 1px solid var(--fm-border, ButtonBorder);
+  color: var(--fm-accent, ButtonText);
+}
+.personal-claim .oa-claim {
+  width: 100%;
+  padding: clamp(14px, 3vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+.personal-claim > p {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--fm-hover, ButtonFace);
+}
+.personal-claim > dialog {
+  box-sizing: border-box;
+  width: min(480px, 100% - 28px);
+  max-height: 86dvh;
+  overflow: auto;
+  background: var(--fm-surface, Canvas);
+  color: inherit;
+  border: 1px solid var(--fm-border, ButtonBorder);
+  border-radius: 20px;
+  padding: 18px;
+}
+.personal-claim > dialog::backdrop { background: rgb(10 27 50 / 32%); }
+.personal-claim > dialog ol { padding-inline-start: 24px; }
+.personal-claim > dialog li { margin-block: 10px; }
+.personal-claim > dialog textarea {
+  display: block;
+  box-sizing: border-box;
+  margin-top: 8px;
+  width: 100%;
+  min-height: 92px;
+  font: inherit;
+}
+@media (max-width: 520px) {
+  .personal-claim > header strong { flex-basis: 100%; }
+  .personal-claim > header button { min-height: 44px; flex: 1 1 110px; }
+}
