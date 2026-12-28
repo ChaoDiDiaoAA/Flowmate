@@ -112,7 +112,7 @@ function Assignments({scope, csrf, workspaceId, queue, view, navigate, surface, 
             choose(id);
           };
           return home ? <PersonalHome queue={queue} {...{todos,message,open,reload,phone,navigate}}/> :
-            <AssignedQueue {...{todos,message,open,reload,works,items,inspectWork,view,navigate,surface}}/>;
+            <AssignedQueue {...{scope,todos,message,open,reload,works,items,inspectWork,view,navigate,surface}} active={!detail}/>;
         }}/>
     </div>
     {detail && <section ref={detailPanel} tabIndex={-1} className="fm-task" aria-label="待办详情">

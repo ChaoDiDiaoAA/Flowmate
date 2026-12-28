@@ -17,3 +17,7 @@
 .mobile-materials .fm-evidence header { display:flex; flex-wrap:wrap; gap:5px; }
 .mobile-materials .fm-evidence .evidence-sheet { max-height:52dvh; overflow:auto; }
 .mobile-materials .invoice-registration p { margin:12px 0; font-size:13px; }
+.library-files { margin-top:20px; font-size:13px; }
+.fm-task .library-files input[type=search] { display:block; width:100%; margin:8px 0 14px; border-radius:12px; min-height:48px; }
+.library-files .task-row span:first-child { min-width:0; overflow-wrap:anywhere; }
+.library-files .task-row span:last-child { flex:none; }

@@ -1,9 +1,12 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { assignedAmount, type AssignedItem, type AssignedTodo, type AssignedWork } from '../../../inbox/assigned-works';
 import type { EntryKey } from '../../../navigation/entries';
 import { EntryIcon } from '../../../navigation/entry-icon';
 
+const MobileLibrary=lazy(()=>import('../../mobile/intake/mobile-library'));
+
 type Props = {
+  scope:string; active:boolean;
   view: EntryKey; surface:'c'|'mobile'; navigate(view:EntryKey):void;
   todos: AssignedTodo[] | null; works: AssignedWork[]; items: AssignedItem[];
   message:string; open(id:number, showOriginal:boolean, button:HTMLButtonElement):void; reload():void; inspectWork(id:number):void;
@@ -15,7 +18,7 @@ const headings:Partial<Record<EntryKey,string>> = {
   process:'处理 · 选择票据',library:'原件与解析资料',supplement:'补充材料',
 };
 
-export function AssignedQueue({ view, surface, navigate, todos, works, items, message, open, reload, inspectWork }: Props) {
+export function AssignedQueue({ scope, active, view, surface, navigate, todos, works, items, message, open, reload, inspectWork }: Props) {
   const [filter,setFilter]=useState('');
   const [search,setSearch]=useState('');
   const [workId,setWorkId]=useState<number>();
@@ -37,7 +40,7 @@ export function AssignedQueue({ view, surface, navigate, todos, works, items, me
   if(library && libraryAction) return <section className="fm-task" aria-label={libraryAction}>
     <button className="return-to-inbox" onClick={()=>{setLibraryAction(undefined);setBindingTodo(undefined)}}>返回资料库</button>
     <h2>{libraryAction}</h2>
-    <p>{libraryAction==='资料处理'?'核对资料与处理权限。':'选择本人待办，再勾选要随补件保存的原件。'}</p>
+    <p>{libraryAction==='资料处理'?'核对资料与处理权限。':'仅将原件加入本人待办的补件。当前资料没有可用于会话的引用编号。'}</p>
     {message&&<p role="status">{message}<button onClick={reload}>重新加载</button></p>}
     {todos&&!rows.length&&<p>暂无待办</p>}
     {todos&&bindingTodo!==undefined&&!rows.some(row=>row.todoId===bindingTodo)&&<p>待办已变化，请返回资料库重新选择。</p>}
@@ -74,10 +77,11 @@ export function AssignedQueue({ view, surface, navigate, todos, works, items, me
         onClick={event=>{
           const options=rows.filter(row=>row.state==='open');
           if(options.length===1)open(options[0]!.todoId,false,event.currentTarget);
-          else{setFilter('open');setSearch('');event.currentTarget.closest('section[aria-label]')?.querySelector<HTMLInputElement>('input[type=search]')?.focus()}
+          else{setFilter('open');setSearch('');event.currentTarget.closest('section[aria-label]')?.querySelector<HTMLInputElement>('input[aria-label="筛选待办"]')?.focus()}
         }}>拍照 / 上传</button></header>
       <p>先选待办，再按原件版本核对材料。上传不会自动送审。</p>
     </section>}
+    {library&&active&&<Suspense fallback={<p role="status">正在读取资料…</p>}><MobileLibrary scope={scope}/></Suspense>}
     {!concise&&!library&&<div className="task-actions">
       {!matters && <button onClick={()=>navigate('matters')}>我的事项 ↗</button>}
       {!original && <button onClick={()=>navigate(mobile?'original':'review')}>查看原件 ↗</button>}
@@ -107,7 +111,7 @@ export function AssignedQueue({ view, surface, navigate, todos, works, items, me
         </div>}
       </section>}
       {!concise&&<><div className="task-search">
-        <h3>{library?'搜索资料':'待办清单'} · {visible.length}</h3>
+        <h3>待办清单 · {visible.length}</h3>
         <input type="search" aria-label="筛选待办" placeholder="票号、销售方或事项号" value={search} onChange={e=>setSearch(e.target.value)}/>
       </div>
       <div className="task-tabs" role="group" aria-label="待办状态">

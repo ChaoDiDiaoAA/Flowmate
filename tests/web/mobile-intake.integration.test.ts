@@ -80,6 +80,14 @@ test('touch intake keeps the assigned ticket and previews a single authorized ve
           if(path==='/api/v1/me/works')return json({items:[],next:null});
           const current=todos.find(item=>path==='/api/v1/me/todos/'+item.todoId);
           if(current)return json({todo:current,document:{id:current.itemId,version:'v1'}});
+          if(path==='/api/v1/documents'&&!url.searchParams.has('todoId')&&headers['x-flowmate-view']==='personal'){
+            const query=url.searchParams.get('q');
+            if(query==='撤权')return json({},403);
+            if(url.searchParams.get('cursor')==='more')return json({items:[
+              {name:'待解析.png',state:'pending',document:{id:2,version:'v1'}}],next:null});
+            return json({items:query&&!('原票.pdf'.includes(query))?[]:[
+              {name:'原票.pdf',state:'ready',document:{id:1,version:'v1'}}],next:query?null:'more'});
+          }
           if(path==='/api/v1/documents'&&url.searchParams.get('todoId'))return json({items:
             listed&&url.searchParams.get('todoId')==='71'?[{name:'A.pdf',document:{id:10,version:'v2'},state:'ready'}]:[],next:null});
           if(path.startsWith('/api/v1/documents/1/')&&headers['x-flowmate-view']==='personal'&&url.searchParams.get('version')==='v1'){
@@ -112,6 +120,25 @@ test('touch intake keeps the assigned ticket and previews a single authorized ve
       await page.goto('https://intake.invalid/mobile/library');
       const byName=(name:string)=>page.getByRole('button',{name,exact:true});
       const search=page.getByRole('searchbox',{name:'筛选待办'});
+      const files=page.getByRole('region',{name:'个人资料'});
+      const fileSearch=files.getByRole('searchbox',{name:'搜索资料'});
+      await byName('下一页资料').tap();
+      await files.getByText('待解析.png').waitFor();
+      expect(await files.getByRole('button',{name:/待解析.png/}).isDisabled()).toBe(true);
+      await byName('上一页资料').tap();
+      await fileSearch.fill('找不到');
+      await files.getByText('没有匹配的资料').waitFor();
+      await fileSearch.fill('原票');
+      await files.getByRole('button',{name:/原票.pdf/}).tap();
+      const original=files.getByRole('dialog',{name:'查看资料原件'});
+      await original.getByText('本人原件',{exact:true}).waitFor();
+      await original.getByRole('button',{name:'返回列表'}).tap();
+      expect(await fileSearch.inputValue()).toBe('原票');
+      await fileSearch.fill('撤权');
+      await files.getByText(/访问权限已失效/).waitFor();
+      expect(await files.getByText('原票.pdf').count()).toBe(0);
+      await fileSearch.clear();
+      await files.getByText('原票.pdf').waitFor();
       await search.fill('71');
       await byName('资料处理 ↗').tap();
       const first=page.getByRole('region',{name:'待办 71',exact:true});
