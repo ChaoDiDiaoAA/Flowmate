@@ -19,6 +19,8 @@ export function AssignedQueue({ view, surface, navigate, todos, works, items, me
   const [filter,setFilter]=useState('');
   const [search,setSearch]=useState('');
   const [workId,setWorkId]=useState<number>();
+  const [libraryAction,setLibraryAction]=useState<'资料处理'|'绑定资料'>();
+  const [bindingTodo,setBindingTodo]=useState<number>();
   const selected=works.find(row=>row.workId===workId);
   const rows=todos??[];
   const visible=rows.filter(row=>(!filter||filter===row.state) &&
@@ -32,6 +34,30 @@ export function AssignedQueue({ view, surface, navigate, todos, works, items, me
   const copy=original?'选择一张票据查看原件与定位信息。':view==='library'?'选择本人待办后拍照或上传材料。':
     view==='process'?'选择一张票据查看处理信息。':'补充说明单独保存，原件保持只读。';
 
+  if(library && libraryAction) return <section className="fm-task" aria-label={libraryAction}>
+    <button className="return-to-inbox" onClick={()=>{setLibraryAction(undefined);setBindingTodo(undefined)}}>返回资料库</button>
+    <h2>{libraryAction}</h2>
+    <p>{libraryAction==='资料处理'?'核对资料与处理权限。':'选择本人待办，再勾选要随补件保存的原件。'}</p>
+    {message&&<p role="status">{message}<button onClick={reload}>重新加载</button></p>}
+    {todos&&!rows.length&&<p>暂无待办</p>}
+    {todos&&bindingTodo!==undefined&&!rows.some(row=>row.todoId===bindingTodo)&&<p>待办已变化，请返回资料库重新选择。</p>}
+    {rows.filter(row=>bindingTodo===undefined||row.todoId===bindingTodo).map(row=><section className="task-panel" key={row.todoId} aria-label={'待办 '+row.todoId}>
+      <strong>{row.invoice?.sellerName||'事项 W'+row.workId}</strong>
+      <p>待办 {row.todoId} · {row.invoice?.invoiceNumber} {states[row.state]}</p>
+      <div className="task-actions">
+        <button onClick={event=>open(row.todoId,true,event.currentTarget)}>查看原件</button>
+        <button disabled={row.state!=='open'} onClick={event=>{
+          if(libraryAction==='资料处理'){setBindingTodo(row.todoId);setLibraryAction('绑定资料')}
+          else open(row.todoId,false,event.currentTarget);
+        }}>绑定资料</button>
+      </div>
+    </section>)}
+    <div className="task-actions">
+      <button onClick={()=>navigate('workspace')}>工作区 ↗</button>
+      <button onClick={()=>navigate('result')}>复核与导出 ↗</button>
+    </div>
+  </section>;
+
   return <section className="fm-task" aria-label="本人办理范围">
     {!result&&<><header><h2>{headings[view]}</h2>{!concise&&<button onClick={reload}>刷新回执</button>}</header>
       {concise&&<div className="task-actions">
@@ -39,6 +65,10 @@ export function AssignedQueue({ view, surface, navigate, todos, works, items, me
         {view==='process'&&<button onClick={()=>navigate('matters')}>我的事项 ↗</button>}
       </div>}
       <p>{copy}</p></>}
+    {library&&<div className="task-actions">
+      <button onClick={()=>setLibraryAction('资料处理')}>资料处理 ↗</button>
+      <button onClick={()=>setLibraryAction('绑定资料')}>绑定资料 ↗</button>
+    </div>}
     {library&&<section className="task-panel">
       <header className="task-search"><strong>发票复核</strong><button className="intake-start" disabled={!rows.some(row=>row.state==='open')}
         onClick={event=>{
@@ -77,7 +107,7 @@ export function AssignedQueue({ view, surface, navigate, todos, works, items, me
         </div>}
       </section>}
       {!concise&&<><div className="task-search">
-        <h3>{view==='library'?'绑定资料':'待办清单'} · {visible.length}</h3>
+        <h3>{library?'搜索资料':'待办清单'} · {visible.length}</h3>
         <input type="search" aria-label="筛选待办" placeholder="票号、销售方或事项号" value={search} onChange={e=>setSearch(e.target.value)}/>
       </div>
       <div className="task-tabs" role="group" aria-label="待办状态">

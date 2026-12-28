@@ -82,6 +82,10 @@ test('touch intake keeps the assigned ticket and previews a single authorized ve
           if(current)return json({todo:current,document:{id:current.itemId,version:'v1'}});
           if(path==='/api/v1/documents'&&url.searchParams.get('todoId'))return json({items:
             listed&&url.searchParams.get('todoId')==='71'?[{name:'A.pdf',document:{id:10,version:'v2'},state:'ready'}]:[],next:null});
+          if(path.startsWith('/api/v1/documents/1/')&&headers['x-flowmate-view']==='personal'&&url.searchParams.get('version')==='v1'){
+            if(path.endsWith('/original'))return route.fulfill({contentType:'application/pdf',body:pdf});
+            if(path.endsWith('/pages/1'))return json({page:1,pageCount:1,version:'v1',text:'本人原件',boxes:[]});
+          }
           if(path.startsWith('/api/v1/documents/10/')&&headers['x-flowmate-view']==='personal'&&url.searchParams.get('version')==='v2'){
             if(deny)return json({},403);
             if(path.endsWith('/original'))return route.fulfill({contentType:source.mimeType,body:source.buffer});
@@ -109,6 +113,25 @@ test('touch intake keeps the assigned ticket and previews a single authorized ve
       const byName=(name:string)=>page.getByRole('button',{name,exact:true});
       const search=page.getByRole('searchbox',{name:'筛选待办'});
       await search.fill('71');
+      await byName('资料处理 ↗').tap();
+      const first=page.getByRole('region',{name:'待办 71',exact:true});
+      await first.getByRole('button',{name:'查看原件'}).tap();
+      await page.getByText('本人原件',{exact:true}).waitFor();
+      await byName('返回列表').tap();
+      await first.getByRole('button',{name:'绑定资料'}).tap();
+      await page.getByRole('heading',{name:'绑定资料'}).waitFor();
+      expect(await page.getByRole('region',{name:'待办 72',exact:true}).count()).toBe(0);
+      await first.getByRole('button',{name:'绑定资料'}).tap();
+      const attachment=page.getByRole('checkbox',{name:'原件 1 · v1'});
+      await attachment.check();
+      expect(await byName('确认保存补件').isEnabled()).toBe(true);
+      await byName('返回待办清单').tap();
+      await byName('返回资料库').tap();
+      expect(await search.inputValue()).toBe('71');
+      await byName('绑定资料 ↗').tap();
+      await page.getByRole('region',{name:'待办 72',exact:true}).waitFor();
+      await byName('返回资料库').tap();
+      expect(uploads).toHaveLength(0);
       await page.locator('[data-todo="71"]').tap();
       await page.getByRole('region',{name:'待办详情'}).waitFor();
       const picker=page.getByRole('dialog',{name:'选择原始票据'});
