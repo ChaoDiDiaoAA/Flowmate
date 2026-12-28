@@ -119,14 +119,14 @@ function MaterialQueue({ uploadOnly, csrf, todoId, surface, onPreview, onRegiste
   function register(files:File[]){
     void run(files.map(file => [crypto.randomUUID(), { url:endpoint, method:'POST', file }]));
   }
-  const picker=<label className="material-picker">{finance?'选择文件':surface==='mobile'?'拍照 / 上传':'上传原件'}
+  const mobile=surface==='mobile';
+  const picker=<label className="material-picker">{finance||mobile?'选择文件':'上传原件'}
         <input type="file" disabled={busy || (!finance && !todoId)} multiple={finance}
           accept={finance&&!uploadOnly?'application/pdf,image/png,image/jpeg,text/markdown,.md':'application/pdf,image/png,image/jpeg'}
-          capture={surface === 'mobile' ? 'environment' : undefined}
           onChange={event => {
             const files = Array.from(event.currentTarget.files ?? []);
             event.currentTarget.value = '';
-            if (finance){setSelection(files);return;}
+            if (finance||mobile){setSelection(files);return;}
             if (!files.length) return;
             if(files.some(file=>!file.size || file.size>10*1024*1024)){
               setNotice('请选择非空文件，每份不超过 10 MiB。');return;
@@ -137,6 +137,9 @@ function MaterialQueue({ uploadOnly, csrf, todoId, surface, onPreview, onRegiste
             register(files);
           }} />
       </label>;
+  const file=selection[0];
+  const mobileError=file&&(!file.size||!['application/pdf','image/jpeg','image/png'].includes(file.type))
+    ? '文件为空或格式不支持。请选择 PDF、PNG 或 JPEG。' : '';
   const invalid = selection.find(file=>!file.size || file.size>10*1024*1024 ||
     !(['image/jpeg','image/png','application/pdf'].includes(file.type)||(!uploadOnly&&/\.md$/i.test(file.name))));
   return <section className={finance?'material-intake invoice-intake':'material-intake'} aria-busy={busy}>
@@ -157,6 +160,26 @@ function MaterialQueue({ uploadOnly, csrf, todoId, surface, onPreview, onRegiste
           <button disabled={busy||!!invalid||!selection.length} onClick={()=>{
             confirmation.current?.close();register(selection);
           }}>登记原件</button></footer>
+      </dialog>
+    </header>:mobile?<header>
+      <div><strong>发票复核</strong><small>本人待办 {todoId}</small></div>
+      <button type="button" className="intake-start" disabled={busy||!todoId} onClick={()=>confirmation.current?.showModal()}>拍照 / 上传</button>
+      <dialog ref={confirmation} aria-label="选择原始票据" onClose={()=>setSelection([])}>
+        <header><h2>选择原始票据</h2><button type="button" aria-label="关闭窗口" onClick={()=>confirmation.current?.close()}>×</button></header>
+        <p>仅选择已获授权的材料。支持 PDF、PNG、JPEG，最大 10 MiB。</p>
+        <div className="mobile-pick">{picker}
+          <label className="material-picker">拍照<input type="file" capture="environment" accept="image/jpeg,image/png"
+            onChange={event=>{setSelection(Array.from(event.currentTarget.files??[]));event.currentTarget.value=''}}/></label>
+        </div>
+        <div className="file-selection">{file?<><strong>{file.name}</strong>
+          <small>文件大小 {file.size.toLocaleString('zh-CN')} 字节</small></>:'尚未选择文件'}
+          <small>目标 · 待办 {todoId}</small></div>
+        {invalid&&<p role="alert">{mobileError||'文件超过 10 MiB 上限。'}</p>}
+        <footer><button type="button" onClick={()=>confirmation.current?.close()}>取消</button>
+          <button type="button" className="primary" disabled={!file||!!invalid||busy} onClick={()=>{
+            if(file&&!invalid&&confirmation.current?.open){confirmation.current.close();register([file])}
+          }}>登记原件</button>
+        </footer>
       </dialog>
     </header>:<header><div><h2>补充材料</h2><p>{todoId ? '待办 ' + todoId : '请先选择本人待办'}</p></div>{picker}</header>}
     {!uploadOnly&&<label className="material-search">搜索资料

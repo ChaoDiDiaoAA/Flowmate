@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { assignedAmount, type AssignedTodo } from '../../../inbox/assigned-works';
 import { EntryIcon } from '../../../navigation/entry-icon';
 import type { EntryKey } from '../../../navigation/entries';
@@ -13,16 +13,18 @@ function Launch({items, navigate}: {items: [EntryKey,string][]; navigate(key: En
     <button key={key} onClick={event => navigate(key,event.currentTarget)}><EntryIcon name={key} />{label}</button>)}</div>;
 }
 
-function Queue({rows, open, title, more, label}: {
+type SavedQueue=RefObject<{filter:string;top:number}>;
+function Queue({rows, open, title, more, label,queue}: {
+  queue?:SavedQueue;
   rows: QueueRow[]; open: OpenTodo; title: string; more(): void; label: string;
 }) {
-  const [filter,setFilter] = useState('');
+  const [filter,setFilter] = useState(()=>queue?.current.filter??'');
   const statuses = [...new Set(rows.map(row => row.status))];
   const active = statuses.includes(filter) ? filter : '';
   return <section className="queue199">
     <div className="space"><h2>{title}</h2><button onClick={more}>{label} ↗</button></div>
     <div className="qfilter" role="group" aria-label="队列筛选">{['',...statuses].map(status =>
-      <button key={status} aria-pressed={active===status} onClick={() => setFilter(status)}>
+      <button key={status} aria-pressed={active===status} onClick={() => {setFilter(status);if(queue)queue.current.filter=status}}>
         {status || '全部'} {status ? rows.filter(item=>item.status===status).length : rows.length}
       </button>)}</div>
     {rows.filter(row => !active || row.status===active).map(row =>
@@ -36,14 +38,23 @@ function Queue({rows, open, title, more, label}: {
 }
 
 const todoStatus = {open:'待补材料',submitted:'待复核',closed:'已结束'};
-export function PersonalHome({todos, message, open, reload, phone, navigate}: {
+export function PersonalHome({todos, message, open, reload, phone, navigate,queue}: {
+  queue?:SavedQueue;
   todos: AssignedTodo[] | null; message: string; open: OpenTodo; reload(): void; phone:boolean; navigate:Navigate;
 }) {
+  const home=useRef<HTMLDivElement>(null);
+  const restored=useRef(false);
+  useLayoutEffect(()=>{
+    if(!queue||!todos||restored.current)return;
+    const main=home.current?.closest('main');
+    if(main)main.scrollTop=queue.current.top;
+    restored.current=true;
+  },[todos,queue]);
   const first = todos?.find(row=>row.state==='open') ?? todos?.[0];
   const invoice=first?.invoice;
   const active = first ? ({open:1,submitted:2,closed:3})[first.state] : -1;
   const shortcuts: [EntryKey,string][] = [[phone?'original':'review','看原件'],['research','深度研究'],['workspace','工作区']];
-  return <div className={phone?'home199 phone199':'home199 personal199'}>
+  return <div ref={home} className={phone?'home199 phone199':'home199 personal199'}>
     <div className="space"><h2 className="home-title">{phone?'随身待办':'你好，今天先处理哪一笔？'}</h2><small>{day.format(new Date())}</small></div>
     <button className="home-route" onClick={()=>navigate('matters')}>我的事项　·　补件、复核与回执 →</button>
     {phone && <button className="home-route" onClick={()=>navigate('oa')}>OA 审批　·　飞书与钉钉 →</button>}
@@ -69,7 +80,7 @@ export function PersonalHome({todos, message, open, reload, phone, navigate}: {
       {['登记原件','补充材料','人工复核','查看结果'].map((label,j)=>
         <li key={label} className={j<=active?'current':''}><i>{j<active?'✓':j+1}</i>{label}</li>)}
     </ol>}
-    <Queue rows={(todos??[]).map(row=>({id:row.todoId,name:row.invoice?.sellerName??'待办 '+row.todoId,
+    <Queue queue={queue} rows={(todos??[]).map(row=>({id:row.todoId,name:row.invoice?.sellerName??'待办 '+row.todoId,
       description:row.invoice?row.invoice.invoiceNumber+'　待办 '+row.todoId:'事项 W'+row.workId+' · 第 '+row.itemId+' 项',
       value:row.invoice&&assignedAmount(row.invoice),status:todoStatus[row.state]}))}
       title={phone?'我的票据':'待办与进度'} label={phone?'完整台账':'处理结果'} more={()=>navigate(phone?'invoices':'result')} open={open}/>

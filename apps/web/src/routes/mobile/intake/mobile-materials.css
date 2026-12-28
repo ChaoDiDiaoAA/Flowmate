@@ -1,0 +1,19 @@
+.mobile-materials dialog {
+  box-sizing:border-box; color:var(--fm-fg); background:var(--fm-surface); border:1px solid var(--fm-border);
+  width:min(100% - 24px,540px); border-radius:20px; padding:16px; max-height:88dvh; overflow:auto; overflow-wrap:anywhere;
+}
+.mobile-materials dialog::backdrop { background:#0f172a59; }
+.mobile-materials .material-intake header > div { flex:1 1 105px; }
+.mobile-materials .material-intake li { gap:6px; }
+.mobile-materials .material-intake li > div { flex-basis:70%; }
+.mobile-materials .material-intake .intake-start,
+.mobile-materials dialog .primary { background:#0066cb; color:white; min-height:44px; padding:8px 14px; border-radius:12px; }
+.mobile-materials .mobile-pick { display:flex; flex-wrap:wrap; gap:8px; margin:14px 0; }
+.mobile-materials .mobile-pick label { justify-content:center; flex:1; white-space:nowrap; }
+.mobile-materials .material-picker:focus-within { outline:2px solid var(--fm-accent); outline-offset:2px; }
+.mobile-materials .file-selection { padding:12px; border:1px solid var(--fm-border); background:var(--fm-hover); border-radius:12px; }
+.mobile-materials dialog footer { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+.mobile-materials .fm-evidence { padding:8px; max-width:100%; }
+.mobile-materials .fm-evidence header { display:flex; flex-wrap:wrap; gap:5px; }
+.mobile-materials .fm-evidence .evidence-sheet { max-height:52dvh; overflow:auto; }
+.mobile-materials .invoice-registration p { margin:12px 0; font-size:13px; }

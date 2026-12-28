@@ -24,6 +24,7 @@ export function AssignedQueue({ view, surface, navigate, todos, works, items, me
   const visible=rows.filter(row=>(!filter||filter===row.state) &&
     ('待办 '+row.todoId+' 事项 W'+row.workId+' 第 '+row.itemId+' 项 '+(row.invoice?.invoiceNumber??'')+' '+(row.invoice?.sellerName??'')).toLowerCase().includes(search.trim().toLowerCase()));
   const mobile=surface==='mobile';
+  const library=mobile&&view==='library';
   const matters=view==='matters';
   const original=view==='original'||view==='review';
   const result=view==='result';
@@ -38,7 +39,16 @@ export function AssignedQueue({ view, surface, navigate, todos, works, items, me
         {view==='process'&&<button onClick={()=>navigate('matters')}>我的事项 ↗</button>}
       </div>}
       <p>{copy}</p></>}
-    {!concise&&<div className="task-actions">
+    {library&&<section className="task-panel">
+      <header className="task-search"><strong>发票复核</strong><button className="intake-start" disabled={!rows.some(row=>row.state==='open')}
+        onClick={event=>{
+          const options=rows.filter(row=>row.state==='open');
+          if(options.length===1)open(options[0]!.todoId,false,event.currentTarget);
+          else{setFilter('open');setSearch('');event.currentTarget.closest('section[aria-label]')?.querySelector<HTMLInputElement>('input[type=search]')?.focus()}
+        }}>拍照 / 上传</button></header>
+      <p>先选待办，再按原件版本核对材料。上传不会自动送审。</p>
+    </section>}
+    {!concise&&!library&&<div className="task-actions">
       {!matters && <button onClick={()=>navigate('matters')}>我的事项 ↗</button>}
       {!original && <button onClick={()=>navigate(mobile?'original':'review')}>查看原件 ↗</button>}
       <button onClick={()=>navigate('result')}>复核与导出 ↗</button>

@@ -1,12 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { EvidenceViewer, ReviewHistory, type EvidenceRef, type Evidence } from '../../../../packages/ui/src/evidence/evidence-viewer.tsx';
 
-type ReaderProps = { scope:string; personal?:boolean; turnPage?(page:number):void; target:EvidenceRef; onClose():void };
+type ReaderProps = { children?:ReactNode; scope:string; personal?:boolean; turnPage?(page:number):void; target:EvidenceRef; onClose():void };
 export function EvidenceReader(props: ReaderProps) {
   const { scope, target } = props;
   return <OriginalPage key={JSON.stringify([scope, props.personal, target.document.id, target.document.version, target.page, target.field, target.jobId])} {...props} />;
 }
-function OriginalPage({ target, personal, turnPage, onClose }: ReaderProps) {
+function OriginalPage({ target, personal, turnPage, onClose, children }: ReaderProps) {
   const [pageCount,setPageCount]=useState<number>();
   const [content, setContent] = useState<Evidence | null>(null);
   const [history, setHistory] = useState<Evidence['history']>([]);
@@ -62,6 +62,7 @@ function OriginalPage({ target, personal, turnPage, onClose }: ReaderProps) {
       <button disabled={target.page===pageCount} onClick={()=>turnPage(target.page+1)}>下一页</button>
     </div>}
     <EvidenceViewer target={target} content={{...content,history}} onClose={onClose} />
+    {children}
   </>;
   return <section><button onClick={onClose}>返回列表</button>{failed ? <p role="alert">无法读取该版本，请核对原件权限。{turnPage&&target.page!==1&&<button onClick={()=>turnPage(1)}>回到首页</button>}<button onClick={() => retry(n => n + 1)}>重新核对</button></p> : <p role="status">正在读取原件…</p>}<ReviewHistory items={history}/></section>;
 }
