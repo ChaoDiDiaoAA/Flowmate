@@ -6,7 +6,7 @@
 
 ## How to get to it (user POV)
 
-在隔离实例打开测试发票。测试通过公开 API 准备候选，再通过界面执行 Fill、人工编辑、保存和接受。接受后展开“更多”，在“导出格式”中分别选择 JSON、CSV 和 Markdown。使用测试已有的合成材料，不读取正式票据。
+在隔离桌面选择“发票”，打开“我的发票”。按票号或销售方检索，切换复核筛选。按页和币种核对票面、税额和已接受金额。检查可交付金额时另核对领取权限。在“原件工作台”切换原件，在“处理历史”核对同一版本。测试通过公开 API 准备候选，再通过界面执行 Fill、人工编辑、保存和接受。接受后展开“更多”，在“导出格式”中分别选择 JSON、CSV 和 Markdown。使用测试已有的合成材料，不读取正式票据。
 
 ## Driving it with Playwright
 
@@ -58,7 +58,7 @@ bun --no-env-file test --isolate --timeout 30000 ./tests/core/storage/invoice-ed
 3. [核查](../../../../docs/verification/issue-FM-015/contracts/windows-20261226/results.md)。缺少销售方税号时桌面显示“原件未载明”。确认只提问不增候选，保存需原工具回执。
 4. [复核](../../../../docs/verification/issue-FM-016/contracts/windows-20261226/results.md)。两个窗口复核同一版。旧窗口保留草稿且不产生决定。保存后待复核，接受或拒绝不能替代事项处置。
 
-Web 阅读器、核查与复核组件使用隔离装配。分别核对其数据源和真实主导航接线，不能从组件通过推断生产入口可用。
+B 端在 `/b/library` 选择已解析原件，在 `/b/invoices` 选择任务查看版本。C 端通过 `/c/review` 打开本人原件，通过 `/c/supplement` 补件。手机通过 `/mobile/original` 打开原件，通过 `/mobile/library` 选择开放待办后上传材料。回到当前待办检查材料版本，其他待办的附件不得混入。已关闭的待办只读。原件阅读、提交补件和作出人工复核决定分别验收。
 
 ## W4 两票交接
 
