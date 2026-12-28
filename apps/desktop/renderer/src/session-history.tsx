@@ -25,8 +25,14 @@ function useHistoryRead<T>(identity: HistoryIdentity) {
     try {
       const result = await query();
       if (!current()) return null;
-      if (!result.ok) state.current = failHistoryRead(state.current, lease, historyError(result.error.code));
-      else if (!validate(result.data)) state.current = failHistoryRead(state.current, lease, '暂无法读取历史。');
+      if (!result.ok) {
+        const code = result.error.code;
+        // Retain verified text during transport failures, never after loss of access.
+        if (['session_scope_revoked', 'session_not_found', 'source_invalid', 'tool_access_denied'].includes(code)) {
+          state.current = { ...state.current, data: null };
+        }
+        state.current = failHistoryRead(state.current, lease, historyError(code));
+      } else if (!validate(result.data)) state.current = failHistoryRead(state.current, lease, '暂无法读取历史。');
       else { state.current = acceptHistoryRead(state.current, lease, result.data); return result.data; }
       return null;
     } catch { if (current()) state.current = failHistoryRead(state.current, lease, '暂无法读取历史。'); return null; }
@@ -51,7 +57,7 @@ function OriginalRun({sessionId,runId}:{sessionId:number;runId:number}){
 
 export function SessionHistory(props: Props) {
   const [opened, setOpened] = useState(Boolean(props.readOnly || props.compact)), [entryId, setEntryId] = useState<string | null>(null), [generation, setGeneration] = useState(0);
-  const [title, setTitle] = useState('会话分支'), [confirming, setConfirming] = useState(!props.readOnly && props.initialForkRequest !== null),
+  const [title, setTitle] = useState('会话分支'), [confirmation, setConfirmation] = useState<string | null>(null),
     [frozen, setFrozen] = useState(props.readOnly ? null : props.initialForkRequest);
   const [notice, setNotice] = useState<string | null>(null), [pending, setPending] = useState(false);
   const [detailRefresh, setDetailRefresh] = useState(0);
@@ -65,6 +71,19 @@ export function SessionHistory(props: Props) {
   useEffect(() => { alive.current = true; return () => { alive.current = false; operation.current++; }; }, []);
   useEffect(() => { operation.current++; setPending(false); setNotice(null); }, [leaseKey, props.readOnly ? null : props.selectionToken]);
   const page = pages.state.data, selected = page?.items.find(item => item.entryId === entryId);
+  const target = selected && page ? JSON.stringify([leaseKey, page.commit.commitRevision]) : null;
+  const confirming = target !== null && confirmation === target;
+  const source = frozen ? page?.items.find(item => item.entryId === frozen.targetEntryId) : selected;
+  const messageIndex = (confirming || frozen) && source && props.messageLabels ? [...props.messageLabels.keys()].indexOf(source.entryId) : -1;
+  const canSelect = selected?.canSelect && props.hostReady && !pages.state.pending && !pages.state.error
+    && !!details.state.data && !details.state.pending && !details.state.error;
+  const forkButton = useRef<HTMLButtonElement>(null);
+  function cancelFork() {
+    setConfirmation(null);
+    setTitle('会话分支');
+    setNotice(null);
+    forkButton.current?.focus();
+  }
   async function load(afterSequence?: number) {
     if (!props.hostReady) return;
     const held = pages.state.data;
@@ -92,8 +111,9 @@ export function SessionHistory(props: Props) {
   useEffect(() => { if (opened) void load(); }, [identityKey, props.hostReady]);
   useEffect(() => { if (opened && entryId) void loadDetail(); }, [identityKey, entryId, page?.commit.commitRevision, detailRefresh, props.hostReady]);
   async function manage(kind: 'branch' | 'fork') {
-    if (props.readOnly) return;
-    if (!page || pending || !props.hostReady || kind === 'branch' && !selected?.canSelect || kind === 'fork' && !frozen && !selected?.canSelect) return;
+    if (props.readOnly || !page || pending || !props.hostReady || pages.state.error) return;
+    if (kind === 'branch' && !canSelect) return;
+    if (kind === 'fork' && !frozen && (!confirming || !canSelect)) return;
     let forkInput = frozen;
     if (kind === 'fork' && !forkInput) {
       try { forkInput = freezeForkRequest({ sourceSessionId: props.sessionId, expected: page.commit, targetEntryId: selected!.entryId, title, clientOperationId: crypto.randomUUID() }); }
@@ -116,8 +136,19 @@ export function SessionHistory(props: Props) {
         const result = await window.flowmate.forkSession(forkInput!);
         if (!current()) return;
         if (!result.ok) { setNotice('未能确认原操作，请刷新历史后重试。'); return; }
+        if (result.data.sourceSessionId !== props.sessionId || result.data.selectedEntryId !== forkInput!.targetEntryId ||
+          result.data.session.sessionId === props.sessionId) {
+          setNotice('分支回执与原消息不符，请核对原请求。');
+          return;
+        }
         const selectedTarget = await props.onFork(result.data, current);
-        if (selectedTarget) props.onForkRequest(null);
+        if (selectedTarget) {
+          props.onForkRequest(null);
+          if (current()) {
+            setConfirmation(null);
+            setFrozen(null);
+          }
+        }
         if (current()) setNotice(selectedTarget ? '已打开新会话分支。' : '分支已保存，工作区选择结果待确认。');
       }
     } catch { if (current()) setNotice(kind === 'fork' ? '分支结果待确认，可再次检查原请求。' : '暂无法读取历史。'); }
@@ -133,7 +164,10 @@ export function SessionHistory(props: Props) {
       {page && <>
         <ol className="history-tree">{page.items.filter(item => item.type === 'message' || item.type === 'branch_summary'
           || !props.compact && (item.type === 'compaction' || item.type === 'custom_message')).map(item => <li key={item.entryId} data-parent-id={item.parentId ?? ''}>
-          <button className="text-button" data-testid={`history-entry-${item.entryId}`} aria-pressed={entryId === item.entryId} onClick={() => setEntryId(item.entryId)}>
+          <button className="text-button" data-testid={`history-entry-${item.entryId}`} aria-pressed={entryId === item.entryId} onClick={() => {
+            if (entryId !== item.entryId) setConfirmation(null);
+            setEntryId(item.entryId);
+          }}>
             {new Date(item.timestamp).toLocaleString('zh-CN')} · {props.messageLabels?.get(item.entryId)
               ?? (item.type === 'message' ? '会话消息' : item.type === 'custom_message' ? '附加消息' : '会话摘要')}</button>
           <p>{item.isLeaf ? '当前位置' : item.isCurrentPath ? '当前对话' : '其他分支'}</p>
@@ -153,17 +187,26 @@ export function SessionHistory(props: Props) {
             ? <pre data-testid="history-text">{details.state.data.chunks.filter(chunk => chunk.kind === 'text' || chunk.kind === 'summary').map(chunk => chunk.text).join('')}</pre>
             : <p>此处没有可显示的会话正文。</p>}
           {details.state.data.detail.next && <button className="secondary-button" disabled={details.state.pending} onClick={() => void loadDetail(details.state.data!.detail.next!)}>更多正文</button>}</>}
-        {!props.readOnly && <><button className="secondary-button" disabled={!selected.canSelect || pending || !props.hostReady || !!pages.state.error || !!details.state.error} onClick={() => void manage('branch')}>从此处继续</button>
-        <button className="secondary-button" disabled={!selected.canSelect || pending || !props.hostReady || !!pages.state.error} onClick={() => setConfirming(true)}>创建会话分支</button>
+        {!props.readOnly && <><button className="secondary-button" disabled={!canSelect || pending} onClick={() => void manage('branch')}>从此处继续</button>
+        <button ref={forkButton} className="secondary-button" disabled={!canSelect || pending} onClick={() => setConfirmation(target)}>创建会话分支</button>
         </>}
       </section>}
-      {!props.readOnly && confirming && <div className="history-fork"><label>分支名称<input aria-label="分支名称" value={title} onChange={event => setTitle(event.target.value)} /></label>
-        <button className="primary-button" disabled={pending || !props.hostReady} onClick={() => void manage('fork')}>{frozen ? '检查原分支请求' : '确认创建分支'}</button>
-        {props.compact && !frozen && <button className="text-button" disabled={pending} onClick={() => setConfirming(false)}>取消</button>}
-        {frozen && <p>再次检查会沿用上一次确认的记录和分支名称。</p>}
-        {frozen && <button className="text-button" disabled={pending || !props.hostReady || !selected?.canSelect}
-          onClick={() => { operation.current++; setFrozen(null); props.onForkRequest(null); setNotice(null); }}>新建分支请求</button>}
-      </div>}
+      {!props.readOnly && (confirming || frozen) && <section role="group" aria-label="创建分支" className="desktop-create">
+        <h3>{frozen ? '核对原分支请求' : '从这条消息创建分支？'}</h3>
+        <p>保留原会话，仅带入当前仍可访问的上下文。</p>
+        <p>来源 S{props.sessionId}{messageIndex >= 0 && <> · 当前列表消息 {messageIndex + 1}</>}</p>
+        <label>分支名称<input aria-label="分支名称" autoFocus={!frozen} maxLength={120} value={title}
+          onFocus={event => event.currentTarget.closest('section')?.scrollIntoView({ block: 'nearest' })}
+          onChange={event => setTitle(event.target.value)} /></label>
+        <footer className="history-fork">
+          {!frozen && <button className="text-button" disabled={pending} onClick={cancelFork}>取消</button>}
+          <button className="desktop-primary" disabled={pending || !props.hostReady || !page || !!pages.state.error || (!frozen && !canSelect)}
+            onClick={() => void manage('fork')}>{frozen ? '检查原分支请求' : '确认创建分支'}</button>
+          {frozen && <p>再次检查会沿用上一次确认的记录和分支名称。</p>}
+          {frozen && <button className="text-button" disabled={pending || !canSelect}
+            onClick={() => { operation.current++; setConfirmation(target); setFrozen(null); props.onForkRequest(null); setNotice(null); }}>新建分支请求</button>}
+        </footer>
+      </section>}
       {notice && <p role="status">{notice}</p>}
     </>}
   </section>;

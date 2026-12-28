@@ -152,7 +152,7 @@ export function SessionDirectory(props: Props) {
       })}</ul>
       {props.hasMore && <button type="button" className="secondary-button" disabled={!props.ready || loading} onClick={() => void load(true)}>加载更早会话</button>}
     </section>
-    {previewSession ? <SessionPreview key={previewSession.sessionId} {...props} session={previewSession} back={back}
+    {previewSession ? <SessionPreview key={JSON.stringify([previewSession.sessionId, previewSession.nativeSessionId])} {...props} session={previewSession} back={back}
       onRemoved={disposition => { back(); setRemoved(disposition); }} onForked={setPreview} />
       : props.sidebar && createPortal(<section className="session-directory-sidebar" aria-label="会话详情">
         <h2>会话详情</h2><p>选择一条会话，查看消息、资料与分支。</p>
@@ -200,6 +200,15 @@ function SessionPreview({ session, back, onRemoved, onForked, ...props }: Props 
   const canContinue = session.status === 'active' && session.historyState === 'recoverable'
     && !session.modelUseBlocked && !session.deletePending && (session.availability === 'ready' || busyInSession);
 
+  function rejectRead(code: string): never {
+    if (['session_scope_revoked', 'session_not_found', 'source_invalid'].includes(code)) {
+      setSaved(null);
+      sourceGeneration.current++;
+      setSource(previous => ({ sessionId, runId: null, token: previous.token - 1 }));
+    }
+    throw new Error('无法读取会话。');
+  }
+
   async function load(older = false) {
     if (!props.ready) return;
     const request = ++readGeneration.current;
@@ -210,14 +219,15 @@ function SessionPreview({ session, back, onRemoved, onForked, ...props }: Props 
         const before = older && saved?.kind === 'legacy' ? saved.page.nextBeforeRunId : null;
         const result = await window.flowmate.listSessionRuns({ sessionId, limit: 30, ...(before ? { beforeRunId: before } : {}) });
         if (!current()) return;
-        if (!result.ok || result.data.items.some(run => run.sessionId !== sessionId || before !== null && run.runId >= before)) throw new Error();
+        if (!result.ok) rejectRead(result.error.code);
+        if (result.data.items.some(run => run.sessionId !== sessionId || before !== null && run.runId >= before)) throw new Error();
         const page = result.data;
         setSaved({ kind: 'legacy', page: { ...page, items: before && saved?.kind === 'legacy' ? [...saved.page.items, ...page.items] : page.items } });
       } else {
         const before = older && saved?.kind === 'messages' ? saved.page.nextBeforeEntryId : null;
         const result = await window.flowmate.listSessionMessages({ sessionId, limit: 50, ...(before ? { beforeEntryId: before } : {}) });
         if (!current()) return;
-        if (!result.ok) throw new Error();
+        if (!result.ok) rejectRead(result.error.code);
         const parsed = SessionMessagesPageSchema.safeParse(result.data);
         if (!parsed.success || parsed.data.session.sessionId !== sessionId || parsed.data.session.nativeSessionId !== session.nativeSessionId) throw new Error();
         const page = parsed.data;
@@ -244,7 +254,8 @@ function SessionPreview({ session, back, onRemoved, onForked, ...props }: Props 
 
   useLayoutEffect(() => {
     alive.current = true;
-    if (session.historyState !== 'invalid') void load();
+    if (!props.ready || session.historyState === 'invalid') setSaved(null);
+    else void load();
     return () => { alive.current = false; readGeneration.current++; sourceGeneration.current++; };
   }, [props.ready, session.nativeSessionId, session.historyState, busyInSession]);
 
