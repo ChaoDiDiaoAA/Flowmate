@@ -292,7 +292,8 @@ export function ActivityPage(props: Props) {
         <button type="button" className="text-button activity-back" onClick={returnToRequests}>返回请求列表</button>
         <header className="activity-detail-heading">
           <div><h2 ref={detailHeading} tabIndex={-1}>{request ? requestTitle(request.input.text) : '处理记录'}</h2>
-            {viewedSession && <p className="activity-note">{sessionTitle(viewedSession)}</p>}</div>
+            {viewedSession && <p className="activity-note">{sessionTitle(viewedSession)}</p>}
+            <p className="activity-note">原运行 {target.runId}{target.sessionId !== null && <> · S{target.sessionId}</>} · 仅显示当前可查的记录</p></div>
           <span className="activity-badge" role="status">{processingStatus}</span>
         </header>
         {props.runtime?.blocked && <p className="activity-note" role="status">暂时无法发起新请求，已保存的处理记录仍可查看。</p>}

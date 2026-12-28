@@ -31,9 +31,10 @@ export function SessionCompaction(props: Props) {
     const captured = identityKey, token = ++writeToken.current;
     return () => alive.current && latest.current === captured && writeToken.current === token;
   }
+  const modelAvailable = props.models.some(model => model.id === props.modelId);
   async function compact() {
     const saved = facts.state.data;
-    if (busy || !props.hostReady || facts.state.pending || facts.state.error || !saved?.manualAllowed || !props.modelId) return;
+    if (busy || !props.hostReady || facts.state.pending || facts.state.error || !saved?.manualAllowed || !props.modelId || !modelAvailable) return;
     const current = writeLease(), id = crypto.randomUUID();
     setBusy(true); setIssue(null); setNotice(null);
     try {
@@ -77,16 +78,20 @@ export function SessionCompaction(props: Props) {
     <div className="context-controls">
       <label>整理模型<select aria-label="整理模型" value={props.modelId ?? ''} disabled={busy || !props.hostReady}
         onChange={event => props.onModelChange(event.target.value)}>
-        {!props.modelId && <option value="">选择已配置的模型</option>}
+        {!modelAvailable && <option value={props.modelId ?? ''} disabled>请选择可用模型</option>}
         {props.models.map(model => <option key={model.id} value={model.id}>{model.name}</option>)}
       </select></label>
       <button className="secondary-button" disabled={busy || !props.hostReady || facts.state.pending || Boolean(facts.state.error)
-        || !saved?.manualAllowed || !props.models.some(model => model.id === props.modelId)} onClick={() => void compact()}>整理上下文</button>
+        || !saved?.manualAllowed || !modelAvailable} onClick={() => void compact()}>整理上下文</button>
       <button className="text-button" disabled={busy || !props.hostReady || !operation || operation.stopped || operation.stopRequested}
         onClick={() => void cancel()}>停止整理</button>
       <button className="text-button" disabled={!props.hostReady || facts.state.pending} onClick={() => void refresh()}>刷新整理状态</button>
     </div>
     {saved && <p>整理只影响后续对话使用的上下文。原消息保留在历史记录中。</p>}
+    {props.modelId && !modelAvailable && <section className="notice" role="note">
+      <strong>上下文整理未完成</strong>
+      <p>原模型已不可用。会话 S{props.identity.sessionId} 的历史消息未修改。请选择其他模型后再整理。</p>
+    </section>}
     {facts.state.pending && <p role="status">正在读取整理状态…</p>}
     {(issue || facts.state.error) && <p role="alert">{issue ?? '无法读取整理状态，请刷新后重试。'}</p>}
     {notice && <p role="status">{notice}</p>}
