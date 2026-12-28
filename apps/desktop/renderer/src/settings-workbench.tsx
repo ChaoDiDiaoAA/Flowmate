@@ -25,11 +25,13 @@ export function rememberSettingsTab(tab: SettingsTab) {
   try { localStorage.setItem(SETTINGS_CATEGORY, tab); } catch { /* The selected category still works in this window. */ }
 }
 
-export function SettingsWorkbench({ tab, heading, onSelect, status, children, hidden, onBack }: {
+export function SettingsWorkbench({ tab, heading, onSelect, status, children, hidden, onBack, sectionLabel }: {
+  sectionLabel?: string;
   onBack(): void;
   tab: SettingsTab | null; heading: string; onSelect(tab: SettingsTab): void; status?: ReactNode; children: ReactNode; hidden?: boolean;
 }) {
   if (tab === null) return <section className="page-content">
+    {sectionLabel && <div className="work-memory-context"><span>{sectionLabel}</span><small>桌面端</small></div>}
     <header className="page-heading"><h1>{heading}</h1></header>
     {status}
     {children}

@@ -14,7 +14,7 @@ type Props = {
   draft(prompt: string): void;
   openFile(id: number): void;
   open(view: 'personal'|'workspace'|'research'|'workspace-detail'|'tasks'): void;
-  newChat(): void;
+  newChat(documentId?:number): void;
   disabled: boolean;
 };
 
@@ -50,12 +50,13 @@ export function ReviewHome({ documents, folder, draft, open, openFile, newChat, 
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M5 2h10l4 4v16H5zM14 2v6h5M8 12h8M8 16h6"/></svg>
         <div><strong>{item.displayName}</strong><small>{item.pageCount} 页　/　{item.documentRef.version}</small></div>
         <button onClick={()=>openFile(item.documentRef.id)}>原件</button>
+        <button className="create-from-original" disabled={disabled} onClick={()=>newChat(item.documentRef.id)}>创建会话</button>
       </div>)}
       {!originals.length && <button className="starter-file empty-original" onClick={()=>open('workspace')}>
         <span>＋</span><div><strong>导入发票原件</strong><small>在本机选择材料文件夹，导入后核对票面信息。</small></div><span>›</span>
       </button>}
       <div className="home-tools">
-        <button aria-label="准备新对话" onClick={newChat} disabled={disabled}>新建对话</button>
+        <button aria-label="准备新对话" onClick={()=>newChat()} disabled={disabled}>新建对话</button>
         <button aria-label="打开工作区" onClick={()=>open('workspace-detail')}>原件工作台</button>
         <button aria-label="打开深度研究" onClick={()=>open('research')}>深度研究</button>
         <button onClick={()=>open('tasks')}>查看处理历史</button>

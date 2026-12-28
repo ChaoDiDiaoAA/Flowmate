@@ -7,7 +7,10 @@ const receipt=z.object({version,rev:z.number().int().positive().safe()});
 const edition=receipt.extend({body:z.string()});
 const page=z.object({items:z.array(edition),next:z.string().nullable()});
 type Edition=z.infer<typeof edition>;
-export type PromptEditorProps={scope:string;promptId:string;csrf:string;request?:typeof window.fetch};
+type Send = (url:string,init:RequestInit)=>Promise<Response>;
+export type PromptEditorProps={scope:string;promptId:string}&(
+  {csrf:string;request?:Send} | {request:Send;csrf?:never}
+);
 
 export function PromptVersions(props:PromptEditorProps) {
   return <Editor key={JSON.stringify([props.scope,props.promptId])} {...props}/>;
@@ -62,7 +65,8 @@ function Editor({promptId,csrf,request=window.fetch}:PromptEditorProps){
         if(controller.signal.aborted) return;
         setPending(undefined); setNotice('已查到发布版本 '+result.operation.operationId); return;
       }
-      const headers=new Headers({'Content-Type':'application/json','X-Flowmate-CSRF':csrf});
+      const headers=new Headers({'Content-Type':'application/json'});
+      if(csrf)headers.set('X-Flowmate-CSRF',csrf);
       if(kind==='publish'){
         headers.set('Idempotency-Key',key!);
         headers.set('If-Match','"'+current.rev+'"');

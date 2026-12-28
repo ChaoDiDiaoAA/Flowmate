@@ -201,7 +201,10 @@ export function ExtensionsPage({ hostEpoch, ready, settings, selectedSessionId, 
   const refresh = () => { void refreshCatalog(); void refreshSessions(); void refreshSession(true); };
   return <section className="page-content extensions-workbench">
     {!managingRoles ? <>
-      <header className="page-heading extensions-heading"><h1>扩展</h1>
+      <div className="work-memory-context"><span>扩展</span><small>桌面端</small></div>
+      <header className="page-heading extensions-heading"><div>
+        <h1>扩展与权限</h1><p>选择扩展查看命令和依赖，在右侧核对当前会话的运行状态。</p>
+      </div>
         <div className="extension-actions">
           <button type="button" className="secondary-button" disabled={!ready || saving.state.pending || actionPending}
             onClick={refresh}>刷新扩展</button>

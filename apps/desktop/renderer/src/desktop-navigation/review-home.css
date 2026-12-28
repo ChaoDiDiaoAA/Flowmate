@@ -78,7 +78,8 @@
   .starters svg:last-child{position:absolute;right:12px;top:17px;color:var(--muted)}
   .welcome .starters button:hover,.welcome .starter-file button:hover{background:var(--soft);border-color:color-mix(in srgb,var(--blue) 32%,transparent)}
   .welcome .starter-file{flex-direction:row;align-items:center;gap:12px;margin:8px 0;padding:13px 16px}
-  .welcome .starter-file>div{flex:1}
+  .welcome .starter-file>div{flex:1;min-width:0;overflow-wrap:anywhere}
+  .welcome .starter-file .create-from-original{border:1px solid var(--border);background:var(--surface)}
   .welcome .starter-file small{display:block;margin-top:5px}
   .welcome .starter-file button{padding:8px 9px;color:var(--blue);font-size:13px}
   @container(max-width:530px){.starters{grid-template-columns:1fr}

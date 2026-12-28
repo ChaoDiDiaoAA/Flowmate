@@ -64,6 +64,17 @@ test('keeps the workbench in the center and one right-side composer across new a
     const input = page.getByRole('textbox', { name: '消息输入框', exact: true });
     const composer = (await input.elementHandle())!;
     await input.click(); await expect(input).toBeFocused();
+    await input.fill('保留输入');
+    await page.getByRole('button',{name:'填入示例',exact:true}).click();
+    await expect(input).toHaveValue(/^保留输入\n\n请按原件/);
+    await page.getByRole('button',{name:'示例问题',exact:true}).click();
+    await expect(input).toHaveValue(/请标注原件和页码。$/);
+    await page.getByRole('button',{name:'选技能',exact:true}).click();
+    await input.press('Escape');
+    await expect(input).toHaveValue(/^保留输入/);
+    await expect(page.getByRole('listbox',{name:'快捷命令'})).toHaveCount(0);
+    expect(await page.evaluate(() => window.flowmate.queryRuntimeState())).toMatchObject({ok:true,data:{active:null}});
+    await input.fill('');
     await input.pressSequentially('Keep this unsent home draft.');
     await expect(input).toHaveValue('Keep this unsent home draft.');
     await page.screenshot({ path: test.info().outputPath('main-conversation-draft.png') });
@@ -228,7 +239,7 @@ test('keeps directory and settings usable while hiding technical composer contro
     await expect(page.getByRole('tab', { name: '常规', exact: true })).toBeFocused();
     await page.getByRole('tab', { name: '模型', exact: true }).click();
     await page.getByRole('button', { name: '打开评测模型', exact: true }).click();
-    await expect(page.getByRole('tab', { name: '评测模型', exact: true })).toHaveAttribute('aria-selected', 'true');
+    await expect(page.getByRole('tab', { name: '评测执行模型', exact: true })).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('button', { name: '设置', exact: true }).click();
     await expect(page.getByRole('tab', { name: '模型', exact: true })).toHaveAttribute('aria-selected', 'true');
     await page.getByRole('button', { name: '添加模型', exact: true }).click();
@@ -262,6 +273,7 @@ test('keeps directory and settings usable while hiding technical composer contro
     await expect(page.getByRole('button', { name: '打开 OpenViking', exact: true })).toBeFocused();
     await expect(page.getByRole('button', { name: 'Refresh tools', exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: '提示词', exact: true }).click();
+    await page.getByRole('tab',{name:'提示词优化',exact:true}).click();
     await expect(page.getByRole('button', { name: '开始优化', exact: true })).toBeDisabled();
     await page.getByLabel('原提示词', { exact: true }).fill('Keep this original prompt');
     await page.getByRole('button', { name: '技能', exact: true }).click();
@@ -310,6 +322,8 @@ for (const viewport of [{ width: 1380, height: 900 }, { width: 1008, height: 682
     }, `http://127.0.0.1:${provider.port}/v1`)).toMatchObject({ ok: true });
     await page.getByRole('textbox', { name: '消息输入框', exact: true }).fill('Existing draft');
     await page.getByRole('button', { name: '提示词', exact: true }).click();
+    await expect(page.getByRole('tab',{name:'业务指令',exact:true})).toHaveAttribute('aria-selected','true');
+    await page.getByRole('tab',{name:'提示词优化',exact:true}).click();
     await page.getByLabel('原提示词', { exact: true }).fill('请核对发票，不能猜测缺失值。');
     await page.locator('.prompt-requirements summary').click();
     await page.getByLabel('优化要求', { exact: true }).fill('更清楚地说明输出格式');
@@ -370,6 +384,7 @@ test('handles early completion, failure, stop and late results without losing pr
         { modelId: 'optimizer', apiKey: 'synthetic-optimizer-key' });
     }, `http://127.0.0.1:${provider.port}/v1`)).toMatchObject({ ok: true });
     await page.getByRole('button', { name: '提示词', exact: true }).click();
+    await page.getByRole('tab',{name:'提示词优化',exact:true}).click();
     await expect(page.getByRole('button', { name: '开始优化', exact: true })).toBeDisabled();
     await page.getByLabel('原提示词', { exact: true }).fill('Preserve my task and constraints');
     await page.locator('.prompt-requirements summary').click();
@@ -606,7 +621,7 @@ test('each desktop route fits its content at all acceptance sizes and restores t
         await expect(target).toBeFocused();
         await target.press('Enter');
         await expect(target).toHaveAttribute('aria-current', 'page');
-        const heading = name === 'Personal Agent' ? '发票事项' : name === '发票' ? '我的发票' : name === '原件工作台' ? '工作区原件' : name === '工作区' ? '会话' : name === '处理历史' ? '票据处理记录' : name === '评测' ? '评测中心' : name;
+        const heading = name === 'Personal Agent' ? '发票事项' : name === '发票' ? '我的发票' : name === '原件工作台' ? '工作区原件' : name === '工作区' ? '会话' : name === '处理历史' ? '票据处理记录' : name === '评测' ? '评测中心' : name === '模型' ? '模型管理' : name === '技能' ? '技能中心' : name === '扩展' ? '扩展与权限' : name === '提示词' ? '业务指令' : name;
         await expect(main.getByRole('heading', { name: heading, exact: true, level: 1 })).toBeVisible();
         await expectThreeColumns();
         if (name === '发票') await expect(main.getByRole('region', { name: '发票列表', exact: true })).toBeVisible();

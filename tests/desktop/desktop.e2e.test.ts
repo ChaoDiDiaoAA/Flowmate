@@ -752,7 +752,7 @@ async function captureDesktopViews(page: Page) {
     for (const [width, height] of [[1440, 900], [1280, 800], [980, 720]] as const) {
       await page.setViewportSize({ width, height });
       await nav.getByRole('button', { name: '模型' }).click();
-      await page.getByRole('heading', { name: '模型', exact: true }).waitFor({ state: 'visible' });
+      await page.getByRole('heading', { name: '模型管理', exact: true }).waitFor({ state: 'visible' });
       const name = `${width}x${height}-${theme}`;
       await page.screenshot({ path: join(root, `${name}-models.png`), fullPage: false });
       await nav.getByRole('button', { name: '发票', exact: true }).click();
@@ -2333,8 +2333,8 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
       if (query === null || !gate.settledQueries.includes(query)) throw new Error('Old Host Runtime query did not settle after release');
     });
     await page.waitForTimeout(100);
-    await openAssistantIfCollapsed(page);
-    expect(await page.getByRole('button', { name: '发送', exact: true }).isDisabled()).toBe(true);
+    await expect(page.locator('.agent-chat-panel .chat-composer button[type=submit]')).toBeHidden();
+    await expect(page.locator('.agent-chat-panel .chat-composer button[type=submit]')).toBeDisabled();
     expect(await page.getByTestId('runtime-feedback').textContent()).toContain('工作台尚未连接');
     await app.evaluate(({ BrowserWindow }, desktop) => {
       BrowserWindow.getAllWindows()[0]!.webContents.send('flowmate:event', { type: 'host_state', state: desktop });
@@ -2359,7 +2359,9 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
       });
     }, connectedState.data);
     await page.reload();
-    await page.getByRole('button', { name: '模型', exact: true }).click();
+    // Runtime feedback remains accessible from settings while the initial host snapshot is unavailable.
+    await page.getByRole('button', { name: '设置', exact: true }).click();
+    await page.getByRole('tab', { name: '运行与后台', exact: true }).click();
     await app.evaluate(async () => {
       const gate = (globalThis as unknown as { desktopStateUiGate: { release: (() => void) | null } }).desktopStateUiGate;
       for (let attempt = 0; gate.release === null && attempt < 100; attempt += 1) await new Promise(resolveWait => setTimeout(resolveWait, 10));
@@ -2374,8 +2376,8 @@ it('desktop keeps requests blocked by actual Runtime state after finish and igno
     await page.waitForFunction(() => document.querySelector('[data-testid="runtime-feedback"]')?.textContent?.includes('工作台尚未连接'));
     await app.evaluate(() => (globalThis as unknown as { desktopStateUiGate: { release: (() => void) | null } }).desktopStateUiGate.release?.());
     await page.waitForTimeout(100);
-    await openAssistantIfCollapsed(page);
-    expect(await page.getByRole('button', { name: '发送', exact: true }).isDisabled()).toBe(true);
+    await expect(page.locator('.agent-chat-panel .chat-composer button[type=submit]')).toBeHidden();
+    await expect(page.locator('.agent-chat-panel .chat-composer button[type=submit]')).toBeDisabled();
     expect(await page.getByTestId('runtime-feedback').textContent()).toContain('工作台尚未连接');
     await app.evaluate(({ BrowserWindow }, desktop) => {
       BrowserWindow.getAllWindows()[0]!.webContents.send('flowmate:event', { type: 'host_state', state: desktop });

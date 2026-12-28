@@ -210,6 +210,17 @@ it('manages fixed Prompt and Skill versions through real IPC without model or to
     await expect(usage).toContainText('尚未采用业务指令');
     await page.getByRole('button', { name: '发票整理指令', exact: true }).click();
     await expect(page.getByTestId('resource-file')).toContainText('缺失');
+    const stored=await page.getByTestId('resource-file').innerText();
+    await page.getByRole('button',{name:'编辑草稿',exact:true}).click();
+    const preview=page.getByRole('dialog',{name:'业务指令草稿'});
+    await preview.getByRole('textbox').fill('缺少票据时，先列出需要补交的原件。');
+    await preview.getByRole('button',{name:'预览新版本'}).click();
+    await expect(preview.locator('pre').first()).toContainText('缺失');
+    await expect(preview.locator('pre').last()).toContainText('先列出需要补交的原件');
+    await preview.getByRole('button',{name:'返回编辑'}).click();
+    await expect(preview.getByRole('textbox')).toHaveValue('缺少票据时，先列出需要补交的原件。');
+    await preview.getByRole('button',{name:'取消'}).click();
+    await expect(page.getByTestId('resource-file')).toHaveText(stored);
     await page.getByRole('button', { name: '采用指令', exact: true }).click();
     await expect(page.getByRole('status').filter({ hasText: '已保存' })).toBeVisible();
     await expect(usage).toContainText('发票整理指令');
@@ -227,7 +238,7 @@ it('manages fixed Prompt and Skill versions through real IPC without model or to
     await expect(page.getByText('没有符合条件的指令。', { exact: true })).toBeVisible();
     await page.getByLabel('搜索指令', { exact: true }).fill('');
     await page.getByRole('button', { name: '技能', exact: true }).click();
-    await expect(page.getByRole('heading', { name: '技能', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '技能中心', exact: true })).toBeVisible();
     await expect(page.getByRole('switch')).toHaveCount(18);
     const introductions = await page.locator('.skill-row-copy p').allTextContents();
     expect(introductions).toHaveLength(18);
@@ -418,4 +429,151 @@ it('uses the desktop Prompt in real SDK and HTTP requests, rejects unavailable n
     expect(payloads).toHaveLength(1);
   } catch (error) { failure = error instanceof Error ? error : new Error(String(error)); throw failure; }
   finally { await closeDesktopFixture(app, userData, failure); await provider.stop(); }
+});
+
+it('private folder preferences use an authorized folder ID and stop after a member change', async () => {
+  it.setTimeout(45000);
+  const userData=await mkdtemp(join(tmpdir(),'flowmate-private-folders-'));
+  let member='first', allowRecall=true;
+  const stored:string[]=[];
+  const changes:string[]=[];
+  const policy=()=>({enabled:true,allowRecall,providerForNewSessions:'native',rev:allowRecall?1:2});
+  const server=await createHttpProvider(async request=>{
+    const {pathname}=new URL(request.url);
+    const reply=Response.json.bind(Response);
+    if(pathname==='/api/v1/me')return reply({orgId:'test',userId:member,roles:['applicant'],
+      expiresAt:new Date(Date.now()+60000).toISOString()},{headers:{'X-Flowmate-Workspace':'team','X-Flowmate-CSRF':'test-only'}});
+    if(member!=='first')return new Response(null,{status:403});
+    const path='/api/v1/me/folders';
+    if(pathname===path)return reply({items:[11,12].map(id=>({id,name:'月末',rev:1,sessionCount:1})),next:null});
+    if(request.method==='GET'){
+      if(pathname.endsWith('/memory-policy'))return reply(policy());
+      if(pathname.endsWith('/memories'))return reply({items:pathname===path+'/11/memories'?stored.map(text=>({
+        memoryId:1,rev:1,text,consentAt:new Date().toISOString(),source:{kind:'manual'},
+      })):[],next:null});
+    }
+    if(!request.headers.get('Idempotency-Key')||request.headers.get('X-Flowmate-CSRF')!=='test-only')
+      return new Response(null,{status:403});
+    changes.push(request.method+' '+pathname);
+    if(request.method==='POST'&&pathname===path+'/11/memories'){
+      const body=await request.json() as {confirmed:boolean;text:string;source:{kind:string}};
+      if(!body.confirmed||body.source.kind!=='manual')return new Response(null,{status:422});
+      stored.push(body.text);
+      return reply({memoryId:1,rev:1,consentAt:new Date().toISOString()},{status:201});
+    }
+    if(request.method==='PATCH'&&pathname===path+'/11/memory-policy'&&request.headers.get('If-Match')==='"1"'){
+      allowRecall=(await request.json() as {allowRecall:boolean}).allowRecall;
+      return reply(policy());
+    }
+    return new Response(null,{status:404});
+  });
+  const env:Record<string,string>={};
+  for(const name of ['PATH','Path','SystemRoot','SYSTEMROOT','COMSPEC','PATHEXT','TEMP','TMP','WINDIR','USERPROFILE','HOME','LOCALAPPDATA','APPDATA'])
+    if(process.env[name])env[name]=process.env[name]!;
+  let app:Awaited<ReturnType<typeof electron.launch>>|undefined;
+  try{
+    app=await electron.launch({executablePath:join(repository,'node_modules/electron/dist/electron.exe'),
+      args:[join(repository,'out/main/index.js')],env:{...env,FLOWMATE_TEST_MODE:'1',FLOWMATE_TEST_USER_DATA_ROOT:userData,
+        FLOWMATE_OA_ORIGIN:'http://127.0.0.1:'+server.port}});
+    const page=await app.firstWindow();
+    page.setDefaultTimeout(7500);
+    await expect.poll(()=>page.evaluate(async()=>{const state=await window.flowmate.getState();return state.ok&&state.data.ready})).toBe(true);
+    await page.getByTestId('workspace-sidebar').getByRole('button',{name:'长期记忆',exact:true}).click();
+    const folders=page.getByRole('region',{name:'目录偏好'});
+    const choose=folders.getByRole('combobox');
+    await choose.selectOption('11');
+    const editor=folders.getByRole('textbox',{name:'偏好内容'});
+    await editor.fill('月末先列合计');
+    const save=folders.getByRole('button',{name:'确认保存偏好'});
+    await expect(save).toBeDisabled();
+    await folders.getByRole('checkbox').check();
+    await save.click();
+    await expect(folders.getByText('月末先列合计',{exact:true})).toBeVisible();
+    await folders.getByRole('button',{name:'暂停召回'}).click();
+    await expect(folders.getByRole('button',{name:'恢复召回'})).toBeVisible();
+    expect(allowRecall).toBe(false);
+    await choose.selectOption('12');
+    await expect(editor).toBeEnabled();
+    await expect(folders).not.toContainText('月末先列合计');
+    await choose.selectOption('11');
+    await expect(folders.getByText('月末先列合计',{exact:true})).toBeVisible();
+    member='second';
+    await folders.getByRole('button',{name:'恢复召回'}).click();
+    await expect(folders).toContainText('当前目录的偏好已不可用');
+    await expect(folders).not.toContainText('月末先列合计');
+    expect(changes).toEqual(['POST /api/v1/me/folders/11/memories','PATCH /api/v1/me/folders/11/memory-policy']);
+  }finally{
+    try{if(app)await closeDesktopFixture(app,userData)}finally{await server.stop()}
+  }
+});
+
+it('the desktop preserves a rejected instruction draft and reads a lost publication by its original key',async()=>{
+  it.setTimeout(45000);
+  const userData=await mkdtemp(join(tmpdir(),'flowmate-instruction-editions-'));
+  let current={version:'v1',rev:1,body:'先列票据。'};
+  let saved='',writes=0;
+  const service=await createHttpProvider(async request=>{
+    const url=new URL(request.url);
+    if(url.pathname==='/api/v1/me')return Response.json({orgId:'team',userId:'editor',roles:['configurator','applicant','finance'],
+      expiresAt:new Date(Date.now()+60000).toISOString()},{headers:{'X-Flowmate-Workspace':'one','X-Flowmate-CSRF':'fixture'}});
+    if(url.pathname==='/api/v2/workspaces/one/oa/claims'&&request.method==='GET')
+      return Response.json({items:[],next:null,view:request.headers.get('X-Flowmate-View')});
+    const base='/api/v1/prompts/invoice/';
+    if(request.method==='GET'&&url.pathname===base+'versions')return Response.json({items:[current],next:null});
+    if(request.method==='GET'&&saved&&url.pathname==='/api/v1/operations/'+saved)
+      return Response.json({operation:{requestId:saved,resourceId:'invoice',operationId:current.version,state:'committed'}});
+    if(!url.pathname.startsWith(base)||request.method!=='POST'||request.headers.get('X-Flowmate-CSRF')!=='fixture')
+      return new Response(null,{status:403});
+    const input=await request.json() as {base:string;body:string};
+    if(input.base!==current.version)return new Response(null,{status:412});
+    if(url.pathname===base+'preview')return Response.json({before:current.body,after:input.body});
+    if(url.pathname!==base+'versions'||request.headers.get('If-Match')!=='"2"')return new Response(null,{status:412});
+    saved=request.headers.get('Idempotency-Key')??'';
+    writes++;
+    current={version:'v3',rev:3,body:input.body};
+    return new Response(null,{status:503});
+  });
+  const env:Record<string,string>={};
+  for(const name of ['PATH','Path','SystemRoot','SYSTEMROOT','COMSPEC','PATHEXT','TEMP','TMP','WINDIR','USERPROFILE','HOME','LOCALAPPDATA','APPDATA'])
+    if(process.env[name])env[name]=process.env[name]!;
+  let app:Awaited<ReturnType<typeof electron.launch>>|undefined;
+  try{
+    app=await electron.launch({executablePath:join(repository,'node_modules/electron/dist/electron.exe'),
+      args:[join(repository,'out/main/index.js')],env:{...env,FLOWMATE_TEST_MODE:'1',FLOWMATE_TEST_USER_DATA_ROOT:userData,
+        FLOWMATE_OA_ORIGIN:'http://127.0.0.1:'+service.port}});
+    const page=await app.firstWindow();
+    page.setDefaultTimeout(8000);
+    await expect.poll(()=>page.evaluate(async()=>{const state=await window.flowmate.getState();return state.ok&&state.data.ready})).toBe(true);
+    const button=(name:string)=>page.getByRole('button',{name,exact:true});
+    await button('提示词').click();
+    await button('发票整理指令').click();
+    const result=await page.evaluate(async()=>{
+      const grant=await window.approvalQuery?.();
+      if(!grant?.scope)return;
+      return window.approvalQuery?.({scope:grant.scope,path:'claims'});
+    });
+    expect(result).toMatchObject({status:200,body:{view:'finance'}});
+    await button('管理工作区版本').click();
+    const editor=page.getByRole('region',{name:'业务指令发布'});
+    const draft=editor.getByRole('textbox');
+    await expect(draft).toHaveValue('先列票据。');
+    await draft.fill('先核实缺件。');
+    await button('预览差异').click();
+    await expect(editor.getByText('先列票据。',{exact:true})).toBeVisible();
+    current={version:'v2',rev:2,body:'先对照原件。'};
+    await button('确认发布新版').click();
+    await expect(editor).toContainText('版本已更新，已保留草稿');
+    await expect(draft).toHaveValue('先核实缺件。');
+    expect(writes).toBe(0);
+    await button('预览差异').click();
+    await expect(editor.getByText('先对照原件。',{exact:true})).toBeVisible();
+    await button('确认发布新版').click();
+    await button('查询原回执').click();
+    await expect(editor).toContainText('已查到发布版本 v3');
+    expect(saved).not.toBe('');
+    expect(writes).toBe(1);
+    expect(current.body).toBe('先核实缺件。');
+  }finally{
+    try{if(app)await closeDesktopFixture(app,userData)}finally{await service.stop()}
+  }
 });

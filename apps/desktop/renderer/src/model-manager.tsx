@@ -12,6 +12,7 @@ const checkLabels: Record<ModelCheckStatus, string> = {
 const checkSummary: Record<ModelCheckStatus, string> = {
   unchecked: '尚未检查', checking: '检查中', completed: '已通过', failed: '检查失败', cancelled: '检查已停止',
 };
+const roles = [['list','普通模型'],['evaluation','评测执行模型'],['judge','评分模型']] as const;
 const protocols = ['openai-completions', 'openai-responses', 'anthropic-messages'];
 type Props = {
   models: readonly ModelProfile[];
@@ -30,7 +31,7 @@ type Props = {
   connection: ModelCheckStatus;
   canTest: boolean;
   stoppingCheck: boolean;
-  evaluation?: ReactNode;
+  evaluation?(role:'agent'|'judge'): ReactNode;
   initialView?: 'list' | 'evaluation';
   onAdd(): void;
   onViewModel(id: string | null): void;
@@ -60,7 +61,7 @@ function credentialLabel(model: ModelProfile, state?: CredentialStatus) {
 }
 
 export function ModelManager(props: Props) {
-  const [view, setView] = useState<'list' | 'editor' | 'evaluation'>(props.initialView ?? 'list');
+  const [view, setView] = useState<'list' | 'editor' | 'evaluation' | 'judge'>(props.initialView ?? 'list');
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('');
   const [providerQuery, setProviderQuery] = useState('');
@@ -174,20 +175,30 @@ export function ModelManager(props: Props) {
   const replacingDefault = confirmation === 'model' && draft.id === props.defaultId;
 
   return <section className="model-manager" aria-label="模型管理">
+    {props.evaluation && <p className="model-role-help">普通对话、评测执行和评分分别配置。保存设置后再检查连接。</p>}
     {props.evaluation && <div className="model-tabs" role="tablist" aria-label="模型用途">
-      {(['list', 'evaluation'] as const).map(target => {
-        const selected = target === 'evaluation' ? view === 'evaluation' : view !== 'evaluation';
+      {roles.map(([target,label],index) => {
+        const selected = target === view || target==='list' && view==='editor';
         return <button type="button" role="tab" id={`model-tab-${target}`} key={target} aria-selected={selected} tabIndex={selected ? 0 : -1}
           onClick={() => setView(target)} onKeyDown={event => {
-            if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+            if (!['Home','End','ArrowLeft','ArrowRight'].includes(event.key)) return;
             event.preventDefault();
-            const next = target === 'list' ? 'evaluation' : 'list';
+            const offset=event.key==='ArrowLeft'?-1:1;
+            let targetIndex=(index+offset+roles.length)%roles.length;
+            if(event.key==='Home')targetIndex=0;
+            if(event.key==='End')targetIndex=roles.length-1;
+            const next=roles[targetIndex]![0];
             setView(next);
             event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(`#model-tab-${next}`)?.focus();
-          }}>{target === 'list' ? '普通模型' : '评测模型'}</button>;
+          }}>{label}</button>;
       })}
     </div>}
     <section aria-label="我的模型" hidden={view !== 'list'}>
+      {props.evaluation && <section className="model-current">
+        <div><small>普通对话 · 默认模型</small>
+          <strong>{props.models.find(model=>model.id===props.defaultId)?.name??'尚未选择默认模型'}</strong></div>
+        <span>{props.defaultId && props.usableModels.some(model=>model.id===props.defaultId)?'可用于对话':'待配置'}</span>
+      </section>}
       <header className="model-manager-heading"><h2 ref={listHeading} tabIndex={-1}>我的模型</h2>
         <button type="button" className="primary-button" disabled={!props.ready || formBusy} onClick={e => openEditor(e.currentTarget)}>添加模型</button></header>
       <div className="model-manager-controls">
@@ -207,7 +218,7 @@ export function ModelManager(props: Props) {
         </li>)}</ul>
       </section>)}
     </section>
-    {view === 'evaluation' && <section aria-label="评测模型">{props.evaluation}</section>}
+    {(view==='evaluation'||view==='judge') && <section aria-label="评测模型">{props.evaluation?.(view==='judge'?'judge':'agent')}</section>}
     {view === 'editor' && <section className="model-layout">
       <section className="config-panel" aria-label="模型配置">
         <button type="button" className="text-button" disabled={formBusy} onClick={returnToList}>返回模型列表</button>

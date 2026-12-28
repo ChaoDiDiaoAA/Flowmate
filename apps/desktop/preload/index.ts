@@ -427,8 +427,13 @@ const bridge: DesktopBridge = {
 };
 
 contextBridge.exposeInMainWorld('flowmate', bridge);
-contextBridge.exposeInMainWorld('approvalQuery', async (request?: unknown) => {
-  const reply = await ipcRenderer.invoke('flowmate:approval-query', request);
-  if (reply?.ok === false) return { status: reply.error?.code === 'ipc_forbidden' ? 403 : 503 };
-  return reply;
-});
+function workspaceCall(channel:'flowmate:prompt-editions'|'flowmate:folder-preferences'|'flowmate:approval-query') {
+  return async (request?:unknown)=>{
+    const reply=await ipcRenderer.invoke(channel,request);
+    if(reply?.ok===false)return {status:reply.error?.code==='ipc_forbidden'?403:503};
+    return reply;
+  };
+}
+contextBridge.exposeInMainWorld('promptEditions',workspaceCall('flowmate:prompt-editions'));
+contextBridge.exposeInMainWorld('folderPreferences',workspaceCall('flowmate:folder-preferences'));
+contextBridge.exposeInMainWorld('approvalQuery',workspaceCall('flowmate:approval-query'));

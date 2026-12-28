@@ -1,0 +1,189 @@
+/* Resource catalog geometry from the v2.2.8 desktop surface. Keep host colors and focus states. */
+.page-content:is(.eval-workbench,.skills-workbench,.extensions-workbench,.prompt-workbench,:has(> .model-manager)) {
+  padding:20px clamp(16px,4cqi,33px) 26px;
+  background:transparent;
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+.page-content > .work-memory-context + .page-heading {
+  padding:0;
+  margin:0 0 18px;
+  background:transparent;
+  border:none;
+  display:flex;
+  justify-content:space-between;
+  flex-wrap:wrap;
+  gap:14px;
+}
+.page-content > .work-memory-context + .page-heading h1 {
+  margin:0;
+  font-size:28px;
+  line-height:1.35;
+  font-weight:750;
+  letter-spacing:-.035em;
+}
+.page-content > .work-memory-context + .page-heading p,.model-role-help {
+  font-size:13px;
+  line-height:1.55;
+  margin:7px 0 0;
+  color:var(--foreground-muted);
+}
+.model-role-help { margin:-12px 0 20px; }
+.model-current {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  justify-content:space-between;
+  gap:10px;
+  padding:18px 20px;
+  border-radius:16px;
+  background:var(--surface-muted);
+  margin:14px 0 20px;
+}
+.model-current :is(small,span) { color:var(--foreground-muted); font-size:12px; }
+.model-current strong { display:block; margin-top:6px; font-size:19px; }
+.model-manager .model-tabs,.prompt-workbench .prompt-tabs,.eval-workbench .eval-tabs {
+  display:flex;
+  flex-wrap:wrap;
+  gap:5px;
+  border:none;
+  padding:0;
+  margin:0 0 14px;
+  background:transparent;
+}
+.model-manager .model-tabs button,.prompt-workbench .prompt-tabs button,.eval-workbench .eval-tabs button {
+  font-size:13px;
+  border:0;
+  border-radius:10px;
+  min-height:36px;
+  padding:7px 12px;
+}
+.page-content :is(.model-tabs,.prompt-tabs,.eval-tabs) [aria-selected="true"] {
+  color:var(--primary);
+  background:color-mix(in srgb,var(--primary) 9%,var(--surface));
+  font-weight:650;
+}
+.skills-split .skills-directory,.extensions-split .extensions-directory {
+  border:0;
+  border-radius:0;
+  background:transparent;
+}
+.skills-directory .skill-controls {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  gap:10px;
+  padding:0 0 14px;
+  border:none;
+}
+.skill-controls .field { flex:1 1 220px; max-width:360px; }
+.skill-controls .field input { border-radius:22px; padding-inline:15px; min-height:40px; }
+.skill-controls .skill-filters { margin:0; }
+.skills-directory .skill-row,.extensions-directory .extension-row,.extensions-directory .extension-row:last-child {
+  margin-bottom:9px;
+  border:1px solid var(--border);
+  border-radius:16px;
+  background:var(--surface);
+  padding:14px 16px;
+  align-items:center;
+}
+.skill-catalog-icon { position:absolute; left:17px; top:calc(50% - 9px); color:var(--primary); }
+.skills-directory .skill-row .skill-row-copy { padding-left:29px; }
+.eval-workbench .eval-dataset-overview .eval-overview-facts { gap:8px; padding:0; background:transparent; border:0; }
+.eval-workbench .eval-overview-facts div { background:var(--surface); border-radius:16px; border:1px solid var(--border); padding:16px; }
+.eval-workbench .eval-overview-facts dd { font-size:24px; font-weight:680; }
+@container (max-width:480px) {
+  .page-content > .work-memory-context { margin-bottom:24px; }
+  .page-content > .work-memory-context + .page-heading h1 { font-size:23px; }
+  .skills-directory .skill-row .skill-row-copy { padding-left:0; }
+  .skill-catalog-icon { display:none; }
+}
+.instruction-draft,.instruction-preview :is(header,footer) {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  flex-wrap:wrap;
+}
+.instruction-draft { margin-bottom:12px; }
+.instruction-preview {
+  width:min(760px,100% - 40px);
+  max-height:88dvh;
+  overflow:auto;
+  margin:auto;
+  padding:22px;
+  border-radius:22px;
+  border:1px solid var(--border);
+  color:var(--foreground);
+  background:var(--surface);
+  box-shadow:0 10px 26px #09172b29;
+}
+.instruction-preview::backdrop { background:#071b3855; }
+.instruction-preview header { justify-content:space-between; color:var(--primary); }
+.instruction-preview h2 { margin:10px 0; }
+.instruction-preview p { color:var(--foreground-muted); margin-bottom:18px; }
+.instruction-preview footer { justify-content:flex-end; margin-top:18px; }
+.instruction-preview textarea { min-width:0; width:100%; resize:vertical; font:inherit; }
+.instruction-compare { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(262px,100%),1fr)); gap:12px; }
+.instruction-compare section { min-width:0; padding:14px; background:var(--surface-muted); border-radius:14px; }
+.instruction-compare pre { white-space:pre-wrap; overflow-wrap:anywhere; font:inherit; max-height:40dvh; overflow:auto; }
+.private-preferences {
+  padding:16px;
+  border:1px solid var(--border);
+  background:var(--surface);
+  border-radius:16px;
+}
+.private-preferences header,.private-preferences header label {
+  display:flex;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:8px;
+  justify-content:space-between;
+}
+.private-preferences label { min-width:0; }
+.private-preferences fieldset { display:grid; gap:9px; padding:12px; border:1px solid var(--border); border-radius:12px; }
+.private-preferences :is(select,input,textarea) { max-width:100%; min-width:0; }
+.private-preferences textarea { display:block; width:100%; min-height:70px; }
+.private-preferences :is(button,input,textarea,select) {
+  padding:8px 12px;
+  font:inherit;
+  border-radius:10px;
+  border:1px solid var(--border);
+  background:var(--surface-muted);
+  color:var(--foreground);
+}
+.private-preferences button { cursor:pointer; }
+.private-preferences button:disabled { opacity:.6; cursor:default; }
+.private-preferences input[type=checkbox] { margin-right:6px; }
+.private-preferences ul { padding:0; list-style:none; }
+.private-preferences li { display:grid; gap:5px; padding:10px 0; border-bottom:1px solid var(--border); }
+/* Keep the conversation's model controls next to the home assistant commands. */
+.review-assistant-head { display:grid; gap:7px; padding:11px 15px 0; }
+.review-assistant-head header,.review-assistant-head > button,.review-assistant-actions { display:flex; align-items:center; gap:8px; }
+.review-assistant-head header { justify-content:space-between; }
+.review-assistant-head h2 { margin:0; font-size:16px; font-weight:650; }
+.review-assistant-head h2 span { font-size:20px; color:var(--accent); vertical-align:middle; }
+.review-assistant-head button { font-size:13px; min-height:32px; border:0; border-radius:11px; padding:5px 12px; background:var(--surface-muted); color:var(--foreground); }
+.review-assistant-head header button { color:var(--accent); background:color-mix(in srgb,var(--accent) 9%,transparent); }
+.review-assistant-head > button { min-width:0; padding-inline:9px; }
+.review-assistant-head > button svg { width:16px; height:16px; flex:none; }
+.review-assistant-head b { min-width:0; flex:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; text-align:left; }
+.review-assistant-head + .chat-assistant-toolbar { min-height:44px; padding:6px 15px; }
+.review-assistant-head + .chat-assistant-toolbar .chat-model-selectors { max-width:none; }
+.conversation-chat .chat-model-row { padding:0 14px; }
+.conversation-chat .chat-session-state { min-height:35px; padding:4px 15px; }
+.conversation-chat .chat-transcript { padding:12px 14px; }
+.conversation-chat .chat-history-actions { gap:6px; margin-bottom:0; }
+.review-assistant-actions { padding-bottom:8px; border-bottom:1px solid var(--border); }
+.review-assistant-actions button,.conversation-chat .chat-history-actions .chat-more-runs {
+  border:1px solid var(--border); border-radius:16px; background:var(--surface); color:var(--foreground);
+  padding:5px 9px; min-height:31px; font-size:13px;
+}
+.conversation-chat .chat-composer { position:relative; margin:8px 14px 13px; border-radius:19px; gap:5px; }
+.conversation-chat .chat-composer textarea { min-height:38px; height:44px; font-size:14px; line-height:20px; }
+.conversation-chat .chat-composer .input-command-list { position:absolute; bottom:100%; left:0; right:0; max-height:min(32vh,270px);
+  background:var(--surface); box-shadow:0 6px 18px #0002; z-index:1; }
+.conversation-chat .chat-composer .primary-button { border-radius:18px; min-width:56px; }
+.review-assistant-head button:enabled:hover,.review-assistant-actions button:enabled:hover,.conversation-chat .chat-history-actions button:enabled:hover {
+  background:var(--surface-hover); color:var(--accent);
+}

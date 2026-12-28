@@ -4,7 +4,7 @@ import { EvaluationApiSchema, EvaluationHttpJudgeConnectionSchema, SaveEvaluatio
 
 type Props = { revision: number; settings: EvaluationSettings | undefined;
   credentials: EvaluationConfigurationSnapshot['credentials'] | undefined; ready: boolean; onSaved(): Promise<void>;
-  inEvaluationCenter?: boolean };
+  inEvaluationCenter?: boolean; selectedRole?: 'agent'|'judge' };
 const defaultJudgeTimeout = EvaluationHttpJudgeConnectionSchema.shape.timeoutMs.parse(undefined);
 const apiLabels = { 'openai-completions': 'OpenAI Chat', 'openai-responses': 'OpenAI Responses',
   'anthropic-messages': 'Anthropic', 'google-generative-ai': 'Google Gemini' };
@@ -163,8 +163,10 @@ export function EvaluationModels(props: Props) {
     </div>)}
   </section>;
   return <section className="evaluation-models">
-    <header className="model-manager-heading"><h2>评测模型</h2></header>
-    <p>评测使用独立模型连接。保存设置不会发起模型请求。</p>
-    <div className="evaluation-model-grid">{(['agent', 'judge'] as const).map(role => <EvaluationModelForm key={role} role={role} {...props} />)}</div>
+    {(['agent','judge'] as const).map(role=><section key={role} hidden={role!==(props.selectedRole??'agent')}>
+      <header className="model-manager-heading"><h2>{role==='agent'?'评测执行模型':'评分模型'}</h2></header>
+      <p>评测使用独立模型连接。保存设置不会发起模型请求。</p>
+      <EvaluationModelForm role={role} {...props} />
+    </section>)}
   </section>;
 }
