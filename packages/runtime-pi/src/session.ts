@@ -3268,9 +3268,12 @@ export class PiAgentAdapter implements AgentPort {
           || committedNativeFailure)
         && (await this.verifyModelUse(record, true)).ok && this.validateMessages(record, session.messages, true).ok;
       const stoppedLeaf = record.manager.getEntries().at(-1);
-      // A stop before the first tool can leave the SDK's empty error terminal.
+      // The SDK can emit an empty terminal while waiting for the next model turn.
+      // Only settled, observed local reads can precede that boundary during research.
       const stoppedDuringModel = stoppedLeaf?.type === 'message' && stoppedLeaf.message.role === 'assistant'
-        && stoppedLeaf.message.stopReason === 'error' && stoppedLeaf.message.content.length === 0 && active.toolRequests.size === 0;
+        && stoppedLeaf.message.stopReason === 'error' && stoppedLeaf.message.content.length === 0
+        && [...active.toolRequests.values()].every(call => call.name === 'read_research_local'
+          && call.invoked && call.terminal && call.messageObserved && call.feedbackIsError === false);
       const intactResearchStop = input.retainStoppedResearchHistory && signal.aborted && active.failure?.code === 'agent_cancelled'
         && stopped && active.queueCleared && !record.unusable && !record.historyFailure && !!record.memory
         && stoppedLeaf?.type === 'message' && stoppedLeaf.message.role === 'assistant'

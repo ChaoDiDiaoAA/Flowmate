@@ -87,7 +87,7 @@ type EventObservation = { view: EventViewState; wanted: boolean; opening: boolea
   pendingWake: RuntimeEventsWake | null; snapshot: RunSnapshot | null; tools: readonly RuntimeToolView[];
   nextToolId: number | null; toolsExpanded: boolean; toolsLoading: boolean;
   snapshotError: boolean; toolsError: boolean; toolsVerified: boolean };
-type Notice = { tone: 'good' | 'bad' | 'info'; message: string } | null;
+type Notice = { tone: 'good' | 'bad' | 'info'; message: string; pendingStop?: boolean } | null;
 type ProfileDraft = { displayName: string; theme: 'system' | 'light' | 'dark' };
 const runtimeLimitFields = [
   { key: 'maxModelCalls', label: '模型请求数', ...RUNTIME_CONFIG.ranges.maxModelCalls },
@@ -2505,6 +2505,7 @@ export function App() {
         void loadProductLists();
         if (workspaceRef.current?.jobId) void loadTaskDetails(workspaceRef.current.jobId);
         if (activeAgentRunIdRef.current === event.runId) {
+          setNotice(current => current?.pendingStop ? null : current);
           activeAgentRunIdRef.current = null;
           activeChatSessionId.current = null;
           activeChatTurnId.current = null;
@@ -3141,6 +3142,7 @@ export function App() {
       : turn));
     if (finished) {
       if (activeChatTurnId.current === turnId || activeAgentRunIdRef.current === accepted.data.runId) {
+        setNotice(current => current?.pendingStop ? null : current);
         setBusy(false);
         setCancelPending(false);
         activeAgentRunIdRef.current = null;
@@ -3307,7 +3309,7 @@ export function App() {
     setCancelPending(true);
     if (runId === null) {
       agentStopRequested.current = true;
-      setNotice({ tone: 'info', message: '已请求停止，正在等待原请求反馈。' });
+      setNotice({ tone: 'info', pendingStop: true, message: '已请求停止，正在等待原请求反馈。' });
       return;
     }
     await requestAgentCancellation(runId);
@@ -3317,12 +3319,13 @@ export function App() {
     if (invoiceFormRef.current?.runId === runId) publishInvoiceForm(cancelInvoiceFormRun(invoiceFormRef.current));
     setCancelPending(true);
     const result = await window.flowmate.cancelRun(runId);
+    if (activeAgentRunIdRef.current !== runId) return;
     if (!result.ok) {
       setCancelPending(false);
       setNotice({ tone: 'bad', message: errorMessage(result) });
       return;
     }
-    setNotice({ tone: 'info', message: result.data.accepted
+    setNotice({ tone: 'info', pendingStop:result.data.accepted, message: result.data.accepted
       ? '已提交停止请求，正在等待确认。'
       : '回复已经结束，已保存的结果显示在对话里。' });
   }
@@ -3557,6 +3560,9 @@ export function App() {
         </section></>}
         {openVikingVisited && <div hidden={page !== 'openviking'}>
           <OpenVikingManagementPanel active={page === 'openviking'} sidebar={openVikingSidebar}
+            memoryContext={{ ready:Boolean(state?.ready), hostEpoch:workspaceHostEpoch.current,
+              sessionId:selectedSessionId ?? workspace?.sessionId ?? null,
+              onWorkspace:()=>void navigate('chats'), onNewChat:()=>setCreatingChat(true) }}
             onOpenFollowup={() => setOpenVikingChatOpen(false)}
             onBack={openVikingFromMemory ? () => void returnToMemorySettings() : undefined} />
         </div>}
