@@ -95,7 +95,14 @@ function Settings({csrf}:{csrf:string}){
   }
   if(denied)return <p role="alert">模型配置不可访问。</p>;
   return <section aria-label="用途配置" className="profile-probe">
-    <h2>模型连接</h2>
+    <div className="task-tabs" role="group" aria-label="模型用途">
+      {([['chat','普通模型'],['execution','评测执行模型'],['scoring','评分模型']] as const).map(([id,label])=>
+        <button type="button" key={id} aria-pressed={purpose===id} onClick={()=>{
+          if(purpose!==id){reset();setPurpose(id)}
+        }}>{label}</button>)}
+    </div>
+    <h2>配置连接与思考强度</h2>
+    <p>当前配置 {names[purpose]}。推理选项沿用已授权的模型配置。</p>
     <label>用途<select value={purpose} onChange={e=>{reset();setPurpose(profile.shape.purpose.parse(e.target.value));}}>
       {Object.entries(names).map(([key,label])=><option key={key} value={key}>{label}</option>)}
     </select></label>

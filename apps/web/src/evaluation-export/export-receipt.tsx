@@ -20,13 +20,16 @@ function Receipt({csrf,executionId,reportVersion,target,operationId,rememberOper
     const path='/api/v1/evaluations/'+encodeURIComponent(executionId)+'/exports';
     try{
       if(!operation)key.current||=crypto.randomUUID();
-      const response=operation?await fetch(path+'/'+encodeURIComponent(operation)):await fetch(path,{
+      const request:RequestInit={cache:'no-store',redirect:'error',signal:AbortSignal.timeout(15000)};
+      const response=operation?await fetch(path+'/'+encodeURIComponent(operation),request):await fetch(path,{
+        ...request,
         method:'POST',headers:{'Content-Type':'application/json','X-Flowmate-CSRF':csrf,'Idempotency-Key':key.current},
         body:JSON.stringify({reportVersion,target})});
-      const data=await response.json();
       if(!mounted.current)return;
       if([401,403,404].includes(response.status)){setDenied(true);setOperation(undefined);return;}
       if(!response.ok){setMessage(response.status>=500?messages.unknown:'未获准导出，请核对报告版本、目标和脱敏结果。');return;}
+      const data=await response.json();
+      if(!mounted.current)return;
       if(operation){setMessage(messages[data.state as keyof typeof messages]??messages.unknown);return;}
       if(typeof data.operationId!=='string'||!data.operationId)throw Error();
       setOperation(data.operationId);setMessage(messages.pending);rememberOperation(data.operationId);
