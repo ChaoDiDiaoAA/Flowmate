@@ -9,15 +9,19 @@ export type AssistantPort={
   query(address:Address,key:string,signal:AbortSignal):Promise<Accepted|null>;
   subscribe(address:Address,run:number,after:number,signal:AbortSignal):AsyncIterable<Frame>;
 };
-type Turn={question:string;reply:string;tools:string[];key:string;receipt?:Accepted;after:number;done:boolean};
+type Turn={question:string;reply:string;tools:string[];key:string;receipt?:Accepted;after:number;done:boolean;sends:number;duplicates:number};
 type Thread={draft:string;turns:Turn[];expanded:boolean;notice:string};
 const blank=():Thread=>({draft:'',turns:[],expanded:false,notice:''});
-const unavailable=(error:unknown)=>error instanceof Error&&['401','403','404'].includes(error.message);
+const unavailable=(error:unknown)=>['401','403','404'].includes(error instanceof Error?error.message:String(error));
 
 export function BoundComposer({address,scope,port}:{address:Address|null;scope:string;port:AssistantPort}){
-  const threads=useRef(new Map<string,Thread>());
   if(!address)return <p>请先在工作区打开会话。</p>;
-  const key=JSON.stringify([scope,address.folderId,address.sessionId]);
+  return <ScopedThreads key={scope} address={address} port={port}/>;
+}
+
+function ScopedThreads({address,port}:{address:Address;port:AssistantPort}){
+  const threads=useRef(new Map<string,Thread>());
+  const key=JSON.stringify([address.folderId,address.sessionId]);
   return <ThreadView key={key} identity={key} threads={threads.current} address={address} port={port}/>;
 }
 
@@ -25,6 +29,7 @@ function ThreadView({identity,threads,address,port}:{identity:string;threads:Map
   const thread=useRef<Thread>(threads.get(identity)??blank());
   const [,redraw]=useState(0);
   const controller=useRef<AbortController|null>(null);
+  const resume=useRef<HTMLDialogElement>(null);
   const [waiting,setWaiting]=useState(false);
   const [denied,setDenied]=useState(false);
   function render(){
@@ -40,6 +45,7 @@ function ThreadView({identity,threads,address,port}:{identity:string;threads:Map
     setWaiting(true);current.notice='';
     try{
       if(!turn.receipt){
+        if(send)turn.sends++;
         const receipt=send?await port.send(address,turn.key,turn.question,signal):await port.query(address,turn.key,signal);
         if(signal.aborted)return;
         if(!receipt||receipt.sessionId!==address.sessionId)throw Error('unknown');
@@ -50,7 +56,7 @@ function ThreadView({identity,threads,address,port}:{identity:string;threads:Map
       for await(const event of port.subscribe(address,runId,turn.after,signal)){
         if(signal.aborted)return;
         if(event.sessionId!==address.sessionId||event.folderId!==address.folderId||event.runId!==runId)throw Error('unknown');
-        if(event.sequence<=turn.after)continue;
+        if(event.sequence<=turn.after){turn.duplicates++;continue;}
         if(event.sequence!==turn.after+1)break;
         turn.after=event.sequence;
         if(event.kind==='tool')turn.tools.push(event.text);
@@ -61,7 +67,8 @@ function ThreadView({identity,threads,address,port}:{identity:string;threads:Map
       }
       if(!turn.done&&!signal.aborted){
         const saved=await port.query(address,turn.key,signal);
-        if(!saved||saved.runId!==runId||saved.inputId!==turn.receipt.inputId)throw Error('unknown');
+        if(signal.aborted)return;
+        if(!saved||saved.sessionId!==address.sessionId||saved.runId!==runId||saved.inputId!==turn.receipt.inputId)throw Error('unknown');
         current.notice='回复尚未完整，请继续读取原运行。';
       }
     }catch(error){
@@ -72,7 +79,10 @@ function ThreadView({identity,threads,address,port}:{identity:string;threads:Map
       }
       current.notice='结果尚未核实，请查原请求。';
     }finally{
-      if(controller.current===request){controller.current=null;setWaiting(false);if(!signal.aborted)render();}
+      if(controller.current===request){
+        controller.current=null;setWaiting(false);
+        if(!signal.aborted&&thread.current===current)render();
+      }
     }
   }
   useEffect(()=>{
@@ -90,11 +100,31 @@ function ThreadView({identity,threads,address,port}:{identity:string;threads:Map
       </details>}
     </article>)}
     <p role="status">{current.notice}</p>
-    {last&&!last.done&&!waiting&&<button type="button" onClick={()=>void follow(last,false)}>查原请求</button>}
+    {last&&!last.done&&!waiting&&<>
+      <button type="button" onClick={()=>{
+        if(last.receipt)resume.current?.showModal();
+        else void follow(last,false);
+      }}>{last.receipt?'继续接收回答':'查原请求'}</button>
+      {last.receipt&&<dialog className="resume-answer" aria-label="继续接收回答" ref={resume} closedby="any">
+        <span>正在重连</span>
+        <button type="button" aria-label="关闭重连窗口" onClick={()=>resume.current?.close()}>×</button>
+        <h3>继续接收回答</h3>
+        <p>沿用上次输入编号与最后事件序号，恢复后仅补齐缺失消息。</p>
+        <dl>
+          <div><dt>会话</dt><dd>S{address.sessionId}</dd></div>
+          <div><dt>发送次数</dt><dd>{last.sends} 次</dd></div>
+          <div><dt>重复消息</dt><dd>{last.duplicates} 条</dd></div>
+        </dl>
+        <footer>
+          <button type="button" onClick={()=>resume.current?.close()}>关闭</button>
+          <button type="button" onClick={()=>{resume.current?.close();void follow(last,false);}}>查回回答</button>
+        </footer>
+      </dialog>}
+    </>}
     <form onSubmit={event=>{
       event.preventDefault();
       if(!current.draft.trim()||controller.current||last&&!last.done)return;
-      const turn={key:crypto.randomUUID(),question:current.draft,reply:'',tools:[],after:0,done:false};
+      const turn={key:crypto.randomUUID(),question:current.draft,reply:'',tools:[],after:0,done:false,sends:0,duplicates:0};
       current.turns.push(turn);current.draft='';render();void follow(turn,true);
     }}>
       <label>消息<textarea aria-label="消息" value={current.draft} rows={3} maxLength={22000}

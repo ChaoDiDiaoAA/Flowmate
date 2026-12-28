@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { folderInput, type FolderReceipt, type PrivateFolder } from '../../../contracts/src/private-folder.ts';
 import './folders.css';
 
@@ -6,7 +6,12 @@ export type FolderPort = {
   list(signal: AbortSignal): Promise<PrivateFolder[]>;
   save(key: string, name: string, target?: PrivateFolder): Promise<FolderReceipt>;
 };
-type Props = { port: FolderPort; initial?: number; changeFolder?(id: number): void; children?(item: PrivateFolder): ReactNode };
+type Props = {
+  port: FolderPort;
+  initial?: number;
+  changeFolder?(id: number): void;
+  children?(item: PrivateFolder, invalidate: (id: number) => void): ReactNode;
+};
 
 export function FolderSelector({ port, initial, changeFolder, children }: Props) {
   const [items, setItems] = useState<PrivateFolder[]>([]);
@@ -22,6 +27,18 @@ export function FolderSelector({ port, initial, changeFolder, children }: Props)
   const editor = useRef<HTMLInputElement>(null);
   const active = items.find(item => item.id === selected);
   const target = items.find(item => item.id === editing);
+
+  useLayoutEffect(() => {
+    if (editing === undefined || target) return;
+    setEditing(undefined); setName(''); intent.current = null;
+  }, [editing, target]);
+
+  function invalidate(id: number) {
+    if (!mounted.current) return;
+    setItems(previous => previous.filter(row => row.id !== id));
+    setSelected(previous => previous === id ? undefined : previous);
+    void refresh();
+  }
 
   function select(id: number | undefined) {
     setSelected(id);
@@ -40,7 +57,7 @@ export function FolderSelector({ port, initial, changeFolder, children }: Props)
       setSelected(previous => page.some(row => row.id === previous) ? previous : page[0]?.id);
     } catch {
       if (read.signal.aborted) return;
-      setItems([]); select(undefined); setNotice('目录不可用，请重新检查登录状态。');
+      setItems([]); select(undefined); setNotice('目录不可用，请重新检查访问权限。');
     } finally { if (!read.signal.aborted) setLoading(false); }
   }
   useEffect(() => {
@@ -71,7 +88,7 @@ export function FolderSelector({ port, initial, changeFolder, children }: Props)
       if (!mounted.current) return;
       const status = error instanceof Error ? error.message : '';
       if (status === '401' || status === '403' || status === '404') {
-        setItems([]); select(undefined); setNotice('无法读取目录，请重新登录。');
+        setItems([]); select(undefined); setNotice('无法读取目录，请重新检查访问权限。');
       } else if (status === '412') {
         await refresh(); setNotice('目录已更新，请核对名称后再保存。');
       } else setNotice(status === '409' ? '该名称已存在，请换一个名称。' : '保存结果待确认，请重试原操作。');
@@ -96,6 +113,6 @@ export function FolderSelector({ port, initial, changeFolder, children }: Props)
       }}>改名</button>
     </li>)}</ul>
     {!loading && !items.length && !notice && <p>还没有文件夹。新建后可在此整理个人会话。</p>}
-    {active && children && <div key={active.id}>{children(active)}</div>}
+    {active && children && <div key={active.id}>{children(active, invalidate)}</div>}
   </section>;
 }

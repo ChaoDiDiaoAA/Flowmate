@@ -6,7 +6,7 @@ export function MessageBlocks({answer,revealSource}:{answer:Answer;revealSource:
   return <article className="answer-history" aria-label={answer.role==='assistant'?'历史回答':'历史提问'}>
     {answer.role==='assistant'&&<p>{answer.model??'模型未记录'} · {answer.usage?answer.usage.totalTokens+' Token':'用量未记录'} · {time(answer.elapsedMs)}</p>}
     <time dateTime={answer.createdAt}>{new Date(answer.createdAt).toLocaleString('zh-CN')}</time>
-    {!answer.blocks.length&&<p>正文不可用。</p>}
+    {!answer.blocks.length&&<p role="status">正文不可用。</p>}
     {answer.blocks.map((block,i)=>{
       switch(block.kind){
         case 'table':return <div key={i} className="answer-table"><table><caption>{block.text??'原始数据'}</caption>

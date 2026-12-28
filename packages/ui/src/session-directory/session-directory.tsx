@@ -66,6 +66,7 @@ export function SessionDirectory({port,open,unbind,referenceIds=[],message}:{
     try{
       const data=await port.detail(item.sessionId,signal);
       if(signal.aborted)return;
+      if(data.session.sessionId!==item.sessionId)throw Error('404');
       if(activate&&!data.session.archived)open(data.session.sessionId);
       else setDetail(data);
     }catch(error){if(!signal.aborted)failure(error);}
@@ -77,6 +78,11 @@ export function SessionDirectory({port,open,unbind,referenceIds=[],message}:{
   }
   async function commit(command:Command){
     if(active.current)return;
+    if(command.kind==='branch'&&(!message||message.sessionId!==command.item?.sessionId||
+      message.messageId!==command.body?.messageId)){
+      setEditing(undefined);setTitle('');setNotice('原消息已变化，请重新选择。');
+      return;
+    }
     active.current=true;setBusy(true);setNotice('');
     const operation=pending??{command,key:crypto.randomUUID()};
     try{
