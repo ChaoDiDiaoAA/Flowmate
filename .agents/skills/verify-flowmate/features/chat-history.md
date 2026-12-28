@@ -23,3 +23,7 @@
 ## Gotchas
 
 2026-12-15 在 Node.js 24.23.0、Bun 1.4.4 下通过。截图保留于本次输出目录及 `test-results/wave0-9f1ob84s/proof/chat-history.png`。截图展示路径中的一个状态，停止与重启保证由完整测试断言证明。测试不读取正式用户数据库。
+
+## W12 目录和回答
+
+运行[会话组件](../../../../tests/contracts/session-view.integration.test.ts)和[消息回放](../../../../tests/workspace/message-replay.integration.test.ts)。切换目录后检查草稿只属于原会话。恢复时按原事件序号呈现回答，读取历史不得重发。原消息变化后拒绝沿用旧分支。另用上方桌面配方验证重启续聊。

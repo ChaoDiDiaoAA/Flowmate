@@ -13,6 +13,8 @@ description: "在 Windows 上复用 Flowmate 现有 Electron 测试，验证桌�
 
 需要 Windows x64、Node.js 24、Bun 1.4.5、已按锁文件安装的依赖和 Electron。直接使用本机默认 Bun。复验前确认所用版本。缺失依赖时按 [开发指南](../../../docs/public/development.zh-CN.md)处理，不自动切换包管理器或升级依赖。
 
+W12 的[共享组件配方](features/README.md#w12)分别检查组件、实际桌面和静态回放。桌面配方使用受控模型。审批回执使用独立测试库，禁止向企业平台送审。
+
 ## Launch
 
 ```powershell
