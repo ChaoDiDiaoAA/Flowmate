@@ -5,7 +5,7 @@ const message={confirmed:'结果已送达',sent:'等待送达',unknown:'送达�
 export function DeliveryReceipt({target,port}:{target:DeliveryTarget;port:DeliveryPort}){
   const {item,connection,generation,revision,address}=target;
   return <Receipt key={JSON.stringify([connection.workspaceId,generation,revision,address.workId,address.sessionId,
-    address.attemptId,item.requestId,item.nativeSubmissionId,item.state])} target={target} port={port}/>;
+    address.attemptId,item.requestId,item.nativeSubmissionId,item.itemId,item.participant,item.state,item.attempts,item.blockedReason])} target={target} port={port}/>;
 }
 function Receipt({target,port}:{target:DeliveryTarget;port:DeliveryPort}){
   const {item}=target;
@@ -20,7 +20,9 @@ function Receipt({target,port}:{target:DeliveryTarget;port:DeliveryPort}){
     finally{setBusy(false);running.current=false;}
   }
   return <article>
+    <p>原事项 W{target.address.workId} · 尝试 {target.address.attemptId}</p>
     <h3>原提交 {item.nativeSubmissionId} · 已尝试 {item.attempts} 次</h3>
+    {state==='confirmed' && <p>原投递已查回。无需再次投递，原预算保持不变。</p>}
     <p role="status">{busy?'正在核对原结果…':message[state]}</p>
     {item.blockedReason==='size_limit'&&<p>原文超过送达上限，仍保存在原生历史中。</p>}
     {state==='retryable'&&<>

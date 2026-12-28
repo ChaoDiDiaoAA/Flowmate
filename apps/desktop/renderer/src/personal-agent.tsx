@@ -264,7 +264,8 @@ function CloudPersonalWorkspace(props: Props) {
   return <>
     {!workspaceAvailable && <PersonalWorkspaceBar location={props.location} disabled={busy} workbench={props.workbench} />}
     {!workspaceAvailable && <section className="page-content personal-agent-page personal-connect-page" aria-label="发票事项工作区">
-      <header className="invoice-work-header"><div><h1>连接云端工作区</h1><p>通过 SSH 连接查看和办理云端事项。</p></div></header>
+      <header className="invoice-work-header"><div><h1>连接云端工作区</h1>
+        <p>执行位置为 Docker 自托管。通过 SSH 连接自己的实例。切换工作区不会迁移事项、队列或回执。</p></div></header>
       <p className="notice personal-cloud-state" role="status">{busy || !checkedConnection ? '正在连接云端工作区…'
         : workspaceMismatch ? '请先断开与保存工作区不匹配的连接。' : '尚未连接。连接后可读取对应工作区的事项。'}</p>
       <section className="personal-connection-settings" aria-label="云端连接设置" aria-busy={busy || !checkedConnection}>
@@ -349,6 +350,7 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
   const [error, setError] = useState<string | null>(null), [message, setMessage] = useState<string | null>(null);
   const [receiptMissing, setReceiptMissing] = useState(false);
   const generation = useRef(0), itemGeneration = useRef(0), taskGeneration = useRef(0);
+  const connectionEpoch = useRef(0);
   const operation = useRef(false), goalInput = useRef<HTMLTextAreaElement>(null);
 
   function persist(change: Partial<PersonalDraft>): boolean {
@@ -507,7 +509,9 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
       if (entrySection !== 'timeline' && target && target.workId === draftRef.current.selectedWorkId)
         void readItem(target.itemId, false, target.documentRef);
     }
-    return () => { generation.current++; itemGeneration.current++; taskGeneration.current++; };
+    setDesktopRebound(null); setBrowserRebound(null);
+    setSelectedDesktop(null); setSelectedBrowser(null);
+    return () => { connectionEpoch.current++; generation.current++; itemGeneration.current++; taskGeneration.current++; };
   }, [props.ready, props.hostEpoch]);
   const reviewing = Boolean(props.review);
   const wasReviewing = useRef(reviewing);
@@ -652,9 +656,11 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
   }
   async function submit(raw: unknown) {
     if (!props.ready || draftRef.current.pending || draftError) return null;
+    const epoch = connectionEpoch.current;
     let command = capturePersonalWrite(raw); if (!command) throw Error('发票请求内容不完整或超过上限。');
     if (cloud) {
       const prepared = await prepareCloudPersonalWrite(window.flowmate.cloudDesktop, cloud, command);
+      if (epoch !== connectionEpoch.current) return null;
       if (!prepared.ok) {
         setError('发票资料上传尚未确认，未提交本次操作。已保留草稿。');
         return null;
@@ -663,6 +669,7 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
     }
     if (!persist({ pending: command })) return null;
     const result = await executePersonalWrite(personal, command);
+    if (epoch !== connectionEpoch.current) return null;
     if (result.ok) return await acceptReceipt(result.data) ? result.data : null;
     if (['input_invalid', 'state_conflict', 'source_invalid', 'invoice_work_closed', 'invoice_work_busy'].includes(result.error.code)) persist({ pending: null });
     if (cloud && draftRef.current.pending) setError('提交结果待确认。请检查原回执，草稿已保留。');
@@ -671,6 +678,7 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
     return null;
   }
   async function decideDesktopAction(action: DesktopActionView, decision: 'approve' | 'reject') {
+    const epoch = connectionEpoch.current;
     if (!work || !selectedItem || (decision === 'approve' ? !action.canDecide : !action.canReject)
       || action.workId !== work.workId || action.itemId !== selectedItem.itemId) return;
     const receipt = await submit({ type: 'invoice_work_desktop_decide', input: { workId: action.workId, itemId: action.itemId,
@@ -678,11 +686,14 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
       ...(decision === 'approve' ? { confirmedAction: action.action, confirmedTarget: action.target } : {}) } });
     if (decision !== 'approve' || action.resumeOriginal || !receipt || !('proposalId' in receipt)) return;
     const current = need(await personal.invoiceWorks.get({ view: 'work', workId: action.workId, limit: 1 }));
-    if (draftRef.current.selectedWorkId !== action.workId || current.work.status !== 'open') return;
+    if (epoch !== connectionEpoch.current || draftRef.current.selectedWorkId !== action.workId ||
+      current.work.workId !== action.workId || current.work.status !== 'open' ||
+      current.work.execution.attempt?.attemptId !== work.execution.attempt?.attemptId) return;
     await submit({ type: 'invoice_work_continue', input: { workId: action.workId, expectedRevision: current.work.revision,
       expectedAttemptId: current.work.execution.attempt?.attemptId ?? null, requestId: requestId() } });
   }
   async function decideBrowserRead(read: BrowserReadView, decision: 'approve' | 'reject') {
+    const epoch = connectionEpoch.current;
     if (!work || !selectedItem || (decision === 'approve' ? !read.canDecide : !read.canReject)
       || read.workId !== work.workId || read.itemId !== selectedItem.itemId) return;
     const receipt = await submit({ type: 'invoice_work_browser_decide', input: { workId: read.workId, itemId: read.itemId,
@@ -690,17 +701,26 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
       ...(decision === 'approve' ? { confirmedTarget: read.target } : {}) } });
     if (decision !== 'approve' || read.resumeOriginal || !receipt || !('proposalId' in receipt)) return;
     const current = need(await personal.invoiceWorks.get({ view: 'work', workId: read.workId, limit: 1 }));
-    if (draftRef.current.selectedWorkId !== read.workId || current.work.status !== 'open') return;
+    if (epoch !== connectionEpoch.current || draftRef.current.selectedWorkId !== read.workId ||
+      current.work.workId !== read.workId || current.work.status !== 'open' ||
+      current.work.execution.attempt?.attemptId !== work.execution.attempt?.attemptId) return;
     await submit({ type: 'invoice_work_continue', input: { workId: read.workId, expectedRevision: current.work.revision,
       expectedAttemptId: current.work.execution.attempt?.attemptId ?? null, requestId: requestId() } });
   }
   async function recover(retry = false) {
     const original = draftRef.current.pending; if (!original) return;
+    const epoch = connectionEpoch.current;
     const receipt = await recoverPersonalWrite(personal, original);
+    if (epoch !== connectionEpoch.current || draftRef.current.pending !== original) return;
     if (!receipt.ok) throw Error(invoiceWorkProblem(receipt.error));
     if (receipt.data) { await acceptReceipt(receipt.data); return; }
     setReceiptMissing(true); setMessage('没有找到已保存的回执，原请求和草稿仍保留。');
-    if (retry) { const result = await executePersonalWrite(personal, original); if (!result.ok) throw Error(invoiceWorkProblem(result.error)); await acceptReceipt(result.data); }
+    if (retry) {
+      const result = await executePersonalWrite(personal, original);
+      if (epoch !== connectionEpoch.current || draftRef.current.pending !== original) return;
+      if (!result.ok) throw Error(invoiceWorkProblem(result.error));
+      await acceptReceipt(result.data);
+    }
   }
   const wasConnected = useRef(props.ready);
   useEffect(() => {
@@ -712,6 +732,8 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
     listPosition.current = { workId, top: pageRef.current?.closest('main')?.scrollTop ?? 0 };
   }
   function resetSelection() {
+    setDesktopRebound(null); setBrowserRebound(null);
+    setSelectedDesktop(null); setSelectedBrowser(null);
     itemGeneration.current++; taskGeneration.current++;
     selectedItemRef.current = null; setSelectedItem(null); setOpeningItem(false); setTodos([]); setPeerReview(null);
     setDesktopActions([]); setDesktopCursor(null); setBrowserReads([]); setBrowserCursor(null); setDesktopOwner(null);
@@ -1114,10 +1136,13 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
                   && desktopRebound.hostEpoch === props.hostEpoch && desktopRebound.workspaceId === cloud ? desktopRebound.proposalId : null}
                 onDecision={(action, choice) => void operate(() => decideDesktopAction(action, choice))}
                 onRebind={(action, resume) => void operate(async () => {
+                  const epoch = connectionEpoch.current;
                   if (!selectedDesktop || selectedDesktop.workId !== action.workId || selectedDesktop.itemId !== action.itemId
                     || selectedDesktop.hostEpoch !== props.hostEpoch || selectedDesktop.workspaceId !== cloud) return;
                   need(await personal.invoiceWorks.rebindDesktopAction({ workId: action.workId, itemId: action.itemId, proposalId: action.proposalId,
                     confirmedAction: action.action, confirmedTarget: action.target, ...(resume ? { resume: true as const } : {}) }));
+                  if (epoch !== connectionEpoch.current || draftRef.current.selectedWorkId !== action.workId ||
+                    selectedItemRef.current?.itemId !== action.itemId) return;
                   setDesktopRebound(resume ? null : { workId: action.workId, itemId: action.itemId, proposalId: action.proposalId, hostEpoch: props.hostEpoch, workspaceId: cloud });
                   setMessage(resume ? '可以恢复原已批准的操作。' : '已确认窗口。选择继续可恢复原操作。'); await readItem(action.itemId);
                 })}
@@ -1131,10 +1156,13 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
                   && browserRebound.hostEpoch === props.hostEpoch && browserRebound.workspaceId === cloud ? browserRebound.proposalId : null}
                 onDecision={(read, choice) => void operate(() => decideBrowserRead(read, choice))}
                 onRebind={(read, resume) => void operate(async () => {
+                  const epoch = connectionEpoch.current;
                   if (!selectedBrowser || selectedBrowser.workId !== read.workId || selectedBrowser.itemId !== read.itemId
                     || selectedBrowser.hostEpoch !== props.hostEpoch || selectedBrowser.workspaceId !== cloud) return;
                   need(await personal.invoiceWorks.rebindBrowserRead({ workId: read.workId, itemId: read.itemId, proposalId: read.proposalId,
                     confirmedTarget: read.target, currentTarget: selectedBrowser.target, ...(resume ? { resume: true as const } : {}) }));
+                  if (epoch !== connectionEpoch.current || draftRef.current.selectedWorkId !== read.workId ||
+                    selectedItemRef.current?.itemId !== read.itemId) return;
                   setBrowserRebound(resume ? null : { workId: read.workId, itemId: read.itemId, proposalId: read.proposalId, hostEpoch: props.hostEpoch, workspaceId: cloud });
                   setMessage(resume ? '可以恢复原已批准的读取。' : '已确认标签页。选择继续可恢复原读取。'); await readItem(read.itemId);
                 })}

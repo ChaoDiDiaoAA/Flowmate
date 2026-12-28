@@ -208,8 +208,8 @@ export function PersonalConfiguration({ api, models, modelThinkingLevels, cloudW
         for (const ref of refs) {
           const result = await window.flowmate.cloudDesktop.uploadResource({ workspaceId: cloudWorkspaceId, ref });
           if (!live.current) return;
-          if (!result.ok) {
-            setError('无法同步所选规则或技能，请检查云端连接后重试。草稿已保留。');
+          if (!result.ok || result.data.workspaceId !== cloudWorkspaceId || resourceRefKey(result.data.ref) !== resourceRefKey(ref)) {
+            setError('无法同步所选规则或技能。草稿已保留。请核对自托管工作区和资源版本，确认无误后再次保存以续传。');
             return;
           }
         }

@@ -37,7 +37,9 @@ export function PersonalBrowserReads({ reads, cloud, disabled, selectedTarget, r
   if (!reads.length) return null;
   return <section aria-label="网页读取审批"><h4>网页读取</h4>{reads.map(read =>
     <article className="personal-todo" key={read.proposalId}>
+      {read.status === 'waiting' && read.canDecide && <h5>允许读取这次内容？</h5>}
       <p>允许访问：{read.target.origin}。包含同一站点的其他路径。</p>
+      {read.status === 'waiting' && <p>仅限本次读取，不允许点击、提交或付款。</p>}
       <p>共享的网址会去掉查询参数和片段。路径、标题和正文可能含有敏感信息，可能保存在{cloud ? '云端事项历史' : '本地事项历史'}并发送给所选模型服务。</p>
       <p>状态：{{ waiting: '待批准', approved: '已批准', rejected: '已拒绝', claimed: '正在读取', completed: '已读取', unknown: '结果待确认', invalidated: '已失效', revoked: '已撤销' }[read.status]}</p>
       {read.status === 'approved' && read.resumeOriginal && read.executionToolCallId === null && <>
