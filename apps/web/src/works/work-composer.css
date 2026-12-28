@@ -31,3 +31,12 @@
 @media (min-width: 760px) {
   .work-composer dl { grid-template-columns: repeat(2, max-content minmax(0, 1fr)); }
 }
+.work-composer .group-review { width:min(458px,100% - 32px); padding:22px; border-radius:22px; border:1px solid var(--fm-border,#c9d2df); color:inherit; background:var(--fm-surface,Canvas); max-height:88dvh; overflow:auto; box-sizing:border-box; box-shadow:0 20px 58px #131e3626; }
+.group-review::backdrop { background:#071b3855; }
+.group-review header { justify-content:space-between; color:var(--fm-accent,#0066cc); }
+.group-review header button { background:transparent; border:none; font-size:22px; }
+.group-review dl { padding:14px; border-radius:14px; background:var(--fm-hover,light-dark(#eef1f6,#20242d)); font-size:14px; row-gap:12px; }
+.group-review dd { min-width:0; text-align:right; font-weight:600; }
+.group-review footer { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.group-review footer button { min-height:44px; border:1px solid var(--fm-border,#c9d2df); color:inherit; background:transparent; border-radius:12px; }
+.group-review footer button:last-child { background:#0066cc; color:white; }

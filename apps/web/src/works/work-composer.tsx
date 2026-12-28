@@ -38,6 +38,7 @@ function GroupForm({ profile, csrf, documents, refreshProfile, storageKey }: Pro
     try { return readDraft(storageKey, profile.revision); } catch { return null; }
   });
   const [message, setMessage] = useState('');
+  const confirmation = useRef<HTMLDialogElement>(null);
   const [busy, setBusy] = useState(false);
   const [denied, setDenied] = useState(false);
   const active = useRef<AbortController | null>(null);
@@ -116,7 +117,7 @@ function GroupForm({ profile, csrf, documents, refreshProfile, storageKey }: Pro
   return <form className="work-composer" aria-label="新建事项" onSubmit={event => {
     event.preventDefault();
     if (!draft.pending && !busy && !blocked && selected.size && draft.goal.trim())
-      void send({ ...draft, revision: profile.revision });
+      confirmation.current?.showModal();
   }}>
     <header><h2>新建事项</h2><span>已选 {selected.size} 张</span></header>
     <WorkProfileSummary profile={profile} />
@@ -136,6 +137,26 @@ function GroupForm({ profile, csrf, documents, refreshProfile, storageKey }: Pro
         <button type="submit" disabled={!draft.goal.trim() || !selected.size || !!blocked}>确认创建事项</button>
       </div>
     </fieldset>
+    <dialog className="group-review" ref={confirmation} aria-labelledby="group-heading">
+      <header><strong>批量事项</strong><button type="button" aria-label="关闭窗口" onClick={()=>confirmation.current?.close()}>×</button></header>
+      <h2 id="group-heading">新建票据事项</h2>
+      <p>核对目标、票组和助手设置。创建后，原事项沿用这一版预算。</p>
+      <dl>
+        <dt>目标</dt><dd>{draft.goal}</dd>
+        <dt>已选票据</dt><dd>{selected.size} 张 · 不重复</dd>
+        <dt>模型</dt><dd>{profile.model}</dd>
+        <dt>调用预算</dt><dd>{profile.budget} 次</dd>
+        <dt>子任务上限</dt><dd>{profile.childLimit} 个</dd>
+      </dl>
+      <footer>
+        <button type="button" onClick={()=>confirmation.current?.close()}>返回修改</button>
+        <button type="button" disabled={busy||!!draft.pending||!!blocked||!draft.goal.trim()||!selected.size}
+          onClick={()=>{
+            confirmation.current?.close();
+            void send({ ...draft, revision: profile.revision });
+          }}>确认创建</button>
+      </footer>
+    </dialog>
     {draft.pending && <button type="button" disabled={busy} onClick={() => void send(draft)}>查询原回执</button>}
     <p role="status">{message || (draft.pending ? '原请求待确认。' : '')}</p>
   </form>;
