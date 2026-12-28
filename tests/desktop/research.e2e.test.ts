@@ -33,6 +33,7 @@ test('research browsing keeps two research drafts and the ordinary conversation 
     const page = await app.firstWindow();
     const composer = page.getByRole('textbox', { name: '消息输入框', exact: true });
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await page.getByRole('dialog', { name: '新建对话' }).getByRole('button', { name: '创建并打开' }).click();
     await composer.fill('普通会话草稿');
     await expect.poll(() => page.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({
       ok: true, data: { sessionId: expect.any(Number) },
@@ -73,14 +74,14 @@ test('research browsing keeps two research drafts and the ordinary conversation 
     await expect(composer).toBeHidden();
     await page.getByRole('button', { name: '研究会话', exact: true }).click();
     await expect(composer).toHaveValue('研究 B 的待发草稿');
-    await nav.getByRole('button', { name: '工作区', exact: true }).click();
+    await nav.getByRole('button', { name: '原件工作台', exact: true }).click();
     await expect(composer).toHaveValue('普通会话草稿');
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toEqual(expected);
     const tasks = await page.evaluate(() => window.flowmate.listResearchTasks());
     expect(tasks).toMatchObject({ ok: true, data: { items: [{ currentRunId: null }, { currentRunId: null }] } });
     const linked = page.locator('.sidebar-chat').filter({ hasText: '研究 B 的问题' });
     const linkedSessionId = await linked.getAttribute('data-session-id');
-    await nav.getByRole('button', { name: '会话', exact: true }).click();
+    await nav.getByRole('button', { name: '工作区', exact: true }).click();
     await page.locator(`.chat-directory-row[data-session-id="${linkedSessionId}"] .chat-directory-open`).click();
     await page.getByRole('button', { name: '打开关联研究', exact: true }).click();
     await expect(page.getByRole('region', { name: '研究跟进', exact: true })).toContainText('研究 B 的问题');
@@ -217,8 +218,9 @@ test('research restores unfinished steps after relaunch and acquires them only a
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').hold(1, 'query_research_task'));
     await page.reload();
     await expect.poll(() => app!.evaluate(() => Reflect.get(globalThis, 'contextReadGate').held.length)).toBe(1);
-    await page.getByRole('button', { name: '会话', exact: true }).click();
+    await page.getByRole('button', { name: '工作区', exact: true }).click();
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await page.getByRole('dialog', { name: '新建对话' }).getByRole('button', { name: '创建并打开' }).click();
     const independentDraft = 'Keep this new conversation independent of restored research.';
     await page.getByRole('textbox', { name: '消息输入框', exact: true }).fill(independentDraft);
     await app.evaluate(() => Reflect.get(globalThis, 'contextReadGate').release(0));
@@ -544,7 +546,7 @@ test('research desktop creates and confirms a plan, reads local evidence, export
     const taskWeb = page.getByRole('switch', { name: '网页搜索', exact: true });
     await expect(taskWeb).toBeEnabled();
     await expect(taskWeb).not.toBeChecked();
-    await page.getByRole('button', { name: '会话', exact: true }).click();
+    await page.getByRole('button', { name: '工作区', exact: true }).click();
     await page.locator(`.chat-directory-row[data-session-id="${task.sessionId}"] .chat-directory-open`).click();
     await page.getByRole('region', { name: '会话回看', exact: true }).getByRole('button', { name: '继续对话', exact: true }).click();
     await page.getByRole('textbox', { name: '消息输入框', exact: true }).fill('Summarize saved constraints without changing the plan.');
@@ -553,7 +555,8 @@ test('research desktop creates and confirms a plan, reads local evidence, export
     await expect(page.getByRole('button', { name: '停止', exact: true })).toHaveCount(0);
     await expect(page.locator('.chat-transcript')).toContainText('Explicit follow-up completed.', { timeout: 20000 });
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
-    await page.getByRole('button', { name: '会话', exact: true }).click();
+    await page.getByRole('dialog', { name: '新建对话' }).getByRole('button', { name: '创建并打开' }).click();
+    await page.getByRole('button', { name: '工作区', exact: true }).click();
     const disposable = page.locator('.chat-directory-row.selected');
     await expect(disposable).not.toHaveAttribute('data-session-id', String(task.sessionId));
     await disposable.locator('.chat-directory-open').click();

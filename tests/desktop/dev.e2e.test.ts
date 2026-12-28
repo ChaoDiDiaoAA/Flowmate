@@ -72,6 +72,7 @@ it('dev rebuilds Main and Preload only after stopping the real Host, and SIGINT 
     browserRef.current = await chromium.connectOverCDP(`http://127.0.0.1:${address.port}`);
     const page = browserRef.current.contexts()[0]!.pages()[0]!;
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await page.getByRole('dialog', { name: '新建对话' }).getByRole('button', { name: '创建并打开' }).click();
     await expect(page.getByTestId('main-content').getByRole('heading', { name: '工作台', exact: true })).toBeVisible();
     const input = page.getByRole('textbox', { name: '消息输入框', exact: true });
     await input.click(); await expect(input).toBeFocused();

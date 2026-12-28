@@ -81,7 +81,7 @@ it('ordinary desktop Send executes SDK tools, freezes each Run directory, restor
     checkpoint = 'ready invoice view and directory tools';
     const nav = page.getByRole('navigation', { name: '工作区导航' });
     await page.locator('.rail').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor({ timeout: 20_000 });
-    await nav.getByRole('button', { name: '会话', exact: true }).click();
+    await nav.getByRole('button', { name: '工作区', exact: true }).click();
     const before = await page.evaluate(() => window.flowmate.readWorkspace());
     expect(await page.getByRole('button', { name: '新建本地任务', exact: true }).count()).toBe(0);
     await app.evaluate(({ dialog }, directory) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [directory] }); }, directoryA);
@@ -94,7 +94,7 @@ it('ordinary desktop Send executes SDK tools, freezes each Run directory, restor
     expect(await page.evaluate(() => window.flowmate.queryNativeTools())).toMatchObject({ ok: true,
       data: expect.arrayContaining([expect.objectContaining({ name: 'powershell', available: true })]),
     });
-    await nav.getByRole('button', { name: '会话', exact: true }).click();
+    await nav.getByRole('button', { name: '工作区', exact: true }).click();
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toEqual(before);
     expect(await page.evaluate(() => window.flowmate.listSessions())).toMatchObject({ ok: true, data: { items: [] } });
     expect(requests).toHaveLength(0);
@@ -129,7 +129,7 @@ it('ordinary desktop Send executes SDK tools, freezes each Run directory, restor
     expect(sessions.data.items).toHaveLength(1);
     expect(sessions.data.items[0]).not.toHaveProperty('toolProfile');
     await app.evaluate(({ dialog }, directory) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [directory] }); }, directoryB);
-    await nav.getByRole('button', { name: '会话', exact: true }).click();
+    await nav.getByRole('button', { name: '工作区', exact: true }).click();
     await revealDirectory();
     await page.getByRole('button', { name: '选择目录', exact: true }).click();
     await expect(workingDirectory).toContainText(directoryB);
@@ -143,7 +143,7 @@ it('ordinary desktop Send executes SDK tools, freezes each Run directory, restor
     expect(JSON.stringify(requests.at(-1)!.messages)).toContain('Native tools completed.');
     const requestCount = requests.length;
     await page.reload();
-    await nav.getByRole('button', { name: '会话', exact: true }).click();
+    await nav.getByRole('button', { name: '工作区', exact: true }).click();
     await page.locator(`.chat-directory-row[data-session-id="${sessionId}"] .chat-directory-open`).click();
     await page.getByRole('region', { name: '会话回看', exact: true }).getByText('Second directory verified.', { exact: true }).waitFor();
     expect(requests).toHaveLength(requestCount);
@@ -165,7 +165,7 @@ it('ordinary desktop Send executes SDK tools, freezes each Run directory, restor
     const stoppedSession = await page.evaluate(id => window.flowmate.querySession(id), sessionId);
     if (!stoppedSession.ok || stoppedSession.data.availability !== 'unusable') throw new Error('The stopped fixture Session must be unusable.');
     await page.reload();
-    await nav.getByRole('button', { name: '会话', exact: true }).click();
+    await nav.getByRole('button', { name: '工作区', exact: true }).click();
     const stoppedRow = page.locator(`.chat-directory-row[data-session-id="${sessionId}"] .session-record-status`);
     await stoppedRow.waitFor({ state: 'visible' });
     expect(await stoppedRow.textContent()).toContain('无法继续');
@@ -175,10 +175,11 @@ it('ordinary desktop Send executes SDK tools, freezes each Run directory, restor
     await expect(page.getByRole('textbox', { name: '消息输入框', exact: true })).toBeHidden();
     checkpoint = 'bounded model calls with visible cause and no unsafe-chat banner';
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await page.getByRole('dialog', { name: '新建对话' }).getByRole('button', { name: '创建并打开' }).click();
     const budgetSessions = await page.evaluate(() => window.flowmate.listSessions());
     if (!budgetSessions.ok) throw new Error('Budget Session unavailable');
     const budgetSessionId = budgetSessions.data.items.find(item => item.sessionId !== sessionId)!.sessionId;
-    await nav.getByRole('button', { name: '会话', exact: true }).click();
+    await nav.getByRole('button', { name: '工作区', exact: true }).click();
     await app.evaluate(({ dialog }, directory) => { dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [directory] }); }, directoryB);
     await revealDirectory();
     await page.getByRole('button', { name: '选择目录', exact: true }).click();

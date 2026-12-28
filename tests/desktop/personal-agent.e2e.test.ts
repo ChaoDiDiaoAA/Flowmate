@@ -659,7 +659,7 @@ test('Personal Agent creates only from its own module, recovers a lost receipt, 
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({ ok: true,
       data: { documentRef: selected.documentRef, jobId: selected.jobId, candidateRef: selected.candidateRef } });
     const workspaceNav = page.getByTestId('workspace-sidebar');
-    await workspaceNav.getByRole('button', { name: '工作区', exact: true }).click();
+    await workspaceNav.getByRole('button', { name: '原件工作台', exact: true }).click();
     const workbenchFollowup = page.getByRole('complementary', { name: '事项跟进', exact: true });
     await expect(workbenchFollowup).toContainText(documents[0]!.displayName);
     await expect(workbenchFollowup.getByRole('region', { name: '回执', exact: true })).toBeVisible();
@@ -1105,6 +1105,7 @@ test('a Personal Agent candidate uses an explicitly selected AgentSession for th
       data: { sessionId: null, jobId: item.jobId, candidateRef: item.candidateRef, documentRef: item.documentRef } });
     expect(await page.evaluate(() => window.flowmate.listSessions())).toEqual({ ok: true, data: original.sessions }); expect(requests).toHaveLength(2);
     await page.getByRole('button', { name: '新建对话', exact: true }).click();
+    await page.getByRole('dialog', { name: '新建对话' }).getByRole('button', { name: '创建并打开' }).click();
     await expect.poll(() => page.evaluate(async () => { const workspace = await window.flowmate.readWorkspace(); return workspace.ok && workspace.data.sessionId !== null; })).toBe(true);
     const selected = await page.evaluate(async () => { const workspace = await window.flowmate.readWorkspace();
       if (!workspace.ok || workspace.data.sessionId === null) throw Error('Expected an explicitly created foreground Session.');

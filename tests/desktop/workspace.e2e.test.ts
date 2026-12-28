@@ -25,7 +25,7 @@ it('P7 Workspace remains in shared navigation and preserves a null saved chat', 
     app = await electron.launch({ args: [resolve(import.meta.dirname, '../../out/main/index.js')], env, timeout: 30_000 });
     const page = await app.firstWindow();
     await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
-    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '原件工作台', exact: true }).click();
     await expect(page.getByTestId('workspace-page')).toBeVisible();
     const locations = page.getByRole('group', { name: '工作区位置', exact: true });
     const modes = page.getByRole('group', { name: '工作区右栏', exact: true });
@@ -38,7 +38,7 @@ it('P7 Workspace remains in shared navigation and preserves a null saved chat', 
     await expect(composer).toBeHidden();
     await modes.getByRole('button', { name: 'Agent Copilot', exact: true }).click();
     await expect(composer).toHaveValue('仅保存普通对话草稿');
-    await locations.getByRole('button', { name: '云端工作区', exact: true }).click();
+    await locations.getByRole('button', { name: '自托管工作区', exact: true }).click();
     await expect(page.getByRole('region', { name: '云端连接设置', exact: true }).getByLabel('SSH 主机')).toBeVisible();
     await locations.getByRole('button', { name: '本地工作区', exact: true }).click();
     await expect(composer).toHaveValue('仅保存普通对话草稿');
@@ -49,7 +49,7 @@ it('P7 Workspace remains in shared navigation and preserves a null saved chat', 
     const created = await page.evaluate(() => window.flowmate.createSession({ title: 'Saved, unselected chat' }));
     expect(created.ok).toBe(true);
     await page.reload();
-    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '原件工作台', exact: true }).click();
     await expect(page.getByTestId('workspace-summary')).not.toContainText('Saved, unselected chat');
     expect(await page.evaluate(async () => {
       const result = await window.flowmate.readWorkspace(); return result.ok ? result.data.sessionId : 'unavailable';
@@ -87,7 +87,7 @@ it('P7 historical hidden invoice material cannot become the current Workspace so
     await expect(page.getByRole('img', { name: '发票原件第 1 页', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '解析内容', exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({ ok: true, data: { documentRef: { id: 1, version } } });
-    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '原件工作台', exact: true }).click();
     await page.getByRole('tab', { name: '解析依据', exact: true }).click();
     await expect(page.locator('.workspace-blocks')).toContainText('Fixture block 1');
     await expect(page.locator('.workspace-blocks')).not.toContainText('Hidden invoice B source');
@@ -149,7 +149,7 @@ it('P7 sparse parsed pages are actual identities and unavailable original mappin
       return handlers.get('flowmate:restore-workspace')!({ sender: contents, senderFrame: contents.mainFrame }, { path: 'forged' });
     })).toMatchObject({ ok: false, error: { code: 'input_invalid' } });
     await page.reload();
-    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '原件工作台', exact: true }).click();
     await expect(page.getByRole('button', { name: '选用第 1 页', exact: true })).toBeDisabled();
     await page.getByRole('tab', { name: '解析依据', exact: true }).click();
     await expect(page.getByLabel('解析页码', { exact: true }).locator('option')).toHaveText(['第 2 页', '第 5 页']);
@@ -446,7 +446,7 @@ it('P7 real Workspace selects every saved field and line, pages sources, freezes
       if (!result.ok) throw new Error(JSON.stringify(result.error)); return result;
     })).toMatchObject({ ok: true });
     await page.reload();
-    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '原件工作台', exact: true }).click();
     const copilot = page.getByRole('complementary', { name: '助手', exact: true });
     await expect(copilot).toContainText('P7 saved chat');
     expect(await page.evaluate(() => window.flowmate.createSession({ title: 'Newer unselected chat' }))).toMatchObject({ ok: true });
@@ -654,7 +654,7 @@ it('P7 real Workspace selects every saved field and line, pages sources, freezes
       .toMatchObject({ kind: 'field', fieldPath: 'lines.0.taxRate' }); } finally { db.close(); }
     app = await electron.launch({ args: [resolve(import.meta.dirname, '../../out/main/index.js')], env, timeout: 30_000 });
     page = await app.firstWindow(); await page.getByTestId('workspace-sidebar').getByRole('button', { name: '发票', exact: true }).click(); await page.getByRole('heading', { name: '发票', exact: true }).waitFor();
-    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '原件工作台', exact: true }).click();
     await expect(page.getByRole('button', { name: '选择第 1 行 税率', exact: true })).toHaveAttribute('aria-pressed', 'true');
     await expect(page.getByRole('complementary', { name: '助手', exact: true })).toContainText('P7 saved chat');
     await expect(page.getByRole('complementary', { name: '助手', exact: true })).not.toContainText('Newer unselected chat');
@@ -723,7 +723,7 @@ it(`P7 public Workspace recovery distinguishes ${fault} without replay`, async (
       if (!selected.ok) throw new Error(JSON.stringify(selected.error)); return selected;
     }, server.port)).toMatchObject({ ok: true });
     await page.reload();
-    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
+    await page.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '原件工作台', exact: true }).click();
     await expect(page.getByRole('complementary', { name: '助手', exact: true })).toContainText('第 2 页的片段');
     const composer = page.getByRole('textbox', { name: '消息输入框' }); await composer.fill('Recovery preserves this unsent draft.');
     await expect(page.getByRole('button', { name: '发送', exact: true })).toBeEnabled();
@@ -740,7 +740,7 @@ it(`P7 public Workspace recovery distinguishes ${fault} without replay`, async (
     } finally { db.close(); }
     app = await electron.launch({ args: [resolve(import.meta.dirname, '../../out/main/index.js')], env, timeout: 30_000 });
     const restoredPage = await app.firstWindow();
-    await restoredPage.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
+    await restoredPage.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '原件工作台', exact: true }).click();
     await expect(restoredPage.getByRole('complementary', { name: '助手', exact: true })).toContainText('第 2 页的片段');
     const restoredComposer = restoredPage.getByRole('textbox', { name: '消息输入框' }); await restoredComposer.fill('Recovery preserves this unsent draft.');
     // The selection appears before material reads finish; those reads can change document availability.
@@ -772,7 +772,7 @@ it(`P7 public Workspace recovery distinguishes ${fault} without replay`, async (
     renameSync(heldPath!, originalPath!); heldPath = null;
     app = await electron.launch({ args: [resolve(import.meta.dirname, '../../out/main/index.js')], env, timeout: 30_000 });
     const repairedPage = await app.firstWindow();
-    await repairedPage.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '工作区', exact: true }).click();
+    await repairedPage.getByRole('navigation', { name: '工作区导航' }).getByRole('button', { name: '原件工作台', exact: true }).click();
     if (fault !== 'target-missing') {
       await expect(repairedPage.getByRole('complementary', { name: '助手', exact: true })).toContainText('第 2 页的片段');
       expect(await repairedPage.evaluate(() => window.flowmate.readWorkspace())).toMatchObject({ ok: true, data: {

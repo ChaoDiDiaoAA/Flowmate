@@ -250,3 +250,14 @@
   .personal-work-table .personal-work-date { display: none; }
   .personal-work-table :is(th, td) { padding: 8px 5px; }
 }
+.personal-agent-page .agent-runtime { position:relative; overflow:hidden; border:1px solid var(--home-line); border-radius:21px; padding:21px; margin-block:18px; background:linear-gradient(125deg,var(--home-glass),light-dark(#e1eefb,#192b45)); }
+.agent-runtime::before { content:""; position:absolute; width:270px; aspect-ratio:1; right:-100px; top:-160px; border:1px solid var(--home-line); box-shadow:0 0 0 20px #438bf10a,0 0 0 40px #438bf10a; border-radius:50%; pointer-events:none; }
+.agent-runtime small { color:var(--home-accent); font-weight:680; font-size:12px; letter-spacing:.08em; }
+.agent-runtime h2 { margin:13px 0 4px; font-size:25px; }
+.agent-runtime p { color:var(--foreground-muted); margin:0; overflow-wrap:anywhere; }
+.agent-runtime dl { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding-top:16px; border-top:1px solid var(--home-line); margin:17px 0 0; }
+.agent-runtime dl div { display:flex; flex-direction:column-reverse; gap:5px; padding-inline:10px; }
+.agent-runtime dl div+div { border-left:1px solid var(--home-line); }
+.agent-runtime dt { font-size:13px; color:var(--foreground-muted); }
+.agent-runtime dd { margin:0; font-size:24px; font-weight:660; }
+.personal-agent-page .invoice-work-list { padding:16px; border:1px solid var(--home-line); background:var(--home-glass); border-radius:18px; }
