@@ -67,7 +67,7 @@ function QueueEditor(props: Parameters<typeof CloudQueuePanel>[0]) {
     props.onChanged(); if (ownerRef.current) await load(ownerRef.current);
   }
   async function apply(action: CloudQueueControl['action']) {
-    if (!initial.ok || !owner || !queue || pendingRef.current) return;
+    if (!initial.ok || !owner || !queue || ownerKey(queue) !== ownerKey(owner) || pendingRef.current) return;
     if ((action.kind === 'enqueue' || action.kind === 'edit') && new TextEncoder().encode(action.content).byteLength > 22_000)
       throw Error('单条指令不能超过 22,000 个 UTF-8 字节。');
     const control = CloudQueueControlSchema.parse({ ...owner, controlRequestId: crypto.randomUUID(), expectedVersion: queue.version, action });
@@ -77,9 +77,17 @@ function QueueEditor(props: Parameters<typeof CloudQueuePanel>[0]) {
   }
   async function recover(retry = false) {
     const original = pendingRef.current; if (!original) return;
+    const token = generation.current;
     const receipt = await request({ type: 'cloud_queue_query_control', input: { workId: original.workId, sessionId: original.sessionId,
       ...(original.itemId === undefined ? {} : { itemId: original.itemId }), attemptId: original.attemptId, controlRequestId: original.controlRequestId } });
     if (receipt !== null) { await received(receipt, original); return; }
+    if (token !== generation.current || !ownerRef.current || ownerKey(original) !== ownerKey(ownerRef.current)) {
+      setRetryReady(false); setMessage('请回到原事项和尝试，重新核对队列。'); return;
+    }
+    const saved = readCloudQueueControl(localStorage, props.workspaceId);
+    if (!saved.ok || saved.data?.controlRequestId !== original.controlRequestId) {
+      setRetryReady(false); throw Error('原队列操作已变化，请重新读取。');
+    }
     setRetryReady(true); setMessage('没有找到回执，原操作仍可查询。');
     if (retry) await received(await request({ type: 'cloud_queue_control', input: original }), original);
   }
@@ -91,9 +99,9 @@ function QueueEditor(props: Parameters<typeof CloudQueuePanel>[0]) {
   return <section className="panel" aria-label="自托管处理队列"><h2>自托管处理队列</h2>
     {error && <p role="alert">{error}</p>}{message && <p role="status">{message}</p>}
     {!initial.ok && <p>无法确认已保存的队列操作，原请求仍保留。</p>}
-    {pending && <div className="notice"><p>原队列操作待确认。</p>
+    {pending && <div className="notice"><p>原队列操作待确认。事项 W{pending.workId} · 尝试 {pending.attemptId}</p>
       <button type="button" disabled={busy} onClick={() => void run(() => recover())}>检查队列操作回执</button>
-      {retryReady && <button type="button" disabled={busy} onClick={() => void run(() => recover(true))}>重试原队列操作</button>}</div>}
+      {retryReady && owner && ownerKey(pending) === ownerKey(owner) && <button type="button" disabled={busy} onClick={() => void run(() => recover(true))}>重试原队列操作</button>}</div>}
     {owner && !queue && !error && <p role="status">正在读取原生队列…</p>}
     {!owner ? <p>请先选择有执行记录的自托管事项和发票。</p> : <>
       <button type="button" disabled={busy} onClick={() => void run(() => load(owner))}>刷新云端队列</button>

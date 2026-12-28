@@ -50,8 +50,8 @@ function Recovery({mode,workspaceId,instanceId,control,workIds,device,perform,di
   const [pending,setPending]=useState<number[]>([]);
   const [ended,setEnded]=useState<number[]>([]);
   const gate=useRef(false),generation=useRef(0),lastStop=useRef<string|undefined>(undefined);
-  const enabled=status?.execution==='ON'&&!lastStop.current;
   const ready=status && Object.values(status.stores).every(s=>s==='ready') && status.pendingEffects===0;
+  const enabled=ready && status.execution==='ON'&&!lastStop.current;
   async function inspect(token:number){
     const info=await control({...owner,type:'pa.describe',protocol:'pa/1'});
     if(token!==generation.current)return;
@@ -70,9 +70,14 @@ function Recovery({mode,workspaceId,instanceId,control,workIds,device,perform,di
       return !old||!updated||!!updated.pendingEffects||(old.attemptId===updated.attemptId&&old.revision===updated.revision);
     }));
     setRows(current.items);setStates({});
-    if(snapshot.epoch!==status?.epoch||snapshot.execution!=='ON')setChosen([]);
-    else setChosen(previous=>previous.filter(id=>current.items.some(w=>w.workId===id&&!w.pendingEffects&&
-      w.state!=='blocked'&&w.state!=='expired'&&!details?.[id]?.cancelled)));
+    if(snapshot.epoch!==status?.epoch||snapshot.execution!=='ON'||snapshot.pendingEffects||
+      Object.values(snapshot.stores).some(store=>store!=='ready'))setChosen([]);
+    else setChosen(previous=>previous.filter(id=>{
+      const prior=rows.find(item=>item.workId===id);
+      const next=current.items.find(item=>item.workId===id);
+      return prior && next && prior.attemptId===next.attemptId && prior.revision===next.revision &&
+        prior.state===next.state && !next.pendingEffects && !details?.[id]?.cancelled;
+    }));
     if(lastStop.current){
       if(snapshot.lastStop?.stopped && snapshot.execution==='OFF' && !snapshot.lastStop.pendingEffects){
         lastStop.current=undefined;setNotice('原停止请求已确认，事项和进度均保留。');
@@ -86,7 +91,7 @@ function Recovery({mode,workspaceId,instanceId,control,workIds,device,perform,di
     try{await job(token);}
     catch{
       if(token===generation.current){
-        setStatus(undefined);setRows([]);setStates({});
+        setStatus(undefined);setRows([]);setStates({});setChosen([]);
         setNotice('原连接或结果无法确认。请先刷新状态，不要重复提交。');
       }
     }finally{
@@ -153,7 +158,8 @@ function Recovery({mode,workspaceId,instanceId,control,workIds,device,perform,di
   }
   if(offline)return <p role="status">已断开连接，未停止服务或取消事项。</p>;
   return <section aria-label="恢复中心" className="pa-recovery">
-    <header><div><h2>恢复中心</h2><span>{mode==='local'?'本机':'自托管'} · {workspaceId}</span></div>
+    <header><div><h2>恢复中心</h2><span>{mode==='local'?'本机':'Docker 自托管'} · {workspaceId}</span>
+      <p>原实例 {instanceId}。切换查看不会迁移事项，也不会重置预算。</p></div>
       <button type="button" disabled={busy} onClick={()=>void run(inspect)}>刷新状态</button>
       <button type="button" disabled={busy} onClick={()=>void run(async token=>{
         await disconnect();if(token===generation.current)setOffline(true);
@@ -187,7 +193,7 @@ function Recovery({mode,workspaceId,instanceId,control,workIds,device,perform,di
         <label><input type="checkbox" aria-label={'选择 W'+id} checked={chosen.includes(id)}
           disabled={busy||waiting||!enabled||done||!!work.pendingEffects||state==='blocked'||state==='expired'||state==='selected'}
           onChange={e=>setChosen(e.target.checked?prev=>[...prev,id]:prev=>prev.filter(value=>value!==id))}/>
-          W{id} · 尝试 {work.attemptId}</label>
+          W{id} · 尝试 {work.attemptId} · 修订 {work.revision}</label>
         <p>{done?'已取消，历史可查':labels[state]}</p>
         {details?.[id]&&<p>{details[id].stage} {details[id].reason}</p>}
         {details?.[id]?.oaReview&&<p>OA 核验 · {details[id].oaReview}。继续任务不会重新送审。</p>}
