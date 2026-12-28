@@ -75,3 +75,15 @@ if ($LASTEXITCODE) { throw '四端入口或权限映射验证失败' }
 | 服务与发行 | 进程退出、包内 Host 和安装目录、升级和恢复。独立安装账号下验证服务 | [服务](../../../../tests/service/owner.integration.test.ts)、[打包](../../../../tests/packaging/runtime.integration.test.ts)、`bun run test:service:windows` |
 
 Wave 出口与发行前由协调员串行运行 `bun --no-env-file run test` 并明确标记为本地证据。Windows 未覆盖的 Linux 套接字、真实桥接、模型及发行环境单独报告。条件跳过、未执行或缺证不能标成通过。
+
+<a id="w12"></a>
+
+## W12 共享组件
+
+在 Windows 的 b11f444 上复验。先执行隔离自检，再串行运行以下命令。共享布局覆盖窄屏导航、长文案与焦点恢复，主题覆盖明暗、禁用和重复确认。按[聊天](chat-history.md)、[发票](invoice-review.md)和[审批](web-and-access.md)分别检查反例。
+
+```powershell
+bun --no-env-file test --isolate --timeout 30000 ./tests/oa/applicant-view.integration.test.ts ./tests/oa/finance-view.integration.test.ts ./tests/verification/theme-controls.integration.test.ts ./tests/contracts/shared-layout.integration.test.ts ./tests/contracts/workspace-shell.integration.test.ts ./tests/contracts/session-view.integration.test.ts ./tests/contracts/invoice-review.integration.test.ts ./tests/workspace/message-replay.integration.test.ts ./tests/desktop/desktop-navigation.integration.test.ts ./tests/desktop/entry-coverage.integration.test.ts ./tests/web/web-navigation.integration.test.ts ./tests/verification/isolation-doctor.integration.test.ts ./tests/web/route-coverage.integration.test.ts
+```
+
+主线定向检查 30 项通过。[研究](research.md)恢复与授权另测 8 项。桌面聊天、研究、接受导出及[静态回放](showcase.md)与交付覆盖共 19 项通过。静态数据不能证明宿主已经接入共享控件。完整导航在 W13 和 W14 验收。

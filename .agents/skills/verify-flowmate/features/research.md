@@ -28,7 +28,7 @@ if ($LASTEXITCODE -ne 0) { throw '研究验收失败，保留诊断。' }
 
 ## 中断恢复和引用权限
 
-第二步采集时停止，确认已保存的首份快照可查。关闭后重开，只有确认停止且仍有预算和来源权限时才继续。运行 [采集恢复](../../../../tests/research/research-recovery.integration.test.ts) 和 [报告授权](../../../../tests/research/research-reports.integration.test.ts)。核对 339 元与税额 39 元的原件版本。撤下第二份证据，个人页保留第一条，显示部分结果。摘录身份不能下载全文。
+第二步采集时停止，确认已保存的首份快照可查。刷新 Web 页面后核对原快照。只有确认停止且仍有预算和来源权限时才继续。桌面进程重启由 [Electron 用例](../../../../tests/desktop/research.e2e.test.ts) 单独验证。运行 [采集恢复](../../../../tests/research/research-recovery.integration.test.ts) 和 [报告授权](../../../../tests/research/research-reports.integration.test.ts)。核对 339 元与税额 39 元的原件版本。撤下第二份证据，个人页保留第一条，显示部分结果。摘录身份不能下载全文。
 
 ## Gotchas
 
