@@ -253,14 +253,51 @@ h1 { margin-bottom: 0; color: var(--foreground); line-height: 1.25; font-family:
 .system-facts code { color: var(--foreground-muted); }
 
 .agent-chat-panel { grid-column: 3; display: flex; min-width: 0; min-height: 0; height: 100%; flex-direction: column; overflow: hidden; border-left: 1px solid var(--border); background: var(--surface); }
-.conversation-workspace { background: color-mix(in srgb, var(--surface-muted) 20%, var(--surface)); }
+.desktop-shell {
+  --primary: light-dark(#0066cc, #87c9ff);
+  --primary-hover: light-dark(#0059b3, #a2d5ff);
+  --primary-foreground: light-dark(#fff, #101c2b);
+  --accent: var(--primary);
+  --sidebar: var(--surface);
+  --background: light-dark(#f7f9fc, #101319);
+  --border: light-dark(#e1e8f2, #343946);
+}
+.desktop-shell .brand-mark { background:#0066cc; color:white; }
+.desktop-shell .sidebar-new-chat { color:var(--accent); background:color-mix(in srgb,var(--accent) 10%,var(--surface)); border-color:transparent; }
+.desktop-shell .rail nav[inert] { opacity:.52; }
+.desktop-shell[data-restricted=true] main.workspace { grid-column:2 / -1; }
+.desktop-shell[data-restricted=true] main.workspace:has(> .conversation-home) > :not(.conversation-home, .conversation-workspace-header) { display:none; }
+.desktop-shell .settings-page-heading { display:flex; align-items:center; justify-content:space-between; }
+.conversation-workspace { background:var(--background); }
 .conversation-workspace-header { display: flex; align-items: center; min-height: 64px; padding-inline: clamp(20px, 5cqw, 32px); border-bottom: 1px solid var(--border); background: var(--surface); font-weight: 600; }
-.conversation-home { width: min(552px, calc(100% - 2 * clamp(20px, 6cqw, 40px))); margin: 0 auto; padding-block: clamp(40px, 8cqw, 66px) 28px; }
-.conversation-home h1 { margin: 0; font-size: clamp(30px, 5.5cqw, 37px); line-height: 1.25; }
-.conversation-home > p { margin: 12px 0 36px; color: var(--foreground-muted); line-height: 1.6; }
-.conversation-home h2 { margin: 0 0 9px; font-size: 13px; }
-.conversation-shortcuts { border-block: 1px solid var(--border); }
-.conversation-shortcuts button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 76px; padding: 10px 10px 10px 0; border: 0; color: var(--foreground); background: transparent; text-align: start; }
+.conversation-home { display:grid; gap:18px; width:min(820px, 100% - 40px); margin:20px auto; }
+.desktop-overview, .conversation-shortcuts, .desktop-tools, .desktop-create {
+  background:var(--surface); color:var(--foreground); border:1px solid var(--border); border-radius:16px; padding:20px;
+}
+.desktop-overview { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:10px; }
+.desktop-badge { grid-column:1; width:fit-content; padding:4px 12px; color:var(--accent); font-size:12px; font-weight:600; background:color-mix(in srgb,var(--accent) 10%,var(--surface)); border-radius:8px; }
+.conversation-home h1 { grid-column:1; margin:0; font-size:24px; }
+.desktop-overview p { grid-column:1; color:var(--foreground-muted); margin:0; }
+.desktop-overview > button { grid-area:1 / 2 / 4; }
+.desktop-overview dl { grid-column:1 / -1; display:flex; margin:8px 0 0; }
+.desktop-overview dl div { min-width:0; flex:1; }
+.desktop-overview dl div + div { border-left:1px solid var(--border); padding-left:12px; }
+.desktop-overview dt { font-size:12px; color:var(--foreground-muted); }
+.desktop-overview dd { margin:4px 0; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-weight:600; }
+.conversation-home h2 { margin:0 0 10px; font-size:16px; }
+.desktop-tools, .desktop-create footer { display:flex; flex-wrap:wrap; gap:10px; }
+.desktop-create { width:min(432px, 100% - 32px); box-shadow:0 14px 48px #10203633; }
+.desktop-create::backdrop { background:#0e193652; }
+.desktop-create input { width:100%; margin-top:8px; padding:10px; border:1px solid var(--border-strong); border-radius:8px; background:var(--surface); color:inherit; }
+.desktop-create p { color:var(--foreground-muted); }
+.desktop-tools button, .desktop-create button, .desktop-overview button { flex:1; border:0; border-radius:10px; padding:10px 16px; color:inherit; background:var(--surface-muted); }
+.conversation-home .desktop-primary { color:var(--primary-foreground); background:var(--primary); }
+.conversation-home button:enabled:hover { filter:brightness(.94); }
+.conversation-shortcuts button { display:flex; align-items:center; gap:14px; width:100%; min-height:68px; padding:10px 0; border:0; color:var(--foreground); background:transparent; text-align:start; }
+@container (max-width:520px) {
+  .desktop-overview > button { grid-area:auto / 1 / auto / -1; }
+  .conversation-home { width:calc(100% - 24px); gap:12px; }
+}
 .conversation-shortcuts button + button { border-top: 1px solid var(--border); }
 .conversation-shortcuts button:hover { background: var(--surface-hover); }
 .conversation-shortcuts button > svg { flex: none; color: var(--foreground-muted); }

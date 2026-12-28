@@ -25,7 +25,8 @@ export function rememberSettingsTab(tab: SettingsTab) {
   try { localStorage.setItem(SETTINGS_CATEGORY, tab); } catch { /* The selected category still works in this window. */ }
 }
 
-export function SettingsWorkbench({ tab, heading, onSelect, status, children, hidden }: {
+export function SettingsWorkbench({ tab, heading, onSelect, status, children, hidden, onBack }: {
+  onBack(): void;
   tab: SettingsTab | null; heading: string; onSelect(tab: SettingsTab): void; status?: ReactNode; children: ReactNode; hidden?: boolean;
 }) {
   if (tab === null) return <section className="page-content">
@@ -35,7 +36,7 @@ export function SettingsWorkbench({ tab, heading, onSelect, status, children, hi
   </section>;
   const label = settingsEntries.find(entry => entry.id === tab)?.label;
   return <section className="settings-workbench" hidden={hidden}>
-    <header className="settings-page-heading"><h1>{heading}</h1></header>
+    <header className="settings-page-heading"><h1>{heading}</h1><button type="button" className="secondary-button" onClick={onBack}>返回上一页</button></header>
     {status}
     <div className="settings-workbench-layout">
       <div className="settings-navigation" role="tablist" aria-label="设置分类">
