@@ -24,6 +24,7 @@ test('direct Web entries expose their mounted content and reads without granting
     }, { headers: { 'X-Flowmate-CSRF': 'fixture', 'X-Flowmate-Workspace': 'demo' } });
     if (path === claims && showTeamClaim) return Response.json({ items: [{
       claimId: 'team', provider: 'feishu', purpose: '隔离团队单', state: 'PENDING', amountMinor: 500, revision: 1,
+      stateSeq: 1, instanceId: 'test-instance', workId: '41', invoiceId: '71',
     }], next: null });
     if ([claims, folders, ...assigned].includes(path)) return Response.json({ items: [], next: null });
     if (path.startsWith('/api/')) return new Response(null, { status: 404 });

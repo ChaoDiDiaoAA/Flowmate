@@ -14,7 +14,7 @@ test('mobile revision, desktop history and recovery use one claim and one submis
       import {MobileClaim} from './apps/web/src/routes/mobile/oa/claim.tsx';
       const root=createRoot(document.querySelector('main'));
       window.subscriptions=0;
-      function subscribe(){window.subscriptions++;return ()=>{window.subscriptions--};}
+      function subscribe(callback){window.notify=callback;window.subscriptions++;return ()=>{window.subscriptions--};}
       window.show=(mobile,id='S1')=>{
         const Claim=mobile?MobileClaim:ApplicantClaim;
         root.render(<Claim scope="me" csrf="fixture" workspaceId="ws" sessionId={id}
@@ -22,8 +22,11 @@ test('mobile revision, desktop history and recovery use one claim and one submis
       };`}}).outputFiles;
   const browser=await chromium.launch({channel:'chrome'});
   let revoked=false,revision=1,phase='REJECTED',confirms=0,lookups=0,previews=0,requestKey='',edits=0;
+  let lifetime=30000;
   const errors:string[]=[];
+  let verified=false;
   const row=()=>({claimId:'claim',state:phase,stateSeq:revision,revision,invoiceId:'FP-71',sessionId:'S1',workId:'W41',
+    ...(verified?{instanceId:'DT-NEW',checkedAt:'2026-12-27T10:00:00Z'}:{}),
     provider:'dingtalk',amountMinor:368000,purpose:'住宿费',history:[{revision:1,seq:1,instanceId:'DT-OLD',action:'REJECTED'}]});
   async function launch(mobile:boolean){
     const page=await browser.newPage({viewport:{width:mobile?390:1440,height:mobile?844:930},hasTouch:mobile,
@@ -46,7 +49,7 @@ test('mobile revision, desktop history and recovery use one claim and one submis
       }
       if(path.endsWith('/preview')){
         previews++;
-        return route.fulfill({json:{confirmation:'ticket-'+previews,expiresAt:new Date(Date.now()+30000).toISOString(),amountMinor:368000}});
+        return route.fulfill({json:{confirmation:'ticket-'+previews,expiresAt:new Date(Date.now()+lifetime).toISOString(),amountMinor:368000}});
       }
       if(path.endsWith('/confirm')){
         if(previews===1)return route.fulfill({status:412,json:{code:'confirmation_expired'}});
@@ -123,6 +126,51 @@ test('mobile revision, desktop history and recovery use one claim and one submis
     await pc.evaluate(()=>Reflect.get(window,'show')(false));
     await pc.waitForTimeout(450);
     expect(await pc.locator('body').innerText()).not.toContain('wrong');
+    phase='DRAFT';revision++;
+    const notify=(stateSeq:number)=>pc.evaluate(seq=>Reflect.get(window,'notify')({claimId:'claim',stateSeq:seq}),stateSeq);
+    await notify(revision);
+    await button(pc,'核实预览').waitFor();
+    lifetime=500;
+    await pc.emulateMedia({colorScheme:'dark'});
+    await button(pc,'核实预览').click();
+    const expiry=pc.getByRole('dialog',{name:'确认已过期'});
+    await expiry.waitFor();
+    expect(await expiry.locator('dl').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(32, 36, 45)');
+    await pc.emulateMedia({colorScheme:'light'});
+    expect(await expiry.locator('dl').evaluate(el=>getComputedStyle(el).backgroundColor)).toBe('rgb(238, 241, 246)');
+    expect(await button(pc,'确认送审').count()).toBe(0);
+    await button(pc,'稍后办理').click();
+    lifetime=30000;
+    await button(pc,'核实预览').click();
+    await button(pc,'确认送审').waitFor();
+    await notify(revision-1);
+    expect(await button(pc,'确认送审').isEnabled()).toBe(true);
+    await notify(revision+2);
+    await pc.getByText(/无法核验最新进度/).waitFor();
+    expect(await button(pc,'确认送审').count()).toBe(0);
+    expect(await button(pc,'核实预览').isDisabled()).toBe(true);
+    expect(confirms).toBe(1);
+    await pc.evaluate(()=>Reflect.get(window,'show')(false,'slow'));
+    await pc.getByText('我的审批').waitFor();
+    await pc.evaluate(()=>Reflect.get(window,'show')(false));
+    await pc.getByText('修订 '+revision,{exact:true}).waitFor();
+    const states={DRAFT:'草稿',QUEUED:'已在本地排队',SENDING:'发送中',PENDING:'审批中',UNKNOWN:'结果待查',
+      HOLD:'等待核验',REJECTED:'已驳回',CANCELED:'已撤回',APPROVED:'已通过'};
+    for(const [name,label] of Object.entries(states)){
+      phase=name;verified=true;revision++;
+      await notify(revision);
+      await pc.getByText('修订 '+revision,{exact:true}).waitFor();
+      expect(await pc.locator('article header span').innerText()).toBe(label);
+      expect(await button(pc,'核验原单').count()).toBe(0);
+      expect(await button(pc,'保存补件').count()).toBe(['REJECTED','CANCELED'].includes(name)?1:0);
+      expect(await button(pc,'核实预览').count()).toBe(name==='DRAFT'?1:0);
+    }
+    verified=false;revision++;
+    await notify(revision);
+    await pc.getByText('修订 '+revision,{exact:true}).waitFor();
+    expect(await pc.locator('article header span').innerText()).toBe('等待核验');
+    expect(await pc.evaluate(()=>Reflect.get(window,'subscriptions'))).toBe(1);
+    expect([edits,confirms]).toEqual([1,1]);
     revoked=true;
     await button(pc,'刷新').click();
     await pc.getByText(/无权查看/).waitFor();

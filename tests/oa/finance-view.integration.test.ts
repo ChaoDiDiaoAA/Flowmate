@@ -4,6 +4,18 @@ import {chromium} from 'playwright';
 import {mkdtempSync} from '../support/resources.ts';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
+import {currentClaim} from '../../packages/ui/src/oa-finance/claim-state.ts';
+
+test('outbox progress can precede the first decision, but cannot authorize a decision',()=>{
+  const queued={claimId:'outbox',revision:1,stateSeq:0,state:'QUEUED'} as const;
+  const sending={...queued,state:'SENDING'} as const;
+  expect(currentClaim(sending,queued)).toBe(true);
+  expect(currentClaim({...queued,state:'PENDING'},queued)).toBe(true);
+  expect(currentClaim({...queued,state:'UNKNOWN'},sending)).toBe(true);
+  expect(currentClaim(queued,sending)).toBe(false);
+  expect(currentClaim({...queued,state:'APPROVED'},sending)).toBe(false);
+  expect(currentClaim({...sending,revision:2},queued)).toBe(false);
+});
 
 test('the ledger keeps focus and original identity and hides revoked or stale platform results',async()=>{
   const output=mkdtempSync(join(tmpdir(),'oa-ledger-'));
@@ -75,6 +87,8 @@ test('the ledger keeps focus and original identity and hides revoked or stale pl
     await page.evaluate(()=>Reflect.get(window,'show')(['applicant']));
     await button('查看申请 C-0').click();
     await button('返回台账').waitFor();
+    expect(await button('核验原单').count()).toBe(0);
+    expect(await button('停止发送').count()).toBe(0);
     expect(await page.getByText(/受限意见/).count()).toBe(0);
     expect(await page.getByRole('button',{name:/通过审批|模拟决定|驳回申请/}).count()).toBe(0);
     unavailable=true;await button('刷新').click();await page.getByText(/数据可能已过期/).waitFor();
@@ -82,3 +96,65 @@ test('the ledger keeps focus and original identity and hides revoked or stale pl
     expect(await page.getByText(/差旅住宿费/).count()).toBe(0);
   }finally{await browser.close();}
 },45000);
+
+test('the shared ledger only advances through confirmed snapshots and releases its subscription',async()=>{
+  const files=buildSync({bundle:true,write:false,outdir:'out',jsx:'automatic',platform:'browser',
+    define:{'process.env.NODE_ENV':'"development"'},stdin:{resolveDir:process.cwd(),loader:'tsx',contents:`
+      import {Profiler} from 'react';
+      import {createRoot} from 'react-dom/client';
+      import {ApprovalLedger, ClaimEditor, InvoiceReview, BoundComposer, PanelFrame} from '@flowmate/ui';
+      if(![ApprovalLedger,ClaimEditor,InvoiceReview,BoundComposer,PanelFrame].every(Boolean))throw Error('Missing shared control');
+      const root=createRoot(document.querySelector('main'));
+      window.samples=[];window.active=0;window.writes=0;
+      let row={claimId:'FM-240',revision:1,stateSeq:1,state:'DRAFT',invoiceId:'B-002',workId:'W1',
+        sessionId:'S102',amountMinor:21800,provider:'feishu',purpose:'办公用品'.repeat(80)};
+      function subscribe(callback){window.receive=callback;window.active++;return ()=>{window.active--}}
+      window.advance=(state,seq,proof=true)=>{
+        row={...row,state,stateSeq:seq,instanceId:proof?'FS-240':null,checkedAt:proof?'2026-12-28T00:00:00Z':null};
+        window.receive({claimId:row.claimId,stateSeq:seq});
+      };
+      async function request(path,options){
+        if(options?.method)window.writes++;
+        return Response.json({...row,history:[{seq:row.stateSeq,action:row.state,revision:1,source:'verified'}]});
+      }
+      window.hide=()=>root.unmount();
+      root.render(<Profiler id="ledger" onRender={(id,phase,time)=>window.samples.push(time)}>
+        <ApprovalLedger scope="finance" roles={['finance']} request={request} subscribe={subscribe}
+          initialClaimId="FM-240" openSource={()=>{}}/>
+      </Profiler>);
+    `}}).outputFiles;
+  const browser=await chromium.launch({channel:'chrome'});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844}});
+    page.setDefaultTimeout(4000);
+    await page.setContent('<main></main>');
+    for(const file of files){
+      if(file.path.endsWith('.css'))await page.addStyleTag({content:file.text});
+      else await page.addScriptTag({content:file.text});
+    }
+    const badge=page.locator('article strong[data-state]');
+    await badge.waitFor();
+    const advance=(state:string,seq:number,proof=true)=>page.evaluate(
+      args=>Reflect.get(window,'advance')(...args),[state,seq,proof]);
+    const states=['DRAFT','QUEUED','SENDING','PENDING','UNKNOWN','HOLD','REJECTED','CANCELED','APPROVED'];
+    for(const [index,state] of states.entries()){
+      await advance(state,index+2);
+      await page.getByText(new RegExp('序号 '+(index+2)+'$')).waitFor();
+      expect(await badge.getAttribute('data-state')).toBe(state);
+      expect(await page.evaluate(()=>Reflect.get(window,'active'))).toBe(1);
+    }
+    await advance('REJECTED',7);
+    expect(await badge.innerText()).toBe('已通过');
+    await advance('APPROVED',11,false);
+    await page.getByText(/序号 11$/).waitFor();
+    expect(await badge.innerText()).toBe('待核验');
+    await page.locator('summary').click();
+    expect(await page.locator('article').innerText()).not.toContain('已通过');
+    await advance('APPROVED',14);
+    await page.getByText(/数据可能已过期/).waitFor();
+    expect(await badge.innerText()).toBe('待核验');
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(390);
+    await page.evaluate(()=>Reflect.get(window,'hide')());
+    expect(await page.evaluate(()=>[Reflect.get(window,'active'),Reflect.get(window,'writes')])).toEqual([0,0]);
+  }finally{await browser.close();}
+},30000);

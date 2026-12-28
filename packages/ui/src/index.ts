@@ -1,3 +1,14 @@
 export { PanelFrame, fitPanels, type PanelFrameProps } from './layout/panel-frame.tsx';
 export { ConfirmAction } from './primitives/confirm-action.tsx';
 export { SelectionPanel, type SelectionPanelProps } from './entries/selection-panel.tsx';
+export { BoundComposer, type AssistantPort } from './assistant/bound-composer.tsx';
+export { FolderSelector, type FolderPort } from './folders/folder-selector.tsx';
+export { SessionDirectory, type DirectoryPort } from './session-directory/session-directory.tsx';
+export { FolderPreferences, type PreferencePort } from './preferences/folder-preferences.tsx';
+export { RemoveFolder, type RemovalPort } from './folder-removal/remove-folder.tsx';
+export { MessageBlocks } from './answer-history/message-blocks.tsx';
+export { EvidenceViewer, ReviewHistory, type Evidence, type EvidenceRef } from './evidence/evidence-viewer.tsx';
+export { InvoiceReview, postInvoiceReview, type ReviewSource } from './invoice-review/invoice-review.tsx';
+export { SupplementEditor, type SupplementDraft } from './supplement/supplement-editor.tsx';
+export { ClaimEditor, type EditorProps } from './oa-applicant/claim-editor.tsx';
+export { ApprovalLedger, type LedgerProps, type Claim } from './oa-finance/approval-ledger.tsx';
