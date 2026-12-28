@@ -20,8 +20,14 @@ function Preferences({engine,enabled,source,list,change}:PreferencePort){
   const [items,setItems]=useState<Memory[]>([]),[next,setNext]=useState<string|null>(null);
   const [loading,load]=useState(true),[saving,save]=useState(false);
   const [message,notify]=useState('');
+  const [denied,setDenied]=useState(false);
   const [pending,hold]=useState<{intent:Change;key:string}|null>(null);
   const busy=useRef(false);
+  function restrict(){
+    setDenied(true);setItems([]);setNext(null);
+    edit('');confirm(false);searchFor('');hold(null);
+    notify('当前目录的偏好已不可用，请重新检查访问权限。');
+  }
   useEffect(()=>{
     const controller=new AbortController();
     const {signal}=controller;
@@ -30,10 +36,12 @@ function Preferences({engine,enabled,source,list,change}:PreferencePort){
     void list(query.q,query.cursor,signal).then(page=>{
       if(signal.aborted)return;
       setItems(old=>query.cursor?[...old,...page.items]:page.items);
-      setNext(page.next);load(false);
-    },()=>{
+      setNext(page.next);load(false);setDenied(false);
+    },error=>{
       if(signal.aborted)return;
-      setItems([]);setNext(null);load(false);notify('无法读取偏好，请重新查询。');
+      load(false);
+      if([401,403,404].includes(Number(error instanceof Error?error.message:error)))return restrict();
+      setItems([]);setNext(null);notify('无法读取偏好，请重新查询。');
     });
     return ()=>controller.abort();
   },[list,query,enabled]);
@@ -47,22 +55,24 @@ function Preferences({engine,enabled,source,list,change}:PreferencePort){
       hold(null);
       notify(result.operationId?'已停止召回，清理操作号 '+result.operationId:'已更新。');
     }catch(status){
-      if(typeof status==='number'&&status>=400&&status<500){
+      const code=Number(status instanceof Error?status.message:status);
+      if(code>=400&&code<500){
         hold(null);
-        if([401,403,404].includes(status)){edit('');confirm(false);searchFor('');}
+        if([401,403,404].includes(code))return restrict();
         notify('记录或权限已变化，请重新核对。');
       }else{
         hold(operation);notify('操作结果待确认，请核对原操作。');
       }
     }finally{
-      busy.current=false;save(false);request({q:query.q,cursor:null});
+      busy.current=false;save(false);
     }
+    request({q:query.q,cursor:null});
   }
   return <section aria-label="文件夹偏好">
     <h3>文件夹偏好</h3>
     <p>当前服务 {engine} · {enabled?'允许召回':'召回已暂停'}</p>
-    <fieldset disabled={saving||!!pending}>
-      <legend>{describe(source)}</legend>
+    <fieldset disabled={loading||saving||!!pending||denied}>
+      <legend>{denied?'来源已不可用':describe(source)}</legend>
       <label>偏好内容<textarea value={text} maxLength={2000} onChange={e=>{edit(e.target.value);confirm(false);}}/></label>
       <label><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/>仅在本人的当前文件夹中跨会话使用</label>
       <button type="button" disabled={!confirmed||!text.trim()} onClick={()=>void submit({kind:'save',source,text})}>确认保存偏好</button>
