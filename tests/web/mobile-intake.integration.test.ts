@@ -27,14 +27,25 @@ test('mobile invoice registration rejects empty or oversized material before the
 
 test('touch intake keeps the assigned ticket and previews a single authorized version without submitting a claim',async()=>{
   const entry=`
-    import {createRoot} from 'react-dom/client';
-    import {WorkHandoff} from './apps/web/src/routes/c/work/work-handoff';
-    import '@flowmate/ui/theme.css';
-    createRoot(document.querySelector('main')).render(<WorkHandoff scope="mobile" csrf="fixture" workspaceId="test"
-      view="library" surface="mobile" phone navigate={()=>{}}/>);`;
-  const build=await Bun.build({entrypoints:['./intake.tsx'],files:{'./intake.tsx':entry},target:'browser',minify:true,
+    import {WorkHandoff} from '../routes/c/work/work-handoff';
+    export function Brand(){return <span>Flowmate</span>}
+    export function Workspace(props){
+      return <div className="fm-frame" data-theme="light" data-single="true"><main>
+        <WorkHandoff {...props} view="library" surface="mobile" phone navigate={()=>{}}/>
+      </main></div>
+    }`;
+  // The production identity boundary owns resume. Only substitute the navigation shell for this isolated lane.
+  let isolated=false;
+  const build=await Bun.build({entrypoints:['./apps/web/src/main.tsx'],target:'browser',minify:true,
+    plugins:[{name:'mobile-intake-route',setup(builder){
+      builder.onLoad({filter:/[\\/]layout[\\/]workspace\.tsx$/},()=>{
+        isolated=true;
+        return {contents:entry,loader:'tsx'};
+      });
+    }}],
     define:{'process.env.NODE_ENV':'"production"'}});
   expect(build.success).toBe(true);
+  expect(isolated).toBe(true);
   const css=await build.outputs.find(item=>item.path.endsWith('.css'))!.text();
   const js=await build.outputs.find(item=>item.path.endsWith('.js'))!.text();
   const browser=await chromium.launch({channel:'chrome'});
@@ -50,7 +61,7 @@ test('touch intake keeps the assigned ticket and previews a single authorized ve
       const todos=[71,72].map((todoId,index)=>({todoId,workId:7,itemId:index+1,revision:1,state:'open'}));
       page.setDefaultTimeout(5000);
       const errors:string[]=[],uploads:string[]=[],keys:string[]=[];
-      let listed=false;
+      let listed=false,member='alice';
       let source={name:'A.pdf',mimeType:'application/pdf',buffer:pdf},deny=false;
       page.on('pageerror',error=>errors.push(error.message));
       await page.route('**/*',route=>{
@@ -59,10 +70,12 @@ test('touch intake keeps the assigned ticket and previews a single authorized ve
         if(url.origin!=='https://intake.invalid')return route.abort();
         if(path==='/mobile/library')return route.fulfill({contentType:'text/html',body:
           '<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+css+
-          '</style><div class="fm-frame" data-theme="light" data-single="true"><main></main></div><script type="module" src="/app.js"></script>'});
+          '</style><div id="root"></div><script type="module" src="/app.js"></script>'});
         if(path==='/app.js')return route.fulfill({contentType:'text/javascript',body:js});
         const headers=request.headers();
         if(request.method()==='GET'){
+          if(path==='/api/v1/me')return route.fulfill({headers:{'X-Flowmate-CSRF':'fixture','X-Flowmate-Workspace':'test'},
+            json:{userId:member,orgId:'team',roles:['applicant'],expiresAt:new Date(Date.now()+60000).toISOString()}});
           if(path==='/api/v1/me/todos')return json({items:todos,next:null});
           if(path==='/api/v1/me/works')return json({items:[],next:null});
           const current=todos.find(item=>path==='/api/v1/me/todos/'+item.todoId);
@@ -102,6 +115,15 @@ test('touch intake keeps the assigned ticket and previews a single authorized ve
       const input=picker.locator('input:not([capture])');
       await byName('拍照 / 上传').tap();
       await input.setInputFiles(source);
+      const visibility=(hidden:boolean)=>page.evaluate(hidden=>{
+        Object.defineProperty(document,'hidden',{configurable:true,value:hidden});
+        document.dispatchEvent(new Event('visibilitychange'));
+      },hidden);
+      await visibility(true);
+      await page.getByText('正在核对待办和文件权限…').waitFor();
+      expect(await picker.isVisible()).toBe(false);
+      await visibility(false);
+      await picker.getByText('A.pdf').waitFor();
       await byName('取消').tap();
       expect(uploads).toHaveLength(0);
       await byName('拍照 / 上传').tap();
@@ -160,6 +182,16 @@ test('touch intake keeps the assigned ticket and previews a single authorized ve
       await page.locator('[data-todo="72"]').tap();
       await page.getByText(/待办 72 · 补充材料/).waitFor();
       expect(await page.locator('.fm-evidence').count()).toBe(0);
+      for(const change of ['revision','member']){
+        await page.getByRole('region',{name:'待办详情'}).getByRole('button',{name:'拍照 / 上传',exact:true}).tap();
+        await input.setInputFiles(source);
+        await visibility(true);
+        if(change==='revision')todos[1]!.revision++;else member='bob';
+        await visibility(false);
+        await page.locator('[data-todo="72"]').waitFor();
+        expect(await page.getByText('C.jpg').count()).toBe(0);
+        if(change==='revision')await page.locator('[data-todo="72"]').tap();
+      }
       expect(uploads).toEqual(['A.pdf','B.png','C.jpg','C.jpg']);
       expect(errors).toEqual([]);
       await page.close();

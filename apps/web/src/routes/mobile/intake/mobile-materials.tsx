@@ -1,4 +1,6 @@
-import {useEffect,useRef,useState} from 'react';
+import {PendingFileSelection} from './file-selection';
+import {readAssignedTodo} from '../../../inbox/assigned-works';
+import {useContext,useEffect,useRef,useState} from 'react';
 import {z} from 'zod';
 import {MaterialIntake,type Material} from '../../../materials/material-intake';
 import {EvidenceReader} from '../../../evidence/reader';
@@ -6,10 +8,27 @@ import {OperationKey} from '../../../../../../packages/contracts/src/operation-e
 import './mobile-materials.css';
 
 type Document=Material['document'];
-type Props={scope:string;workspaceId?:string;csrf:string;todoId:number;onRegistered(document:Document):void};
+type Props={scope:string;workspaceId?:string;csrf:string;detail:Awaited<ReturnType<typeof readAssignedTodo>>;onRegistered(document:Document):void};
 const receipt=z.object({invoiceId:OperationKey,documentVersion:z.number().int().positive().safe(),state:z.literal('registered')});
 
-export default function MobileMaterials({scope,workspaceId,csrf,todoId,onRegistered}:Props){
+export default function MobileMaterials({scope,workspaceId,csrf,detail,onRegistered}:Props){
+  const {todoId,workId,itemId,revision}=detail.todo;
+  const container=useRef<HTMLDivElement>(null);
+  const selection=useContext(PendingFileSelection);
+  useEffect(()=>{
+    if(!selection)return;
+    selection.current={
+      open:()=>!!container.current?.querySelector('.material-intake dialog[open]'),
+      async verify(signal){
+        try{
+          const next=await readAssignedTodo(todoId,signal);
+          return next.todo.workId===workId && next.todo.itemId===itemId && next.todo.revision===revision &&
+            next.todo.state==='open' && next.document.id===detail.document.id && next.document.version===detail.document.version;
+        }catch{return false}
+      },
+    };
+    return ()=>{selection.current=null};
+  },[selection,todoId,workId,itemId,revision,detail.document.id,detail.document.version]);
   const [preview,select]=useState<Document>();
   const [page,turnPage]=useState(1);
   const dialog=useRef<HTMLDialogElement>(null);
@@ -66,7 +85,7 @@ export default function MobileMaterials({scope,workspaceId,csrf,todoId,onRegiste
     }catch{if(!controller.signal.aborted)setStatus('登记结果待查。请使用原请求重试。')}
     finally{if(active.current===controller){active.current=null;setPending(false)}}
   }
-  return <div className="mobile-materials">
+  return <div className="mobile-materials" ref={container}>
     <MaterialIntake surface="mobile" csrf={csrf} todoId={todoId} onPreview={item=>show(item.document)}
       onRegistered={doc=>{onRegistered(doc);show(doc)}}/>
     {!preview&&status&&<p role="status">{status}</p>}

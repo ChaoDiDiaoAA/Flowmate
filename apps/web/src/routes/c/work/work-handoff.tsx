@@ -129,7 +129,7 @@ function Assignments({scope, csrf, workspaceId, queue, view, navigate, surface, 
         </div>
         {view === 'library' && surface === 'mobile' && detail.todo.state === 'open' &&
           <Suspense fallback={<p role="status">正在打开资料库…</p>}>
-            <MobileMaterials key={detail.todo.todoId} {...{scope,csrf,workspaceId}} todoId={detail.todo.todoId}
+            <MobileMaterials key={detail.todo.todoId} {...{scope,csrf,workspaceId,detail}}
               onRegistered={doc => setUploads(old => old.some(v => v.id === doc.id && v.version === doc.version) ? old : [...old,doc])} />
           </Suspense>}
         <SupplementForm scope={scope} csrf={csrf} todo={detail.todo} materials={[detail.document,...uploads]}
