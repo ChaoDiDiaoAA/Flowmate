@@ -11,6 +11,32 @@ import { clickSidebarItem, cleanupResources, closeDesktopFixture, createHttpProv
 it.afterEach(cleanupResources);
 
 const electronPath = resolve(import.meta.dirname, '../../node_modules/electron/dist/electron.exe');
+
+it('Agent workspace filters only the loaded list and keeps recovery explicit', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'flowmate-pa-workspace-'));
+  const env: Record<string, string> = { FLOWMATE_TEST_MODE:'1', FLOWMATE_TEST_USER_DATA_ROOT:root };
+  for (const k of ['PATH','Path','SystemRoot','COMSPEC','PATHEXT','TEMP','TMP','WINDIR','USERPROFILE','HOME','LOCALAPPDATA','APPDATA']) {
+    if (process.env[k]) env[k] = process.env[k]!;
+  }
+  const app = await electron.launch({ executablePath:electronPath, args:[resolve('out/main/index.js')], env });
+  try {
+    const page = await app.firstWindow();
+    await page.locator('.rail').getByRole('button',{name:'Personal Agent',exact:true}).click();
+    const filter = page.getByRole('searchbox',{name:'搜索已加载事项'});
+    await expect(filter).toBeVisible();
+    await filter.fill('W41');
+    const recovery = page.getByRole('button',{name:'恢复中心',exact:true});
+    await recovery.click();
+    await expect(recovery).toHaveAttribute('aria-pressed','true');
+    await expect(page.getByText('没有符合条件的已加载事项。')).toBeVisible();
+    await page.getByRole('button',{name:'清除筛选'}).click();
+    await expect(filter).toHaveValue('');
+    await expect(recovery).toHaveAttribute('aria-pressed','false');
+    await expect(page.getByRole('heading',{name:'还没有发票事项'})).toBeVisible();
+    await expect(page.getByRole('button',{name:'继续处理',exact:true})).toHaveCount(0);
+  } finally { await closeDesktopFixture(app,root); }
+});
+
 async function openAssistantIfCollapsed(page: Page) {
   const openAssistant = page.getByRole('button', { name: '打开助手', exact: true });
   if (await openAssistant.isVisible()) await openAssistant.click();

@@ -18,6 +18,7 @@ import { CloudDeliveryPanel } from './cloud-delivery.tsx';
 import { invoiceFieldLabels } from './workspace-state.ts';
 import './business-pages.css';
 import './invoice-work.css';
+import './pa-recovery/workspace.css';
 import { PersonalCandidateFeedback, type AssociatedExecution } from './personal-candidate-feedback.tsx';
 
 export type InvoiceWorkbenchEntry =
@@ -28,6 +29,7 @@ export type InvoiceWorkbenchEntry =
 type Props = { ready: boolean; hostEpoch: number; models: readonly ModelProfile[];
   modelThinkingLevels: DesktopState['modelThinkingLevels']; settingsLeaveGuard: RefObject<(() => Promise<boolean>) | null>;
   location: ReactNode; sidebar: HTMLDivElement | null; onOpenDocuments(): void;
+  onWorkspacePage?(page: 'chats' | 'activity' | 'openviking'): void;
   onModels(): void; onOpenInvoice(target: PersonalReviewTarget): Promise<void>;
   workbench?: true; workbenchEntry?: InvoiceWorkbenchEntry; onReturnToWorkbench?(settingsSaved?: boolean): void;
   onOpenWorkbenchFollowup?(section: string): void };
@@ -140,10 +142,15 @@ export function PersonalWorkspaceModes({ mode, onModeChange, workbench }: { mode
 }
 
 export function PersonalWorkspaceBar({ location, disabled = false, workbench }: { location: ReactNode; disabled?: boolean; workbench?: true }) {
-  return <div className="personal-workspace-bar">
+  return <div className="personal-workspace-bar" data-agent={!workbench}>
     <strong>{workbench ? '工作区' : 'Personal Agent'}</strong>
     <fieldset className="invoice-location-control" disabled={disabled}>{location}</fieldset>
   </div>;
+}
+
+function ShortcutIcon({path}:{path:string}) {
+  return <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none"
+    stroke="var(--home-accent)" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={path}/></svg>;
 }
 
 function workNextStep(work: InvoiceWorkView) {
@@ -344,6 +351,8 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [disposition, setDisposition] = useState<'rejected' | 'excluded' | null>(null);
   const [followup, setFollowup] = useState<string | null>(entrySection ?? null);
+  const [search, setSearch] = useState('');
+  const [recoveryOnly, setRecoveryOnly] = useState(false);
   const [filter, setFilter] = useState<WorkFilter>('all');
   const filterRef = useRef<WorkFilter>('all'), listLoaded = useRef(false);
   const listPosition = useRef<{ workId: number | null; top: number } | null>(null);
@@ -838,6 +847,11 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
   const sharedFields = peerReview?.view.kind === 'available' ? approvedFields(peerReview.view.approval.shared) : null;
 
   const showingList = !creating && draft.selectedWorkId === null;
+  const query = search.trim().toLowerCase();
+  const matchingWorks = !query && !recoveryOnly ? works : works.filter(row => {
+    if (recoveryOnly && !row.execution.stopUnconfirmed && !(row.status === 'open' && row.execution.requiresContinue)) return false;
+    return [row.goal, 'W' + row.workId, title(row.status), workNextStep(row)].some(text => text.toLowerCase().includes(query));
+  });
   const handlingItem = selectedItem !== null || openingItem;
   const currentItemTodos = todos.filter(todo => todo.applicable && todo.actor === 'user');
   const pendingInput = draft.pending?.input;
@@ -930,18 +944,38 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
   {props.review}
   <section ref={pageRef} className="page-content personal-agent-page" aria-label="发票事项工作区" hidden={reviewing || settingsOpen}>
     {props.onReturnToWorkbench && <button type="button" className="text-button" disabled={saving} onClick={() => props.onReturnToWorkbench?.()}>‹ 返回工作区</button>}
-    <header className="invoice-work-header">
+    {showingList && !props.workbench && <section className="agent-runtime" aria-label="运行环境">
+      <small>{cloud?'自托管模式　/　Docker':'本地模式　/　Pi Durable'}</small>
+      <h2>{cloud?'自托管工作区':'桌面进程'}</h2>
+      <p>{props.ready?'已连接':'连接中断'}　·　{agent?.configuration.modelId ?? '尚未配置模型'}</p>
+      <dl>{[
+        [filter==='all'?'已加载事项':'筛选结果',works.length],
+        ['可继续',works.filter(row=>row.status==='open'&&row.execution.requiresContinue&&!row.execution.stopUnconfirmed).length],
+        ['停止待核验',works.filter(row=>row.execution.stopUnconfirmed).length],
+      ].map(([label,count])=><div key={label}><dt>{label}</dt><dd>{loading||error||!props.ready?'—':count}</dd></div>)}</dl>
+    </section>}
+    <header className="invoice-work-header" data-overview={showingList && !props.workbench}>
       <div><h1 ref={headingRef} tabIndex={-1}>发票事项</h1>
         {showingList && <p>查看需要处理的事项及处置进度。</p>}</div>
       <div className="button-row">
-        <button type="button" className="text-button" title="刷新当前视图" disabled={!props.ready || saving || loading} onClick={() => { setProgressRetry(value => value + 1); void refresh(); }}>刷新事项</button>
+        {showingList && !props.workbench && <>
+          <button type="button" aria-pressed={recoveryOnly} onClick={() => setRecoveryOnly(!recoveryOnly)}><ShortcutIcon path="M3 11a9 9 0 1 1 3 8M3 5v6h6m3-4v5l3 2"/>恢复中心</button>
+          {!cloud && props.onWorkspacePage && <>
+            <button type="button" onClick={() => props.onWorkspacePage?.('chats')}><ShortcutIcon path="M3 4h18v13H9l-6 4zM7 9h10M7 13h6"/>工作区会话</button>
+            <button type="button" onClick={() => props.onWorkspacePage?.('openviking')}><ShortcutIcon path="M12 3l8 3v6q0 5-8 9-8-4-8-9V6zM8 12l3 3 5-6"/>授权记忆</button>
+            <button type="button" onClick={() => props.onWorkspacePage?.('activity')}><ShortcutIcon path="M4 3h16v18H4zM8 8h8m-8 4h8m-8 4h4"/>运行记录</button>
+          </>}
+          {!cloud && <button type="button" onClick={props.onOpenDocuments}><ShortcutIcon path="M3 5h7l2 2h9v12H3zM3 10h18"/>发票资料</button>}
+          {!cloud && <button type="button" onClick={props.onModels}><ShortcutIcon path="M4 7h6m4 0h6M4 17h10m4 0h2M10 4v6h4V4zM14 14v6h4v-6z"/>模型配置</button>}
+        </>}
+        <button type="button" className="text-button" title="刷新当前视图" disabled={!props.ready || saving || loading} onClick={() => { setProgressRetry(value => value + 1); void refresh(); }}>{showingList && !props.workbench && <ShortcutIcon path="M20 10a8 8 0 0 0-14-3L3 10m0-6v6h6m-5 4a8 8 0 0 0 14 3l3-3m0 6v-6h-6"/>}刷新事项</button>
         {props.connectionButton}
         <button ref={settingsTrigger} type="button" disabled={!agent || !props.ready || saving} onClick={() => {
           const scroller = pageRef.current?.closest('main');
           settingsOrigin.current = scroller?.scrollTop ?? 0;
           setSettingsOpen(true);
           if (scroller) scroller.scrollTop = 0;
-        }}>助手设置</button>
+        }}>{showingList && !props.workbench && <ShortcutIcon path="M4 5h16v14H4zM8 2v3m8-3v3M8 10v2m8-2v2m-6 3h4"/>}助手设置</button>
         {(showingList || props.workbench && !creating) && <button type="button" className="primary-button" disabled={writeDisabled || !agent} onClick={() => {
           rememberList(null); if (persist({ source: undefined })) setCreating(true); setError(null);
         }}>{draft.goal.trim() || draft.documents.length ? '继续草稿' : '新建事项'}</button>}
@@ -1009,28 +1043,25 @@ export function PersonalAgentWorkspace(props: WorkspaceProps) {
           <button type="button" disabled={saving} onClick={() => { setCreating(false); if (props.workbenchEntry?.kind === 'create') props.onReturnToWorkbench?.(); }}>保留草稿并关闭</button>
           <button type="submit" className="primary-button" disabled={writeDisabled || changedSelection || !draft.goal.trim() || draft.documents.length === 0}>提交事项</button></div>
       </div></form> : null}
-    {showingList && !props.workbench && <section className="agent-runtime" aria-label="运行环境">
-      <small>{cloud?'自托管模式　/　Docker':'本地模式　/　Pi Durable'}</small>
-      <h2>{cloud?'自托管工作区':'桌面进程'}</h2>
-      <p>{props.ready?'已连接':'连接中断'}　·　{agent?.configuration.modelId ?? '尚未配置模型'}</p>
-      <dl>{[
-        [filter==='all'?'已加载事项':'筛选结果',works.length],
-        ['可继续',works.filter(row=>row.status==='open'&&row.execution.requiresContinue&&!row.execution.stopUnconfirmed).length],
-        ['停止待核验',works.filter(row=>row.execution.stopUnconfirmed).length],
-      ].map(([label,count])=><div key={label}><dt>{label}</dt><dd>{loading||error||!props.ready?'—':count}</dd></div>)}</dl>
-    </section>}
     {showingList && <section className="invoice-work-list" aria-label="事项列表" aria-busy={loading}>
+      {!props.workbench && <div className="agent-work-search">
+        <input type="search" aria-label="搜索已加载事项" placeholder="搜索已加载事项的名称、编号或状态"
+          value={search} onChange={event => setSearch(event.target.value)} />
+        {(query || recoveryOnly) && <button type="button" onClick={() => { setSearch(''); setRecoveryOnly(false); }}>清除筛选</button>}
+      </div>}
+      {recoveryOnly && <p>只显示当前列表中需要继续办理或核对停止结果的事项。打开事项后再确认是否继续。</p>}
       <div className="invoice-work-segment" role="group" aria-label="按事项状态筛选">{workFilters.map(([value, label]) => <button key={value} type="button"
         aria-pressed={filter === value} disabled={saving || !props.ready} onClick={() => {
           if (filterRef.current === value) return;
           filterRef.current = value; setFilter(value); setWorks([]); setWorkCursor(null); listLoaded.current = false;
           void refresh(null);
         }}>{label}</button>)}</div>
-      {!works.length && !loading && !error && <div className="invoice-work-empty"><h2>{filter === 'all' ? '还没有发票事项' : '这个状态下还没有事项'}</h2>
+      {!matchingWorks.length && !loading && !error && (query || recoveryOnly) && <p role="status">没有符合条件的已加载事项。</p>}
+      {!works.length && !loading && !error && !query && !recoveryOnly && <div className="invoice-work-empty"><h2>{filter === 'all' ? '还没有发票事项' : '这个状态下还没有事项'}</h2>
         <p>{filter === 'all' ? '新建事项，把需要补料、复核或处置的发票放在一起办理。' : '切换筛选条件查看其他事项。'}</p></div>}
-      {works.length > 0 && <div className="personal-work-table-wrap"><table className="personal-work-table" aria-label="发票事项">
+      {matchingWorks.length > 0 && <div className="personal-work-table-wrap"><table className="personal-work-table" aria-label="发票事项">
         <thead><tr><th scope="col">事项</th><th scope="col">状态</th><th scope="col">已处置</th><th scope="col">下一步</th><th scope="col" className="personal-work-date">更新</th></tr></thead>
-        <tbody>{works.map(value => <tr key={value.workId}>
+        <tbody>{matchingWorks.map(value => <tr key={value.workId}>
           <th scope="row"><button type="button" className="text-button personal-work-title" aria-label={`打开事项：${value.goal}`}
             data-testid={`invoice-work-${value.workId}`} disabled={!props.ready || saving || loading} onClick={() => void selectWork(value.workId)}>{value.goal}</button></th>
           <td><span className="invoice-work-badge" data-state={value.status}>{title(value.status)}</span></td>
