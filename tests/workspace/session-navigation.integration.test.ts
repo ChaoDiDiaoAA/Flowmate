@@ -11,6 +11,7 @@ import { migrateScope } from '../../packages/core/src/storage/scope-migration.ts
 import { createDatabaseCoordinator } from '../../packages/core/src/storage/write-coordinator.ts';
 import { privateFolders } from '../../packages/core/src/private-folders/repository.ts';
 import { installMaterialTables } from '../../apps/web-api/src/materials/handler.ts';
+import {createHistoryRoute} from '../../apps/web-api/src/history/handler.ts';
 import { createFolderSessions } from '../../apps/web-api/src/folder-sessions/handler.ts';
 import type { Result } from '@flowmate/contracts';
 
@@ -229,3 +230,40 @@ test('desktop and touch clients keep drafts, query and selection until the scope
     console.log('Directory API calls',calls);
   }finally{await browser.close();server.stop(true);await agent.close();await db.close();}
 },45000);
+
+test('history retains original source versions and rejects a same-name replacement folder',async()=>{
+  const copy=legacyScope().restore('history-grants');
+  migrateScope(copy,assignments);
+  copy.exec("UPDATE scoped_folders SET name='月末复核'");
+  const database=createDatabaseCoordinator(copy);
+  const actor={orgId:'one',userId:'a',roles:['applicant']};
+  const citation={sourceId:7,document:{id:101,version:'v1'},page:1,start:0,end:6};
+  const answer={messageId:81,sessionId:1,role:'assistant',createdAt:'2026-12-29T00:00:00Z',rev:1,
+    model:'history-ui',blocks:[{kind:'text',text:'已保存回答'}],sourceRefs:[citation],
+    toolCalls:[{callId:'call-1',tool:'read_invoice',state:'done',elapsedMs:12}]};
+  let version='v1';
+  const route=createHistoryRoute({database,read:()=>({revision:1,items:[answer]}),
+    source:()=>({document:{id:101,version},page:1,length:6})});
+  const read=(folderId:number,user=actor)=>route(new Request(
+    'https://workspace.test/api/v1/me/folders/'+folderId+'/sessions/1/messages'),user);
+  try{
+    const before=await database.read(sql=>sql.all('SELECT * FROM scoped_folder_requests'));
+    for(let repeat=0;repeat<3;repeat++){
+      const data=await (await read(1)).json();
+      expect(data.items).toHaveLength(1);
+      expect(data.items[0]).toMatchObject({messageId:81,model:answer.model,sourceRefs:[citation]});
+      expect(data.items[0].toolCalls).toHaveLength(1);
+      expect((await read(1,{orgId:'two',userId:'b',roles:['applicant']})).status).toBe(404);
+      expect((await read(1,{...actor,roles:[]})).status).toBe(404);
+    }
+    expect(await database.read(sql=>sql.all('SELECT * FROM scoped_folder_requests'))).toEqual(before);
+    version='v2';
+    const redacted=await (await read(1)).json();
+    expect(redacted.items[0]).toMatchObject({blocks:[],sourceRefs:[],toolCalls:[]});
+    await database.transaction(sql=>sql.run('UPDATE scoped_folders SET name=NULL WHERE id=1'));
+    const replacement=await privateFolders(database).createFolder(actor,'月末复核','new-month');
+    expect(replacement.id).not.toBe(1);
+    expect((await read(1)).status).toBe(404);
+    expect((await read(replacement.id)).status).toBe(404);
+  }finally{await database.close()}
+});
