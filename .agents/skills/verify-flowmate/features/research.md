@@ -45,3 +45,7 @@ if ($LASTEXITCODE -ne 0) { throw '研究验收失败，保留诊断。' }
 - [第二版计划停止后继续](../../../../tests/desktop/research.e2e.test.ts)使用三个本地资料。第二份来源保存后停止。确认待停止提示已消失，再继续第三份。核对原有两个来源编号和总数。另跑同文件的重启用例，未点击继续时模型请求数不增加。引文撤权使用 [Web 报告测试](../../../../tests/web/research-desk.integration.test.ts)。撤权后重新打开引文，不显示旧正文。
 - 从长期记忆打开已授权的偏好，核对原消息和范围，先取消，再恢复和暂停召回。回读设置，检查正文清除。管理员运维另从“打开资源工作台”进入。连接恢复时只查原操作。见[真实窗口](../../../../tests/desktop/openviking-setup.e2e.test.ts)。
 - 用[目录隔离测试](../../../../tests/workspace/memory-provider-scope.integration.test.ts)比较两个同名目录的模型输入。暂停召回和离线后都要重新提问，核对旧偏好没有进入请求。另用[遗忘与重复请求测试](../../../../tests/workspace/folder-preferences.integration.test.ts)核对原会话和偏好状态。再用[桌面目录测试](../../../../tests/desktop/resources.e2e.test.ts)打开同名目录 11 和 12。本人明确同意后在 11 保存一条偏好并暂停召回，12 不得显示这条偏好。切换成员后拒绝旧范围的恢复请求，清除可见正文。若未接入获准的工作区，记录不可用状态。
+
+## W16 研究入口
+
+在[四端主题与断点测试](../../../../tests/visual/surface-parity.e2e.test.ts)核对 DT-07、B-06、C-07、M-09。企业研究员查看获准的研究标题。个人端仅显示获准编号和版本，不能代替研究员确认计划或审核。正式研究服务、引文授权及重启按上方独立配方复验。

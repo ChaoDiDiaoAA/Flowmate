@@ -79,3 +79,7 @@ W4 的直接 API 查回与 W11 的浏览器请求层分别验收。按[原键查
 ## W15 单票可交付与补料回执
 
 按[两票交接测试](../../../../tests/journeys/invoice-handoff.e2e.test.ts)准备独立 PostgreSQL 库和分权身份。A-001 已接受，B-002 待补。手机补料一次后，四端按原键查回同一份第 5 版回执。核对 A-001 与原尝试未变化，交付金额仍为 113 元。C 端下载 JSON，撤权后原链接返回 404。历史两票均可交付的 226 元样本单独运行。
+
+## W16 发票分页
+
+用[桌面性能测试](../../../../tests/visual/performance-scenarios/desktop-performance.e2e.test.ts)在两个空白数据根分别登记 100、1000 张合成发票。首屏 20 行，翻页后切换到首项原件 v1，返回后仍定位该票。测量轮次和统计方法见[实测记录](../../../../docs/verification/issue-FM-110/surface-performance/windows-20261229/results.md)。审批补件另按移动审批测试核对。

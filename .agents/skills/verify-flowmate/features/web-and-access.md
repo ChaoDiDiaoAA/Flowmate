@@ -118,3 +118,8 @@ bun --no-env-file test --isolate --timeout 30000 ./tests/workspace/private-folde
 - [四端审批](../../../../tests/journeys/approval-continuity.e2e.test.ts)读取隔离 PostgreSQL 投影。两笔都是 1,286 元。按申请号分别核对 FS-831 第 1 版、FS-840-v2 第 2 版，回到原会话。Electron 和 Chrome 三端的业务写请求均为零。
 - [原尝试恢复](../../../../tests/finance/attempt-recovery.integration.test.ts)在同一事项预留 6 次模型请求后重开数据库。停止未确认时拒绝继续，查回确认后显式继续。重复请求只产生一个后继，剩余额度仍为 10 次。另用[原投递回查](../../../../tests/finance/result-redelivery.integration.test.ts)核对丢回执后只保留一条操作记录。
 - 在 Windows 本机 Docker 测试进程设置 `FM_TEST_PA_DOCKER=1`，串行运行[隔离控制器](../../../../tests/journeys/agent-recovery.e2e.test.ts)。缺少工作区存储时拒绝启动。使用原测试挂载重启，执行仍被禁止，其他工作区不可访问。检查专属临时目录和容器均已清理。另用独立 PostgreSQL 库执行[百票检查点](../../../../tests/journeys/windows-pa-recovery.e2e.test.ts)。重启先 OFF，确认开启后只选 W41。正常投递一次，结果未知时零次。上述进程中断不覆盖主机断电。
+
+## W16 键盘、触控和原键查回
+
+- 运行[键盘验收](../../../../tests/visual/interaction-compatibility.e2e.test.ts)。桌面从侧栏进入中栏审批，B 端进入团队审批。打开 FM-240 再按 Enter 核验。Tab 后焦点留在对话框内。取消、Esc 返回原按钮，滚动位置保持不变。B 端另验遮罩与撤权。C 端输入空格时不能保存补件，长文案跨断点保留。
+- 运行[Chrome 设备模拟](../../../../tests/journeys/device-continuity.e2e.test.ts)。在 390、360 两种宽度下，先验证缩放，再将输入视口缩到 460 px 高。确认送审前保持压缩高度，先查按钮完整可见，再触控。使用隔离响应模拟断网，核对原操作号、一次确认、两次原键查询。恢复后回到 FM-240 v2，FM-231 仍为 v1。保留录屏帧和测量文件。实体手机另验。
