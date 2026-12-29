@@ -8,16 +8,37 @@ import { createAssignmentScope } from '../../packages/core/src/personal-agent/as
 import { createSupplementRoute } from '../../apps/web-api/src/supplement/handler.ts';
 import { grantAttemptCommands } from '../../apps/web-api/src/attempts/hosted.ts';
 import { createWebApi } from '../../apps/web-api/src/entry.ts';
-import { ok } from '@flowmate/contracts';
+import { openTestDatabase } from '../support/database.ts';
+import { DurableInvoiceGovernor } from '../../packages/core/src/personal-agent/admission.ts';
+import { ok, INVOICE_REVIEW_TOOL_NAMES, PersonalAgentConfigurationSchema } from '@flowmate/contracts';
 import { invoiceWorkToolsFixture } from '../support/invoice-work-tools.ts';
 import { PersonalTasksService } from '../../packages/core/src/personal-agent/tasks.ts';
 import { InvoiceWorkService } from '../../packages/core/src/personal-agent/invoice-work.ts';
 import { createAttemptRoute } from '../../apps/web-api/src/attempts/handler.ts';
 
 test('a lost stop receipt and duplicate continue cannot produce a second successor', async () => {
-  const f = await invoiceWorkToolsFixture({ itemLane:true });
+  const configuration = PersonalAgentConfigurationSchema.parse({
+    modelId:'controlled', thinkingLevel:'off', tools:INVOICE_REVIEW_TOOL_NAMES,
+    resources:{prompt:null,enabledSkills:[]}, extensions:{enabledExtensions:[]}, workingDirectory:null,preferences:'',
+  });
+  const f = await invoiceWorkToolsFixture({ itemLane:true, configuration });
   const workId=f.created.workId, attemptId=f.attemptId, actor={ orgId:'org',userId:'owner',roles:['finance'] };
   const now = ()=>'2026-10-29T00:00:05.000Z';
+  const original = new DurableInvoiceGovernor(f.database, now, () => false);
+  try {
+    expect(await original.remainingBudget(workId)).toMatchObject({ ok:true, data:{modelCalls:16} });
+    for (let i = 0; i < 6; i++) {
+      expect(await original.reserveModelRequest({workId, attemptId, sessionId:f.created.sessionId})).toMatchObject({ok:true});
+    }
+  } finally { await f.database.close(); }
+  const started = performance.now();
+  const reopened = openTestDatabase(f.paths);
+  if (!reopened.ok) throw Error(reopened.error.code);
+  f.database = reopened.data;
+  const recovered = new DurableInvoiceGovernor(f.database, now, () => false);
+  const checkRemaining = async () => {
+    expect(await recovered.remainingBudget(workId)).toMatchObject({ok:true, data:{modelCalls:10}});
+  };
   let confirmed=false, resumed=0, granted=true, allowed=false;
   const tasks = new PersonalTasksService({ database:f.database,now,
     runtime:{
@@ -42,6 +63,8 @@ test('a lost stop receipt and duplicate continue cannot produce a second success
   };
   const path = '/attempts/'+attemptId;
   try {
+    await checkRemaining();
+    console.log('Budget after restart, ms', Math.round(performance.now() - started));
     const before=await work();
     const lost=await request(path+'/stop','one',before.revision);
     expect(lost.status).toBe(202);
@@ -62,12 +85,14 @@ test('a lost stop receipt and duplicate continue cannot produce a second success
     const revision=(await work()).revision;
     expect(await (await request('/continue','no-grant',revision,old)).json()).toMatchObject({
       execution:{kind:'waiting',authorizationAccepted:false}});
+    await checkRemaining();
     allowed=true;
     const next=await Promise.all([request('/continue','resume',revision,old),request('/continue','resume',revision,old)]);
     const accepted=await next[0]!.json();
     expect(accepted.execution.authorizationAccepted).toBe(true);
     expect(accepted.execution.attempt.attemptId).not.toBe(attemptId);
     expect(await next[1]!.json()).toEqual(accepted);
+    await checkRemaining();
     expect((await request('/continue','resume',revision,{expectedAttemptId:null})).status).toBe(409);
     expect((await request('/continue','stale',revision,old)).status).toBe(412);
     expect((await request('/continue','old-attempt',accepted.revision,old)).status).toBe(412);

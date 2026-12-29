@@ -101,3 +101,7 @@ node node_modules/@playwright/test/cli.js test tests/desktop/desktop.e2e.test.ts
 ## W14 三端 Web 集成
 
 先验证[授权与路由](web-and-access.md)，再验证[会话草稿](chat-history.md)、[发票原件](invoice-review.md)和[研究引文](research.md)。[静态回放](showcase.md)只核对交互基准。按本轮用户授权使用 Chrome 设备模拟模式，实体手机保留为生产上线前独立补测。集成范围与缺口见 [G21 外环](../../../../docs/verification/issue-FM-104/outer-loop/results.md)。
+
+## W15 跨端交接与恢复
+
+依次核对[会话续接](chat-history.md)、[两票补料](invoice-review.md)、[审批和 Agent 恢复](web-and-access.md)。每个数据库场景使用新建的隔离库。四端使用同一版本，按原对象和操作号复核。区分[静态回放](showcase.md)的 FS-840 和修订后的 FS-840-v2。研究的停止续采、重启及引文撤权分别见[研究测试](research.md)。记录见 [G22 外环](../../../../docs/verification/issue-FM-108/outer-loop/results.md)。

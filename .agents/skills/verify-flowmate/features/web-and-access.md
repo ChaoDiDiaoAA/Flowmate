@@ -110,5 +110,11 @@ bun --no-env-file test --isolate --timeout 30000 ./tests/workspace/private-folde
 - C 端和移动端从本人待办点击“看原件”。关闭原件后检查列表位置与焦点。检查补件历史和撤权清屏。手机在会话选择器内打开指定会话，关闭助手再返回，确认没有发送草稿。
 - 使用同时具备申请和财务角色的合成主体。个人视图的审批、资料和研究读取仅使用申请人权限。切到 B 端后仍须由服务端确认财务角色。通过[路由测试](../../../../tests/web/route-coverage.integration.test.ts)检查 42 个入口的控件和横向溢出，再用[四端授权启动](../../../../tests/journeys/authorized-startup.e2e.test.ts)核对正式服务与撤权。
 - 对照[双角色投影](../../../../tests/web/workspace-views.integration.test.ts)，本人范围不能出现团队单 S10235。仅有申请权限时，显式请求财务视图须被拒绝。撤权后使用浏览器返回，原有内容不可见。
-- 从手机审批打开 FM-240，修订并本人确认。模拟断网，重连后按原请求查询 FS-840-v2，确认发送一次。关闭后确认 S102 为 v2，S98 仍为 v1。见[弱网恢复测试](../../../../tests/web/mobile-approval.integration.test.ts)。仅使用隔离服务。
+- 从手机审批打开 FM-240，修订并本人确认。模拟断网，重连后按原请求查询 FS-840-v2，确认发送一次。核对 S102 的申请 FM-240，另用下方四端测试验证与 S98 的隔离。见[弱网恢复测试](../../../../tests/web/mobile-approval.integration.test.ts)。仅使用隔离服务。
 - 在工作区撤销删除，核对写入为零。切换目录，原目录偏好不可见。只在隔离测试数据上确认删除并查清理进度。见[入口与偏好测试](../../../../tests/web/web-navigation.integration.test.ts)。
+
+## W15 同额审批与恢复
+
+- [四端审批](../../../../tests/journeys/approval-continuity.e2e.test.ts)读取隔离 PostgreSQL 投影。两笔都是 1,286 元。按申请号分别核对 FS-831 第 1 版、FS-840-v2 第 2 版，回到原会话。Electron 和 Chrome 三端的业务写请求均为零。
+- [原尝试恢复](../../../../tests/finance/attempt-recovery.integration.test.ts)在同一事项预留 6 次模型请求后重开数据库。停止未确认时拒绝继续，查回确认后显式继续。重复请求只产生一个后继，剩余额度仍为 10 次。另用[原投递回查](../../../../tests/finance/result-redelivery.integration.test.ts)核对丢回执后只保留一条操作记录。
+- 在 Windows 本机 Docker 测试进程设置 `FM_TEST_PA_DOCKER=1`，串行运行[隔离控制器](../../../../tests/journeys/agent-recovery.e2e.test.ts)。缺少工作区存储时拒绝启动。使用原测试挂载重启，执行仍被禁止，其他工作区不可访问。检查专属临时目录和容器均已清理。另用独立 PostgreSQL 库执行[百票检查点](../../../../tests/journeys/windows-pa-recovery.e2e.test.ts)。重启先 OFF，确认开启后只选 W41。正常投递一次，结果未知时零次。上述进程中断不覆盖主机断电。
