@@ -49,6 +49,8 @@ test.skipIf(!database)('a lost reply preserves one input and never grants a new 
     expect((await phone(post({text:' ',materials:[]} ),a)).status).toBe(422);
     expect((await phone(post({ ...payload, materials:[{id:101,version:'v2'}] }),a)).status).toBe(404);
     expect((await phone(post(),b)).status).toBe(404);
+    const before=await scope.read(a,'mobile','todos',71,null,1);
+    expect(before).toMatchObject({todo:{todoId:71,revision:3,state:'open'},document:{id:101,version:'v1'}});
     const drop = disconnectOnce(req => phone(req,a));
     await expect(drop(post())).rejects.toThrow('response_lost');
     const { receipt } = await (await pc(lookup(),a)).json();
@@ -59,6 +61,8 @@ test.skipIf(!database)('a lost reply preserves one input and never grants a new 
     expect(JSON.stringify(receipt)).not.toContain(payload.text);
     expect(await (await finance(lookup(),owner)).json()).toEqual({receipt});
     expect(await (await phone(post(),a)).json()).toEqual(receipt);
+    expect(await scope.read(a,'mobile','todos',71,null,1)).toMatchObject({
+      todo:{todoId:71,state:'submitted',revision:4},document:{id:101,version:'v1'}});
     expect((await phone(post({ ...payload,text:'替换税号' }),a)).status).toBe(409);
     expect((await phone(post(payload,'new'),a)).status).toBe(412);
     expect((await pc(lookup(),b)).status).toBe(404);

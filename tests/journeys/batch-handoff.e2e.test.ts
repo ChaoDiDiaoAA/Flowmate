@@ -1,69 +1,12 @@
 import {test,expect} from '@playwright/test';
-import {_electron,chromium,type Page} from 'playwright';
-import {randomUUID} from 'node:crypto';
-import {spawn} from 'node:child_process';
-import {createInterface} from 'node:readline';
-import {once} from 'node:events';
-import {resolve} from 'node:path';
-import {readFileSync,writeFileSync} from 'node:fs';
+import {readFileSync} from 'node:fs';
+import {createBatch} from './batch-handoff/clients';
 
 test.skip(!process.env.FM_TEST_DB,'Requires the isolated PostgreSQL fixture');
 test('batch 07 keeps one supplement and releases only the accepted invoice',async({},info)=>{
   test.setTimeout(165000);
-  const client=randomUUID();
-  const child=spawn('bun',['--no-env-file','test','--timeout','150000','./tests/journeys/batch-handoff/authority.integration.test.ts'],
-    {env:{...process.env,FM_BATCH_CHILD:'1',FM_BATCH_CLIENT:client},stdio:['pipe','pipe','inherit']});
-  const lines=createInterface({input:child.stdout})[Symbol.asyncIterator]();
-  async function fixture(step?:string){
-    if(step)child.stdin.write(step+'\n');
-    for(;;){
-      const {value,done}=await Promise.race([lines.next(),new Promise<never>((_,reject)=>{
-        setTimeout(()=>reject(Error('No fixture response for '+(step??'startup'))),12000).unref();
-      })]);
-      if(done)throw Error('The isolated batch service exited.');
-      if(value.includes('BATCH '))return JSON.parse(value.slice(value.indexOf('BATCH ')+6));
-    }
-  }
-  const env=Object.fromEntries(Object.entries(process.env).filter((pair):pair is [string,string]=>!!pair[1]&&!pair[0].startsWith('FM_TEST_')));
-  const browser=await chromium.launch({channel:'chrome',env});
-  const script=info.outputPath('batch.cjs');
-  writeFileSync(script,`const {app,BrowserWindow}=require('electron');
-    app.setPath('userData',__dirname);
-    app.whenReady().then(()=>{global.win=new BrowserWindow({width:1440,height:930,show:false,
-      webPreferences:{sandbox:true,contextIsolation:true,nodeIntegration:false,backgroundThrottling:false}});global.win.loadURL("data:text/html,<main>Batch</main>");});`);
-  const app=await _electron.launch({executablePath:resolve('node_modules/electron/dist/electron.exe'),args:[script],env});
+  const {b,c,phone,desktop,stranger,base,root,access,fixture,call,close}=await createBatch(info,'batch-07');
   try{
-    const base=await fixture();
-    console.log("The batch service is ready.");
-    const b=await browser.newPage(),c=await browser.newPage(),stranger=await browser.newPage();
-    const phone=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
-    const desktop=await app.firstWindow({timeout:10000});
-    const pages=[b,c,phone,desktop,stranger];
-    for(const page of pages){
-      page.setDefaultTimeout(8000);
-      await page.setExtraHTTPHeaders({'X-Batch-Client':client});
-    }
-    await Promise.all(pages.map((p,i)=>p.goto([base.b+'/create',base.c,base.phone,base.desktop,base.stranger][i])));
-    async function call(page:Page,path:string,body?:unknown,rev=1,key='trial',method='POST'){
-      return page.evaluate(async ({path,body,rev,key,method})=>{
-        const result=await fetch(path,{method:body===undefined?'GET':method,body:JSON.stringify(body),
-          headers:{'Content-Type':'application/json','Idempotency-Key':key,'If-Match':'"'+rev+'"','X-Flowmate-CSRF':'trial'}});
-        return {status:result.status,data:await result.json()};
-      },{path,body,rev,key,method});
-    }
-    const root='/api/v1/works/1';
-    await b.getByRole('textbox').fill('批次 07 · 两票复核');
-    await b.getByText('全选',{exact:true}).click();
-    await b.getByText('确认创建事项').click();
-    await expect(b.getByText(/事项 W1 已登记/)).toBeVisible();
-    expect(await fixture('fixture')).toEqual({ready:true});
-    expect((await call(desktop,root)).data.items.map((i:{document:{id:number}})=>i.document.id)).toEqual([1,2]);
-    const access=root+'/access';
-    expect(await call(b,access,{member:'staff',personal:true,mobile:true},1,'grant','PUT')).toMatchObject({status:200,data:{revision:2}});
-    expect(await call(b,root+'/items/2/todos/71',{assigneeId:'staff'},2,'assign','PATCH')).toMatchObject({status:200,data:{revision:3}});
-    const todo='/api/v1/me/todos/71';
-    for(const page of [c,phone])expect(await call(page,todo)).toMatchObject({status:200,data:{todo:{workId:1,itemId:2,todoId:71}}});
-    expect((await call(stranger,todo)).status).toBe(404);
     const initial=await fixture('audit');
     expect(initial.totals).toMatchObject({invoice:'339.00',tax:'39.00',candidate:'226.00',deliverable:'0.00'});
     await phone.goto(base.phone+'/supplement');
@@ -76,12 +19,14 @@ test('batch 07 keeps one supplement and releases only the accepted invoice',asyn
       await route.abort('connectionreset');
     },{times:1});
     await phone.getByLabel('补充说明').fill('发票 A 的补件见原件第二行');
+    const submitted=performance.now();
     await phone.locator('button[type=submit]').tap();
     const original=await Promise.race([lost.promise,new Promise<never>((_,reject)=>setTimeout(()=>reject(Error("No supplement")),12000).unref())]);
     await phone.context().setOffline(true);
     const lookup=root+'/operations/'+encodeURIComponent(original.key)+'?operation=supplement';
     const receipt=(await call(c,lookup)).data.receipt;
     const observed=performance.now()-original.time;
+    const submitToVisible=performance.now()-submitted;
     const hot=[];
     for(let index=0;index<20;index++){
       const start=performance.now();
@@ -139,12 +84,6 @@ test('batch 07 keeps one supplement and releases only the accepted invoice',asyn
       expect((await call(page,'/api/v1/me/works/2')).status).toBe(404);
       expect((await call(page,'/api/v1/me/works')).data.items).toEqual([]);
     }
-    console.log('Batch 07',JSON.stringify({observed,hot,totals:final.totals,inputs:final.audit.inputs,workId:view.work.workId}));
-  }finally{
-    child.stdin.end('finish\n');
-    await app.close();
-    await browser.close();
-    if(child.exitCode===null)await once(child,'exit');
-    expect(child.exitCode).toBe(0);
-  }
+    console.log('Batch 07',JSON.stringify({submitToVisible,observed,hot,totals:final.totals,inputs:final.audit.inputs,workId:view.work.workId}));
+  }finally{await close()}
 });

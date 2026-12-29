@@ -23,7 +23,11 @@ import {summarize} from '../../../packages/core/src/jobs/invoice-ledger.ts';
 const database=process.env.FM_TEST_DB;
 const actor={orgId:'team',userId:'owner',roles:['finance','reviewer']};
 const applicant={orgId:'team',userId:'staff',roles:['applicant']};
-const documents=[{id:1,version:'v1',name:'B'},{id:2,version:'v1',name:'A'}];
+const firstAccepted=process.env.FM_BATCH_SCENARIO==='accept-a';
+const first=firstAccepted?{name:'A-001',netAmount:'100.00',taxAmount:'13.00',totalAmount:'113.00'}:
+  {name:'B',netAmount:'200.00',taxAmount:'26.00',totalAmount:'226.00'};
+const second=firstAccepted?{name:'B-002',invoice:'226.00',tax:'26.00'}:{name:'A',invoice:'113.00',tax:'13.00'};
+const documents=[{id:1,version:'v1',name:first.name},{id:2,version:'v1',name:second.name}];
 
 // The parent drives independent clients. Stdin is reserved for fixture setup and assertions, never exposed as API routes.
 test.skipIf(!process.env.FM_BATCH_CHILD)('serve the isolated two-invoice journey',async()=>{
@@ -55,7 +59,7 @@ test.skipIf(!process.env.FM_BATCH_CHILD)('serve the isolated two-invoice journey
     const call=(candidate:number,path='',body?:unknown,rev=0)=>decision(new Request('http://localhost'+job+candidate+path,{
       method:body?'POST':'GET',body:JSON.stringify(body),headers:{'Content-Type':'application/json','Idempotency-Key':'sample','If-Match':'"'+rev+'"'}}),actor);
     const detail=await (await call(store.candidateId)).json();
-    Object.assign(detail.draft.fields,{sellerTaxId:'TESTSELLER001',netAmount:'200.00',taxAmount:'26.00',totalAmount:'226.00'});
+    Object.assign(detail.draft.fields,{sellerTaxId:'TESTSELLER001',netAmount:first.netAmount,taxAmount:first.taxAmount,totalAmount:first.totalAmount});
     const saved=await (await call(store.candidateId,'/revisions',{draft:detail.draft},detail.revision)).json();
     const candidateId:number=saved.candidate.candidateId;
     const source={id:candidateId,sequence:saved.candidate.sequence};
@@ -71,7 +75,7 @@ test.skipIf(!process.env.FM_BATCH_CHILD)('serve the isolated two-invoice journey
       const root=createRoot(document.querySelector('main'));
       const profile={location:'批次 07',personalAgentId:1,revision:2,model:'test',thinking:'off',budget:100,childLimit:1,skills:[]};
       if(location.pathname==='/create')root.render(<WorkComposer scope="batch" profile={profile} documents={${JSON.stringify(documents)}} csrf="trial" refreshProfile={()=>{}}/>);
-      if(location.pathname==='/supplement')root.render(<SupplementForm scope="batch" csrf="trial" todo={{workId:1,itemId:2,todoId:71,revision:3}}
+      if(location.pathname==='/supplement')root.render(<SupplementForm scope="batch" csrf="trial" todo={{workId:1,itemId:2,todoId:71,revision:${firstAccepted?4:3}}}
         materials={[{id:2,version:'v1'}]} refresh={()=>{}}/>);
       if(location.pathname==='/receive')root.render(<DeliveryList scope="batch"/>);
       if(location.pathname==='/publish')root.render(<DeliveryList scope="batch" publish={{candidateId:${candidateId},csrf:'trial'}}/>);
@@ -141,15 +145,14 @@ test.skipIf(!process.env.FM_BATCH_CHILD)('serve the isolated two-invoice journey
           "SELECT json_extract(safe_summary,'$.requestFacts') AS facts FROM business_events WHERE type='candidate_accepted' AND result='succeeded' AND candidate_id=?").get(candidateId));
         if(!value)throw Error('missing review');
         const decision={kind:'accepted',candidateRef:source,acceptRequest:JSON.parse(value.facts)};
-        const dispose=(itemId:number)=>authority.commitCommand(actor,workspaceId,{workId:1,itemId,requestId:'link-'+itemId,expectedRevision:5,decision});
+        const dispose=(itemId:number)=>authority.commitCommand(actor,workspaceId,{workId:1,itemId,requestId:'link-'+itemId,expectedRevision:firstAccepted?3:5,decision});
         await expect(dispose(2)).rejects.toThrow('candidate_unavailable');
         report(await dispose(1));continue;
       }
       const released=await grant(actor,'finance');
-      const totals=summarize([{workId:1,jobId:store.jobId,documentId:1,version:'v1',name:'B',currency:'CNY',invoice:'226.00',
-        tax:'26.00',canDeliver:!!released,candidate:{id:candidateId,amount:saved.candidate.total,accepted:accepted.ok}},
-        {workId:1,jobId:store.jobId+1,documentId:2,version:'v1',name:'A',currency:'CNY',invoice:'113.00',
-          tax:'13.00',canDeliver:false,candidate:null}],'CNY').totals;
+      const totals=summarize([{workId:1,jobId:store.jobId,documentId:1,version:'v1',name:first.name,currency:'CNY',invoice:first.totalAmount,
+        tax:first.taxAmount,canDeliver:!!released,candidate:{id:candidateId,amount:saved.candidate.total,accepted:accepted.ok}},
+        {workId:1,jobId:store.jobId+1,documentId:2,version:'v1',...second,currency:'CNY',canDeliver:false,candidate:null}],'CNY').totals;
       const audit=await scope.withWork(actor,'finance',1,async tx=>{
         const [row]=await tx`SELECT count(*)::int AS inputs,count(*) FILTER(WHERE item_id<>2 OR todo_id<>71)::int AS wrong FROM pa.inputs WHERE work_id=1`;
         return row;
