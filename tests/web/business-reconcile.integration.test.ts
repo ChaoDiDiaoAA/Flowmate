@@ -146,7 +146,21 @@ test('finance checks the original, resolves one evidence version with two users 
       revoked=false;
       await button(first,'返回台账').click();
       await button(first,'查看申请 FM-235').click();
-      await button(first,'核验原单').click();
+      const verify = button(first,'核验原单');
+      const review = first.getByRole('dialog',{name:'核验原单'});
+      const before = [...operations];
+      for(const cancel of ['Escape','取消']){
+        await verify.focus();
+        await verify.press('Enter');
+        await review.getByText('FM-235 · v2',{exact:true}).waitFor();
+        if(cancel==='Escape')await first.keyboard.press('Escape');
+        else await review.getByRole('button',{name:cancel,exact:true}).click();
+        await review.waitFor({state:'hidden'});
+        expect(await verify.evaluate(el=>el===document.activeElement)).toBe(true);
+        expect(operations).toEqual(before);
+      }
+      await verify.click();
+      await button(first,'确认核验').click();
       await first.getByText(/原单核验已排队/).waitFor();
       expect(await first.locator('article strong[data-state]').getAttribute('data-state')).toBe('HOLD');
       expect(await button(first,'停止发送').count()).toBe(0);
@@ -205,6 +219,7 @@ test('finance checks the original, resolves one evidence version with two users 
       await button(admin,'查看申请 FM-235').click();
       expect(await button(admin,'停止发送').count()).toBe(0);
       await button(admin,'核验原单').click();
+      await button(admin,'确认核验').click();
       await admin.getByText(/原单核验已排队/).waitFor();
       const runs=await visit('a','/b/runs');
       await runs.getByRole('button',{name:/核对差旅金额/}).click();

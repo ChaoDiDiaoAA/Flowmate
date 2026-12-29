@@ -1,6 +1,6 @@
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {z} from 'zod';
-import {ApprovalLedger, type LedgerProps} from '../../../../../../packages/ui/src/oa-finance/approval-ledger.tsx';
+import {ApprovalLedger, type Claim, type LedgerProps} from '../../../../../../packages/ui/src/oa-finance/approval-ledger.tsx';
 import {OperationKey} from '../../../../../../packages/contracts/src/operation-envelope';
 import {permissionChange, providerSchema} from '../../../../../../packages/contracts/src/oa-connection';
 import {ReconcileClaim, type SessionLink} from '../../../components/b/finance/reconcile-claim';
@@ -8,7 +8,7 @@ import {ApprovalSource, type Source} from '../../../evidence/approval-source';
 import {ConnectionStatus} from '../../../components/b/finance/connection-status';
 import './finance.css';
 
-type Props = Omit<LedgerProps,'request'|'openSource'|'connection'> & {
+type Props = Omit<LedgerProps,'confirmReconcile'|'request'|'openSource'|'connection'> & {
   workspaceId:string; csrf:string;
   openSource?: LedgerProps['openSource'];
   openSession?(link: SessionLink):void;
@@ -26,6 +26,8 @@ function FinancePanel({workspaceId, csrf, scope, roles, initialClaimId, subscrib
   const [denied, setDenied] = useState(false);
   const [source, setSource] = useState<Source>();
   const [check, setCheck] = useState<{claimId:string; operationId:string}>();
+  const confirmation = useRef<HTMLDialogElement>(null);
+  const [pending, setPending] = useState<{claim:Claim; resolve(approved:boolean):void}>();
   const [recentClaim, setRecentClaim] = useState(initialClaimId);
   const [stoppedRevision, setStoppedRevision] = useState<number>();
   const finance = roles.includes('finance');
@@ -40,6 +42,13 @@ function FinancePanel({workspaceId, csrf, scope, roles, initialClaimId, subscrib
     window.addEventListener('flowmate:session-change', revoke);
     return () => window.removeEventListener('flowmate:session-change', revoke);
   }, []);
+  useEffect(() => {
+    if (!pending || denied) return;
+    confirmation.current?.showModal();
+    // Losing the workspace while the dialog is open must cancel the request.
+    return () => pending.resolve(false);
+  }, [pending,denied]);
+
   if (denied || !OperationKey.safeParse(workspaceId).success) return <p role="alert">无权查看当前审批台账。</p>;
 
   const request: LedgerProps['request'] = async (path, options) => {
@@ -86,7 +95,25 @@ function FinancePanel({workspaceId, csrf, scope, roles, initialClaimId, subscrib
       <ReconcileClaim request={request} initialClaimId={recentClaim} openSession={openSession}/>
     </div>}
     <ApprovalLedger scope={JSON.stringify([scope,workspaceId])} {...{roles,initialClaimId,subscribe}} request={ledgerRequest}
+      confirmReconcile={claim => new Promise(resolve => setPending({claim,resolve}))}
       connection={grant} openSource={openSource ?? ((kind,id) => setSource({kind,id}))}/>
+    {pending && <dialog className="reconcile-confirm" ref={confirmation} closedby="any" aria-label="核验原单"
+      onClose={event=>{
+        pending.resolve(event.currentTarget.returnValue==='verify');
+        setPending(undefined);
+      }}>
+      <form method="dialog">
+        <header><h2>核验原单</h2><button aria-label="关闭窗口" value="cancel">×</button></header>
+        <p>从原平台查回指定实例。只核对当前版本，不会撤回或重发。</p>
+        <dl>
+          <dt>申请</dt><dd>{pending.claim.claimId} · v{pending.claim.revision}</dd>
+          <dt>平台</dt><dd>{pending.claim.provider==='feishu'?'飞书':'钉钉'}</dd>
+          <dt>实例</dt><dd>{pending.claim.instanceId || '尚未查回'}</dd>
+          <dt>金额</dt><dd>{(pending.claim.amountMinor/100).toLocaleString('zh-CN',{style:'currency',currency:'CNY'})}</dd>
+        </dl>
+        <footer><button value="cancel">取消</button><button className="oa-primary" value="verify">确认核验</button></footer>
+      </form>
+    </dialog>}
     {source && <ApprovalSource scope={scope} base={base} source={source} close={() => setSource(undefined)}/>}
   </div>;
 }
