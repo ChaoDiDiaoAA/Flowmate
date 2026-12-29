@@ -5,16 +5,24 @@ import { chromium } from 'playwright';
 test('a late original, confirmation and finance receipt stay bound to their own document and host', async () => {
   const files=buildSync({bundle:true,write:false,outdir:'out',jsx:'automatic',platform:'browser',
     define:{'process.env.NODE_ENV':'"production"'},stdin:{resolveDir:process.cwd(),loader:'tsx',contents:`
+      import {useState} from 'react';
       import {createRoot} from 'react-dom/client';
       import {InvoicesPage} from './apps/desktop/renderer/src/invoice-page.tsx';
       import {ApprovalEntry} from './apps/desktop/renderer/src/desktop-navigation/approval-entry.tsx';
       const root=createRoot(document.querySelector('main'));
+      const workspace=document.body.appendChild(document.createElement('section'));
+      workspace.id='approval-workspace';
+      function ApprovalNavigation({revision}) {
+        const [active,show]=useState(false);
+        return <ApprovalEntry mode="local" connected revision={revision} onOpen={()=>{}}
+          approvalPanel={active?workspace:null} openPanel={()=>show(true)} closePanel={()=>show(false)}/>;
+      }
       const original={id:1,version:'v1'};
       const claim={claimId:'FM-232',amountMinor:38400,provider:'dingtalk',state:'PENDING',instanceId:'DT-832',
         purpose:'资料费',workId:'41',invoiceId:'71',itemId:'7',stateSeq:2,revision:1,history:[]};
       window.writes=[];
       window.approvalQuery=async request=>{
-        if(!request)return {status:200,scope:'test'};
+        if(!request)return window.denied?{status:403}:{status:200,scope:'test'};
         if(request.key){window.writes.push(request);return {status:202,body:{state:'QUEUED',operationId:'lookup'}}}
         if(request.path==='claims/FM-232')return {status:200,body:claim};
         if(request.path==='works/41')return {status:200,body:{work:{workId:41,revision:3},items:[{}]}};
@@ -23,7 +31,7 @@ test('a late original, confirmation and finance receipt stay bound to their own 
       };
       const base64=document.createElement('canvas').toDataURL().split(',')[1];
       window.show=(id,version='v1',revision=1,error=false)=>root.render(<>
-        <ApprovalEntry mode="local" connected revision={revision} onOpen={()=>{}}/>
+        <ApprovalNavigation revision={revision}/>
         <InvoicesPage documents={[]} jobs={[]} candidates={[]} taskGoal="" onView={()=>{}}
           workspace={{documentRef:{id,version},jobId:id,candidateRef:{id:7,sequence:2}}}
           document={id===null?null:{documentRef:{id,version},status:'available',displayName:id===1?'A-001':'B-002',pageCount:1,createdAt:'2026-12-01'}}
@@ -114,8 +122,20 @@ test('a late original, confirmation and finance receipt stay bound to their own 
     await page.getByRole('searchbox',{name:'查找发票'}).fill('耗材店');
     await totals.getByText('¥226.00',{exact:true}).waitFor();
     expect(await button('A-001').count()).toBe(0);
+    await page.evaluate(()=>Reflect.set(window,'denied',true));
+    await click('打开 OA 审批');
+    await page.locator('#approval-workspace').getByText('当前工作区未授予财务权限。').waitFor();
+    expect(await button('查看申请 FM-232').count()).toBe(0);
+    await page.evaluate(()=>Reflect.set(window,'denied',false));
     await click('打开 OA 审批');
     await button('查看申请 FM-232').waitFor();
+    expect(await page.locator('dialog[open]').count()).toBe(0);
+    expect(await page.locator('#approval-workspace').innerText()).toContain('DT-832');
+    await click('查看申请 FM-232');
+    await click('核验原单');
+    await click('取消核验');
+    await page.getByText('已取消核验，未提交请求。').waitFor();
+    expect(await button('核验原单').evaluate(el=>el===document.activeElement)).toBe(true);
     await click('返回工作台');
     expect(await writes()).toHaveLength(1);
   } finally { await browser.close(); }

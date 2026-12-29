@@ -1,6 +1,6 @@
 import {createPortal} from 'react-dom';
 import '../oa/approval-entry.css';
-import {useEffect,useRef,useState,type ComponentProps} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState,type ComponentProps} from 'react';
 import {LocationPicker} from './location-picker';
 import {DesktopFinance} from '../oa/finance';
 import type {Claim} from '@flowmate/ui';
@@ -12,7 +12,12 @@ declare global {
   }
 }
 
-type Position=ComponentProps<typeof LocationPicker> & {approvalSlot?: HTMLDivElement|null};
+type Position=ComponentProps<typeof LocationPicker> & {
+  approvalSlot?: HTMLDivElement|null;
+  approvalPanel?: HTMLDivElement|null;
+  openPanel?():void;
+  closePanel?():void;
+};
 export function ApprovalEntry(props:Position){
   return <ConnectedApproval key={JSON.stringify([props.connected,props.mode,props.revision])} {...props}/>;
 }
@@ -33,6 +38,11 @@ function ConnectedApproval(props:Position){
   const [ledger,setLedger]=useState(0);
   const [check,setCheck]=useState(0);
   const [direct,setDirect]=useState(false);
+  const panel=props.approvalPanel;
+  // A navigation change must not reuse the permission check from the shortcut menu.
+  useLayoutEffect(()=>{
+    if(panel)checkFinance(false);
+  },[panel]);
   const unavailable='审批服务不可用。请在「诊断」中检查连接。';
   useEffect(()=>{
     if(!check||!props.connected)return;
@@ -56,7 +66,7 @@ function ConnectedApproval(props:Position){
   useEffect(()=>{
     if(open)dialog.current?.showModal();
     return ()=>{selection.current++;decide.current?.(false);decide.current=null;};
-  },[open]);
+  },[open,panel,scope]);
 
   function finish(approved:boolean){
     const resolve=decide.current;
@@ -64,11 +74,21 @@ function ConnectedApproval(props:Position){
     decide.current=null;
     confirmation.current?.close();
     if(!approved){
-      // End this ledger attempt without presenting cancellation as a lost receipt.
-      setLedger(value=>value+1);
+      // The shortcut returns to its list. The workspace keeps the selected claim and focus.
+      if(!panel)setLedger(value=>value+1);
       setNotice('已取消核验，未提交请求。');
     }
     resolve(approved);
+  }
+
+  async function confirmReconcile(row:Claim){
+    if(!claim||row.claimId!==claim.claimId||row.revision!==claim.revision||row.stateSeq!==claim.stateSeq||
+      decide.current||!confirmation.current)return false;
+    const token=selection.current;
+    setNotice('');
+    confirmation.current.showModal();
+    const approved=await new Promise<boolean>(resolve=>{decide.current=resolve;});
+    return approved&&Boolean(dialog.current?.open||panel?.isConnected)&&token===selection.current;
   }
 
   async function request(path:string,options?:RequestInit){
@@ -81,11 +101,6 @@ function ConnectedApproval(props:Position){
     if(verify){
       if(!claim||path!=='claims/'+encodeURIComponent(claim.claimId)+'/reconcile'||revision!==claim.revision)
         return new Response(null,{status:409});
-      if(decide.current||!confirmation.current)return new Response(null,{status:409});
-      setNotice('');
-      confirmation.current.showModal();
-      const approved=await new Promise<boolean>(resolve=>{decide.current=resolve;});
-      if(!approved||!dialog.current?.open||token!==selection.current)return new Response(null,{status:409});
       // A repeat confirmation of the same snapshot must not enqueue another lookup.
       const prior=queued.current?.claim;
       if(prior && queued.current?.scope===scope && prior.claimId===claim.claimId && prior.revision===revision && prior.stateSeq===claim.stateSeq &&
@@ -139,25 +154,9 @@ function ConnectedApproval(props:Position){
     setScope('');setClaim(undefined);setNotice('');setReason('正在核对财务权限…');
     setCheck(value=>value+1);
   }
-  const approvalButton=<>
-    <button type="button" className="nav-item" aria-label="打开 OA 审批" title="OA 审批" aria-haspopup="dialog"
-      disabled={!props.connected} onClick={()=>checkFinance(true)}>
-      <span className="nav-glyph" aria-hidden="true"><svg viewBox="0 0 24 24">
-        <rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2m-7 9 3 3 5-6"/>
-      </svg></span><span>OA 审批</span>
-    </button>
-    {direct&&!scope&&<small role="status">{reason}</small>}
-  </>;
-  return <>
-    {props.approvalSlot ? createPortal(approvalButton,props.approvalSlot) : approvalButton}
-    <LocationPicker {...props} approvalReason={reason} onShow={()=>checkFinance(false)}
-      entries={scope?{oa:()=>{setNotice('');setOpen(true);}}:undefined}/>
-    {scope&&open&&<dialog ref={dialog} className="approval-browser" aria-label="团队审批台账" onClose={event=>{
-      if(event.target===event.currentTarget)setOpen(false);
-    }}>
-      <button onClick={()=>dialog.current?.close()}>返回工作台</button>
+  const content=scope&&<>
       <p role="status">{notice}</p>
-      <DesktopFinance key={ledger} scope={scope} roles={['finance']} request={request} openSource={source}/>
+      <DesktopFinance key={ledger} scope={scope} roles={['finance']} request={request} confirmReconcile={confirmReconcile} openSource={source}/>
       <dialog ref={trace} className="desktop-locations" aria-label="原单来源"
         onClose={()=>{selection.current++;setSourceSummary('');}}>
         <h2>原单来源</h2>
@@ -174,6 +173,33 @@ function ConnectedApproval(props:Position){
           <button onClick={()=>finish(true)}>确认核验</button>
         </div>
       </dialog>
+  </>;
+  const approvalButton=<>
+    <button type="button" className={panel?'nav-item active':'nav-item'} aria-label="打开 OA 审批" title="OA 审批"
+      aria-current={panel?'page':undefined} aria-haspopup={props.openPanel?undefined:'dialog'}
+      disabled={!props.connected} onClick={()=>{
+        if(panel){if(!scope)checkFinance(false);}
+        else if(props.openPanel)props.openPanel();
+        else checkFinance(true);
+      }}>
+      <span className="nav-glyph" aria-hidden="true"><svg viewBox="0 0 24 24">
+        <rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2m-7 9 3 3 5-6"/>
+      </svg></span><span>OA 审批</span>
+    </button>
+    {direct&&!scope&&<small role="status">{reason}</small>}
+  </>;
+  return <>
+    {props.approvalSlot ? createPortal(approvalButton,props.approvalSlot) : approvalButton}
+    <LocationPicker {...props} approvalReason={reason} onShow={()=>{if(!panel)checkFinance(false)}}
+      entries={scope?{oa:()=>{if(!panel){setNotice('');setOpen(true)}}}:undefined}/>
+    {panel?createPortal(<section className="approval-page" aria-label="团队审批台账">
+      <header><h1>OA 审批</h1><button onClick={props.closePanel}>返回工作台</button></header>
+      {content||<p role="status">{props.connected?reason:'已断开连接。'}</p>}
+    </section>,panel):scope&&open&&<dialog ref={dialog} className="approval-browser" aria-label="团队审批台账" onClose={event=>{
+      if(event.target===event.currentTarget)setOpen(false);
+    }}>
+      <button onClick={()=>dialog.current?.close()}>返回工作台</button>
+      {content}
     </dialog>}
   </>;
 }

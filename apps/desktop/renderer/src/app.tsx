@@ -53,16 +53,20 @@ import { createEventView, bindEventSubscription, applyEventWake, applyEventRead,
   selectEventSegment, retryEventPrefix, enqueueEventRead, drainEventReadQueue, type EventViewState } from './event-state.ts';
 import type { RuntimeEventsWake, RuntimeToolView } from '@flowmate/contracts';
 
-type Page = 'conversation' | 'workspace' | 'workspace-detail' | 'tasks' | 'chats' | 'research' | 'personal' | 'activity' | 'models' | 'evaluation' | 'settings' | 'prompts' | 'skills' | 'extensions' | 'openviking';
+type Page = 'conversation' | 'approvals' | 'workspace' | 'workspace-detail' | 'tasks' | 'chats' | 'research' | 'personal' | 'activity' | 'models' | 'evaluation' | 'settings' | 'prompts' | 'skills' | 'extensions' | 'openviking';
+// Approval access must be checked again when the user returns to the ledger.
+function sessionFocusPage(page: Page) {
+  return page === 'approvals' ? 'conversation' : page;
+}
 const pageLabels: Record<Page, string> = {
-  conversation: '对话', workspace: '发票', 'workspace-detail': '工作区', tasks: '处理历史', chats: '会话', research: '深度研究', personal: '发票事项',
+  conversation: '对话', approvals: 'OA 审批', workspace: '发票', 'workspace-detail': '工作区', tasks: '处理历史', chats: '会话', research: '深度研究', personal: '发票事项',
   activity: '活动记录', models: '模型', evaluation: '评测', settings: '设置', prompts: '提示词', skills: '技能', extensions: '扩展', openviking: 'OpenViking',
 };
 const thinkingLabels: Record<AssistantThinkingLevel, string> = {
   off: '关闭', minimal: '最低', low: '低', medium: '中', high: '高', xhigh: '很高', max: '最高',
 };
 
-function NavigationIcon({ name }: { name: Exclude<Page, 'conversation'> | 'new-chat' | 'chevron-right' }) {
+function NavigationIcon({ name }: { name: Exclude<Page, 'conversation' | 'approvals'> | 'new-chat' | 'chevron-right' }) {
   const paths = {
     'new-chat': 'M12 5v14M5 12h14',
     'chevron-right': 'm9 6 6 6-6 6',
@@ -246,6 +250,7 @@ export function App() {
   const [settingsTab, setSettingsTab] = useState(readSettingsTab);
   const settingsOrigin = useRef<Page>('conversation');
   const [creatingChat, setCreatingChat] = useState<{documentId?:number}|null>(null);
+  const [approvalPanel,setApprovalPanel] = useState<HTMLDivElement | null>(null);
   const [approvalSlot,setApprovalSlot] = useState<HTMLDivElement | null>(null);
   useEffect(() => { rememberSettingsTab(settingsTab); }, [settingsTab]);
   const [modelEntry, setModelEntry] = useState<'list' | 'evaluation'>('list');
@@ -2559,7 +2564,7 @@ export function App() {
 
   useEffect(() => {
     if (!focusRestored || !state?.ready) return;
-    if (!saveWorkspaceFocus(localStorage, { page, ...(page === 'research' && researchViewId !== null ? { researchId: researchViewId } : {}) }))
+    if (!saveWorkspaceFocus(localStorage, { page: sessionFocusPage(page), ...(page === 'research' && researchViewId !== null ? { researchId: researchViewId } : {}) }))
       setNotice({ tone: 'bad', message: '无法保存页面位置供下次恢复。' });
   }, [page, researchViewId, focusRestored, state?.ready]);
 
@@ -2998,7 +3003,7 @@ export function App() {
     if (!researchInput && (!workspaceReady(workspaceStateRef.current) || workspacePendingRef.current)) return;
     const sendEpoch = override?.hostEpoch ?? workspaceHostEpoch.current;
     const submittedDraft = researchInput?.text ?? override?.prompt ?? chatInputRef.current;
-    const focus = { page, ...(researchInput ? { researchId: researchInput.intent.researchId } : {}) };
+    const focus = { page: sessionFocusPage(page), ...(researchInput ? { researchId: researchInput.intent.researchId } : {}) };
     const prompt = submittedDraft.trim();
     let sessionId = researchInput?.sessionId ?? override?.sessionId ?? selectedSessionIdRef.current;
     const directory = researchInput ? '' : workingDirectory;
@@ -3165,7 +3170,7 @@ export function App() {
   }
 
   async function appendChatInput(mode: 'steer' | 'followUp') {
-    const focus = { page, ...(researchSelected && researchTask ? { researchId: researchTask.researchId } : {}) };
+    const focus = { page: sessionFocusPage(page), ...(researchSelected && researchTask ? { researchId: researchTask.researchId } : {}) };
     if (!researchSelected && (!workspaceReady(workspaceStateRef.current) || workspacePendingRef.current)) return;
     const sessionId = selectedSessionIdRef.current;
     const runId = activeAgentRunIdRef.current;
@@ -3525,7 +3530,9 @@ export function App() {
             }}>重命名</button></>}</div>)}
         </section>
         <div className="rail-bottom">
-          <ApprovalEntry {...position} approvalSlot={approvalSlot} onOpen={openShortcut} />
+          <ApprovalEntry {...position} approvalSlot={approvalSlot} onOpen={openShortcut}
+            approvalPanel={approvalPanel} openPanel={()=>void navigate('approvals',false,position.revision)}
+            closePanel={()=>void navigate('conversation',false,position.revision)} />
           <button className={`nav-item ${page === 'settings' ? 'active' : ''}`} type="button" aria-label="设置" title="设置"
             aria-current={page === 'settings' ? 'page' : undefined} onClick={() => navigate('settings')}>
             <span className="nav-glyph"><NavigationIcon name="settings" /></span><span>设置</span>
@@ -3620,7 +3627,8 @@ export function App() {
             ready={Boolean(state?.ready)} revision={state?.settings.revision ?? 0}
             onSaved={async () => { const next = await window.flowmate.getState(); if (next.ok) receiveDesktopState(next.data); }} />
         </section>
-        {page === 'conversation' ? null : page === 'evaluation' ? <EvaluationPage desktop={state} control={evaluationView.control} revision={() => evaluationViewRef.current.revision}
+        {page === 'approvals' && <div ref={setApprovalPanel} className="approval-workspace"/>}
+        {page === 'conversation' || page === 'approvals' ? null : page === 'evaluation' ? <EvaluationPage desktop={state} control={evaluationView.control} revision={() => evaluationViewRef.current.revision}
           sidebar={evaluationSidebar} onStop={() => void stopEvaluation()}
           onControl={receiveEvaluationControl} onModelSettingsSaved={async () => {
             const next = await window.flowmate.getState();
