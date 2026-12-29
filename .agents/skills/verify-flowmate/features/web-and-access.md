@@ -104,8 +104,11 @@ if ($LASTEXITCODE) { throw '同源、身份、回执或快捷指令验证失败'
 bun --no-env-file test --isolate --timeout 30000 ./tests/workspace/private-folders.integration.test.ts ./tests/desktop/cloud-ssh-launch.integration.test.ts ./tests/runtime-durable/storage.integration.test.ts ./tests/runtime-durable/pa-restart.integration.test.ts
 ```
 
-## 四端正式入口与回执（W14 联调）
+## 四端正式入口与回执（W14）
 
 - B 端从 `/b/home` 的队列打开票项，再核对版本和可交付金额。创建事项时先返回修改，确认前写入应为零。确认后只登记一次。进入 `/b/team`，按事项编号选择开放待办，转派后丢弃第一份回执。查询原操作，核对请求号和新版本。[批次与转派测试](../../../../tests/web/business-ledger.integration.test.ts)使用受控服务。
 - C 端和移动端从本人待办点击“看原件”。关闭原件后检查列表位置与焦点。检查补件历史和撤权清屏。手机在会话选择器内打开指定会话，关闭助手再返回，确认没有发送草稿。
 - 使用同时具备申请和财务角色的合成主体。个人视图的审批、资料和研究读取仅使用申请人权限。切到 B 端后仍须由服务端确认财务角色。通过[路由测试](../../../../tests/web/route-coverage.integration.test.ts)检查 42 个入口的控件和横向溢出，再用[四端授权启动](../../../../tests/journeys/authorized-startup.e2e.test.ts)核对正式服务与撤权。
+- 对照[双角色投影](../../../../tests/web/workspace-views.integration.test.ts)，本人范围不能出现团队单 S10235。仅有申请权限时，显式请求财务视图须被拒绝。撤权后使用浏览器返回，原有内容不可见。
+- 从手机审批打开 FM-240，修订并本人确认。模拟断网，重连后按原请求查询 FS-840-v2，确认发送一次。关闭后确认 S102 为 v2，S98 仍为 v1。见[弱网恢复测试](../../../../tests/web/mobile-approval.integration.test.ts)。仅使用隔离服务。
+- 在工作区撤销删除，核对写入为零。切换目录，原目录偏好不可见。只在隔离测试数据上确认删除并查清理进度。见[入口与偏好测试](../../../../tests/web/web-navigation.integration.test.ts)。

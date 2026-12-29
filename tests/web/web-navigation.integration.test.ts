@@ -51,10 +51,15 @@ test('one build checks identity before navigation and isolates reading settings'
       await page.route('**/api/v2/workspaces/selected/oa/**',route=>{
         if(!permission)return route.fulfill({status:403,json:{}});
         const path=new URL(route.request().url()).pathname;
+        if(path.endsWith('/drafts/sources'))return route.fulfill({json:{items:[{
+          invoiceId:'91',workId:'42',itemId:'8',dispositionRequestId:'accepted-91',provider:'dingtalk'
+        }],next:null}});
         return route.fulfill({json:path.endsWith('/claims')?{items:[row],next:null}:row});
       });
-      await page.route('**/api/v1/works/41',route=>route.fulfill({json:{work:{workId:41,revision:2},items:[{}]}}));
-      await page.route('**/api/v2/workspaces/selected/invoices/71/trace',route=>route.fulfill({json:{workId:'41',itemId:'7'}}));
+      await page.route('**/api/v1/works/41',route=>route.fulfill({json:{work:{workId:41,revision:2},items:[{itemId:7,document:{id:71,version:'v1'}}]}}));
+      await page.route('**/api/v2/workspaces/selected/invoices/71/trace',route=>route.fulfill({json:{workId:'41',itemId:'7',stateSeq:1}}));
+      await page.route('**/api/v1/me/works/41',route=>route.fulfill({json:{
+        items:[{itemId:7,document:{id:71,version:'v1'},state:'disposed'}],next:null}}));
       await visit('/b/team');
       await heading('团队管理');
       const identityControls = /登录|注册|退出|切换组织|切换账号/;
@@ -69,11 +74,29 @@ test('one build checks identity before navigation and isolates reading settings'
       for(const surface of ['c','mobile']){
         await page.setViewportSize({width:surface==='mobile'?390:1400,height:844});
         await visit('/'+surface+'/oa?workspaceId=other');
+        await page.getByRole('button',{name:'＋ 新申请'}).click();
+        const create=page.getByRole('dialog',{name:'新建报销申请'});
+        const write=create.getByRole('button',{name:'填写申请'});
+        expect(await write.isDisabled()).toBe(true);
+        await create.getByRole('button',{name:/原票 91/}).click();
+        await write.click();
+        if(surface==='mobile')await page.getByRole('button',{name:'核对申请'}).click();
+        await page.getByLabel('报销事由').fill('核对出差报销');
+        await create.getByRole('button',{name:'取消'}).click();
+        expect(await page.getByRole('button',{name:'＋ 新申请'}).evaluate(el=>el===document.activeElement)).toBe(true);
+        await page.getByRole('button',{name:'已驳回',exact:true}).click();
+        await page.getByText('本页暂无可查看的申请。').waitFor();
+        await page.getByRole('button',{name:'审批中',exact:true}).click();
         await page.getByRole('button',{name:/出差报销/}).click();
+        await page.getByRole('button',{name:'原会话 session71'}).click();
+        await page.getByRole('dialog',{name:'审批会话'}).getByText('A71 · v1').waitFor();
+        await page.keyboard.press('Escape');
         await page.getByText(/持续事项 41/).waitFor();
         await page.getByRole('button',{name:'查看原件'}).click();
         await page.getByText('原票 71 · 事项 41 · 票项 7').waitFor();
+        await page.getByRole('button',{name:'打开原件 71 · v1'}).waitFor();
         await page.getByRole('button',{name:'返回审批'}).click();
+        expect(await page.getByRole('button',{name:'查看原件'}).evaluate(el=>el===document.activeElement)).toBe(true);
         await page.getByText(/持续事项 41/).waitFor();
         permission=false;
         await page.getByRole('button',{name:'刷新',exact:true}).click();
@@ -125,6 +148,58 @@ test('one build checks identity before navigation and isolates reading settings'
       expect(await page.evaluate(() => [localStorage.getItem('synthetic-history'), localStorage.getItem('synthetic-memory-grants')]))
         .toEqual(['Answer 71', '0']);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+      const folders=[{id:1,name:'月末复核',rev:1,sessionCount:1},{id:2,name:'项目票据',rev:1,sessionCount:1}];
+      let memory='',writes=0;
+      await page.route('**/api/v1/me',route=>route.fulfill({headers:{'X-Flowmate-CSRF':'test'},
+        json:{userId:role,orgId:'synthetic',roles:[role],expiresAt:new Date(Date.now()+60000).toISOString()}}));
+      await page.route('**/api/v1/me/folders/*/sessions?*',route=>route.fulfill({json:{items:[],next:null}}));
+      await page.route('**/api/v1/me/folders**',route=>route.fulfill({json:{items:folders,next:null}}));
+      await page.route('**/api/v1/me/folders/*/memory-policy',route=>route.fulfill({json:{
+        enabled:true,allowRecall:true,providerForNewSessions:'native',rev:1
+      }}));
+      await page.route('**/api/v1/me/folders/*/memories**',route=>{
+        const req=route.request();
+        if(req.method()==='POST'){
+          writes++;
+          if(req.headers()['x-flowmate-csrf']!=='test'||!req.headers()['idempotency-key']||!req.postDataJSON().confirmed)
+            return route.fulfill({status:403,json:{}});
+          memory=req.postDataJSON().text;
+          return route.fulfill({status:201,json:{}});
+        }
+        return route.fulfill({json:{items:memory&&req.url().includes('/folders/1/')?[
+          {memoryId:7,rev:1,text:memory,source:{kind:'manual'},consentAt:'2026-12-22T00:00:00Z'}
+        ]:[],next:null}});
+      });
+      const action=(name:string)=>page.getByRole('button',{name,exact:true});
+      await visit('/mobile/memory');
+      await page.getByLabel('偏好内容').fill('先显示总额');
+      await page.getByLabel('仅在本人的当前文件夹中跨会话使用').check();
+      await action('确认保存偏好').tap();
+      await action('取消').tap();
+      expect(writes).toBe(0);
+      await action('确认保存偏好').tap();
+      await action('确认保存').tap();
+      await page.getByText('先显示总额',{exact:true}).waitFor();
+      expect(writes).toBe(1);
+      await action('项目票据 1 个会话').tap();
+      await page.getByText('没有可见偏好。').waitFor();
+      expect(await page.getByText('先显示总额',{exact:true}).count()).toBe(0);
+      await page.route('**/api/v1/me/folders/1?confirm=true',route=>{
+        if(route.request().method()!=='DELETE')return route.abort();
+        folders.shift();writes++;
+        return route.fulfill({json:{operationId:'cleanup-1'}});
+      });
+      await page.route('**/api/v1/me/cleanup/cleanup-1',route=>route.fulfill({json:{operationId:'cleanup-1',state:'done',remaining:0}}));
+      await visit('/mobile/workspace');
+      await action('删除文件夹').tap();
+      await action('关闭').tap();
+      expect(writes).toBe(1);
+      await action('删除文件夹').tap();
+      await action('确认删除').tap();
+      await page.getByText(/清理完成/).waitFor();
+      expect(writes).toBe(2);
+      expect(await action('月末复核 1 个会话').count()).toBe(0);
+      await page.unrouteAll({behavior:'wait'});
       await visit('/b/team?role=finance');
       await heading('无法打开页面');
       role = 'finance';

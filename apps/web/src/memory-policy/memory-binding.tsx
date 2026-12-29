@@ -1,18 +1,19 @@
 import './memory-binding.css';
+import {WebPreferences} from '../preferences/preferences';
 import {useEffect,useRef,useState} from 'react';
 import {z} from 'zod';
 
 const schema=z.object({enabled:z.boolean(),allowRecall:z.boolean(),
   providerForNewSessions:z.enum(['native','openviking']),rev:z.number().int().positive().safe()}).strict();
 type Policy=z.infer<typeof schema>;
-type Props={folderId:number;scope:string;csrf:string;current?:Policy['providerForNewSessions']};
+type Props={managePreferences?:boolean;folderId:number;scope:string;csrf:string;current?:Policy['providerForNewSessions']};
 const labels={native:'Native',openviking:'OpenViking'};
 
 export function MemoryBinding(props:Props){
   return <Settings key={JSON.stringify([props.scope,props.folderId])} {...props}/>;
 }
 
-function Settings({folderId,csrf,current}:Props){
+function Settings({folderId,csrf,current,scope,managePreferences}:Props){
   const url='/api/v1/me/folders/'+folderId+'/memory-policy';
   const [policy,show]=useState<Policy>();
   const [error,report]=useState('');
@@ -70,6 +71,8 @@ function Settings({folderId,csrf,current}:Props){
         {policy.allowRecall?'暂停召回':'恢复召回'}</button>
       <p role="status">策略版本 {policy.rev}</p>
     </fieldset>}
+    {policy&&managePreferences&&<WebPreferences scope={scope} folderId={folderId} csrf={csrf}
+      source={{kind:'manual'}} engine={labels[policy.providerForNewSessions]} enabled={policy.enabled&&policy.allowRecall}/>}
     {unknown&&<button disabled={busy} onClick={()=>void change({})}>核对原操作</button>}
     {!policy&&error&&<button onClick={()=>again(n=>n+1)}>重新读取</button>}
   </section>;

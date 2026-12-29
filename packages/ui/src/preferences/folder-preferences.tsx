@@ -4,7 +4,7 @@ type Source={kind:'manual'}|{kind:'message';sourceSessionId:number;sourceMessage
 type Memory={memoryId:number;rev:number;text:string;source:Source;consentAt:string};
 type Change={kind:'save';text:string;source:Source}|{kind:'forget';memoryId:number;rev:number}|{kind:'policy';enabled:boolean};
 export type PreferencePort={
-  scope:string;folderId:number;engine:string;enabled:boolean;source:Source;
+  policyManaged?:boolean;scope:string;folderId:number;engine:string;enabled:boolean;source:Source;
   list(query:string,cursor:string|null,signal:AbortSignal):Promise<{items:Memory[];next:string|null}>;
   change(intent:Change,key:string):Promise<{operationId?:string}>;
 };
@@ -14,7 +14,13 @@ export function FolderPreferences(props:PreferencePort){
   return <Preferences key={JSON.stringify([props.scope,props.folderId,props.source])} {...props}/>;
 }
 
-function Preferences({engine,enabled,source,list,change}:PreferencePort){
+function Preferences({policyManaged,engine,enabled,source,list,change}:PreferencePort){
+  const confirmation=useRef<HTMLDialogElement>(null);
+  const [proposed,propose]=useState<Change>();
+  function review(intent:Change){
+    if(policyManaged){propose(intent);confirmation.current?.showModal();return}
+    if(intent.kind!=='forget'||window.confirm('遗忘此偏好并停止召回？'))void submit(intent);
+  }
   const [text,edit]=useState(''),[confirmed,confirm]=useState(false);
   const [search,searchFor]=useState(''),[query,request]=useState({q:'',cursor:null as string|null});
   const [items,setItems]=useState<Memory[]>([]),[next,setNext]=useState<string|null>(null);
@@ -24,6 +30,7 @@ function Preferences({engine,enabled,source,list,change}:PreferencePort){
   const [pending,hold]=useState<{intent:Change;key:string}|null>(null);
   const busy=useRef(false);
   function restrict(){
+    confirmation.current?.close();propose(undefined);
     setDenied(true);setItems([]);setNext(null);
     edit('');confirm(false);searchFor('');hold(null);
     notify('当前目录的偏好已不可用，请重新检查访问权限。');
@@ -75,8 +82,8 @@ function Preferences({engine,enabled,source,list,change}:PreferencePort){
       <legend>{denied?'来源已不可用':describe(source)}</legend>
       <label>偏好内容<textarea value={text} maxLength={2000} onChange={e=>{edit(e.target.value);confirm(false);}}/></label>
       <label><input type="checkbox" checked={confirmed} onChange={e=>confirm(e.target.checked)}/>仅在本人的当前文件夹中跨会话使用</label>
-      <button type="button" disabled={!confirmed||!text.trim()} onClick={()=>void submit({kind:'save',source,text})}>确认保存偏好</button>
-      <button type="button" onClick={()=>void submit({kind:'policy',enabled:!enabled})}>{enabled?'暂停召回':'恢复召回'}</button>
+      <button type="button" disabled={!confirmed||!text.trim()} onClick={()=>review({kind:'save',source,text})}>确认保存偏好</button>
+      {!policyManaged&&<button type="button" onClick={()=>void submit({kind:'policy',enabled:!enabled})}>{enabled?'暂停召回':'恢复召回'}</button>}
     </fieldset>
     {pending&&<button disabled={saving} type="button" onClick={()=>void submit(pending.intent)}>核对原操作</button>}
     {message&&<p role="status">{message}</p>}
@@ -89,9 +96,23 @@ function Preferences({engine,enabled,source,list,change}:PreferencePort){
     <ul>{items.map(item=><li key={item.memoryId}>
       <p>{item.text}</p><small>{describe(item.source)} · {new Date(item.consentAt).toLocaleString('zh-CN')}</small>
       <button type="button" disabled={saving||!!pending} onClick={()=>{
-        if(window.confirm('遗忘此偏好并停止召回？'))void submit({kind:'forget',memoryId:item.memoryId,rev:item.rev});
+        review({kind:'forget',memoryId:item.memoryId,rev:item.rev});
       }}>遗忘</button>
     </li>)}</ul>
+    {policyManaged&&<dialog ref={confirmation} aria-label="确认偏好" onClose={()=>propose(undefined)}>
+      {proposed&&<>
+        <h3>{proposed.kind==='save'?'保存事项偏好？':'遗忘这项偏好？'}</h3>
+        <p>{proposed.kind==='forget'?items.find(item=>item.memoryId===proposed.memoryId)?.text:text}</p>
+        <p>{proposed.kind==='forget'?'从当前文件夹的后续召回中移除，保留原会话。':'仅在本人的当前文件夹中跨会话使用。'}</p>
+        <footer>
+          <button type="button" onClick={()=>confirmation.current?.close()}>取消</button>
+          <button type="button" disabled={denied||saving} onClick={()=>{
+            if(!confirmation.current?.open)return;
+            confirmation.current.close();void submit(proposed);
+          }}>{proposed.kind==='save'?'确认保存':'确认遗忘'}</button>
+        </footer>
+      </>}
+    </dialog>}
     {next&&<button type="button" disabled={loading||saving} onClick={()=>request({...query,cursor:next})}>更多偏好</button>}
   </section>;
 }
