@@ -2,8 +2,9 @@ import {useEffect,useRef,useState} from 'react';
 import './directory.css';
 
 type Row={sessionId:number;title:string;rev:number;archived:boolean;updatedAt:string};
-type Command={kind:'create'|'branch'|'change'|'remove';item?:Row;body?:{title?:string;referenceIds?:number[];archived?:boolean;messageId?:number}};
-type Details={session:Row;provider:string;referenceIds:number[]};
+type DocumentRef={id:number;version:string};
+type Command={kind:'create'|'branch'|'change'|'remove';item?:Row;body?:{document?:DocumentRef;title?:string;referenceIds?:number[];archived?:boolean;messageId?:number}};
+type Details={session:Row;provider:string;referenceIds:number[];documents?:DocumentRef[]};
 export type DirectoryPort={
   list(q:string,archived:boolean,cursor:string|null,signal:AbortSignal):Promise<{items:Row[];next:string|null}>;
   detail(id:number,signal:AbortSignal):Promise<Details>;
@@ -120,7 +121,8 @@ export function SessionDirectory({port,open,unbind,referenceIds=[],message}:{
     </li>)}</ul>
     {next&&<button type="button" disabled={loading} onClick={()=>void load(next)}>加载更多</button>}
     {selected&&detail&&<section aria-label="会话详情">
-      <h3>{selected.title}</h3><p>版本 {selected.rev} · 引用 {detail.referenceIds.length} 份材料</p>
+      <h3>{selected.title}</h3><p>版本 {selected.rev} · 引用 {detail.referenceIds.length+(detail.documents?.length??0)} 份材料</p>
+      {detail.documents?.map(doc=><p key={doc.id}>原件 {doc.id} · {doc.version}</p>)}
       <button type="button" onClick={()=>setDetail(undefined)}>返回目录</button>
       <button type="button" disabled={blocked} onClick={()=>edit({kind:'change',item:selected})}>重命名</button>
       <button type="button" disabled={blocked} onClick={()=>void commit({kind:'change',item:selected,body:{archived:!selected.archived}})}>

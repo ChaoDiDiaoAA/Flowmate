@@ -4,7 +4,7 @@ import type {DirectoryPort} from '../../../../packages/ui/src/session-directory/
 const id=z.number().positive().int().safe();
 const row=z.object({sessionId:id,rev:id,title:z.string(),archived:z.boolean(),updatedAt:z.string()});
 const list=z.object({items:z.array(row),next:z.string().nullable()});
-const detail=z.object({session:row,provider:z.literal('native'),referenceIds:z.array(id)});
+const detail=z.object({session:row,provider:z.literal('native'),referenceIds:z.array(id),documents:z.array(z.object({id,version:z.string().min(1)})).optional()});
 
 export function folderSessionClient(folderId:number,csrf:string):DirectoryPort{
   const base='/api/v1/me/folders/'+id.parse(folderId)+'/sessions';

@@ -10,10 +10,55 @@ import { mkdtempSync } from '../support/resources.ts';
 import { migrateScope } from '../../packages/core/src/storage/scope-migration.ts';
 import { createDatabaseCoordinator } from '../../packages/core/src/storage/write-coordinator.ts';
 import { privateFolders } from '../../packages/core/src/private-folders/repository.ts';
+import { installMaterialTables } from '../../apps/web-api/src/materials/handler.ts';
 import { createFolderSessions } from '../../apps/web-api/src/folder-sessions/handler.ts';
 import type { Result } from '@flowmate/contracts';
 
 function need<T>(value:Result<T>){if(!value.ok)throw Error(value.error.code);return value.data;}
+test('versioned originals bind to the selected session independently of source ids',async()=>{
+  const copy=legacyScope().restore('material-binding');
+  migrateScope(copy,assignments);
+  installMaterialTables(copy);
+  copy.exec("INSERT INTO material_intake(id,version,org,user,todo,name,original,state,pages) VALUES (101,'v1','org','a',71,'票.pdf',X'01','ready','[]'),(102,'v2','org','b',72,'其他.pdf',X'02','ready','[]')");
+  const db=createDatabaseCoordinator(copy);
+  const root=mkdtempSync(join(tmpdir(),'flowmate-binding-'));
+  const agent=new PiAgentAdapter({cwd:root,agentDir:root,credentials:new InMemoryCredentialStore()});
+  const actor={orgId:'org',userId:'a',roles:['applicant']};
+  let allowed=true;
+  const route=createFolderSessions({database:db,agent,invalidate(){},reference:()=>null,
+    allowedMaterial:(_,todo,id)=>allowed&&todo===71&&id===101});
+  try{
+    const folder=await privateFolders(db).createFolder(actor,'我的材料','materials');
+    const call=(path:string,method:string,key:string,body?:unknown,rev=1)=>route(new Request(
+      'https://workspace.test/api/v1/me/folders/'+folder.id+'/sessions'+path,
+      {method,headers:{'If-Match':'"'+rev+'"','Idempotency-Key':key},body:JSON.stringify(body)}),actor);
+    const document={id:101,version:'v1'};
+    const create=()=>call('','POST','with-file',{title:'原件复核',document});
+    const receipt=await create();
+    expect(receipt.status).toBe(201);
+    const created=await receipt.json();
+    expect(await (await create()).json()).toEqual(created);
+    expect(await (await call('/'+created.sessionId,'GET','read')).json()).toMatchObject({documents:[document],referenceIds:[]});
+    const other=await (await call('','POST','plain',{title:'核对'})).json();
+    const path='/'+other.sessionId;
+    const bind=()=>call(path,'PATCH','bind',{document});
+    expect((await call(path,'PATCH','foreign',{document:{id:102,version:'v2'}})).status).toBe(404);
+    expect((await call(path,'PATCH','wrong',{document:{id:101,version:'v2'}})).status).toBe(404);
+    expect((await bind()).status).toBe(200);
+    expect((await bind()).status).toBe(200);
+    expect((await call(path,'PATCH','stale',{document})).status).toBe(412);
+    expect(await (await call(path,'GET','read')).json()).toMatchObject({documents:[document],session:{rev:2}});
+    allowed=false;
+    expect((await bind()).status).toBe(404);
+    expect((await create()).status).toBe(404);
+    expect((await call(path,'GET','read')).status).toBe(404);
+    expect((await (await call('','GET','list')).json()).items).toEqual([]);
+    allowed=true;
+    expect((await call(path,'DELETE','remove',undefined,2)).status).toBe(204);
+    expect(await db.read(sql=>sql.all('SELECT session_id FROM session_materials'))).toEqual([{session_id:created.sessionId}]);
+  }finally{await agent.close();await db.close()}
+},30000);
+
 test('folder membership, message ownership and original receipts survive navigation and permission changes',async()=>{
   const copy=legacyScope().restore('navigation');
   migrateScope(copy,assignments);

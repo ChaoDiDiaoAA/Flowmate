@@ -5,7 +5,7 @@ import { folderPage, folderReceipt } from '../../../../packages/contracts/src/pr
 import { FolderSelector, type FolderPort } from '../../../../packages/ui/src/folders/folder-selector.tsx';
 
 const base = '/api/v1/me/folders';
-function client(csrf: string): FolderPort {
+export function folderClient(csrf: string): FolderPort {
   return {
     async list(signal) {
       const items = [];
@@ -32,7 +32,7 @@ type Session={scope:string;folderId:number;sessionId:number};
 export function FolderPanel({ scope, csrf, active, onSession, memory }: {
   scope:string;csrf:string;memory?:boolean;active?:Session;onSession?(value:Session|undefined):void;
 }) {
-  const port = useMemo(() => client(csrf), [csrf]);
+  const port = useMemo(() => folderClient(csrf), [csrf]);
   const selected = history.state?.folder;
   return <FolderSelector key={scope} port={port} initial={selected?.scope === scope ? selected.id : undefined}
     changeFolder={id => history.replaceState({ ...history.state, folder: { scope, id } }, '')}>

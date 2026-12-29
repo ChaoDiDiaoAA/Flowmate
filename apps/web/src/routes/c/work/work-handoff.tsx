@@ -3,17 +3,19 @@ import { AssignedWorks, readAssignedTodo } from '../../../inbox/assigned-works';
 import { SupplementForm } from '../../../supplement/supplement-form';
 import type { EntryKey } from '../../../navigation/entries';
 import { AssignedQueue } from './assigned-queue';
+import type {SessionTarget} from '../../mobile/intake/session-binding';
 import { PersonalHome } from './personal-home';
 
 const Original = lazy(() => import('../../../evidence/reader').then(m => ({default:m.EvidenceReader})));
 const AssignedAmounts = lazy(() => import('./assigned-amounts'));
-const Intake = lazy(() => import('../../../materials/material-intake').then(m => ({default:m.MaterialIntake})));
+const MobileMaterials = lazy(() => import('../../mobile/intake/mobile-materials'));
 const DeliveryList = lazy(() => import('../../../results/delivery-list').then(m => ({default:m.DeliveryList})));
 
 type Detail = Parameters<ComponentProps<typeof AssignedWorks>['openTodo']>[0];
-type Props = {
+type Props = SessionTarget & {
   scope: string; csrf?: string; view: EntryKey; surface: 'c'|'mobile';
-  phone?: boolean; navigate(view: EntryKey): void;
+  queue?:ComponentProps<typeof PersonalHome>['queue'];
+  workspaceId?:string; phone?: boolean; navigate(view: EntryKey): void;
 };
 type ReturnPosition = { button: HTMLButtonElement; container: Element; top: number };
 
@@ -52,7 +54,7 @@ export function WorkHandoff(props: Props) {
   return <Assignments key={JSON.stringify([scope,surface,view])} {...props} csrf={props.csrf}/>;
 }
 
-function Assignments({scope, csrf, view, navigate, surface, phone = surface === 'mobile'}: Props) {
+function Assignments({scope, csrf, session,onSession, workspaceId, queue, view, navigate, surface, phone = surface === 'mobile'}: Props) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [page, turnPage] = useState(1);
   const [screen, setScreen] = useState<'supplement'|'preview'|'original'>('supplement');
@@ -110,14 +112,14 @@ function Assignments({scope, csrf, view, navigate, surface, phone = surface === 
             origin.current = position(button);
             choose(id);
           };
-          return home ? <PersonalHome {...{todos,message,open,reload,phone,navigate}}/> :
-            <AssignedQueue {...{todos,message,open,reload,works,items,inspectWork,view,navigate,surface}}/>;
+          return home ? <PersonalHome queue={queue} {...{todos,message,open,reload,phone,navigate}}/> :
+            <AssignedQueue {...{scope,csrf,session,onSession,todos,message,open,reload,works,items,inspectWork,view,navigate,surface}} active={!detail}/>;
         }}/>
     </div>
     {detail && <section ref={detailPanel} tabIndex={-1} className="fm-task" aria-label="待办详情">
       {csrf && screen !== 'original' && <div hidden={screen === 'preview'}>
         <button className="return-to-inbox" onClick={back}>{home ? '返回我的待办' : '返回待办清单'}</button>
-        <h2>待办 {detail.todo.todoId} · {detail.todo.state === 'open' ? '补充材料' : '补件记录'}</h2>
+        <h2>{view==='library'?'原件与解析资料':'办理详情'} · 待办 {detail.todo.todoId}</h2>
         <p>事项 W{detail.todo.workId} · 第 {detail.todo.itemId} 项 · 原件 {detail.document.id} · {detail.document.version}</p>
         <div className="task-actions">
           <button onClick={event => {
@@ -128,7 +130,7 @@ function Assignments({scope, csrf, view, navigate, surface, phone = surface === 
         </div>
         {view === 'library' && surface === 'mobile' && detail.todo.state === 'open' &&
           <Suspense fallback={<p role="status">正在打开资料库…</p>}>
-            <Intake csrf={csrf} surface="mobile" todoId={detail.todo.todoId}
+            <MobileMaterials key={detail.todo.todoId} {...{scope,csrf,workspaceId,detail}}
               onRegistered={doc => setUploads(old => old.some(v => v.id === doc.id && v.version === doc.version) ? old : [...old,doc])} />
           </Suspense>}
         <SupplementForm scope={scope} csrf={csrf} todo={detail.todo} materials={[detail.document,...uploads]}

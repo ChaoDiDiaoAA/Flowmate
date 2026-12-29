@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { PendingFileSelection } from '../routes/mobile/intake/file-selection';
+import { useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { z } from 'zod';
 import './assigned-works.css';
 
@@ -63,6 +64,7 @@ function Inbox({ openTodo, clearDetail, embedded, overview }: Props) {
   const [message, setMessage] = useState('');
   const [retry, setRetry] = useState(0);
   const current = useRef<AbortController | null>(null);
+  const selection=useContext(PendingFileSelection);
   const clear = useRef(clearDetail);
   clear.current = clearDetail;
   useEffect(() => {
@@ -84,14 +86,16 @@ function Inbox({ openTodo, clearDetail, embedded, overview }: Props) {
     void reload();
     window.addEventListener('flowmate:session-change', reset);
     window.addEventListener('flowmate:assignments-changed', reload);
-    document.addEventListener('visibilitychange', reload);
+    // The shell rechecks the identity and this exact todo while the system picker is open.
+    const resume=()=>{if(!selection?.current?.open())void reload()};
+    document.addEventListener('visibilitychange', resume);
     return () => {
       current.current?.abort(); clear.current();
       window.removeEventListener('flowmate:session-change', reset);
       window.removeEventListener('flowmate:assignments-changed', reload);
-      document.removeEventListener('visibilitychange', reload);
+      document.removeEventListener('visibilitychange', resume);
     };
-  }, [retry]);
+  }, [retry,selection]);
   async function open(kind: 'works' | 'todos', selected: number) {
     current.current?.abort(); clear.current(); setItems([]); setMessage('正在核对原件权限…');
     const controller = new AbortController();

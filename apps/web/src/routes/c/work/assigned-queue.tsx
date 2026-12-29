@@ -1,9 +1,15 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { assignedAmount, type AssignedItem, type AssignedTodo, type AssignedWork } from '../../../inbox/assigned-works';
 import type { EntryKey } from '../../../navigation/entries';
 import { EntryIcon } from '../../../navigation/entry-icon';
 
-type Props = {
+import type {SessionTarget} from '../../mobile/intake/session-binding';
+
+const MobileLibrary=lazy(()=>import('../../mobile/intake/mobile-library'));
+
+type Props = SessionTarget & {
+  csrf?:string;
+  scope:string; active:boolean;
   view: EntryKey; surface:'c'|'mobile'; navigate(view:EntryKey):void;
   todos: AssignedTodo[] | null; works: AssignedWork[]; items: AssignedItem[];
   message:string; open(id:number, showOriginal:boolean, button:HTMLButtonElement):void; reload():void; inspectWork(id:number):void;
@@ -15,21 +21,52 @@ const headings:Partial<Record<EntryKey,string>> = {
   process:'处理 · 选择票据',library:'原件与解析资料',supplement:'补充材料',
 };
 
-export function AssignedQueue({ view, surface, navigate, todos, works, items, message, open, reload, inspectWork }: Props) {
+export function AssignedQueue({ scope, csrf, session,onSession,active, view, surface, navigate, todos, works, items, message, open, reload, inspectWork }: Props) {
   const [filter,setFilter]=useState('');
   const [search,setSearch]=useState('');
   const [workId,setWorkId]=useState<number>();
+  const [libraryAction,setLibraryAction]=useState<'资料处理'|'绑定资料'>();
+  const [bindingTodo,setBindingTodo]=useState<number>();
   const selected=works.find(row=>row.workId===workId);
   const rows=todos??[];
   const visible=rows.filter(row=>(!filter||filter===row.state) &&
     ('待办 '+row.todoId+' 事项 W'+row.workId+' 第 '+row.itemId+' 项 '+(row.invoice?.invoiceNumber??'')+' '+(row.invoice?.sellerName??'')).toLowerCase().includes(search.trim().toLowerCase()));
   const mobile=surface==='mobile';
+  const library=mobile&&view==='library';
   const matters=view==='matters';
   const original=view==='original'||view==='review';
   const result=view==='result';
   const concise=original||view==='process'||result;
   const copy=original?'选择一张票据查看原件与定位信息。':view==='library'?'选择本人待办后拍照或上传材料。':
     view==='process'?'选择一张票据查看处理信息。':'补充说明单独保存，原件保持只读。';
+
+  if(library && libraryAction) return <section className="fm-task" aria-label={libraryAction}>
+    <button className="return-to-inbox" onClick={()=>{setLibraryAction(undefined);setBindingTodo(undefined)}}>返回资料库</button>
+    <h2>{libraryAction}</h2>
+    <p>{libraryAction==='资料处理'?'核对资料与处理权限。':'选择原件并确认关联。没有当前会话时，可带着原件创建对话。'}</p>
+    {libraryAction==='绑定资料'&&active&&<Suspense fallback={<p role="status">正在读取资料…</p>}>
+      <MobileLibrary binding {...{scope,csrf,session,onSession}}/>
+    </Suspense>}
+    {libraryAction==='绑定资料'&&<h3>待办补件</h3>}
+    {message&&<p role="status">{message}<button onClick={reload}>重新加载</button></p>}
+    {todos&&!rows.length&&<p>暂无待办</p>}
+    {todos&&bindingTodo!==undefined&&!rows.some(row=>row.todoId===bindingTodo)&&<p>待办已变化，请返回资料库重新选择。</p>}
+    {rows.filter(row=>bindingTodo===undefined||row.todoId===bindingTodo).map(row=><section className="task-panel" key={row.todoId} aria-label={'待办 '+row.todoId}>
+      <strong>{row.invoice?.sellerName||'事项 W'+row.workId}</strong>
+      <p>待办 {row.todoId} · {row.invoice?.invoiceNumber} {states[row.state]}</p>
+      <div className="task-actions">
+        <button onClick={event=>open(row.todoId,true,event.currentTarget)}>查看原件</button>
+        <button disabled={row.state!=='open'} onClick={event=>{
+          if(libraryAction==='资料处理'){setBindingTodo(row.todoId);setLibraryAction('绑定资料')}
+          else open(row.todoId,false,event.currentTarget);
+        }}>{libraryAction==='资料处理'?'绑定资料':'选择补件'}</button>
+      </div>
+    </section>)}
+    <div className="task-actions">
+      <button onClick={()=>navigate('workspace')}>工作区 ↗</button>
+      <button onClick={()=>navigate('result')}>复核与导出 ↗</button>
+    </div>
+  </section>;
 
   return <section className="fm-task" aria-label="本人办理范围">
     {!result&&<><header><h2>{headings[view]}</h2>{!concise&&<button onClick={reload}>刷新回执</button>}</header>
@@ -38,7 +75,21 @@ export function AssignedQueue({ view, surface, navigate, todos, works, items, me
         {view==='process'&&<button onClick={()=>navigate('matters')}>我的事项 ↗</button>}
       </div>}
       <p>{copy}</p></>}
-    {!concise&&<div className="task-actions">
+    {library&&<div className="task-actions">
+      <button onClick={()=>setLibraryAction('资料处理')}>资料处理 ↗</button>
+      <button onClick={()=>setLibraryAction('绑定资料')}>绑定资料 ↗</button>
+    </div>}
+    {library&&<section className="task-panel">
+      <header className="task-search"><strong>发票复核</strong><button className="intake-start" disabled={!rows.some(row=>row.state==='open')}
+        onClick={event=>{
+          const options=rows.filter(row=>row.state==='open');
+          if(options.length===1)open(options[0]!.todoId,false,event.currentTarget);
+          else{setFilter('open');setSearch('');event.currentTarget.closest('section[aria-label]')?.querySelector<HTMLInputElement>('input[aria-label="筛选待办"]')?.focus()}
+        }}>拍照 / 上传</button></header>
+      <p>先选待办，再按原件版本核对材料。上传不会自动送审。</p>
+    </section>}
+    {library&&active&&<Suspense fallback={<p role="status">正在读取资料…</p>}><MobileLibrary scope={scope}/></Suspense>}
+    {!concise&&!library&&<div className="task-actions">
       {!matters && <button onClick={()=>navigate('matters')}>我的事项 ↗</button>}
       {!original && <button onClick={()=>navigate(mobile?'original':'review')}>查看原件 ↗</button>}
       <button onClick={()=>navigate('result')}>复核与导出 ↗</button>
@@ -67,7 +118,7 @@ export function AssignedQueue({ view, surface, navigate, todos, works, items, me
         </div>}
       </section>}
       {!concise&&<><div className="task-search">
-        <h3>{view==='library'?'绑定资料':'待办清单'} · {visible.length}</h3>
+        <h3>待办清单 · {visible.length}</h3>
         <input type="search" aria-label="筛选待办" placeholder="票号、销售方或事项号" value={search} onChange={e=>setSearch(e.target.value)}/>
       </div>
       <div className="task-tabs" role="group" aria-label="待办状态">
