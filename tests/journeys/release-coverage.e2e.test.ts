@@ -2,6 +2,10 @@ import {test,expect} from '@playwright/test';
 import {readFileSync,readdirSync,writeFileSync,existsSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {execFileSync} from 'node:child_process';
+import {reviewServer} from '../visual/surface-baselines/review-server.ts';
+import {webRoutes} from '../visual/surface-baselines/catalogue.ts';
+import {previousPlaceholders} from './release-coverage/surface-matrix.ts';
+import {approvalState} from '../../packages/contracts/src/oa-state.ts';
 import {showcase} from '../support/finance-scenarios.ts';
 import {controlCommand} from '../../packages/contracts/src/pa-control.ts';
 import {releaseCheck,type Requirement,type Receipt} from './release-coverage/evidence.ts';
@@ -143,3 +147,85 @@ for(const surface of ['desktop','b','c','mobile'] as const){
     console.log(surface,'static examples',receipt.executed,'elapsed ms',Math.round(performance.now()-started));
   });
 }
+
+test('the product replaces all former placeholders and keeps nine approval states separate',async({browser},info)=>{
+  test.setTimeout(120000);
+  const states=['DRAFT','QUEUED','SENDING','PENDING','UNKNOWN','HOLD','APPROVED','REJECTED','CANCELED'];
+  const labels=['草稿','等待发送','发送中','审批中','待查原单','待核验','已通过','已驳回','已撤回'];
+  expect(approvalState.options).toEqual(states);
+  const rows=states.map((state,i)=>({
+    claimId:'FM-'+(300+i),sessionId:'S'+(300+i),workId:String(300+i),invoiceId:String(91+i),
+    provider:'feishu',revision:2,stateSeq:2,state,purpose:'差旅核对 '+i,amountMinor:128600,
+    instanceId:'FS-'+(300+i),checkedAt:'2026-12-03T08:00:00Z',
+  }));
+  const required:Requirement[]=[];
+  const receipts:Receipt[]=[];
+  const visited:string[]=[];
+  const errors:string[]=[];
+  const server=await reviewServer();
+  try{
+    for(const surface of ['b','c','mobile'] as const){
+      server.select(surface);
+      const mobile=surface==='mobile';
+      const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1440,height:930},
+        isMobile:mobile,hasTouch:mobile,deviceScaleFactor:mobile?2:1});
+      page.setDefaultTimeout(7000);
+      page.on('pageerror',error=>errors.push(error.message));
+      const prior=webRoutes.filter(r=>r.surface===surface&&previousPlaceholders.includes(r.path));
+      const role=surface==='b'?'finance':'applicant';
+      const requirement:Requirement={key:'FM-112/'+surface,role,surface,kind:'live'};
+      required.push(requirement);
+      try{
+        for(const {path,label} of prior){
+          await page.goto(server.origin+path);
+          await page.getByRole('heading',{level:1,name:label,exact:true}).waitFor();
+          const content=page.locator('.work-content');
+          await expect(content).not.toContainText(/此功能尚未接入|当前工作区没有可用的办理权限/);
+          await expect(content.locator(':is(button,input,select):enabled:visible').first(),path).toBeVisible();
+          visited.push(path);
+        }
+        await page.route('**/oa/claims*',route=>{
+          const request=route.request();
+          if(request.method()!=='GET'||new URL(request.url()).origin!==server.origin){
+            errors.push(surface+' issued an unexpected approval request');
+            return route.abort();
+          }
+          const view=surface==='b'?'finance':'personal';
+          if(request.headers()['x-flowmate-view']!==view)errors.push(surface+' used the wrong approval scope');
+          return route.fulfill({json:{items:rows,next:null}});
+        });
+        await page.goto(server.origin+'/'+surface+'/oa');
+        for(const [i,row] of rows.entries()){
+          const control=page.locator('[data-claim="'+row.claimId+'"]');
+          await expect(control).toContainText(row.claimId);
+          await expect(control.locator('[data-state="'+row.state+'"]')).toHaveText(labels[i]!);
+        }
+        await expect(page.locator('[data-claim]')).toHaveCount(9);
+        if(surface!=='b')await expect(page.getByRole('button',{name:'核验原单'})).toHaveCount(0);
+        const path=info.outputPath(surface+'-states.png');
+        const bytes=await page.screenshot({path,scale:'css'});
+        receipts.push({...requirement,version,tenant:'team',path,bytes,exitCode:0,
+          verified:true,cleaned:false,executed:prior.length+rows.length});
+      }finally{await page.close()}
+    }
+    expect(visited.sort()).toEqual([...previousPlaceholders].sort());
+    expect(errors).toEqual([]);
+    expect(server.writes).toEqual([]);
+  }finally{await server.stop()}
+  for(const receipt of receipts)receipt.cleaned=true;
+  const paths=receipts.map(row=>row.path);
+  const validate=(items:Receipt[])=>releaseCheck(required,'team',items)(version,paths);
+  expect(validate(receipts)).toMatchObject({outcome:'clean',covered:3});
+  for(const invalid of [{executed:0},{cleaned:false},{role:'applicant'},{version:'previous'}]){
+    const sample=receipts.map(row=>row.surface==='b'?{...row,...invalid}:row);
+    expect(validate(sample).missing).toEqual(['FM-112/b']);
+  }
+  const first=receipts[0]!;
+  try{
+    writeFileSync(first.path,receipts[1]!.bytes);
+    expect(validate(receipts).missing).toEqual(['FM-112/b']);
+  }finally{writeFileSync(first.path,first.bytes)}
+  expect(validate(receipts).outcome).toBe('clean');
+  writeFileSync(info.outputPath('surface-checks.json'),JSON.stringify({version,visited,states,
+    receipts:receipts.map(({bytes,path,...record})=>({...record,path:record.surface+'-states.png'}))}));
+});

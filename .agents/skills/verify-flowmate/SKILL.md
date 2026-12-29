@@ -86,6 +86,26 @@ if ($LASTEXITCODE -ne 0) { throw '桌面验收失败，保留输出并检查错�
 
 需要全量工程基线时使用 `bun --no-env-file run test`。该入口运行类型、单元、集成、构建及全部 E2E。上述单条路径不能替代全量结果。
 
+### W17 正式回归
+
+从仓库根目录按照本页的隔离与构建步骤准备正式 Web 和桌面产物。协调员串行运行下列命令。只有包含完整本地规划文档的工作区才能核对增量原文。公共检出中的精简矩阵只用于验证编排。
+
+```powershell
+$proofDir = Join-Path 'test-results' ('release-' + [guid]::NewGuid().ToString('N'))
+$previousPlanCheck = $env:FM_APPROVED_PLANS
+$env:FM_APPROVED_PLANS = '1'
+try {
+  bun --no-env-file test --isolate --timeout 30000 ./tests/verification/release-verification.integration.test.ts ./tests/verification/isolation-doctor.integration.test.ts
+  if ($LASTEXITCODE) { throw '检查任务、授权和清理证据' }
+  node node_modules/@playwright/test/cli.js test tests/journeys/release-coverage.e2e.test.ts --workers=1 --reporter=list --output=$proofDir
+  if ($LASTEXITCODE) { throw '检查正式页面、安全反例和回放记录' }
+} finally {
+  $env:FM_APPROVED_PLANS = $previousPlanCheck
+}
+```
+
+核对 36 项、72 个实施单元、72 条验收条件、144 条测试用例。逐项读取 Issue、计划和已交付的前置证据。再按[视觉和交互](features/web-and-access.md#w17-正式页面)与[静态样例](features/showcase.md)核对截图。单独执行数据库和 Docker 验收时，每项先准备对应的隔离条件。缺少真实执行记录时保持未验。全量回归仍使用 `bun --no-env-file run test`。
+
 ## Evidence
 
 保存实际命令、退出码、测试结果和产物位置。聊天配方会在本次输出目录保留 `main-conversation-history.png`，并在测试中检查原生历史和重启行为。研究配方保留截图和 PDF；Markdown 导出随临时数据清理。发票配方目前只保留运行日志与断言结果，没有持久截图或导出附件。
