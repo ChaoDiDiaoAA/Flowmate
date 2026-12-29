@@ -19,6 +19,7 @@ async function checkSurface(surface:Surface,dist:string){
   let showTeamClaim = false;
   let sessionPickerEnabled = false;
   let messageWrites=0;
+  let historyVisible=true;
   const session={sessionId:98,rev:1,title:'核对票组',archived:false,updatedAt:'2026-12-20T00:00:00Z'};
   const identity = '/api/v1/me';
   const claims = '/api/v2/workspaces/demo/oa/claims';
@@ -34,6 +35,11 @@ async function checkSurface(surface:Surface,dist:string){
     if (sessionPickerEnabled) {
       if (path===folders) return Response.json({items:[{id:1,name:'月末复核',rev:1,sessionCount:1}],next:null});
       if (path===folders+'/1/sessions') return Response.json({items:[session],next:null});
+      if(path===folders+'/1/sessions/98/messages'){
+        if(!historyVisible)return Response.json({},{status:403});
+        return Response.json({items:[{messageId:71,sessionId:98,rev:1,role:'assistant',createdAt:session.updatedAt,
+          model:'local',blocks:[{kind:'text',text:'原件第 1 版'}]}],next:null});
+      }
       if (path===folders+'/1/sessions/98') return Response.json({session,provider:'native',referenceIds:[]});
     }
     if (path === claims && showTeamClaim) return Response.json({ items: [{
@@ -154,6 +160,14 @@ async function checkSurface(surface:Surface,dist:string){
           const draft=page.getByLabel('消息',{exact:true});
           expect(await draft.inputValue()).toContain('对应原件');
           await draft.fill('保留待办 71 的草稿');
+          await button('回答历史').tap();
+          const history=page.getByRole('dialog',{name:'已保存的回答'});
+          await history.getByText('原件第 1 版').waitFor();
+          historyVisible=false;
+          await history.getByRole('button',{name:'重新读取'}).tap();
+          await history.getByText('记录或来源已不可见。').waitFor();
+          expect(await history.getByText('原件第 1 版').count()).toBe(0);
+          await history.getByRole('button',{name:'关闭'}).tap();
           await button('关闭助手').click();
           await page.getByRole('navigation',{name:'主要功能'}).getByRole('button',{name:'助手'}).click();
           expect(await draft.inputValue()).toBe('保留待办 71 的草稿');
