@@ -32,6 +32,7 @@ export function Workspace({ scope, roles, account, csrf, workspaceId }: { worksp
   const mobileQueue=useRef({filter:'',top:0});
   const [path, setPath] = useState(location.pathname + location.hash);
   const [narrow, setNarrow] = useState(() => innerWidth < 724);
+  const [systemDark, setSystemDark] = useState(() => matchMedia('(prefers-color-scheme: dark)').matches);
   const preferences = usePreferences(scope);
   const shortcuts = useRef<HTMLDialogElement>(null);
   const [choosingSession,chooseSession]=useState(false);
@@ -53,9 +54,13 @@ export function Workspace({ scope, roles, account, csrf, workspaceId }: { worksp
     const back = () => { setCreatingBatch(false);setPath(location.pathname + location.hash); };
     const query = matchMedia('(max-width: 723px)');
     const resize = () => setNarrow(query.matches);
+    const scheme = matchMedia('(prefers-color-scheme: dark)');
+    const changeTheme = () => setSystemDark(scheme.matches);
+    scheme.addEventListener('change', changeTheme);
     query.addEventListener('change', resize);
     window.addEventListener('popstate', back);
     return () => {
+      scheme.removeEventListener('change', changeTheme);
       query.removeEventListener('change', resize);
       window.removeEventListener('popstate', back);
     };
@@ -87,7 +92,7 @@ export function Workspace({ scope, roles, account, csrf, workspaceId }: { worksp
   const financeDesk = surface==='b' && ['home','library','work','invoices','team'].includes(view);
   const resources = surface==='b' && ['models','prompts','evaluation','extensions'].includes(view);
   const directory = view==='workspace'||view==='memory';
-  const dark = preferences.settings.theme === 'dark' || preferences.settings.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches;
+  const dark = preferences.settings.theme === 'dark' || preferences.settings.theme === 'system' && systemDark;
   const toggleTheme = <button className="theme-toggle" aria-label={dark?'切换浅色模式':'切换深色模式'}
     onClick={()=>preferences.update({theme:dark?'light':'dark'})}>{dark?'☀':'☾'}</button>;
   const quickMenu = <button className="workspace-commands" aria-label={mobile?'全部功能':'快捷指令'}
@@ -195,16 +200,11 @@ export function Workspace({ scope, roles, account, csrf, workspaceId }: { worksp
         </Suspense> : <p role="status">当前账号没有可用的审批工作区。</p>)}
     </div>
   </>;
-  if (mobile) return <div className="fm-frame mobile-workspace" data-theme={preferences.settings.theme}>
-    <main>{content}<div className="mobile-assistant" hidden={surface==='mobile'?view!=='assistant':view!=='workspace'}>
-      {assistant}
-    </div></main>
-    <nav aria-label="主要功能">{menu.filter(item => primary.includes(item.key)).map(item =>
+  const mobileNavigation = mobile && <nav aria-label="主要功能">{menu.filter(item => primary.includes(item.key)).map(item =>
       <button key={item.key} aria-current={view === item.key ? 'page' : undefined} onClick={() => navigate(item.key)}>
         <EntryIcon name={item.key} />{conciseLabels[item.key]??item.label}
-      </button>)}</nav>
-  </div>;
-  return <PanelFrame theme={preferences.settings.theme}
+      </button>)}</nav>;
+  return <PanelFrame theme={preferences.settings.theme} mobileNavigation={mobileNavigation}
     navigation={<div className="work-nav"><Brand /><small>{surface==='b'?'财务工作台':'个人工作台'}</small>
       <div className="work-links"><small>工作</small>{links.map((link,j)=>menu[j]!.key!=='account'&&<div key={menu[j]!.key}>
         {menu[j]!.key==='models' && <small>管理</small>}{link}</div>)}</div>
@@ -217,5 +217,8 @@ export function Workspace({ scope, roles, account, csrf, workspaceId }: { worksp
         {activeSession ? '目录 '+activeSession.folderId+' / 会话 '+activeSession.sessionId : '选择工作区会话'}<span>›</span></button>
       {assistant}</section>}>
     {content}
+    {mobile && <div className="mobile-assistant" hidden={surface==='mobile'?view!=='assistant':view!=='workspace'}>
+      {assistant}
+    </div>}
   </PanelFrame>;
 }
