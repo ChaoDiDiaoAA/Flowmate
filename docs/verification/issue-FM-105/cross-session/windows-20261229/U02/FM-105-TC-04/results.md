@@ -1,0 +1,3 @@
+# FM-105 · U02 · FM-105-TC-04
+
+执行 bun --no-env-file test --isolate --timeout 30000 ./tests/workspace/session-navigation.integration.test.ts ./tests/workspace/bound-assistant.integration.test.ts ./tests/workspace/message-replay.integration.test.ts ./tests/contracts/session-view.integration.test.ts ./tests/workspace/folder-removal.integration.test.ts ./tests/verification/isolation-doctor.integration.test.ts，19 项通过，373 个断言。类型检查通过。node node_modules/@playwright/test/cli.js test tests/journeys/session-continuity.e2e.test.ts --workers=1 --reporter=list --repeat-each=3 并给每轮指定独立的 --output，3 项通过。OCR 默认路径过滤两份测试，显式读取两条文件的规则后核对全部差异和调用方。隔离桌面、浏览器和回环服务均已关闭。早期使用 Playwright 默认输出路径导致临时截图和日志被清理，旧日志不作为本项证据。
