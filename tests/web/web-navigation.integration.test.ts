@@ -68,6 +68,18 @@ test('one build checks identity before navigation and isolates reading settings'
       await page.getByRole('button',{name:'OA 审批',exact:true}).click();
       await page.getByRole('button',{name:'查看申请 A71'}).click();
       await page.getByText('FS71',{exact:true}).waitFor();
+      const source = page.getByRole('button',{name:'查看持续事项'});
+      await source.focus();
+      for (const width of [723,724,1200]) {
+        await page.setViewportSize({width,height:900});
+        await page.locator(width<724?'.mobile-workspace':'.work-nav').waitFor();
+        expect(await page.getByText('FS71',{exact:true}).isVisible()).toBe(true);
+        expect(await source.evaluate(el=>el===document.activeElement)).toBe(true);
+      }
+      for (const colorScheme of ['dark','light'] as const) {
+        await page.emulateMedia({colorScheme});
+        await page.getByRole('button',{name:colorScheme==='dark'?'切换浅色模式':'切换深色模式'}).waitFor();
+      }
       await page.getByRole('button',{name:'查看持续事项'}).click();
       await page.getByText('持续事项 41 · 版本 2 · 共 1 项').waitFor();
       role='applicant';

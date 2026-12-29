@@ -15,11 +15,12 @@ export interface PanelFrameProps {
   navigation: ReactNode;
   children: ReactNode;
   assistant: ReactNode;
+  mobileNavigation?: ReactNode;
   theme?: 'light' | 'dark' | 'system';
   resizePanel?: (widths: Widths) => void;
 }
 
-export function PanelFrame({ navigation, children, assistant, theme = 'system', resizePanel }: PanelFrameProps) {
+export function PanelFrame({ navigation, children, assistant, mobileNavigation, theme = 'system', resizePanel }: PanelFrameProps) {
   const frame = useRef<HTMLDivElement>(null);
   const navigationPane = useRef<HTMLElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
@@ -118,6 +119,12 @@ export function PanelFrame({ navigation, children, assistant, theme = 'system', 
       }} />;
   }
 
+  // Keep the same main element when the workspace moves its navigation below the content.
+  if (mobileNavigation) return <div ref={frame} className="fm-frame mobile-workspace" data-theme={theme}>
+    <main key="content">{children}</main>
+    {mobileNavigation}
+  </div>;
+
   return <div ref={frame} className="fm-frame" data-theme={theme} data-single={single}
     data-compact={width < 1200 && !single}
     style={{ '--fm-left': fitted.sidebar + 'px', '--fm-right': fitted.assistant + 'px' } as CSSProperties}>
@@ -138,7 +145,7 @@ export function PanelFrame({ navigation, children, assistant, theme = 'system', 
       onScroll={event => { navigationTop.current = event.currentTarget.scrollTop; }}>
       {!single && navigation}
     </nav>
-    <main hidden={single && active !== 'content'} onFocusCapture={() => setActive('content')}>{children}</main>
+    <main key="content" hidden={single && active !== 'content'} onFocusCapture={() => setActive('content')}>{children}</main>
     <aside hidden={single && active !== 'assistant'} onFocusCapture={() => setActive('assistant')}
       style={wide ? { margin: '12px 12px 12px 0', borderRadius: 26 } : undefined}>{assistant}</aside>
     <dialog className="fm-confirm fm-navigation" ref={menu} aria-label="全部功能" closedby="any"
