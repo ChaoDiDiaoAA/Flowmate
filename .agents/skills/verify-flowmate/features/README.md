@@ -96,4 +96,8 @@ node --import tsx scripts/verification/doctor.ts desktop
 node node_modules/@playwright/test/cli.js test tests/desktop/desktop.e2e.test.ts tests/desktop/invoice-form.e2e.test.ts tests/desktop/research.e2e.test.ts tests/journeys/authorized-startup.e2e.test.ts tests/desktop/showcase-baseline.e2e.test.ts tests/web/showcase-baseline.e2e.test.ts --workers=1 --reporter=list --grep 'desktop sends directly|accept-export|research desktop creates and confirms|four product surfaces|showcase-baseline'
 ```
 
-桌面模型、会话和版本冲突见[聊天与历史](chat-history.md)。同名目录与撤权见[研究与记忆](research.md)。Web 入口的 W14 步骤用于联调，待 G21 确认主线结果。
+桌面模型、会话和版本冲突见[聊天与历史](chat-history.md)。同名目录与撤权见[研究与记忆](research.md)。Web 入口见下节。
+
+## W14 三端 Web 集成
+
+先验证[授权与路由](web-and-access.md)，再验证[会话草稿](chat-history.md)、[发票原件](invoice-review.md)和[研究引文](research.md)。[静态回放](showcase.md)只核对交互基准。按本轮用户授权使用 Chrome 设备模拟模式，实体手机保留为生产上线前独立补测。集成范围与缺口见 [G21 外环](../../../../docs/verification/issue-FM-104/outer-loop/results.md)。

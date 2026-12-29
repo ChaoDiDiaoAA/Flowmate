@@ -127,9 +127,19 @@ function ThreadView({identity,threads,address,port}:{identity:string;threads:Map
       const turn={key:crypto.randomUUID(),question:current.draft,reply:'',tools:[],after:0,done:false,sends:0,duplicates:0};
       current.turns.push(turn);current.draft='';render();void follow(turn,true);
     }}>
-      <label>消息<textarea aria-label="消息" value={current.draft} rows={3} maxLength={22000}
+      <button type="button" className="assistant-example" disabled={!!current.draft} onClick={event=>{
+        current.draft='请列出当前会话中待补的材料、对应原件和下一步操作。';
+        render();
+        event.currentTarget.form?.querySelector('textarea')?.focus();
+      }}>填入示例</button>
+      <label>消息<textarea aria-label="消息" value={current.draft} rows={3} maxLength={22000} placeholder="输入问题"
+        onKeyDown={event=>{
+          if(event.key!=='Enter'||event.shiftKey||event.nativeEvent.isComposing||event.repeat||!matchMedia('(pointer:fine)').matches)return;
+          event.preventDefault();
+          event.currentTarget.form?.requestSubmit();
+        }}
         onChange={event=>{current.draft=event.target.value;render();}}/></label>
-      <button type="submit" disabled={waiting||!current.draft.trim()||!!last&&!last.done}>发送</button>
+      <button type="submit" aria-label="发送" disabled={waiting||!current.draft.trim()||!!last&&!last.done}>发送</button>
     </form>
   </section>;
 }

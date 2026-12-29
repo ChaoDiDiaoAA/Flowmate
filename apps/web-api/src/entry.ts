@@ -69,7 +69,18 @@ export function createWebApi(options: WebApiOptions) {
       const { identity: { orgId, userId, roles }, csrf } = current;
       if (request.method !== 'GET' && (request.headers.get('origin') !== options.origin ||
           request.headers.get('X-Flowmate-CSRF') !== csrf)) return failure(403, 'forbidden');
-      const principal = { orgId, userId, roles };
+      // A view can narrow the authenticated membership. It cannot add a role.
+      // Ambiguous approval reads default to the applicant's own records.
+      const view = request.headers.get('X-Flowmate-View');
+      if (view !== null && view !== 'personal' && view !== 'finance') return failure(400,'invalid_view');
+      if (view === 'finance' && !roles.includes('finance')) return failure(403,'forbidden');
+      const ownRead = request.method === 'GET' && (personalResource ||
+        !!oa && /^(claims|sessions|stream)(?:\/|$)/.test(oa[2] ?? '') ||
+        /^\/api\/v2\/workspaces\/[^/]+\/invoices\/[^/]+\/trace$/.test(url.pathname));
+      const applicant = roles.includes('applicant');
+      const personal = view === 'personal' || (applicant && ownRead && (personalResource || view !== 'finance'));
+      if (personal && !applicant) return failure(403,'forbidden');
+      const principal = { orgId, userId, roles: personal ? ['applicant'] : roles };
       if (approvals && oa && (oa[1] !== encodeURIComponent(approvals.workspaceId) || !approvals.allowed(principal))) return failure(404, 'not_found');
       if (operations && options.operations) return await queryOperation(request, principal, options.operations, async () => {
         const fresh = await resolvePrincipal(source, token);

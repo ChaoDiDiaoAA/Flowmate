@@ -1,5 +1,6 @@
 import { MemoryBinding } from '../memory-policy/memory-binding';
-import { useMemo } from 'react';
+import {useState,useMemo} from 'react';
+import {FolderRemoval,CleanupStatus} from '../folder-removal/removal';
 import { FolderSessions } from '../session-directory/folder-sessions.tsx';
 import { folderPage, folderReceipt } from '../../../../packages/contracts/src/private-folder.ts';
 import { FolderSelector, type FolderPort } from '../../../../packages/ui/src/folders/folder-selector.tsx';
@@ -34,9 +35,28 @@ export function FolderPanel({ scope, csrf, active, onSession, memory }: {
 }) {
   const port = useMemo(() => folderClient(csrf), [csrf]);
   const selected = history.state?.folder;
-  return <FolderSelector key={scope} port={port} initial={selected?.scope === scope ? selected.id : undefined}
+  const previous=active?.scope===scope ? active.folderId : undefined;
+  const [cleanupId,setCleanupId]=useState('');
+  return <>
+    {cleanupId&&<CleanupStatus operationId={cleanupId}/>}
+    <FolderSelector key={scope} port={port} initial={selected?.scope === scope ? selected.id : previous}
     changeFolder={id => history.replaceState({ ...history.state, folder: { scope, id } }, '')}>
-    {folder=>memory?<MemoryBinding scope={scope} folderId={folder.id} csrf={csrf}/>:<>
+    {(folder,invalidate)=>memory?<section className="folder-memory">
+      <div className="folder-context">
+        <small>当前绑定工作区</small>
+        <h3>{folder.name}</h3>
+        <p>{folder.memoryCount!==undefined&&folder.memoryCount+' 条记忆 · '}{folder.sessionCount} 个会话</p>
+      </div>
+      <MemoryBinding scope={scope} folderId={folder.id} csrf={csrf} managePreferences/>
+    </section>:<>
+      <div className="folder-actions">
+        <strong>{folder.name}</strong>
+        <FolderRemoval scope={scope} folder={folder} csrf={csrf} onReceipt={setCleanupId} invalidate={id=>{
+          if(active?.scope===scope&&active.folderId===id)onSession?.(undefined);
+          history.replaceState({...history.state,folder:null,session:null},'');
+          invalidate(id);
+        }}/>
+      </div>
       {active?.scope===scope&&active.folderId===folder.id&&<p role="status">当前会话 S{active.sessionId}</p>}
       <FolderSessions scope={scope} folderId={folder.id} csrf={csrf} unbind={id=>{
         if(active?.scope!==scope||active.folderId!==folder.id||active.sessionId!==id)return;
@@ -48,5 +68,6 @@ export function FolderPanel({ scope, csrf, active, onSession, memory }: {
         onSession?.(session);
       }}/>
     </>}
-  </FolderSelector>;
+    </FolderSelector>
+  </>;
 }

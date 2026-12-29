@@ -1,21 +1,19 @@
-import { useState, type ComponentProps } from 'react';
-import { AssignedWorks, readAssignedTodo } from '../inbox/assigned-works.tsx';
-import { SupplementForm } from '../supplement/supplement-form.tsx';
+import {useEffect,useState,type ComponentProps} from 'react';
 
-type Detail = Parameters<ComponentProps<typeof AssignedWorks>['openTodo']>[0];
+type Queue=typeof import('../routes/c/work/work-handoff').WorkHandoff;
 
-export function WorkHandoff({ scope, csrf }: { scope: string; csrf: string }) {
-  const [detail,setDetail] = useState<Detail | null>(null);
-  async function refresh() {
-    if (!detail) return;
-    try {
-      const next = await readAssignedTodo(detail.todo.todoId, AbortSignal.timeout(10000));
-      setDetail(current => current === detail ? next : current);
-    } catch { setDetail(current => current === detail ? null : current); }
-  }
-  return <>
-    <AssignedWorks embedded scope={scope} openTodo={setDetail} clearDetail={() => setDetail(null)} />
-    {detail && <SupplementForm scope={scope} csrf={csrf} todo={detail.todo} materials={[detail.document]}
-      refresh={refresh} />}
-  </>;
+// Keep the personal queue out of the finance bundle and render it as soon as the module is ready.
+export function WorkHandoff(props:ComponentProps<Queue>){
+  const [queue,setQueue]=useState<Queue|null>();
+  useEffect(()=>{
+    let active=true;
+    void import('../routes/c/work/work-handoff').then(module=>{
+      if(active)setQueue(()=>module.WorkHandoff);
+    }).catch(()=>{if(active)setQueue(null)});
+    return ()=>{active=false};
+  },[]);
+  if(queue===null)return <p role="alert">无法打开待办，请刷新页面。</p>;
+  if(!queue)return <p role="status">正在读取待办…</p>;
+  const QueueView=queue;
+  return <QueueView {...props}/>;
 }
