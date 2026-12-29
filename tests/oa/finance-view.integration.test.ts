@@ -77,6 +77,11 @@ test('the ledger keeps focus and original identity and hides revoked or stale pl
     await button('查看持续事项').click();
     expect(await page.evaluate(()=>Reflect.get(window,'opened'))).toEqual(['work','W-1']);
     await button('核验原单').evaluate((button:HTMLButtonElement)=>{button.click();button.click();});
+    const confirmation=page.getByRole('dialog',{name:'核验原单'});
+    await confirmation.getByText('C-1 · v2',{exact:true}).waitFor();
+    await confirmation.getByText('R-1',{exact:true}).waitFor();
+    expect(reads).toBe(0);
+    await button('确认核验').evaluate((button:HTMLButtonElement)=>{button.click();button.click();});
     await page.getByText(/已排队/).waitFor();
     expect(reads).toBe(1);
     await button('停止发送').click();await button('确认停写').click();

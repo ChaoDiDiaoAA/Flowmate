@@ -18,3 +18,16 @@
 .finance-check > div, .finance-check [role=status] { margin-top:16px; padding:14px; background:var(--fm-hover); border-radius:14px; }
 .finance-check h3 { margin:0; }
 .finance-check button.oa-primary { color:white; background:var(--fm-accent); }
+.reconcile-confirm dl {
+  display:grid;
+  grid-template-columns:auto minmax(0,1fr);
+  gap:12px 24px;
+  padding:16px;
+  background:var(--fm-hover);
+  border-radius:14px;
+}
+.reconcile-confirm dt { color:var(--fm-muted); }
+.reconcile-confirm dd { margin:0; font-weight:600; }
+.reconcile-confirm footer { display:flex; gap:10px; justify-content:flex-end; }
+.reconcile-confirm button { min-width:44px; min-height:44px; border-radius:12px; }
+.reconcile-confirm .oa-primary { color:white; background:var(--fm-accent); }
