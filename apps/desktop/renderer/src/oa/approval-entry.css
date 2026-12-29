@@ -3,9 +3,16 @@
   border:1px solid var(--border); border-radius:22px; padding:18px; box-shadow:0 24px 70px #102e512b;
 }
 .approval-browser::backdrop { background:rgb(10 20 32 / 32%); }
-.approval-browser > button {
+.approval-page > header button, .approval-browser > button {
   padding:9px 14px; color:var(--foreground); background:var(--surface);
   border:1px solid var(--border); border-radius:11px; cursor:pointer;
 }
-.approval-browser > [role=status]:empty { display:none; }
+.approval-page > [role=status]:empty, .approval-browser > [role=status]:empty { display:none; }
 .approval-browser > .oa-ledger { margin-top:14px; }
+.approval-page { padding:0 22px 24px; color:var(--foreground); }
+.approval-page > header {
+  display:flex; align-items:center; justify-content:space-between;
+  min-height:64px; margin:0 -22px 20px; padding:0 22px;
+  border-bottom:1px solid var(--border); background:var(--background);
+}
+.approval-page > header h1 { margin:0; font-size:15px; font-weight:650; }

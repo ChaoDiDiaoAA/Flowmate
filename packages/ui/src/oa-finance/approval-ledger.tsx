@@ -8,6 +8,7 @@ export type Claim={claimId:string;provider:'feishu'|'dingtalk';workId:string;inv
   history?:Array<{seq:number;revision:number;action:string;source:string;opinion?:string}>};
 export type LedgerProps={
   scope:string;roles:string[];initialClaimId?:string;
+  confirmReconcile?(claim:Claim):Promise<boolean>;
   openSource(kind:'invoice'|'work',id:string):void;
   connection?:{id:string;provider:Claim['provider'];revision:number;read:boolean;scope:string[]};
   request(path:string,options?:RequestInit):Promise<Response>;
@@ -57,7 +58,7 @@ export function LedgerRows({items,open,personal}:{items:Claim[];open:(item:Claim
     <div className="oa-linkage"><span>{item.claimId} · v{item.revision}　{item.instanceId || '暂无平台单号'}</span>
       {item.sessionId && <small>会话 {item.sessionId}</small>}</div></li>)}</ul>;
 }
-function Ledger({roles,request,openSource,initialClaimId,connection,subscribe}:LedgerProps){
+function Ledger({roles,request,confirmReconcile,openSource,initialClaimId,connection,subscribe}:LedgerProps){
   const [filter,setFilter]=useState('');
   const [provider,setProvider]=useState(''),[exceptions,setExceptions]=useState(false);
   const [items,setItems]=useState<Claim[]>([]),[detail,setDetail]=useState<Claim|null>(null);
@@ -129,8 +130,16 @@ function Ledger({roles,request,openSource,initialClaimId,connection,subscribe}:L
   async function act(stop:boolean){
     if(!detail||gate.current||stale||!finance||detail.stateSeq<(announced.current.get(detail.claimId)??0))return;
     if(stop&&(!connection||connection.provider!==detail.provider||!roles.includes('admin')))return;
-    gate.current=true;setBusy(true);
+    gate.current=true;
     const token=generation.current;
+    if(!stop&&confirmReconcile){
+      // Keep the initiating button enabled so closing the dialog can restore its focus.
+      let approved=false;
+      try{approved=await confirmReconcile(detail);}
+      catch{if(token===generation.current)setNotice('无法打开核验确认，请重试。');}
+      if(!approved||generation.current!==token){gate.current=false;return;}
+    }
+    setBusy(true);
     const path=stop?'connections/'+encodeURIComponent(connection!.id):'claims/'+encodeURIComponent(detail.claimId)+'/reconcile';
     const rev=stop?connection!.revision:detail.revision;
     const intent=path+':'+rev;
