@@ -3738,6 +3738,7 @@ export function App() {
         ) : page === 'personal' && state ? (
           <PersonalAgentPage key={`personal:${workspaceHostEpoch.current}`} ready={state.ready} hostEpoch={workspaceHostEpoch.current}
             models={state.settings.models} modelThinkingLevels={state.modelThinkingLevels} settingsLeaveGuard={settingsLeaveGuard} mode={personalMode} onModeChange={setPersonalMode} onModels={() => void navigate('models')}
+            onWorkspacePage={target => void navigate(target,false,position.revision)}
             sidebar={invoiceSidebar} onOpenDocuments={() => void navigate('workspace')} onOpenInvoice={openPersonalInvoice} />
         ) : page === 'research' && state ? (
           <ResearchPage key={`research:${workspaceHostEpoch.current}`} ready={state.ready} documents={documents} restoreError={researchRestoreError}

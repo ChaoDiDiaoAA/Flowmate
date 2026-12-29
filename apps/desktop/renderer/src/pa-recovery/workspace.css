@@ -1,0 +1,61 @@
+.personal-workspace-bar[data-agent=true] {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  gap:20px;
+  padding:0;
+  background:transparent;
+  border:0;
+}
+.personal-workspace-bar[data-agent=true] > strong {
+  display:flex;
+  align-items:center;
+  padding:0 22px;
+  min-height:56px;
+  border-bottom:1px solid var(--border);
+  background:var(--surface);
+}
+.personal-workspace-bar[data-agent=true] .invoice-location-control { margin-inline:clamp(14px,3cqw,28px); }
+.personal-workspace-bar[data-agent=true] .invoice-work-segment { display:flex; border-radius:14px; padding:4px; }
+.personal-workspace-bar[data-agent=true] .invoice-work-segment button { flex:1; min-height:38px; border-radius:10px; }
+.personal-workspace-bar[data-agent=true] .invoice-work-segment button[aria-pressed=true] {
+  color:var(--home-accent);
+  box-shadow:0 1px 5px #19354d1a;
+}
+.personal-agent-page .agent-runtime { margin-top:0; }
+.invoice-work-header[data-overview=true] {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:7px;
+  padding:0;
+  border:0;
+}
+.invoice-work-header[data-overview=true] .button-row { display:contents; }
+.invoice-work-header[data-overview=true] .button-row > button:not(.primary-button) {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  padding:10px 5px;
+  min-height:42px;
+  background:var(--home-glass);
+  color:var(--foreground);
+  border:1px solid var(--home-line);
+  border-radius:12px;
+}
+.invoice-work-header[data-overview=true] .button-row > button[aria-pressed=true] {
+  color:var(--home-accent);
+  border-color:currentColor;
+}
+.invoice-work-header[data-overview=true] > div:first-child {
+  grid-column:1/-2;
+  order:1;
+  margin-top:10px;
+}
+.invoice-work-header[data-overview=true] h1 { font-size:18px; }
+.invoice-work-header[data-overview=true] .primary-button { order:1; justify-self:end; margin-top:10px; }
+.agent-work-search { display:flex; gap:8px; margin-bottom:10px; }
+.agent-work-search input { flex:1; min-width:0; min-height:42px; padding:8px 14px; border-radius:13px; }
+.personal-agent-page .invoice-work-header[data-overview=true] + .invoice-work-list { margin-top:14px; }
+@container workspace (max-width:620px) {
+  .invoice-work-header[data-overview=true] { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
