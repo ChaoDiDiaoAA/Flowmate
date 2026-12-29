@@ -109,3 +109,7 @@ node node_modules/@playwright/test/cli.js test tests/desktop/desktop.e2e.test.ts
 ## W16 四端体验
 
 依次复核[视觉与断点](../../../../docs/verification/issue-FM-109/visual-parity/windows-20261229/results.md)、[性能](../../../../docs/verification/issue-FM-110/surface-performance/windows-20261229/results.md)和[键盘触控](../../../../docs/verification/issue-FM-111/interaction-compatibility/windows-20261229/results.md)。先验证正式界面，再按隔离样本核对回执。模拟设备的范围和实体机补测见 [G23](../../../../docs/verification/issue-FM-111/outer-loop/results.md)。
+
+## W17 正式验收
+
+[执行入口](../SKILL.md#w17-正式回归)按历史和四端增量分别核对。先检查 76 项与 161 条依赖，再检查 36 项与 50 条依赖。全量路径、26 个原占位入口和审批九态分别计数。聊天和历史仍按[原会话续接](chat-history.md)复验。审批展示、平台办理与财务签认分列。见 [G24 外环](../../../../docs/verification/issue-FM-112/outer-loop/results.md)。

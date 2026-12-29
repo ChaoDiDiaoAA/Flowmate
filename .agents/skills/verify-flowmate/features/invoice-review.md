@@ -83,3 +83,7 @@ W4 的直接 API 查回与 W11 的浏览器请求层分别验收。按[原键查
 ## W16 发票分页
 
 用[桌面性能测试](../../../../tests/visual/performance-scenarios/desktop-performance.e2e.test.ts)在两个空白数据根分别登记 100、1000 张合成发票。首屏 20 行，翻页后切换到首项原件 v1，返回后仍定位该票。测量轮次和统计方法见[实测记录](../../../../docs/verification/issue-FM-110/surface-performance/windows-20261229/results.md)。审批补件另按移动审批测试核对。
+
+## W17 交接复验
+
+用[单票交接](../../../../tests/journeys/invoice-handoff.e2e.test.ts)核对 A-001 只接受一次，B-002 只补料一次。另用[历史批次](../../../../tests/journeys/batch-handoff.e2e.test.ts)回归原金额。每次在独立 PostgreSQL 测试库运行，复查授权、金额和清理。移动审批的补件确认与发票原件复核分别记录。

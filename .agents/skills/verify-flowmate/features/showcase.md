@@ -25,7 +25,7 @@ Get-ChildItem -LiteralPath $proofDir -Recurse -Filter *.png
 
 ## W9 逐端遍历与错证检查
 
-执行 `node node_modules/@playwright/test/cli.js test tests/journeys/release-coverage.e2e.test.ts --workers=1`。在独立输出目录确认 6 项通过，4 个视图各保留 3 张截图。桌面和 B 端各打开 104 条，C 端和手机各打开 103 条。桌面新建对话后取消，检查仍在 S98。手机每次先从助手返回详情，再选择全部记录。
+按 [W17 入口](../SKILL.md#w17-正式回归)执行。历史 6 项包含 4 端静态遍历，每端保留 3 张截图。新增第 7 项单独核对正式产品，产生 3 张审批状态截图和 surface-checks.json。桌面和 B 端各打开 104 条，C 端和手机各打开 103 条。桌面新建对话后取消，检查仍在 S98。手机每次先从助手返回详情，再选择全部记录。
 
 用 S57 副本替换 S98 审核图，原始截图保留。旧图和缺少清理记录都必须受阻。恢复原图仅计入对应静态场景。缺少原生回执时保留 #110，不能放行整版。
 

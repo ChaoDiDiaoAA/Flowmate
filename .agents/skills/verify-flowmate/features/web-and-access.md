@@ -123,3 +123,7 @@ bun --no-env-file test --isolate --timeout 30000 ./tests/workspace/private-folde
 
 - 运行[键盘验收](../../../../tests/visual/interaction-compatibility.e2e.test.ts)。桌面从侧栏进入中栏审批，B 端进入团队审批。打开 FM-240 再按 Enter 核验。Tab 后焦点留在对话框内。取消、Esc 返回原按钮，滚动位置保持不变。B 端另验遮罩与撤权。C 端输入空格时不能保存补件，长文案跨断点保留。
 - 运行[Chrome 设备模拟](../../../../tests/journeys/device-continuity.e2e.test.ts)。在 390、360 两种宽度下，先验证缩放，再将输入视口缩到 460 px 高。确认送审前保持压缩高度，先查按钮完整可见，再触控。使用隔离响应模拟断网，核对原操作号、一次确认、两次原键查询。恢复后回到 FM-240 v2，FM-231 仍为 v1。保留录屏帧和测量文件。实体手机另验。
+
+## W17 正式页面
+
+[四端对照](../../../../tests/visual/surface-parity.e2e.test.ts)检查 53 个主入口和全部 42 条 Web 路由。[正式产品回归](../../../../tests/journeys/release-coverage.e2e.test.ts)另查 26 条原占位入口。其中企业端含团队管理。逐项验证标题、可用业务控件和占位提示消失。B 端使用包含财务、配置、评测和研究的合成角色，审批按财务视图核对。C 端与移动端使用本人视图。核对三张审批状态截图和 surface-checks.json，每端九态齐全且业务写入为零。替换图片、版本不符、主体错误、执行数为零或未清理时均须拒绝。审批使用隔离响应，不证明平台已办理。
