@@ -1,4 +1,6 @@
-import {useMemo} from 'react';
+import {AnswerHistory} from '../history/history';
+import './answer-history.css';
+import {useMemo,useRef,useState} from 'react';
 import {z} from 'zod';
 import {BoundComposer,type AssistantPort,type Address} from '../../../../packages/ui/src/assistant/bound-composer.tsx';
 
@@ -47,5 +49,22 @@ function client(csrf:string):AssistantPort{
 }
 export function SessionAssistant({scope,csrf,address}:{scope:string;csrf:string;address:Address|null}){
   const port=useMemo(()=>client(csrf),[csrf]);
-  return <BoundComposer key={scope} scope={scope} port={port} address={address}/>;
+  return <>
+    {address&&<SavedAnswers key={JSON.stringify([scope,address.folderId,address.sessionId])} scope={scope} address={address}/>}
+    <BoundComposer key={scope} scope={scope} port={port} address={address}/>
+  </>;
+}
+
+function SavedAnswers({scope,address}:{scope:string;address:Address}){
+  const dialog=useRef<HTMLDialogElement>(null);
+  const [reading,read]=useState(false);
+  return <div className="assistant-history">
+    <button type="button" aria-haspopup="dialog" onClick={()=>{read(true);dialog.current?.showModal()}}>回答历史</button>
+    <dialog ref={dialog} aria-label="已保存的回答" onClose={()=>read(false)}>
+      <header><h2>会话 S{address.sessionId} · 回答历史</h2>
+        <button type="button" onClick={()=>dialog.current?.close()}>关闭</button>
+      </header>
+      {reading&&<AnswerHistory scope={scope} folderId={address.folderId} sessionId={address.sessionId}/>}
+    </dialog>
+  </div>;
 }
