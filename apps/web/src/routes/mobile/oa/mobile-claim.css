@@ -1,0 +1,11 @@
+.oa-mobile .oa-confirm { max-height:calc(100dvh - 32px);overflow:auto;overscroll-behavior:contain }
+.oa-mobile .oa-confirm dl { margin:16px 0 22px }
+.oa-mobile .oa-confirm dt { flex:none }
+.oa-mobile .oa-confirm dd { text-align:right;min-width:0;overflow-wrap:anywhere }
+.oa-mobile .oa-confirm footer { position:sticky;bottom:0;background:var(--surface,#fff);padding-bottom:env(safe-area-inset-bottom) }
+.oa-mobile .oa-confirm footer button:first-child { color:inherit;background:transparent }
+.oa-mobile .oa-recovery { background:var(--tint);padding:16px;border-radius:16px;margin:12px 0 }
+.oa-mobile .oa-recovery strong { font-size:18px }
+.oa-mobile textarea,.oa-mobile fieldset button { scroll-margin-block:12px 100px }
+.oa-mobile fieldset button { margin-top:8px }
+.oa-mobile .oa-confirm footer button { margin:0;min-width:0 }

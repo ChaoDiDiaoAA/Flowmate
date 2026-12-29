@@ -9,7 +9,7 @@ type RecordView={sessionId:string;claimId:string;invoiceId:string;workId:string;
   history:Array<{seq:number;revision:number;instanceId?:string;action:string}>};
 type Preview={confirmation:string;expiresAt:string;amountMinor:number;claimId:string;revision:number;stateSeq:number};
 export type EditorProps={
-  scope:string;workspaceId:string;csrf:string;sessionId?:string;
+  scope:string;workspaceId:string;csrf:string;sessionId?:string;claimId?:string;
   source?:Omit<DraftRequest,'purpose'> & {invoiceId:string};
   openOriginal(invoiceId:string):void;
   subscribe?:(callback:(event:{claimId:string;stateSeq:number})=>void)=>()=>void;
@@ -22,7 +22,7 @@ const money=new Intl.NumberFormat('zh-CN',{style:'currency',currency:'CNY'});
 export function ClaimEditor(props:EditorProps & {mobile:boolean}){
   return <Editor {...props} key={JSON.stringify([props.scope,props.workspaceId,props.sessionId,props.source])}/>;
 }
-function Editor({scope,workspaceId,csrf,sessionId,source,openOriginal,onCreated,subscribe,mobile}:EditorProps&{mobile:boolean}){
+function Editor({scope,workspaceId,csrf,sessionId,claimId,source,openOriginal,onCreated,subscribe,mobile}:EditorProps&{mobile:boolean}){
   const [session,setSession]=useState(sessionId);
   const [view,setView]=useState<RecordView>();
   const [preview,setPreview]=useState<Preview>();
@@ -32,6 +32,7 @@ function Editor({scope,workspaceId,csrf,sessionId,source,openOriginal,onCreated,
   const version=useRef(0),sending=useRef(false),mounted=useRef(true);
   const announced=useRef(0);
   const [stale,setStale]=useState(false);
+  const confirmationDialog=useRef<HTMLDialogElement>(null);
   const expiryDialog=useRef<HTMLDialogElement>(null);
   const [timedOut,setTimedOut]=useState(false);
   const intent=useRef<{path:string;body:string;key:string}|null>(null);
@@ -56,6 +57,7 @@ function Editor({scope,workspaceId,csrf,sessionId,source,openOriginal,onCreated,
       if(!binding.ok){if(binding.status===404)revoke();throw Error();}
       const current=await binding.json();
       if(!mounted.current||ticket!==version.current)return;
+      if(claimId&&current.claimId!==claimId)return revoke();
       const response=await request('claims/'+encodeURIComponent(current.claimId));
       if(response.status===404)revoke();
       if(!response.ok)throw Error();
@@ -77,6 +79,20 @@ function Editor({scope,workspaceId,csrf,sessionId,source,openOriginal,onCreated,
       setStale(true);setPreview(undefined);setNotice('无法核验最新进度，请刷新。');
     }}
   }
+  // Recover only the recorded confirmation. Never repeat another write on reconnect.
+  const reconnect=useEffectEvent(()=>{
+    if(!mobile||sending.current||denied||!unknown||!intent.current?.path.endsWith('/confirm'))return;
+    if(stale){void refresh();return}
+    void submit('confirm');
+  });
+  useEffect(()=>{
+    if(!mobile)return;
+    window.addEventListener('online',reconnect);
+    return ()=>window.removeEventListener('online',reconnect);
+  },[mobile]);
+  useEffect(()=>{
+    if(mobile&&preview&&!unknown)confirmationDialog.current?.showModal();
+  },[mobile,preview,unknown]);
   const refreshVisible=useEffectEvent(()=>{
     if(document.visibilityState!=='visible'||denied)return;
     setPreview(undefined);
@@ -121,7 +137,9 @@ function Editor({scope,workspaceId,csrf,sessionId,source,openOriginal,onCreated,
     if(!response.ok)throw Error();
     const result=await response.json();
     if(!mounted.current||intent.current?.key!==key)return;
-    if(!result.operationId||!Object.hasOwn(status,result.state))throw Error();
+    if(!result.operationId||!Object.hasOwn(status,result.state)||
+      (result.claimId!==undefined&&result.claimId!==view?.claimId)||
+      (result.revision!==undefined&&result.revision!==view?.revision))throw Error();
     sessionStorage.removeItem(recoveryKey);
     setNotice('原操作号 '+result.operationId);
     // A queue receipt cannot prove the final platform decision.
@@ -188,10 +206,18 @@ function Editor({scope,workspaceId,csrf,sessionId,source,openOriginal,onCreated,
   const invoice=session?view?.invoiceId:source?.invoiceId;
   const provider=view?.provider??source?.provider;
   const review=!mobile||step!=='source';
-  return <section className="oa-claim" aria-label="我的审批">
+  const confirming=unknown&&intent.current?.path.endsWith('/confirm');
+  let summary=view?displayedState(view):undefined;
+  if(stale)summary='HOLD';
+  if(confirming)summary='UNKNOWN';
+  return <section className={mobile?'oa-claim oa-mobile':'oa-claim'} aria-label="我的审批">
     <header><h2>我的审批</h2>{session&&<button disabled={busy} onClick={()=>void refresh()}>刷新</button>}</header>
     {mobile&&<ol>{['票据来源','核对申请','本人确认'].map((title,index)=>
       <li key={title} aria-current={['source','review','submit'][index]===step?'step':undefined}>{title}</li>)}</ol>}
+    {mobile&&confirming&&view&&<aside className="oa-recovery">
+      <strong>送审结果待查</strong><p>已保留原操作。重连后只查询回执，请勿重复送审。</p>
+      <span>{view.claimId} · v{view.revision} · {money.format(view.amountMinor/100)}</span>
+    </aside>}
     {notice&&<p role="status">{notice}</p>}
     {unknown&&<button disabled={busy||stale} onClick={()=>void submit('confirm')}>核对原操作</button>}
     {timedOut&&view&&view.state==='DRAFT'&&!stale&&<dialog className="oa-expiry" aria-label="确认已过期"
@@ -206,7 +232,7 @@ function Editor({scope,workspaceId,csrf,sessionId,source,openOriginal,onCreated,
     {invoice&&(!mobile||step==='source')&&<div className="oa-claim-origin"><b>{invoice}</b>
       <button onClick={()=>openOriginal(invoice)}>查看原件</button></div>}
     {view&&<article>
-      <header><strong>{money.format(view.amountMinor/100)}</strong><span>{status[stale?'HOLD':displayedState(view)]}</span></header>
+      <header><strong>{money.format(view.amountMinor/100)}</strong><span>{summary&&status[summary]}</span></header>
       <p>{view.purpose}</p><p>{view.claimId} · <b>修订 {view.revision}</b></p>
       <p className="oa-claim-reference">持续事项 {view.workId} · 会话 {view.sessionId}</p>
       <h3>审批平台 · {provider==='feishu'?'飞书':'钉钉'}</h3>
@@ -221,9 +247,26 @@ function Editor({scope,workspaceId,csrf,sessionId,source,openOriginal,onCreated,
       {view&&['REJECTED','CANCELED'].includes(view.state)&&<>
         <label>补充说明<textarea value={text} onChange={e=>setText(e.target.value)}/></label>
         <button disabled={!text.trim()} onClick={()=>void submit('revise')}>保存补件</button></>}
-      {view?.state==='DRAFT'&&(!preview?<button onClick={()=>void submit('preview')}>核实预览</button>:<>
+      {view?.state==='DRAFT'&&!preview&&<button onClick={()=>void submit('preview')}>核实预览</button>}
+      {view?.state==='DRAFT'&&preview&&mobile&&
+        <dialog ref={confirmationDialog} className="oa-expiry oa-confirm" aria-label="确认送审" onCancel={event=>{
+          event.preventDefault();if(!busy){setPreview(undefined);setStep('review')}
+        }}>
+          <span>本人确认</span>
+          <h3>{view.revision>1?'核对修订版本':'确认送审？'}</h3>
+          <p>本次只提交一笔报销。后续需要在{provider==='feishu'?'飞书':'钉钉'}办理审批。</p>
+          <dl>
+            <div><dt>申请</dt><dd>{view.claimId} · v{view.revision}</dd></div>
+            <div><dt>原会话</dt><dd>{view.sessionId}</dd></div>
+            <div><dt>事由</dt><dd>{view.purpose}</dd></div>
+            <div><dt>送审金额</dt><dd>{money.format(preview.amountMinor/100)}</dd></div>
+          </dl>
+          <footer><button type="button" onClick={()=>{setPreview(undefined);setStep('review')}}>返回修改</button>
+            <button type="button" onClick={()=>void submit('confirm')}>确认送审</button></footer>
+        </dialog>}
+      {view?.state==='DRAFT'&&preview&&!mobile&&<>
         <p>请核对 {invoice} 的金额和平台。提交后仍需在原生平台审批。</p>
-        <button onClick={()=>void submit('confirm')}>确认送审</button></>)}
+        <button onClick={()=>void submit('confirm')}>确认送审</button></>}
     </fieldset>}
   </section>;
 }

@@ -140,7 +140,7 @@ function ClaimPage({scope,workspaceId,csrf,mobile,claim,source,openOriginal,open
   const invalid = draft !== undefined && !schema.safeParse(draft).success;
   const editorProps = {
     scope,workspaceId,csrf,subscribe,openOriginal,
-    sessionId:address?.sessionId, source:address ? undefined : source,
+    claimId:address?.claimId,sessionId:address?.sessionId, source:address ? undefined : source,
     onCreated:(claimId:string,sessionId:string) => {
       const next = addressSchema.safeParse({claimId,sessionId});
       if (!next.success) return revoke();
