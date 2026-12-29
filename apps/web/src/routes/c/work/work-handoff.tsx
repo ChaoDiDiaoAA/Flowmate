@@ -3,6 +3,7 @@ import { AssignedWorks, readAssignedTodo } from '../../../inbox/assigned-works';
 import { SupplementForm } from '../../../supplement/supplement-form';
 import type { EntryKey } from '../../../navigation/entries';
 import { AssignedQueue } from './assigned-queue';
+import type {SessionTarget} from '../../mobile/intake/session-binding';
 import { PersonalHome } from './personal-home';
 
 const Original = lazy(() => import('../../../evidence/reader').then(m => ({default:m.EvidenceReader})));
@@ -11,7 +12,7 @@ const MobileMaterials = lazy(() => import('../../mobile/intake/mobile-materials'
 const DeliveryList = lazy(() => import('../../../results/delivery-list').then(m => ({default:m.DeliveryList})));
 
 type Detail = Parameters<ComponentProps<typeof AssignedWorks>['openTodo']>[0];
-type Props = {
+type Props = SessionTarget & {
   scope: string; csrf?: string; view: EntryKey; surface: 'c'|'mobile';
   queue?:ComponentProps<typeof PersonalHome>['queue'];
   workspaceId?:string; phone?: boolean; navigate(view: EntryKey): void;
@@ -53,7 +54,7 @@ export function WorkHandoff(props: Props) {
   return <Assignments key={JSON.stringify([scope,surface,view])} {...props} csrf={props.csrf}/>;
 }
 
-function Assignments({scope, csrf, workspaceId, queue, view, navigate, surface, phone = surface === 'mobile'}: Props) {
+function Assignments({scope, csrf, session,onSession, workspaceId, queue, view, navigate, surface, phone = surface === 'mobile'}: Props) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [page, turnPage] = useState(1);
   const [screen, setScreen] = useState<'supplement'|'preview'|'original'>('supplement');
@@ -112,7 +113,7 @@ function Assignments({scope, csrf, workspaceId, queue, view, navigate, surface, 
             choose(id);
           };
           return home ? <PersonalHome queue={queue} {...{todos,message,open,reload,phone,navigate}}/> :
-            <AssignedQueue {...{scope,todos,message,open,reload,works,items,inspectWork,view,navigate,surface}} active={!detail}/>;
+            <AssignedQueue {...{scope,csrf,session,onSession,todos,message,open,reload,works,items,inspectWork,view,navigate,surface}} active={!detail}/>;
         }}/>
     </div>
     {detail && <section ref={detailPanel} tabIndex={-1} className="fm-task" aria-label="待办详情">

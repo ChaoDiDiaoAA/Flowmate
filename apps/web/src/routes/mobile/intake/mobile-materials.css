@@ -21,3 +21,8 @@
 .fm-task .library-files input[type=search] { display:block; width:100%; margin:8px 0 14px; border-radius:12px; min-height:48px; }
 .library-files .task-row span:first-child { min-width:0; overflow-wrap:anywhere; }
 .library-files .task-row span:last-child { flex:none; }
+.library-files dialog header {display:flex;align-items:center;justify-content:space-between}
+.library-files dialog :is(button,input,select) {min-height:44px;min-width:44px}
+.library-files dialog fieldset {border:0;min-width:0;padding:0;margin:0}
+.library-files dialog label {display:grid;gap:6px;margin:12px 0}
+.library-files dialog :is(input,select) {width:100%;min-width:0;color:inherit;background:var(--fm-surface);border:1px solid var(--fm-border);border-radius:10px;padding:8px}

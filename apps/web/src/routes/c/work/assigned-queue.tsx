@@ -3,9 +3,12 @@ import { assignedAmount, type AssignedItem, type AssignedTodo, type AssignedWork
 import type { EntryKey } from '../../../navigation/entries';
 import { EntryIcon } from '../../../navigation/entry-icon';
 
+import type {SessionTarget} from '../../mobile/intake/session-binding';
+
 const MobileLibrary=lazy(()=>import('../../mobile/intake/mobile-library'));
 
-type Props = {
+type Props = SessionTarget & {
+  csrf?:string;
   scope:string; active:boolean;
   view: EntryKey; surface:'c'|'mobile'; navigate(view:EntryKey):void;
   todos: AssignedTodo[] | null; works: AssignedWork[]; items: AssignedItem[];
@@ -18,7 +21,7 @@ const headings:Partial<Record<EntryKey,string>> = {
   process:'处理 · 选择票据',library:'原件与解析资料',supplement:'补充材料',
 };
 
-export function AssignedQueue({ scope, active, view, surface, navigate, todos, works, items, message, open, reload, inspectWork }: Props) {
+export function AssignedQueue({ scope, csrf, session,onSession,active, view, surface, navigate, todos, works, items, message, open, reload, inspectWork }: Props) {
   const [filter,setFilter]=useState('');
   const [search,setSearch]=useState('');
   const [workId,setWorkId]=useState<number>();
@@ -40,7 +43,11 @@ export function AssignedQueue({ scope, active, view, surface, navigate, todos, w
   if(library && libraryAction) return <section className="fm-task" aria-label={libraryAction}>
     <button className="return-to-inbox" onClick={()=>{setLibraryAction(undefined);setBindingTodo(undefined)}}>返回资料库</button>
     <h2>{libraryAction}</h2>
-    <p>{libraryAction==='资料处理'?'核对资料与处理权限。':'仅将原件加入本人待办的补件。当前资料没有可用于会话的引用编号。'}</p>
+    <p>{libraryAction==='资料处理'?'核对资料与处理权限。':'选择原件并确认关联。没有当前会话时，可带着原件创建对话。'}</p>
+    {libraryAction==='绑定资料'&&active&&<Suspense fallback={<p role="status">正在读取资料…</p>}>
+      <MobileLibrary binding {...{scope,csrf,session,onSession}}/>
+    </Suspense>}
+    {libraryAction==='绑定资料'&&<h3>待办补件</h3>}
     {message&&<p role="status">{message}<button onClick={reload}>重新加载</button></p>}
     {todos&&!rows.length&&<p>暂无待办</p>}
     {todos&&bindingTodo!==undefined&&!rows.some(row=>row.todoId===bindingTodo)&&<p>待办已变化，请返回资料库重新选择。</p>}
@@ -52,7 +59,7 @@ export function AssignedQueue({ scope, active, view, surface, navigate, todos, w
         <button disabled={row.state!=='open'} onClick={event=>{
           if(libraryAction==='资料处理'){setBindingTodo(row.todoId);setLibraryAction('绑定资料')}
           else open(row.todoId,false,event.currentTarget);
-        }}>绑定资料</button>
+        }}>{libraryAction==='资料处理'?'绑定资料':'选择补件'}</button>
       </div>
     </section>)}
     <div className="task-actions">

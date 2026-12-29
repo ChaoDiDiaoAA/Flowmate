@@ -31,7 +31,7 @@ test('touch intake keeps the assigned ticket and previews a single authorized ve
     export function Brand(){return <span>Flowmate</span>}
     export function Workspace(props){
       return <div className="fm-frame" data-theme="light" data-single="true"><main>
-        <WorkHandoff {...props} view="library" surface="mobile" phone navigate={()=>{}}/>
+        <WorkHandoff {...props} session={{folderId:7,sessionId:18}} view="library" surface="mobile" phone navigate={()=>{}}/>
       </main></div>
     }`;
   // The production identity boundary owns resume. Only substitute the navigation shell for this isolated lane.
@@ -61,7 +61,8 @@ test('touch intake keeps the assigned ticket and previews a single authorized ve
       const todos=[71,72].map((todoId,index)=>({todoId,workId:7,itemId:index+1,revision:1,state:'open'}));
       page.setDefaultTimeout(5000);
       const errors:string[]=[],uploads:string[]=[],keys:string[]=[];
-      let listed=false,member='alice';
+      let listed=false,member='alice',bound=false;
+      const operations:string[]=[];
       let source={name:'A.pdf',mimeType:'application/pdf',buffer:pdf},deny=false;
       page.on('pageerror',error=>errors.push(error.message));
       await page.route('**/*',route=>{
@@ -73,7 +74,26 @@ test('touch intake keeps the assigned ticket and previews a single authorized ve
           '</style><div id="root"></div><script type="module" src="/app.js"></script>'});
         if(path==='/app.js')return route.fulfill({contentType:'text/javascript',body:js});
         const headers=request.headers();
+        const directory='/api/v1/me/folders/7/sessions';
+        const currentSession={sessionId:18,rev:1,title:'月末复核',archived:false,updatedAt:'2026-12-22'};
+        const document={id:1,version:'v1'};
+        if(request.method()==='PATCH'&&path===directory+'/18'){
+          if(headers['if-match']!=='"1"'||headers['x-flowmate-csrf']!=='fixture'||!headers['idempotency-key']||
+            JSON.stringify(request.postDataJSON())!==JSON.stringify({document}))errors.push('binding scope');
+          operations.push(headers['idempotency-key']!);
+          bound=true;
+          if(operations.length===1)return route.abort('connectionreset');
+          return json({session:{...currentSession,rev:2}});
+        }
+        if(request.method()==='POST'&&path===directory){
+          if(request.postDataJSON().title!=='材料核对'||request.postDataJSON().document.version!=='v1')errors.push('create body');
+          operations.push(headers['idempotency-key']!);
+          return json({sessionId:19,rev:1},201);
+        }
         if(request.method()==='GET'){
+          if(path==='/api/v1/me/folders')return json({items:[{id:7,name:'本月',rev:1,sessionCount:1}],next:null});
+          if(path===directory+'/18'||path===directory+'/19')return json({provider:'native',referenceIds:[],
+            session:{...currentSession,sessionId:path.endsWith('/18')?18:19},documents:bound?[document]:[]});
           if(path==='/api/v1/me')return route.fulfill({headers:{'X-Flowmate-CSRF':'fixture','X-Flowmate-Workspace':'test'},
             json:{userId:member,orgId:'team',roles:['applicant'],expiresAt:new Date(Date.now()+60000).toISOString()}});
           if(path==='/api/v1/me/todos')return json({items:todos,next:null});
@@ -148,7 +168,7 @@ test('touch intake keeps the assigned ticket and previews a single authorized ve
       await first.getByRole('button',{name:'绑定资料'}).tap();
       await page.getByRole('heading',{name:'绑定资料'}).waitFor();
       expect(await page.getByRole('region',{name:'待办 72',exact:true}).count()).toBe(0);
-      await first.getByRole('button',{name:'绑定资料'}).tap();
+      await first.getByRole('button',{name:'选择补件'}).tap();
       const attachment=page.getByRole('checkbox',{name:'原件 1 · v1'});
       await attachment.check();
       expect(await byName('确认保存补件').isEnabled()).toBe(true);
@@ -157,6 +177,24 @@ test('touch intake keeps the assigned ticket and previews a single authorized ve
       expect(await search.inputValue()).toBe('71');
       await byName('绑定资料 ↗').tap();
       await page.getByRole('region',{name:'待办 72',exact:true}).waitFor();
+      const link=files.getByRole('button',{name:'绑定资料',exact:true});
+      await link.tap();
+      await byName('确认关联').waitFor();
+      await byName('取消').tap();
+      expect(operations).toHaveLength(0);
+      await link.tap();
+      await byName('确认关联').tap();
+      await byName('按原请求重试').tap();
+      await page.getByText(/会话 S18 · 原票/).waitFor();
+      expect(operations).toHaveLength(2);
+      expect(operations[0]).toBe(operations[1]);
+      await byName('完成').tap();
+      await files.getByRole('button',{name:'创建会话'}).tap();
+      await page.getByLabel('会话名称').fill('材料核对');
+      await byName('创建对话').tap();
+      await page.getByText(/会话 S19 · 原票/).waitFor();
+      await byName('完成').tap();
+      expect(operations).toHaveLength(3);
       await byName('返回资料库').tap();
       expect(uploads).toHaveLength(0);
       await page.locator('[data-todo="71"]').tap();
