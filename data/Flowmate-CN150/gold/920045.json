@@ -1,0 +1,273 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920045",
+  "scenario": "培训服务 · 单行",
+  "reviewGuidance": "核对培训服务的 1 条明细，税率 6%，保留票面金额。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000045",
+      "normalized": "FMTEST26000045",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000045"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年06月26日",
+      "normalized": "2026-06-26",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年06月26日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "锦舟模拟文教有限公司",
+      "normalized": "锦舟模拟文教有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：锦舟模拟文教有限公司\n纳税人识别号：TESTS2680010"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680010",
+      "normalized": "TESTS2680010",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：锦舟模拟文教有限公司\n纳税人识别号：TESTS2680010"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "星河测试科技有限公司",
+      "normalized": "星河测试科技有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：星河测试科技有限公司\n纳税人识别号：TESTB2600001"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600001",
+      "normalized": "TESTB2600001",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：星河测试科技有限公司\n纳税人识别号：TESTB2600001"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "1431.00",
+      "normalized": "1431.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：1431.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "85.86",
+      "normalized": "85.86",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：85.86"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "1516.86",
+      "normalized": "1516.86",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：1516.86"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "业务辅导",
+        "normalized": "业务辅导",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>业务辅导</td><td>小时</td><td>6</td><td>238.50</td><td>1431.00</td><td>6%</td><td>85.86</td><td>1516.86</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "6",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>业务辅导</td><td>小时</td><td>6</td><td>238.50</td><td>1431.00</td><td>6%</td><td>85.86</td><td>1516.86</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "小时",
+        "normalized": "小时",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>业务辅导</td><td>小时</td><td>6</td><td>238.50</td><td>1431.00</td><td>6%</td><td>85.86</td><td>1516.86</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "238.50",
+        "normalized": "238.50",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>业务辅导</td><td>小时</td><td>6</td><td>238.50</td><td>1431.00</td><td>6%</td><td>85.86</td><td>1516.86</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "1431.00",
+        "normalized": "1431.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>业务辅导</td><td>小时</td><td>6</td><td>238.50</td><td>1431.00</td><td>6%</td><td>85.86</td><td>1516.86</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>业务辅导</td><td>小时</td><td>6</td><td>238.50</td><td>1431.00</td><td>6%</td><td>85.86</td><td>1516.86</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "85.86",
+        "normalized": "85.86",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>业务辅导</td><td>小时</td><td>6</td><td>238.50</td><td>1431.00</td><td>6%</td><td>85.86</td><td>1516.86</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "1516.86",
+        "normalized": "1516.86",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>业务辅导</td><td>小时</td><td>6</td><td>238.50</td><td>1431.00</td><td>6%</td><td>85.86</td><td>1516.86</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "1516.86",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "1431.00",
+        "taxOnPrintedNet": "85.86",
+        "printedNetPlusTax": "1516.86"
+      }
+    ]
+  }
+}

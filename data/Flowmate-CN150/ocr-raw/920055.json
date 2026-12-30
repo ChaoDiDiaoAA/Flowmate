@@ -1,0 +1,880 @@
+{
+  "sampleId": "920055",
+  "engine": "rapidocr_onnxruntime 1.4.4",
+  "model": "ch_PP-OCRv4_rec_infer.onnx",
+  "method": "recognition on rendered document text regions; no visual detection",
+  "page": 1,
+  "width": 2000,
+  "height": 1300,
+  "regions": [
+    {
+      "region": "test",
+      "bbox": [
+        68,
+        62,
+        254,
+        134
+      ],
+      "text": "测试样票",
+      "confidence": 0.995433
+    },
+    {
+      "region": "title",
+      "bbox": [
+        681,
+        65,
+        1204,
+        131
+      ],
+      "text": "电子发票（普通发票）",
+      "confidence": 0.999145
+    },
+    {
+      "region": "warning",
+      "bbox": [
+        1631,
+        78,
+        1905,
+        118
+      ],
+      "text": "仅供测试不可报销",
+      "confidence": 0.999715
+    },
+    {
+      "region": "invoiceNumber_label",
+      "bbox": [
+        1460,
+        198,
+        1589,
+        238
+      ],
+      "text": "发票号码",
+      "confidence": 0.999794
+    },
+    {
+      "region": "invoiceNumber",
+      "bbox": [
+        1603,
+        194,
+        1911,
+        242
+      ],
+      "text": "FMTEST26000055",
+      "confidence": 0.999744
+    },
+    {
+      "region": "issueDate_label",
+      "bbox": [
+        697,
+        198,
+        826,
+        238
+      ],
+      "text": "开票日期",
+      "confidence": 0.999292
+    },
+    {
+      "region": "issueDate",
+      "bbox": [
+        840,
+        196,
+        1023,
+        240
+      ],
+      "text": "2026-02-06",
+      "confidence": 0.999978
+    },
+    {
+      "region": "currency_label",
+      "bbox": [
+        89,
+        198,
+        160,
+        238
+      ],
+      "text": "币种",
+      "confidence": 0.997516
+    },
+    {
+      "region": "currency",
+      "bbox": [
+        174,
+        194,
+        260,
+        242
+      ],
+      "text": "CNY",
+      "confidence": 0.997739
+    },
+    {
+      "region": "buyerTitle",
+      "bbox": [
+        97,
+        349,
+        199,
+        402
+      ],
+      "text": "购买方",
+      "confidence": 0.999933
+    },
+    {
+      "region": "buyerName_label",
+      "bbox": [
+        255,
+        326,
+        451,
+        366
+      ],
+      "text": "名称",
+      "confidence": 0.999875
+    },
+    {
+      "region": "buyerName",
+      "bbox": [
+        466,
+        324,
+        808,
+        368
+      ],
+      "text": "星河测试科技有限公司",
+      "confidence": 0.999856
+    },
+    {
+      "region": "buyerTaxId_label",
+      "bbox": [
+        255,
+        385,
+        451,
+        425
+      ],
+      "text": "纳税人识别号 ",
+      "confidence": 0.979061
+    },
+    {
+      "region": "buyerTaxId",
+      "bbox": [
+        466,
+        383,
+        713,
+        427
+      ],
+      "text": "TESTB2600001",
+      "confidence": 0.999915
+    },
+    {
+      "region": "sellerTitle",
+      "bbox": [
+        1027,
+        349,
+        1129,
+        402
+      ],
+      "text": "销售方",
+      "confidence": 0.999576
+    },
+    {
+      "region": "sellerName_label",
+      "bbox": [
+        1185,
+        326,
+        1381,
+        366
+      ],
+      "text": "名称",
+      "confidence": 0.999875
+    },
+    {
+      "region": "sellerName",
+      "bbox": [
+        1396,
+        324,
+        1738,
+        368
+      ],
+      "text": "丰桥模拟运输有限公司",
+      "confidence": 0.999656
+    },
+    {
+      "region": "sellerTaxId_label",
+      "bbox": [
+        1185,
+        385,
+        1381,
+        425
+      ],
+      "text": "纳税人识别号 ",
+      "confidence": 0.979061
+    },
+    {
+      "region": "sellerTaxId",
+      "bbox": [
+        1396,
+        383,
+        1643,
+        427
+      ],
+      "text": "TESTS2680005",
+      "confidence": 0.999914
+    },
+    {
+      "region": "th0",
+      "bbox": [
+        98,
+        522,
+        230,
+        564
+      ],
+      "text": "项目名称",
+      "confidence": 0.999673
+    },
+    {
+      "region": "th1",
+      "bbox": [
+        519,
+        522,
+        592,
+        564
+      ],
+      "text": "单位",
+      "confidence": 0.999989
+    },
+    {
+      "region": "th2",
+      "bbox": [
+        667,
+        522,
+        740,
+        564
+      ],
+      "text": "数量",
+      "confidence": 0.999957
+    },
+    {
+      "region": "th3",
+      "bbox": [
+        937,
+        522,
+        1010,
+        564
+      ],
+      "text": "单价",
+      "confidence": 0.999983
+    },
+    {
+      "region": "th4",
+      "bbox": [
+        1125,
+        522,
+        1288,
+        564
+      ],
+      "text": "不含税金额",
+      "confidence": 0.99975
+    },
+    {
+      "region": "th5",
+      "bbox": [
+        1335,
+        522,
+        1408,
+        564
+      ],
+      "text": "税率",
+      "confidence": 0.999914
+    },
+    {
+      "region": "th6",
+      "bbox": [
+        1587,
+        522,
+        1660,
+        564
+      ],
+      "text": "税额",
+      "confidence": 0.9999
+    },
+    {
+      "region": "th7",
+      "bbox": [
+        1786,
+        522,
+        1919,
+        564
+      ],
+      "text": "含税金额",
+      "confidence": 0.999833
+    },
+    {
+      "region": "r0_description",
+      "bbox": [
+        98,
+        591,
+        239,
+        635
+      ],
+      "text": "返程运输",
+      "confidence": 0.998977
+    },
+    {
+      "region": "r0_unit",
+      "bbox": [
+        532,
+        591,
+        578,
+        635
+      ],
+      "text": "批",
+      "confidence": 0.99998
+    },
+    {
+      "region": "r0_quantity",
+      "bbox": [
+        688,
+        590,
+        719,
+        636
+      ],
+      "text": "1",
+      "confidence": 0.99977
+    },
+    {
+      "region": "r0_unitPrice",
+      "bbox": [
+        893,
+        590,
+        1010,
+        636
+      ],
+      "text": "436.40",
+      "confidence": 0.999959
+    },
+    {
+      "region": "r0_netAmount",
+      "bbox": [
+        1171,
+        590,
+        1288,
+        636
+      ],
+      "text": "436.40",
+      "confidence": 0.999947
+    },
+    {
+      "region": "r0_taxRate",
+      "bbox": [
+        1341,
+        590,
+        1403,
+        636
+      ],
+      "text": "9%",
+      "confidence": 0.999825
+    },
+    {
+      "region": "r0_taxAmount",
+      "bbox": [
+        1562,
+        590,
+        1660,
+        636
+      ],
+      "text": "39.28",
+      "confidence": 0.999954
+    },
+    {
+      "region": "r0_totalAmount",
+      "bbox": [
+        1802,
+        590,
+        1919,
+        636
+      ],
+      "text": "475.68",
+      "confidence": 0.999946
+    },
+    {
+      "region": "r1_description",
+      "bbox": [
+        98,
+        656,
+        239,
+        699
+      ],
+      "text": "市内配送",
+      "confidence": 0.999421
+    },
+    {
+      "region": "r1_unit",
+      "bbox": [
+        532,
+        655,
+        578,
+        700
+      ],
+      "text": "车",
+      "confidence": 0.999563
+    },
+    {
+      "region": "r1_quantity",
+      "bbox": [
+        688,
+        654,
+        719,
+        701
+      ],
+      "text": "2",
+      "confidence": 0.99979
+    },
+    {
+      "region": "r1_unitPrice",
+      "bbox": [
+        893,
+        654,
+        1010,
+        701
+      ],
+      "text": "185.80",
+      "confidence": 0.999935
+    },
+    {
+      "region": "r1_netAmount",
+      "bbox": [
+        1171,
+        654,
+        1288,
+        701
+      ],
+      "text": "371.60",
+      "confidence": 0.999948
+    },
+    {
+      "region": "r1_taxRate",
+      "bbox": [
+        1341,
+        654,
+        1403,
+        701
+      ],
+      "text": "9%",
+      "confidence": 0.999802
+    },
+    {
+      "region": "r1_taxAmount",
+      "bbox": [
+        1562,
+        654,
+        1660,
+        701
+      ],
+      "text": "33.44",
+      "confidence": 0.999977
+    },
+    {
+      "region": "r1_totalAmount",
+      "bbox": [
+        1802,
+        654,
+        1919,
+        701
+      ],
+      "text": "405.04",
+      "confidence": 0.999974
+    },
+    {
+      "region": "r2_description",
+      "bbox": [
+        98,
+        720,
+        239,
+        763
+      ],
+      "text": "冷链运输",
+      "confidence": 0.999148
+    },
+    {
+      "region": "r2_unit",
+      "bbox": [
+        532,
+        719,
+        578,
+        764
+      ],
+      "text": "批",
+      "confidence": 0.999971
+    },
+    {
+      "region": "r2_quantity",
+      "bbox": [
+        688,
+        718,
+        719,
+        765
+      ],
+      "text": "5",
+      "confidence": 0.999302
+    },
+    {
+      "region": "r2_unitPrice",
+      "bbox": [
+        893,
+        718,
+        1010,
+        765
+      ],
+      "text": "955.30",
+      "confidence": 0.999955
+    },
+    {
+      "region": "r2_netAmount",
+      "bbox": [
+        1153,
+        718,
+        1288,
+        765
+      ],
+      "text": "4776.50",
+      "confidence": 0.999959
+    },
+    {
+      "region": "r2_taxRate",
+      "bbox": [
+        1341,
+        718,
+        1403,
+        765
+      ],
+      "text": "9%",
+      "confidence": 0.999829
+    },
+    {
+      "region": "r2_taxAmount",
+      "bbox": [
+        1543,
+        718,
+        1660,
+        765
+      ],
+      "text": "429.89",
+      "confidence": 0.999965
+    },
+    {
+      "region": "r2_totalAmount",
+      "bbox": [
+        1784,
+        718,
+        1919,
+        765
+      ],
+      "text": "5206.39",
+      "confidence": 0.999922
+    },
+    {
+      "region": "r3_description",
+      "bbox": [
+        98,
+        784,
+        239,
+        827
+      ],
+      "text": "城际运输",
+      "confidence": 0.999059
+    },
+    {
+      "region": "r3_unit",
+      "bbox": [
+        532,
+        783,
+        578,
+        828
+      ],
+      "text": "批",
+      "confidence": 0.999966
+    },
+    {
+      "region": "r3_quantity",
+      "bbox": [
+        688,
+        782,
+        719,
+        829
+      ],
+      "text": "5",
+      "confidence": 0.999041
+    },
+    {
+      "region": "r3_unitPrice",
+      "bbox": [
+        893,
+        782,
+        1010,
+        829
+      ],
+      "text": "640.60",
+      "confidence": 0.999971
+    },
+    {
+      "region": "r3_netAmount",
+      "bbox": [
+        1153,
+        782,
+        1288,
+        829
+      ],
+      "text": "3203.00",
+      "confidence": 0.999924
+    },
+    {
+      "region": "r3_taxRate",
+      "bbox": [
+        1341,
+        782,
+        1403,
+        829
+      ],
+      "text": "9%",
+      "confidence": 0.999802
+    },
+    {
+      "region": "r3_taxAmount",
+      "bbox": [
+        1543,
+        782,
+        1660,
+        829
+      ],
+      "text": "288.27",
+      "confidence": 0.999971
+    },
+    {
+      "region": "r3_totalAmount",
+      "bbox": [
+        1784,
+        782,
+        1919,
+        829
+      ],
+      "text": "3491.27",
+      "confidence": 0.999969
+    },
+    {
+      "region": "r4_description",
+      "bbox": [
+        98,
+        848,
+        239,
+        891
+      ],
+      "text": "干线运输",
+      "confidence": 0.973632
+    },
+    {
+      "region": "r4_unit",
+      "bbox": [
+        532,
+        847,
+        578,
+        892
+      ],
+      "text": "吨",
+      "confidence": 0.999912
+    },
+    {
+      "region": "r4_quantity",
+      "bbox": [
+        688,
+        846,
+        719,
+        893
+      ],
+      "text": "4",
+      "confidence": 0.999924
+    },
+    {
+      "region": "r4_unitPrice",
+      "bbox": [
+        893,
+        846,
+        1010,
+        893
+      ],
+      "text": "279.20",
+      "confidence": 0.999971
+    },
+    {
+      "region": "r4_netAmount",
+      "bbox": [
+        1158,
+        846,
+        1288,
+        893
+      ],
+      "text": "1116.80",
+      "confidence": 0.933513
+    },
+    {
+      "region": "r4_taxRate",
+      "bbox": [
+        1341,
+        846,
+        1403,
+        893
+      ],
+      "text": "9%",
+      "confidence": 0.999829
+    },
+    {
+      "region": "r4_taxAmount",
+      "bbox": [
+        1543,
+        846,
+        1660,
+        893
+      ],
+      "text": "100.51",
+      "confidence": 0.999955
+    },
+    {
+      "region": "r4_totalAmount",
+      "bbox": [
+        1784,
+        846,
+        1919,
+        893
+      ],
+      "text": "1217.31",
+      "confidence": 0.99996
+    },
+    {
+      "region": "netAmount_label",
+      "bbox": [
+        96,
+        1004,
+        225,
+        1044
+      ],
+      "text": "合计金额",
+      "confidence": 0.999933
+    },
+    {
+      "region": "netAmount",
+      "bbox": [
+        239,
+        998,
+        392,
+        1050
+      ],
+      "text": "9904.30",
+      "confidence": 0.999929
+    },
+    {
+      "region": "taxAmount_label",
+      "bbox": [
+        831,
+        1004,
+        960,
+        1044
+      ],
+      "text": "合计税额",
+      "confidence": 0.999901
+    },
+    {
+      "region": "taxAmount",
+      "bbox": [
+        974,
+        998,
+        1106,
+        1050
+      ],
+      "text": "891.39",
+      "confidence": 0.999927
+    },
+    {
+      "region": "totalAmount_label",
+      "bbox": [
+        1544,
+        1004,
+        1673,
+        1044
+      ],
+      "text": "价税合计",
+      "confidence": 0.9999
+    },
+    {
+      "region": "totalAmount",
+      "bbox": [
+        1687,
+        991,
+        1904,
+        1057
+      ],
+      "text": "10795.69",
+      "confidence": 0.999775
+    },
+    {
+      "region": "remark_label",
+      "bbox": [
+        96,
+        1099,
+        167,
+        1139
+      ],
+      "text": "备注",
+      "confidence": 0.999771
+    },
+    {
+      "region": "remark",
+      "bbox": [
+        181,
+        1099,
+        407,
+        1139
+      ],
+      "text": "业务批次02-465",
+      "confidence": 0.999789
+    },
+    {
+      "region": "purpose_label",
+      "bbox": [
+        68,
+        1185,
+        185,
+        1221
+      ],
+      "text": "业务用途",
+      "confidence": 0.99997
+    },
+    {
+      "region": "purpose",
+      "bbox": [
+        199,
+        1185,
+        316,
+        1221
+      ],
+      "text": "样品配送",
+      "confidence": 0.99943
+    },
+    {
+      "region": "bottom",
+      "bbox": [
+        864,
+        1185,
+        1189,
+        1221
+      ],
+      "text": "合成数据不具备凭证效力",
+      "confidence": 0.999775
+    },
+    {
+      "region": "page",
+      "bbox": [
+        1737,
+        1185,
+        1932,
+        1221
+      ],
+      "text": "第1页共1页",
+      "confidence": 0.998575
+    }
+  ]
+}

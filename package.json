@@ -11,6 +11,11 @@
   ],
   "scripts": {
     "dev": "node --import tsx scripts/dev.ts",
+    "dev:api": "node --import tsx scripts/dev-surface.ts api",
+    "dev:desktop": "bun --no-env-file run build:desktop && node --import tsx scripts/dev-surface.ts desktop",
+    "dev:b": "node --import tsx scripts/dev-surface.ts b",
+    "dev:c": "node --import tsx scripts/dev-surface.ts c",
+    "dev:mobile": "node --import tsx scripts/dev-surface.ts mobile",
     "build:desktop": "electron-vite build",
     "package:dir": "bun --no-env-file run scripts/package.ts dir",
     "package:win": "bun --no-env-file run scripts/package.ts nsis",

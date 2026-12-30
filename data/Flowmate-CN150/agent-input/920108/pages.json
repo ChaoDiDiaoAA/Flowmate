@@ -1,0 +1,7 @@
+[
+  {
+    "pageNumber": 1,
+    "text": "测试样票　电子发票（普通发票）　仅供测试不可报销\n\n发票号码：FMTEST26000108\n\n开票日期：2026年11月14日\n\n币种：CNY\n\n购买方\n名称：海月测试传媒有限公司\n纳税人识别号：TESTB2600004\n\n销售方\n名称：松桥模拟器材有限公司\n纳税人识别号：TESTS2680013\n\n<table>\n<thead><tr><th>项目名称</th><th>单位</th><th>数量</th><th>单价</th><th>不含税金额</th><th>税率</th><th>税额</th><th>含税金额</th></tr></thead>\n<tbody>\n<tr><td>反光背心</td><td>件</td><td>3</td><td>28.00</td><td>84.00</td><td>13%</td><td>10.92</td><td>94.92</td></tr>\n<tr><td>防护鞋</td><td>双</td><td>9</td><td>165.00</td><td>1485.00</td><td>13%</td><td>193.05</td><td>1678.05</td></tr>\n</tbody>\n</table>\n\n合计金额：1569.00\n\n合计税额：203.97\n\n价税合计：1772.95\n\n备注：业务批次 11-836\n\n业务用途：仓库补给\n\n合成数据不具备凭证效力　第1页共1页",
+    "blockCount": 13
+  }
+]

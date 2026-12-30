@@ -1,0 +1,171 @@
+{
+ "graphStats": {
+  "byType": {
+   "演示参考": 244,
+   "主画框": 106,
+   "浮层": 842,
+   "办理详情": 106,
+   "状态页": 44
+  },
+  "byTheme": {
+   "浅色": 604,
+   "深色": 604,
+   "独立": 134
+  },
+  "byAction": {
+   "OPEN_URL": 366,
+   "NAVIGATE_TO": 6573,
+   "OPEN_OVERLAY": 3548,
+   "SET_VARIABLE": 228,
+   "SCROLL_TO": 80,
+   "CLOSE_OVERLAY": 1414,
+   "SWAP_OVERLAY": 1174,
+   "GO_BACK": 81
+  },
+  "triggers": {
+   "ON_CLICK": 13464
+  },
+  "starts": 22,
+  "reach": 1342,
+  "lost": 0,
+  "formalReach": 1098,
+  "notViaFormal": 0,
+  "adminLeaks": 0,
+  "dead": 0,
+  "invalid": 0,
+  "refLeaks": 0,
+  "mixedTheme": 0,
+  "noPair": 0,
+  "unlinkedLabels": 630,
+  "clipCheck": 4,
+  "textLayers": 9626,
+  "img": 0
+ },
+ "stats": [
+  [
+   "桌面端",
+   382,
+   4001,
+   258,
+   28,
+   210
+  ],
+  [
+   "B 端",
+   350,
+   3831,
+   228,
+   28,
+   214
+  ],
+  [
+   "C 端",
+   281,
+   3009,
+   172,
+   20,
+   126
+  ],
+  [
+   "移动端",
+   329,
+   2623,
+   184,
+   30,
+   80
+  ]
+ ],
+ "roles": 86,
+ "exceptions": 140,
+ "formalPairs": 549,
+ "bounds": 1098,
+ "boundChecks": [],
+ "diffs": [],
+ "themeBad": [],
+ "returns": 842,
+ "skipped": [],
+ "roots": [
+  "I0aEQqt9iP4GguDhPQSEhW/4:220",
+  "I0aEQqt9iP4GguDhPQSEhW/12:1900",
+  "I0aEQqt9iP4GguDhPQSEhW/31:45",
+  "I0aEQqt9iP4GguDhPQSEhW/31:109",
+  "I0aEQqt9iP4GguDhPQSEhW/34:572",
+  "I0aEQqt9iP4GguDhPQSEhW/34:515",
+  "EvXldtFdiXMDDzQD4T1WkB/1:35",
+  "EvXldtFdiXMDDzQD4T1WkB/5:1900",
+  "EvXldtFdiXMDDzQD4T1WkB/24:45",
+  "EvXldtFdiXMDDzQD4T1WkB/24:127",
+  "EvXldtFdiXMDDzQD4T1WkB/27:516",
+  "EvXldtFdiXMDDzQD4T1WkB/27:459",
+  "W3mHI4t48rKn5o4AT23qw0/1:35",
+  "W3mHI4t48rKn5o4AT23qw0/6:1739",
+  "W3mHI4t48rKn5o4AT23qw0/25:37",
+  "W3mHI4t48rKn5o4AT23qw0/25:59",
+  "W3mHI4t48rKn5o4AT23qw0/29:353",
+  "kCbYqKO8ZR1PgwUPIE1OaZ/1:35",
+  "kCbYqKO8ZR1PgwUPIE1OaZ/5:647",
+  "kCbYqKO8ZR1PgwUPIE1OaZ/24:48",
+  "kCbYqKO8ZR1PgwUPIE1OaZ/24:64",
+  "kCbYqKO8ZR1PgwUPIE1OaZ/28:388"
+ ],
+ "hidden": [
+  {
+   "from": "kCbYqKO8ZR1PgwUPIE1OaZ/24:64",
+   "key": "M-05",
+   "i": 3,
+   "id": "24:64",
+   "ctrl": "61:421",
+   "label": "打开 · 办公耗材采购",
+   "trigger": "ON_CLICK",
+   "kind": "OPEN_OVERLAY",
+   "to": "24:72",
+   "target": "kCbYqKO8ZR1PgwUPIE1OaZ/24:72",
+   "flag": "YY"
+  },
+  {
+   "from": "kCbYqKO8ZR1PgwUPIE1OaZ/24:64",
+   "key": "M-05",
+   "i": 3,
+   "id": "24:64",
+   "ctrl": "61:428",
+   "label": "打开 · 采购组样品快递费",
+   "trigger": "ON_CLICK",
+   "kind": "OPEN_OVERLAY",
+   "to": "24:96",
+   "target": "kCbYqKO8ZR1PgwUPIE1OaZ/24:96",
+   "flag": "YYYYY"
+  },
+  {
+   "from": "kCbYqKO8ZR1PgwUPIE1OaZ/24:65",
+   "key": "M-05",
+   "i": 3,
+   "id": "24:65",
+   "ctrl": "61:443",
+   "label": "打开 · 办公耗材采购",
+   "trigger": "ON_CLICK",
+   "kind": "OPEN_OVERLAY",
+   "to": "24:73",
+   "target": "kCbYqKO8ZR1PgwUPIE1OaZ/24:73",
+   "flag": "YY"
+  },
+  {
+   "from": "kCbYqKO8ZR1PgwUPIE1OaZ/24:65",
+   "key": "M-05",
+   "i": 3,
+   "id": "24:65",
+   "ctrl": "61:450",
+   "label": "打开 · 采购组样品快递费",
+   "trigger": "ON_CLICK",
+   "kind": "OPEN_OVERLAY",
+   "to": "24:97",
+   "target": "kCbYqKO8ZR1PgwUPIE1OaZ/24:97",
+   "flag": "YYYYY"
+  }
+ ],
+ "unboundLayers": 630,
+ "staticTrialCount": 106,
+ "staticTrialErrors": 0,
+ "assetCount": 50,
+ "pairedVisuals": 106,
+ "medianDelta": 6.11205
+}

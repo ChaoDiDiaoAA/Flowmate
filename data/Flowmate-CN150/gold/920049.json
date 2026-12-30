@@ -1,0 +1,389 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920049",
+  "scenario": "创意设计 · 双行",
+  "reviewGuidance": "核对创意设计的 2 条明细，税率 6%，保留票面金额。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000049",
+      "normalized": "FMTEST26000049",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000049"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026-09-02",
+      "normalized": "2026-09-02",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026-09-02"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "岸线测试设计有限公司",
+      "normalized": "岸线测试设计有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：岸线测试设计有限公司\n纳税人识别号：TESTS2680014"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680014",
+      "normalized": "TESTS2680014",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：岸线测试设计有限公司\n纳税人识别号：TESTS2680014"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "青禾模拟商贸有限公司",
+      "normalized": "青禾模拟商贸有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：青禾模拟商贸有限公司\n纳税人识别号：TESTB2600002"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600002",
+      "normalized": "TESTB2600002",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：青禾模拟商贸有限公司\n纳税人识别号：TESTB2600002"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "889.20",
+      "normalized": "889.20",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：889.20"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "53.35",
+      "normalized": "53.35",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：53.35"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "942.55",
+      "normalized": "942.55",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：942.55"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "图标设计",
+        "normalized": "图标设计",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>图标设计</td><td>个</td><td>4</td><td>83.70</td><td>334.80</td><td>6%</td><td>20.09</td><td>354.89</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "4",
+        "normalized": "4",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>图标设计</td><td>个</td><td>4</td><td>83.70</td><td>334.80</td><td>6%</td><td>20.09</td><td>354.89</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "个",
+        "normalized": "个",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>图标设计</td><td>个</td><td>4</td><td>83.70</td><td>334.80</td><td>6%</td><td>20.09</td><td>354.89</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "83.70",
+        "normalized": "83.70",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>图标设计</td><td>个</td><td>4</td><td>83.70</td><td>334.80</td><td>6%</td><td>20.09</td><td>354.89</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "334.80",
+        "normalized": "334.80",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>图标设计</td><td>个</td><td>4</td><td>83.70</td><td>334.80</td><td>6%</td><td>20.09</td><td>354.89</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>图标设计</td><td>个</td><td>4</td><td>83.70</td><td>334.80</td><td>6%</td><td>20.09</td><td>354.89</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "20.09",
+        "normalized": "20.09",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>图标设计</td><td>个</td><td>4</td><td>83.70</td><td>334.80</td><td>6%</td><td>20.09</td><td>354.89</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "354.89",
+        "normalized": "354.89",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>图标设计</td><td>个</td><td>4</td><td>83.70</td><td>334.80</td><td>6%</td><td>20.09</td><td>354.89</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "版面设计",
+        "normalized": "版面设计",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>版面设计</td><td>页</td><td>8</td><td>69.30</td><td>554.40</td><td>6%</td><td>33.26</td><td>587.66</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "8",
+        "normalized": "8",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>版面设计</td><td>页</td><td>8</td><td>69.30</td><td>554.40</td><td>6%</td><td>33.26</td><td>587.66</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "页",
+        "normalized": "页",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>版面设计</td><td>页</td><td>8</td><td>69.30</td><td>554.40</td><td>6%</td><td>33.26</td><td>587.66</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "69.30",
+        "normalized": "69.30",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>版面设计</td><td>页</td><td>8</td><td>69.30</td><td>554.40</td><td>6%</td><td>33.26</td><td>587.66</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "554.40",
+        "normalized": "554.40",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>版面设计</td><td>页</td><td>8</td><td>69.30</td><td>554.40</td><td>6%</td><td>33.26</td><td>587.66</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>版面设计</td><td>页</td><td>8</td><td>69.30</td><td>554.40</td><td>6%</td><td>33.26</td><td>587.66</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "33.26",
+        "normalized": "33.26",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>版面设计</td><td>页</td><td>8</td><td>69.30</td><td>554.40</td><td>6%</td><td>33.26</td><td>587.66</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "587.66",
+        "normalized": "587.66",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>版面设计</td><td>页</td><td>8</td><td>69.30</td><td>554.40</td><td>6%</td><td>33.26</td><td>587.66</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "942.55",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "334.80",
+        "taxOnPrintedNet": "20.09",
+        "printedNetPlusTax": "354.89"
+      },
+      {
+        "quantityTimesUnitPrice": "554.40",
+        "taxOnPrintedNet": "33.26",
+        "printedNetPlusTax": "587.66"
+      }
+    ]
+  }
+}

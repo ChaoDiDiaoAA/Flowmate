@@ -1,0 +1,623 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920116",
+  "scenario": "行净额不符",
+  "reviewGuidance": "第 2 行净额比数量乘单价多 2.00 元。票头加法自洽。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000116",
+      "normalized": "FMTEST26000116",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000116"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年05月24日",
+      "normalized": "2026-05-24",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年05月24日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "新叶测试印务有限公司",
+      "normalized": "新叶测试印务有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：新叶测试印务有限公司\n纳税人识别号：TESTS2680006"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680006",
+      "normalized": "TESTS2680006",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：新叶测试印务有限公司\n纳税人识别号：TESTS2680006"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "墨池测试文教有限公司",
+      "normalized": "墨池测试文教有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：墨池测试文教有限公司\n纳税人识别号：TESTB2600008"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600008",
+      "normalized": "TESTB2600008",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：墨池测试文教有限公司\n纳税人识别号：TESTB2600008"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "946.00",
+      "normalized": "946.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：946.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "122.98",
+      "normalized": "122.98",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：122.98"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "1068.98",
+      "normalized": "1068.98",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：1068.98"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "产品图册",
+        "normalized": "产品图册",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>产品图册</td><td>册</td><td>5</td><td>22.90</td><td>114.50</td><td>13%</td><td>14.89</td><td>129.39</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "5",
+        "normalized": "5",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>产品图册</td><td>册</td><td>5</td><td>22.90</td><td>114.50</td><td>13%</td><td>14.89</td><td>129.39</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "册",
+        "normalized": "册",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>产品图册</td><td>册</td><td>5</td><td>22.90</td><td>114.50</td><td>13%</td><td>14.89</td><td>129.39</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "22.90",
+        "normalized": "22.90",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>产品图册</td><td>册</td><td>5</td><td>22.90</td><td>114.50</td><td>13%</td><td>14.89</td><td>129.39</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "114.50",
+        "normalized": "114.50",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>产品图册</td><td>册</td><td>5</td><td>22.90</td><td>114.50</td><td>13%</td><td>14.89</td><td>129.39</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>产品图册</td><td>册</td><td>5</td><td>22.90</td><td>114.50</td><td>13%</td><td>14.89</td><td>129.39</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "14.89",
+        "normalized": "14.89",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>产品图册</td><td>册</td><td>5</td><td>22.90</td><td>114.50</td><td>13%</td><td>14.89</td><td>129.39</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "129.39",
+        "normalized": "129.39",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>产品图册</td><td>册</td><td>5</td><td>22.90</td><td>114.50</td><td>13%</td><td>14.89</td><td>129.39</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "名片",
+        "normalized": "名片",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>名片</td><td>盒</td><td>8</td><td>60.00</td><td>482.00</td><td>13%</td><td>62.66</td><td>544.66</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "8",
+        "normalized": "8",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>名片</td><td>盒</td><td>8</td><td>60.00</td><td>482.00</td><td>13%</td><td>62.66</td><td>544.66</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "盒",
+        "normalized": "盒",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>名片</td><td>盒</td><td>8</td><td>60.00</td><td>482.00</td><td>13%</td><td>62.66</td><td>544.66</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "60.00",
+        "normalized": "60.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>名片</td><td>盒</td><td>8</td><td>60.00</td><td>482.00</td><td>13%</td><td>62.66</td><td>544.66</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "482.00",
+        "normalized": "482.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>名片</td><td>盒</td><td>8</td><td>60.00</td><td>482.00</td><td>13%</td><td>62.66</td><td>544.66</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>名片</td><td>盒</td><td>8</td><td>60.00</td><td>482.00</td><td>13%</td><td>62.66</td><td>544.66</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "62.66",
+        "normalized": "62.66",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>名片</td><td>盒</td><td>8</td><td>60.00</td><td>482.00</td><td>13%</td><td>62.66</td><td>544.66</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "544.66",
+        "normalized": "544.66",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>名片</td><td>盒</td><td>8</td><td>60.00</td><td>482.00</td><td>13%</td><td>62.66</td><td>544.66</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "彩色海报",
+        "normalized": "彩色海报",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>彩色海报</td><td>张</td><td>3</td><td>38.90</td><td>116.70</td><td>13%</td><td>15.17</td><td>131.87</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "3",
+        "normalized": "3",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>彩色海报</td><td>张</td><td>3</td><td>38.90</td><td>116.70</td><td>13%</td><td>15.17</td><td>131.87</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "张",
+        "normalized": "张",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>彩色海报</td><td>张</td><td>3</td><td>38.90</td><td>116.70</td><td>13%</td><td>15.17</td><td>131.87</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "38.90",
+        "normalized": "38.90",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>彩色海报</td><td>张</td><td>3</td><td>38.90</td><td>116.70</td><td>13%</td><td>15.17</td><td>131.87</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "116.70",
+        "normalized": "116.70",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>彩色海报</td><td>张</td><td>3</td><td>38.90</td><td>116.70</td><td>13%</td><td>15.17</td><td>131.87</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>彩色海报</td><td>张</td><td>3</td><td>38.90</td><td>116.70</td><td>13%</td><td>15.17</td><td>131.87</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "15.17",
+        "normalized": "15.17",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>彩色海报</td><td>张</td><td>3</td><td>38.90</td><td>116.70</td><td>13%</td><td>15.17</td><td>131.87</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "131.87",
+        "normalized": "131.87",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>彩色海报</td><td>张</td><td>3</td><td>38.90</td><td>116.70</td><td>13%</td><td>15.17</td><td>131.87</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "样品册",
+        "normalized": "样品册",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>样品册</td><td>本</td><td>8</td><td>29.10</td><td>232.80</td><td>13%</td><td>30.26</td><td>263.06</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "8",
+        "normalized": "8",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>样品册</td><td>本</td><td>8</td><td>29.10</td><td>232.80</td><td>13%</td><td>30.26</td><td>263.06</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "本",
+        "normalized": "本",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>样品册</td><td>本</td><td>8</td><td>29.10</td><td>232.80</td><td>13%</td><td>30.26</td><td>263.06</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "29.10",
+        "normalized": "29.10",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>样品册</td><td>本</td><td>8</td><td>29.10</td><td>232.80</td><td>13%</td><td>30.26</td><td>263.06</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "232.80",
+        "normalized": "232.80",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>样品册</td><td>本</td><td>8</td><td>29.10</td><td>232.80</td><td>13%</td><td>30.26</td><td>263.06</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>样品册</td><td>本</td><td>8</td><td>29.10</td><td>232.80</td><td>13%</td><td>30.26</td><td>263.06</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "30.26",
+        "normalized": "30.26",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>样品册</td><td>本</td><td>8</td><td>29.10</td><td>232.80</td><td>13%</td><td>30.26</td><td>263.06</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "263.06",
+        "normalized": "263.06",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>样品册</td><td>本</td><td>8</td><td>29.10</td><td>232.80</td><td>13%</td><td>30.26</td><td>263.06</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "failed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [
+      "line_net_mismatch"
+    ],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "1068.98",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "114.50",
+        "taxOnPrintedNet": "14.89",
+        "printedNetPlusTax": "129.39"
+      },
+      {
+        "quantityTimesUnitPrice": "480.00",
+        "taxOnPrintedNet": "62.66",
+        "printedNetPlusTax": "544.66"
+      },
+      {
+        "quantityTimesUnitPrice": "116.70",
+        "taxOnPrintedNet": "15.17",
+        "printedNetPlusTax": "131.87"
+      },
+      {
+        "quantityTimesUnitPrice": "232.80",
+        "taxOnPrintedNet": "30.26",
+        "printedNetPlusTax": "263.06"
+      }
+    ]
+  }
+}

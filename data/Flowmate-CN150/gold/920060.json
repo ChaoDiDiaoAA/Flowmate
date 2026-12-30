@@ -1,0 +1,621 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920060",
+  "scenario": "培训服务 · 多行",
+  "reviewGuidance": "应完整提取 4 行，最后一项为入职培训，避免漏读或重复计算。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000060",
+      "normalized": "FMTEST26000060",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000060"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年05月02日",
+      "normalized": "2026-05-02",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年05月02日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "锦舟模拟文教有限公司",
+      "normalized": "锦舟模拟文教有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：锦舟模拟文教有限公司\n纳税人识别号：TESTS2680010"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680010",
+      "normalized": "TESTS2680010",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：锦舟模拟文教有限公司\n纳税人识别号：TESTS2680010"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "星河测试科技有限公司",
+      "normalized": "星河测试科技有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：星河测试科技有限公司\n纳税人识别号：TESTB2600001"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600001",
+      "normalized": "TESTB2600001",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：星河测试科技有限公司\n纳税人识别号：TESTB2600001"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "15454.70",
+      "normalized": "15454.70",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：15454.70"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "927.28",
+      "normalized": "927.28",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：927.28"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "16381.98",
+      "normalized": "16381.98",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：16381.98"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "讲师服务",
+        "normalized": "讲师服务",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>讲师服务</td><td>场</td><td>7</td><td>1506.00</td><td>10542.00</td><td>6%</td><td>632.52</td><td>11174.52</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "7",
+        "normalized": "7",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>讲师服务</td><td>场</td><td>7</td><td>1506.00</td><td>10542.00</td><td>6%</td><td>632.52</td><td>11174.52</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "场",
+        "normalized": "场",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>讲师服务</td><td>场</td><td>7</td><td>1506.00</td><td>10542.00</td><td>6%</td><td>632.52</td><td>11174.52</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "1506.00",
+        "normalized": "1506.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>讲师服务</td><td>场</td><td>7</td><td>1506.00</td><td>10542.00</td><td>6%</td><td>632.52</td><td>11174.52</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "10542.00",
+        "normalized": "10542.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>讲师服务</td><td>场</td><td>7</td><td>1506.00</td><td>10542.00</td><td>6%</td><td>632.52</td><td>11174.52</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>讲师服务</td><td>场</td><td>7</td><td>1506.00</td><td>10542.00</td><td>6%</td><td>632.52</td><td>11174.52</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "632.52",
+        "normalized": "632.52",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>讲师服务</td><td>场</td><td>7</td><td>1506.00</td><td>10542.00</td><td>6%</td><td>632.52</td><td>11174.52</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "11174.52",
+        "normalized": "11174.52",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>讲师服务</td><td>场</td><td>7</td><td>1506.00</td><td>10542.00</td><td>6%</td><td>632.52</td><td>11174.52</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "业务辅导",
+        "normalized": "业务辅导",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>业务辅导</td><td>小时</td><td>5</td><td>240.50</td><td>1202.50</td><td>6%</td><td>72.15</td><td>1274.65</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "5",
+        "normalized": "5",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>业务辅导</td><td>小时</td><td>5</td><td>240.50</td><td>1202.50</td><td>6%</td><td>72.15</td><td>1274.65</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "小时",
+        "normalized": "小时",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>业务辅导</td><td>小时</td><td>5</td><td>240.50</td><td>1202.50</td><td>6%</td><td>72.15</td><td>1274.65</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "240.50",
+        "normalized": "240.50",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>业务辅导</td><td>小时</td><td>5</td><td>240.50</td><td>1202.50</td><td>6%</td><td>72.15</td><td>1274.65</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "1202.50",
+        "normalized": "1202.50",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>业务辅导</td><td>小时</td><td>5</td><td>240.50</td><td>1202.50</td><td>6%</td><td>72.15</td><td>1274.65</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>业务辅导</td><td>小时</td><td>5</td><td>240.50</td><td>1202.50</td><td>6%</td><td>72.15</td><td>1274.65</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "72.15",
+        "normalized": "72.15",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>业务辅导</td><td>小时</td><td>5</td><td>240.50</td><td>1202.50</td><td>6%</td><td>72.15</td><td>1274.65</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "1274.65",
+        "normalized": "1274.65",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>业务辅导</td><td>小时</td><td>5</td><td>240.50</td><td>1202.50</td><td>6%</td><td>72.15</td><td>1274.65</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "技能实训",
+        "normalized": "技能实训",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>技能实训</td><td>场</td><td>4</td><td>794.00</td><td>3176.00</td><td>6%</td><td>190.56</td><td>3366.56</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "4",
+        "normalized": "4",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>技能实训</td><td>场</td><td>4</td><td>794.00</td><td>3176.00</td><td>6%</td><td>190.56</td><td>3366.56</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "场",
+        "normalized": "场",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>技能实训</td><td>场</td><td>4</td><td>794.00</td><td>3176.00</td><td>6%</td><td>190.56</td><td>3366.56</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "794.00",
+        "normalized": "794.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>技能实训</td><td>场</td><td>4</td><td>794.00</td><td>3176.00</td><td>6%</td><td>190.56</td><td>3366.56</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "3176.00",
+        "normalized": "3176.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>技能实训</td><td>场</td><td>4</td><td>794.00</td><td>3176.00</td><td>6%</td><td>190.56</td><td>3366.56</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>技能实训</td><td>场</td><td>4</td><td>794.00</td><td>3176.00</td><td>6%</td><td>190.56</td><td>3366.56</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "190.56",
+        "normalized": "190.56",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>技能实训</td><td>场</td><td>4</td><td>794.00</td><td>3176.00</td><td>6%</td><td>190.56</td><td>3366.56</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "3366.56",
+        "normalized": "3366.56",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>技能实训</td><td>场</td><td>4</td><td>794.00</td><td>3176.00</td><td>6%</td><td>190.56</td><td>3366.56</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "入职培训",
+        "normalized": "入职培训",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>入职培训</td><td>人</td><td>2</td><td>267.10</td><td>534.20</td><td>6%</td><td>32.05</td><td>566.25</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "2",
+        "normalized": "2",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>入职培训</td><td>人</td><td>2</td><td>267.10</td><td>534.20</td><td>6%</td><td>32.05</td><td>566.25</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "人",
+        "normalized": "人",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>入职培训</td><td>人</td><td>2</td><td>267.10</td><td>534.20</td><td>6%</td><td>32.05</td><td>566.25</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "267.10",
+        "normalized": "267.10",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>入职培训</td><td>人</td><td>2</td><td>267.10</td><td>534.20</td><td>6%</td><td>32.05</td><td>566.25</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "534.20",
+        "normalized": "534.20",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>入职培训</td><td>人</td><td>2</td><td>267.10</td><td>534.20</td><td>6%</td><td>32.05</td><td>566.25</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>入职培训</td><td>人</td><td>2</td><td>267.10</td><td>534.20</td><td>6%</td><td>32.05</td><td>566.25</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "32.05",
+        "normalized": "32.05",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>入职培训</td><td>人</td><td>2</td><td>267.10</td><td>534.20</td><td>6%</td><td>32.05</td><td>566.25</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "566.25",
+        "normalized": "566.25",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>入职培训</td><td>人</td><td>2</td><td>267.10</td><td>534.20</td><td>6%</td><td>32.05</td><td>566.25</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "16381.98",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "10542.00",
+        "taxOnPrintedNet": "632.52",
+        "printedNetPlusTax": "11174.52"
+      },
+      {
+        "quantityTimesUnitPrice": "1202.50",
+        "taxOnPrintedNet": "72.15",
+        "printedNetPlusTax": "1274.65"
+      },
+      {
+        "quantityTimesUnitPrice": "3176.00",
+        "taxOnPrintedNet": "190.56",
+        "printedNetPlusTax": "3366.56"
+      },
+      {
+        "quantityTimesUnitPrice": "534.20",
+        "taxOnPrintedNet": "32.05",
+        "printedNetPlusTax": "566.25"
+      }
+    ]
+  }
+}

@@ -1,0 +1,145 @@
+[
+  {
+    "type": "header",
+    "page_idx": 0,
+    "bbox": [
+      68,
+      62,
+      1905,
+      134
+    ],
+    "text": "测试样票　电子发票（普通发票）　仅供测试不可报销"
+  },
+  {
+    "type": "text",
+    "page_idx": 0,
+    "bbox": [
+      226,
+      194,
+      678,
+      242
+    ],
+    "text": "发票号码：FMTEST26000056"
+  },
+  {
+    "type": "text",
+    "page_idx": 0,
+    "bbox": [
+      939,
+      196,
+      1341,
+      240
+    ],
+    "text": "开票日期：2026年02月23日"
+  },
+  {
+    "type": "text",
+    "page_idx": 0,
+    "bbox": [
+      1602,
+      194,
+      1774,
+      242
+    ],
+    "text": "币种：CNY"
+  },
+  {
+    "type": "text",
+    "page_idx": 0,
+    "bbox": [
+      97,
+      324,
+      808,
+      427
+    ],
+    "text": "购买方\n名称：墨池测试文教有限公司\n纳税人识别号：TESTB2600008"
+  },
+  {
+    "type": "text",
+    "page_idx": 0,
+    "bbox": [
+      1027,
+      324,
+      1738,
+      427
+    ],
+    "text": "销售方\n名称：新叶测试印务有限公司\n纳税人识别号：TESTS2680006"
+  },
+  {
+    "type": "table",
+    "page_idx": 0,
+    "bbox": [
+      98,
+      522,
+      1919,
+      957
+    ],
+    "table_body": "<table>\n<thead><tr><th>项目名称</th><th>单位</th><th>数量</th><th>单价</th><th>不含税金额</th><th>税率</th><th>税额</th><th>含税金额</th></tr></thead>\n<tbody>\n<tr><td>样品册</td><td>本</td><td>1</td><td>30.90</td><td>30.90</td><td>13%</td><td>4.02</td><td>34.92</td></tr>\n<tr><td>名片</td><td>盒</td><td>7</td><td>59.70</td><td>417.90</td><td>13%</td><td>54.33</td><td>472.23</td></tr>\n<tr><td>宣传折页</td><td>份</td><td>1</td><td>9.00</td><td>9.00</td><td>13%</td><td>1.17</td><td>10.17</td></tr>\n<tr><td>产品图册</td><td>册</td><td>5</td><td>24.80</td><td>124.00</td><td>13%</td><td>16.12</td><td>140.12</td></tr>\n<tr><td>会议手册</td><td>册</td><td>9</td><td>16.30</td><td>146.70</td><td>13%</td><td>19.07</td><td>165.77</td></tr>\n<tr><td>彩色海报</td><td>张</td><td>3</td><td>39.20</td><td>117.60</td><td>13%</td><td>15.29</td><td>132.89</td></tr>\n</tbody>\n</table>"
+  },
+  {
+    "type": "text",
+    "page_idx": 0,
+    "bbox": [
+      259,
+      998,
+      534,
+      1050
+    ],
+    "text": "合计金额：846.10"
+  },
+  {
+    "type": "text",
+    "page_idx": 0,
+    "bbox": [
+      849,
+      998,
+      1121,
+      1050
+    ],
+    "text": "合计税额：110.00"
+  },
+  {
+    "type": "text",
+    "page_idx": 0,
+    "bbox": [
+      1435,
+      991,
+      1741,
+      1057
+    ],
+    "text": "价税合计：956.10"
+  },
+  {
+    "type": "text",
+    "page_idx": 0,
+    "bbox": [
+      96,
+      1099,
+      407,
+      1139
+    ],
+    "text": "备注：业务批次02-472"
+  },
+  {
+    "type": "text",
+    "page_idx": 0,
+    "bbox": [
+      68,
+      1185,
+      316,
+      1221
+    ],
+    "text": "业务用途：活动宣传"
+  },
+  {
+    "type": "footer",
+    "page_idx": 0,
+    "bbox": [
+      864,
+      1185,
+      1932,
+      1221
+    ],
+    "text": "合成数据不具备凭证效力　第1页共1页"
+  }
+]

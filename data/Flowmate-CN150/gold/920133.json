@@ -1,0 +1,274 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920133",
+  "scenario": "同号材料 甲",
+  "reviewGuidance": "与 920134 同号同日、数量和总额不同。保留两份独立来源，请人工确认生效版本。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000133",
+      "normalized": "FMTEST26000133",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000133"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026-05-03",
+      "normalized": "2026-05-03",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026-05-03"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "石泉模拟会务有限公司",
+      "normalized": "石泉模拟会务有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：石泉模拟会务有限公司\n纳税人识别号：TESTS2680008"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680008",
+      "normalized": "TESTS2680008",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：石泉模拟会务有限公司\n纳税人识别号：TESTS2680008"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "海月测试传媒有限公司",
+      "normalized": "海月测试传媒有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：海月测试传媒有限公司\n纳税人识别号：TESTB2600004"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600004",
+      "normalized": "TESTB2600004",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：海月测试传媒有限公司\n纳税人识别号：TESTB2600004"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "3000.00",
+      "normalized": "3000.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：3000.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "180.00",
+      "normalized": "180.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：180.00"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "3180.00",
+      "normalized": "3180.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：3180.00"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "会场服务",
+        "normalized": "会场服务",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会场服务</td><td>天</td><td>2</td><td>1500.00</td><td>3000.00</td><td>6%</td><td>180.00</td><td>3180.00</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "2",
+        "normalized": "2",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会场服务</td><td>天</td><td>2</td><td>1500.00</td><td>3000.00</td><td>6%</td><td>180.00</td><td>3180.00</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "天",
+        "normalized": "天",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会场服务</td><td>天</td><td>2</td><td>1500.00</td><td>3000.00</td><td>6%</td><td>180.00</td><td>3180.00</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "1500.00",
+        "normalized": "1500.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会场服务</td><td>天</td><td>2</td><td>1500.00</td><td>3000.00</td><td>6%</td><td>180.00</td><td>3180.00</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "3000.00",
+        "normalized": "3000.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会场服务</td><td>天</td><td>2</td><td>1500.00</td><td>3000.00</td><td>6%</td><td>180.00</td><td>3180.00</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会场服务</td><td>天</td><td>2</td><td>1500.00</td><td>3000.00</td><td>6%</td><td>180.00</td><td>3180.00</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "180.00",
+        "normalized": "180.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会场服务</td><td>天</td><td>2</td><td>1500.00</td><td>3000.00</td><td>6%</td><td>180.00</td><td>3180.00</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "3180.00",
+        "normalized": "3180.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会场服务</td><td>天</td><td>2</td><td>1500.00</td><td>3000.00</td><td>6%</td><td>180.00</td><td>3180.00</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "3180.00",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "3000.00",
+        "taxOnPrintedNet": "180.00",
+        "printedNetPlusTax": "3180.00"
+      }
+    ]
+  },
+  "peer": "920134"
+}

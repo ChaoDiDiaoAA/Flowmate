@@ -1,0 +1,273 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920042",
+  "scenario": "工作用餐 · 单行",
+  "reviewGuidance": "核对工作用餐的 1 条明细，税率 6%，保留票面金额。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000042",
+      "normalized": "FMTEST26000042",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000042"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年05月06日",
+      "normalized": "2026-05-06",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年05月06日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "谷雨测试餐饮有限公司",
+      "normalized": "谷雨测试餐饮有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：谷雨测试餐饮有限公司\n纳税人识别号：TESTS2680007"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680007",
+      "normalized": "TESTS2680007",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：谷雨测试餐饮有限公司\n纳税人识别号：TESTS2680007"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "远山测试电子有限公司",
+      "normalized": "远山测试电子有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：远山测试电子有限公司\n纳税人识别号：TESTB2600006"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600006",
+      "normalized": "TESTB2600006",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：远山测试电子有限公司\n纳税人识别号：TESTB2600006"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "79.20",
+      "normalized": "79.20",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：79.20"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "4.75",
+      "normalized": "4.75",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：4.75"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "83.95",
+      "normalized": "83.95",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：83.95"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "饮品",
+        "normalized": "饮品",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>饮品</td><td>杯</td><td>4</td><td>19.80</td><td>79.20</td><td>6%</td><td>4.75</td><td>83.95</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "4",
+        "normalized": "4",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>饮品</td><td>杯</td><td>4</td><td>19.80</td><td>79.20</td><td>6%</td><td>4.75</td><td>83.95</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "杯",
+        "normalized": "杯",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>饮品</td><td>杯</td><td>4</td><td>19.80</td><td>79.20</td><td>6%</td><td>4.75</td><td>83.95</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "19.80",
+        "normalized": "19.80",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>饮品</td><td>杯</td><td>4</td><td>19.80</td><td>79.20</td><td>6%</td><td>4.75</td><td>83.95</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "79.20",
+        "normalized": "79.20",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>饮品</td><td>杯</td><td>4</td><td>19.80</td><td>79.20</td><td>6%</td><td>4.75</td><td>83.95</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>饮品</td><td>杯</td><td>4</td><td>19.80</td><td>79.20</td><td>6%</td><td>4.75</td><td>83.95</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "4.75",
+        "normalized": "4.75",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>饮品</td><td>杯</td><td>4</td><td>19.80</td><td>79.20</td><td>6%</td><td>4.75</td><td>83.95</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "83.95",
+        "normalized": "83.95",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>饮品</td><td>杯</td><td>4</td><td>19.80</td><td>79.20</td><td>6%</td><td>4.75</td><td>83.95</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "83.95",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "79.20",
+        "taxOnPrintedNet": "4.75",
+        "printedNetPlusTax": "83.95"
+      }
+    ]
+  }
+}

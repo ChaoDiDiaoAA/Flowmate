@@ -1,0 +1,507 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920115",
+  "scenario": "行税额不符",
+  "reviewGuidance": "第 3 行税额比按票面净额计算的税额多 1.00 元。票头加法自洽。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000115",
+      "normalized": "FMTEST26000115",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000115"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026-05-07",
+      "normalized": "2026-05-07",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026-05-07"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "丰桥模拟运输有限公司",
+      "normalized": "丰桥模拟运输有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：丰桥模拟运输有限公司\n纳税人识别号：TESTS2680005"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680005",
+      "normalized": "TESTS2680005",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：丰桥模拟运输有限公司\n纳税人识别号：TESTS2680005"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "星河测试科技有限公司",
+      "normalized": "星河测试科技有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：星河测试科技有限公司\n纳税人识别号：TESTB2600001"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600001",
+      "normalized": "TESTB2600001",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：星河测试科技有限公司\n纳税人识别号：TESTB2600001"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "6713.60",
+      "normalized": "6713.60",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：6713.60"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "605.22",
+      "normalized": "605.22",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：605.22"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "7318.82",
+      "normalized": "7318.82",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：7318.82"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "市内配送",
+        "normalized": "市内配送",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>市内配送</td><td>车</td><td>3</td><td>186.30</td><td>558.90</td><td>9%</td><td>50.30</td><td>609.20</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "3",
+        "normalized": "3",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>市内配送</td><td>车</td><td>3</td><td>186.30</td><td>558.90</td><td>9%</td><td>50.30</td><td>609.20</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "车",
+        "normalized": "车",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>市内配送</td><td>车</td><td>3</td><td>186.30</td><td>558.90</td><td>9%</td><td>50.30</td><td>609.20</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "186.30",
+        "normalized": "186.30",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>市内配送</td><td>车</td><td>3</td><td>186.30</td><td>558.90</td><td>9%</td><td>50.30</td><td>609.20</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "558.90",
+        "normalized": "558.90",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>市内配送</td><td>车</td><td>3</td><td>186.30</td><td>558.90</td><td>9%</td><td>50.30</td><td>609.20</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "9%",
+        "normalized": "9",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>市内配送</td><td>车</td><td>3</td><td>186.30</td><td>558.90</td><td>9%</td><td>50.30</td><td>609.20</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "50.30",
+        "normalized": "50.30",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>市内配送</td><td>车</td><td>3</td><td>186.30</td><td>558.90</td><td>9%</td><td>50.30</td><td>609.20</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "609.20",
+        "normalized": "609.20",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>市内配送</td><td>车</td><td>3</td><td>186.30</td><td>558.90</td><td>9%</td><td>50.30</td><td>609.20</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "返程运输",
+        "normalized": "返程运输",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>返程运输</td><td>批</td><td>1</td><td>430.10</td><td>430.10</td><td>9%</td><td>38.71</td><td>468.81</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "1",
+        "normalized": "1",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>返程运输</td><td>批</td><td>1</td><td>430.10</td><td>430.10</td><td>9%</td><td>38.71</td><td>468.81</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "批",
+        "normalized": "批",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>返程运输</td><td>批</td><td>1</td><td>430.10</td><td>430.10</td><td>9%</td><td>38.71</td><td>468.81</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "430.10",
+        "normalized": "430.10",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>返程运输</td><td>批</td><td>1</td><td>430.10</td><td>430.10</td><td>9%</td><td>38.71</td><td>468.81</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "430.10",
+        "normalized": "430.10",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>返程运输</td><td>批</td><td>1</td><td>430.10</td><td>430.10</td><td>9%</td><td>38.71</td><td>468.81</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "9%",
+        "normalized": "9",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>返程运输</td><td>批</td><td>1</td><td>430.10</td><td>430.10</td><td>9%</td><td>38.71</td><td>468.81</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "38.71",
+        "normalized": "38.71",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>返程运输</td><td>批</td><td>1</td><td>430.10</td><td>430.10</td><td>9%</td><td>38.71</td><td>468.81</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "468.81",
+        "normalized": "468.81",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>返程运输</td><td>批</td><td>1</td><td>430.10</td><td>430.10</td><td>9%</td><td>38.71</td><td>468.81</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "冷链运输",
+        "normalized": "冷链运输",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>冷链运输</td><td>批</td><td>6</td><td>954.10</td><td>5724.60</td><td>9%</td><td>516.21</td><td>6240.81</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "6",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>冷链运输</td><td>批</td><td>6</td><td>954.10</td><td>5724.60</td><td>9%</td><td>516.21</td><td>6240.81</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "批",
+        "normalized": "批",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>冷链运输</td><td>批</td><td>6</td><td>954.10</td><td>5724.60</td><td>9%</td><td>516.21</td><td>6240.81</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "954.10",
+        "normalized": "954.10",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>冷链运输</td><td>批</td><td>6</td><td>954.10</td><td>5724.60</td><td>9%</td><td>516.21</td><td>6240.81</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "5724.60",
+        "normalized": "5724.60",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>冷链运输</td><td>批</td><td>6</td><td>954.10</td><td>5724.60</td><td>9%</td><td>516.21</td><td>6240.81</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "9%",
+        "normalized": "9",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>冷链运输</td><td>批</td><td>6</td><td>954.10</td><td>5724.60</td><td>9%</td><td>516.21</td><td>6240.81</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "516.21",
+        "normalized": "516.21",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>冷链运输</td><td>批</td><td>6</td><td>954.10</td><td>5724.60</td><td>9%</td><td>516.21</td><td>6240.81</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "6240.81",
+        "normalized": "6240.81",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>冷链运输</td><td>批</td><td>6</td><td>954.10</td><td>5724.60</td><td>9%</td><td>516.21</td><td>6240.81</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "failed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [
+      "line_tax_mismatch"
+    ],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "7318.82",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "558.90",
+        "taxOnPrintedNet": "50.30",
+        "printedNetPlusTax": "609.20"
+      },
+      {
+        "quantityTimesUnitPrice": "430.10",
+        "taxOnPrintedNet": "38.71",
+        "printedNetPlusTax": "468.81"
+      },
+      {
+        "quantityTimesUnitPrice": "5724.60",
+        "taxOnPrintedNet": "515.21",
+        "printedNetPlusTax": "6240.81"
+      }
+    ]
+  }
+}

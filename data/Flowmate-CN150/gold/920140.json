@@ -1,0 +1,274 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920140",
+  "scenario": "同号材料 乙",
+  "reviewGuidance": "与 920139 同号同日、数量和总额不同。保留两份独立来源，请人工确认生效版本。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000139",
+      "normalized": "FMTEST26000139",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000139"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年08月13日",
+      "normalized": "2026-08-13",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年08月13日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "岸线测试设计有限公司",
+      "normalized": "岸线测试设计有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：岸线测试设计有限公司\n纳税人识别号：TESTS2680014"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680014",
+      "normalized": "TESTS2680014",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：岸线测试设计有限公司\n纳税人识别号：TESTS2680014"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "青禾模拟商贸有限公司",
+      "normalized": "青禾模拟商贸有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：青禾模拟商贸有限公司\n纳税人识别号：TESTB2600002"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600002",
+      "normalized": "TESTB2600002",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：青禾模拟商贸有限公司\n纳税人识别号：TESTB2600002"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "600.00",
+      "normalized": "600.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：600.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "36.00",
+      "normalized": "36.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：36.00"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "636.00",
+      "normalized": "636.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：636.00"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "视觉设计",
+        "normalized": "视觉设计",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>视觉设计</td><td>小时</td><td>3</td><td>200.00</td><td>600.00</td><td>6%</td><td>36.00</td><td>636.00</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "3",
+        "normalized": "3",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>视觉设计</td><td>小时</td><td>3</td><td>200.00</td><td>600.00</td><td>6%</td><td>36.00</td><td>636.00</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "小时",
+        "normalized": "小时",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>视觉设计</td><td>小时</td><td>3</td><td>200.00</td><td>600.00</td><td>6%</td><td>36.00</td><td>636.00</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "200.00",
+        "normalized": "200.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>视觉设计</td><td>小时</td><td>3</td><td>200.00</td><td>600.00</td><td>6%</td><td>36.00</td><td>636.00</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "600.00",
+        "normalized": "600.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>视觉设计</td><td>小时</td><td>3</td><td>200.00</td><td>600.00</td><td>6%</td><td>36.00</td><td>636.00</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>视觉设计</td><td>小时</td><td>3</td><td>200.00</td><td>600.00</td><td>6%</td><td>36.00</td><td>636.00</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "36.00",
+        "normalized": "36.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>视觉设计</td><td>小时</td><td>3</td><td>200.00</td><td>600.00</td><td>6%</td><td>36.00</td><td>636.00</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "636.00",
+        "normalized": "636.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>视觉设计</td><td>小时</td><td>3</td><td>200.00</td><td>600.00</td><td>6%</td><td>36.00</td><td>636.00</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "636.00",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "600.00",
+        "taxOnPrintedNet": "36.00",
+        "printedNetPlusTax": "636.00"
+      }
+    ]
+  },
+  "peer": "920139"
+}

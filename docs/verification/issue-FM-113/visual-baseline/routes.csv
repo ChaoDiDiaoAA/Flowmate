@@ -1,0 +1,233 @@
+﻿"路由","服务隔离回放正文","实际 GET 与状态码","快捷弹窗","Esc 焦点恢复","附加测试","最终路径"
+"/b/home","工作台
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/b/home"
+"/b/library","资料库
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/b/library"
+"/b/invoices","发票台账
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/b/invoices"
+"/b/work","批量事项
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/b/work"
+"/b/oa","OA 审批
+团队审批
+刷新
+全部平台
+飞书
+钉钉
+异常队列
+
+暂无匹配的审批记录。
+
+上一页","/api/v1/me 200 | /api/v2/workspaces/demo-flowmate-verify-visual113/oa/claims 200","1","true","","/b/oa"
+"/b/research","深度研究
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/b/research"
+"/b/workspace","工作区
+我的文件夹
+新建文件夹
+
+还没有文件夹。新建后可在此整理个人会话。","/api/v1/me 200 | /api/v1/me/folders 200","1","true","","/b/workspace"
+"/b/runs","运行透视
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/b/runs"
+"/b/models","模型
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/b/models"
+"/b/evaluation","评测
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/b/evaluation"
+"/b/prompts","提示词
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/b/prompts"
+"/b/skills","技能
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/b/skills"
+"/b/extensions","扩展
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/b/extensions"
+"/b/memory","长期记忆
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/b/memory"
+"/b/team","团队管理
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/b/team"
+"/b/account","我的
+外观
+跟随系统
+浅色
+深色
+精简回答
+仅用于后续请求。历史回答和记忆授权保持不变。
+
+设置保存在此浏览器，仅当前账号可用。","/api/v1/me 200","1","true","","/b/account"
+"/c/todos","我的待办
+待办清单 · 0
+重新加载
+
+暂无待办
+
+获准事项 · 0","/api/v1/me 200 | /api/v1/me/todos 200 | /api/v1/me/works 200","1","true","重新加载","/c/todos"
+"/c/matters","我的事项
+待办清单 · 0
+重新加载
+
+暂无待办
+
+获准事项 · 0","/api/v1/me 200 | /api/v1/me/todos 200 | /api/v1/me/works 200","1","true","重新加载","/c/matters"
+"/c/oa","OA 审批
+
+本页暂无可查看的申请。","/api/v1/me 200 | /api/v2/workspaces/demo-flowmate-verify-visual113/oa/claims 200","1","true","","/c/oa"
+"/c/review","票据复核
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/c/review"
+"/c/supplement","补充材料
+待办清单 · 0
+重新加载
+
+暂无待办
+
+获准事项 · 0","/api/v1/me 200 | /api/v1/me/todos 200 | /api/v1/me/works 200","1","true","重新加载","/c/supplement"
+"/c/workspace","工作区
+我的文件夹
+新建文件夹
+
+还没有文件夹。新建后可在此整理个人会话。","/api/v1/me 200 | /api/v1/me/folders 200","1","true","","/c/workspace"
+"/c/research","深度研究
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/c/research"
+"/c/history","运行记录
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/c/history"
+"/c/result","处理结果
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/c/result"
+"/c/memory","长期记忆
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/c/memory"
+"/c/account","我的
+外观
+跟随系统
+浅色
+深色
+精简回答
+仅用于后续请求。历史回答和记忆授权保持不变。
+
+设置保存在此浏览器，仅当前账号可用。","/api/v1/me 200","1","true","","/c/account"
+"/mobile/todos","我的待办
+待办清单 · 0
+重新加载
+
+暂无待办
+
+获准事项 · 0","/api/v1/me 200 | /api/v1/me/todos 200 | /api/v1/me/works 200","1","true","重新加载","/mobile/todos"
+"/mobile/invoices","发票台账
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/mobile/invoices"
+"/mobile/library","资料库
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/mobile/library"
+"/mobile/matters","我的事项
+待办清单 · 0
+重新加载
+
+暂无待办
+
+获准事项 · 0","/api/v1/me 200 | /api/v1/me/todos 200 | /api/v1/me/works 200","1","true","重新加载","/mobile/matters"
+"/mobile/oa","OA 审批
+
+本页暂无可查看的申请。","/api/v1/me 200 | /api/v2/workspaces/demo-flowmate-verify-visual113/oa/claims 200","1","true","","/mobile/oa"
+"/mobile/process","处理
+待办清单 · 0
+重新加载
+
+暂无待办
+
+获准事项 · 0","/api/v1/me 200 | /api/v1/me/todos 200 | /api/v1/me/works 200","1","true","重新加载","/mobile/process"
+"/mobile/original","原件
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/mobile/original"
+"/mobile/workspace","工作区
+我的文件夹
+新建文件夹
+
+还没有文件夹。新建后可在此整理个人会话。","/api/v1/me 200 | /api/v1/me/folders 200","1","true","","/mobile/workspace"
+"/mobile/research","深度研究
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/mobile/research"
+"/mobile/runs","运行透视
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/mobile/runs"
+"/mobile/result","处理结果
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/mobile/result"
+"/mobile/memory","长期记忆
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/mobile/memory"
+"/mobile/skills","技能
+
+此功能尚未接入
+
+个人设置","/api/v1/me 200","1","true","个人设置→后退","/mobile/skills"
+"/mobile/assistant","助手","/api/v1/me 200","1","true","","/mobile/assistant"
+"/mobile/account","我的
+外观
+跟随系统
+浅色
+深色
+精简回答
+仅用于后续请求。历史回答和记忆授权保持不变。
+
+设置保存在此浏览器，仅当前账号可用。","/api/v1/me 200","1","true","","/mobile/account"

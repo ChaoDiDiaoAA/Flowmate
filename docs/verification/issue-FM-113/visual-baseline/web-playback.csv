@@ -1,0 +1,5 @@
+﻿"入口","方式","本轮实测结果","复测要求","原型"
+"DT-09","已确认登录后控制连接仍中断","备用浏览器显示 Prototype not found 和 Log in","展开、编辑、取消、收起","https://www.figma.com/proto/I0aEQqt9iP4GguDhPQSEhW/Flowmate?node-id=31-255&page-id=0%3A1&starting-point-node-id=31%3A45&scaling=scale-down"
+"B-12","已确认登录后控制连接仍中断","未取得可用的登录会话，未点击","已停用、全部、再次筛选","https://www.figma.com/proto/EvXldtFdiXMDDzQD4T1WkB/Flowmate?node-id=24-270&page-id=0%3A1&starting-point-node-id=24%3A45&scaling=scale-down"
+"C-06","已确认登录后控制连接仍中断","未取得可用的登录会话，未点击","空列表、归档一条、切换主题、恢复、空目录","https://www.figma.com/proto/W3mHI4t48rKn5o4AT23qw0/Flowmate?node-id=25-156&page-id=0%3A1&starting-point-node-id=25%3A37&scaling=scale-down"
+"M-05","已确认登录后控制连接仍中断","备用浏览器显示 Prototype not found 和 Log in","原操作、重查、返回、重开、汇总和实例","https://www.figma.com/proto/kCbYqKO8ZR1PgwUPIE1OaZ/Flowmate?node-id=24-64&page-id=0%3A1&starting-point-node-id=24%3A48&scaling=scale-down"

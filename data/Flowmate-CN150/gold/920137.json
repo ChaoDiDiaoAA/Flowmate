@@ -1,0 +1,274 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920137",
+  "scenario": "同号材料 甲",
+  "reviewGuidance": "与 920138 同号同日、数量和总额不同。保留两份独立来源，请人工确认生效版本。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000137",
+      "normalized": "FMTEST26000137",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000137"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年07月10日",
+      "normalized": "2026-07-10",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年07月10日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "泽木模拟物业有限公司",
+      "normalized": "泽木模拟物业有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：泽木模拟物业有限公司\n纳税人识别号：TESTS2680012"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680012",
+      "normalized": "TESTS2680012",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：泽木模拟物业有限公司\n纳税人识别号：TESTS2680012"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "远山测试电子有限公司",
+      "normalized": "远山测试电子有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：远山测试电子有限公司\n纳税人识别号：TESTB2600006"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600006",
+      "normalized": "TESTB2600006",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：远山测试电子有限公司\n纳税人识别号：TESTB2600006"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "360.00",
+      "normalized": "360.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：360.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "21.60",
+      "normalized": "21.60",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：21.60"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "381.60",
+      "normalized": "381.60",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：381.60"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "保洁服务",
+        "normalized": "保洁服务",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>保洁服务</td><td>次</td><td>2</td><td>180.00</td><td>360.00</td><td>6%</td><td>21.60</td><td>381.60</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "2",
+        "normalized": "2",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>保洁服务</td><td>次</td><td>2</td><td>180.00</td><td>360.00</td><td>6%</td><td>21.60</td><td>381.60</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "次",
+        "normalized": "次",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>保洁服务</td><td>次</td><td>2</td><td>180.00</td><td>360.00</td><td>6%</td><td>21.60</td><td>381.60</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "180.00",
+        "normalized": "180.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>保洁服务</td><td>次</td><td>2</td><td>180.00</td><td>360.00</td><td>6%</td><td>21.60</td><td>381.60</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "360.00",
+        "normalized": "360.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>保洁服务</td><td>次</td><td>2</td><td>180.00</td><td>360.00</td><td>6%</td><td>21.60</td><td>381.60</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>保洁服务</td><td>次</td><td>2</td><td>180.00</td><td>360.00</td><td>6%</td><td>21.60</td><td>381.60</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "21.60",
+        "normalized": "21.60",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>保洁服务</td><td>次</td><td>2</td><td>180.00</td><td>360.00</td><td>6%</td><td>21.60</td><td>381.60</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "381.60",
+        "normalized": "381.60",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>保洁服务</td><td>次</td><td>2</td><td>180.00</td><td>360.00</td><td>6%</td><td>21.60</td><td>381.60</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "381.60",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "360.00",
+        "taxOnPrintedNet": "21.60",
+        "printedNetPlusTax": "381.60"
+      }
+    ]
+  },
+  "peer": "920138"
+}

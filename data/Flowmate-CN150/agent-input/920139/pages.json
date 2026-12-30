@@ -1,0 +1,7 @@
+[
+  {
+    "pageNumber": 1,
+    "text": "测试样票　电子发票（普通发票）　仅供测试不可报销\n\n发票号码：FMTEST26000139\n\n开票日期：2026-08-13\n\n币种：CNY\n\n购买方\n名称：青禾模拟商贸有限公司\n纳税人识别号：TESTB2600002\n\n销售方\n名称：岸线测试设计有限公司\n纳税人识别号：TESTS2680014\n\n<table>\n<thead><tr><th>项目名称</th><th>单位</th><th>数量</th><th>单价</th><th>不含税金额</th><th>税率</th><th>税额</th><th>含税金额</th></tr></thead>\n<tbody>\n<tr><td>视觉设计</td><td>小时</td><td>2</td><td>200.00</td><td>400.00</td><td>6%</td><td>24.00</td><td>424.00</td></tr>\n</tbody>\n</table>\n\n合计金额：400.00\n\n合计税额：24.00\n\n价税合计：424.00\n\n备注：订单编号 HT1139 版本甲\n\n业务用途：产品发布\n\n合成数据不具备凭证效力　第1页共1页",
+    "blockCount": 13
+  }
+]

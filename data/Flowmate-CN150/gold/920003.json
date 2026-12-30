@@ -1,0 +1,389 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920003",
+  "scenario": "混合税率",
+  "reviewGuidance": "逐行使用各自税率，不得将整张票按同一税率计算。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000003",
+      "normalized": "FMTEST26000003",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000003"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年10月09日",
+      "normalized": "2026-10-09",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年10月09日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "明川测试信息技术有限公司",
+      "normalized": "明川测试信息技术有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：明川测试信息技术有限公司\n纳税人识别号：TESTS2600003"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2600003",
+      "normalized": "TESTS2600003",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：明川测试信息技术有限公司\n纳税人识别号：TESTS2600003"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "松林测试文化有限公司",
+      "normalized": "松林测试文化有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：松林测试文化有限公司\n纳税人识别号：TESTB2600003"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600003",
+      "normalized": "TESTB2600003",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：松林测试文化有限公司\n纳税人识别号：TESTB2600003"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "1600.00",
+      "normalized": "1600.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：1600.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "160.40",
+      "normalized": "160.40",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：160.40"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "1760.40",
+      "normalized": "1760.40",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：1760.40"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "移动硬盘",
+        "normalized": "移动硬盘",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>移动硬盘</td><td>块</td><td>2</td><td>460.00</td><td>920.00</td><td>13%</td><td>119.60</td><td>1039.60</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "2",
+        "normalized": "2",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>移动硬盘</td><td>块</td><td>2</td><td>460.00</td><td>920.00</td><td>13%</td><td>119.60</td><td>1039.60</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "块",
+        "normalized": "块",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>移动硬盘</td><td>块</td><td>2</td><td>460.00</td><td>920.00</td><td>13%</td><td>119.60</td><td>1039.60</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "460.00",
+        "normalized": "460.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>移动硬盘</td><td>块</td><td>2</td><td>460.00</td><td>920.00</td><td>13%</td><td>119.60</td><td>1039.60</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "920.00",
+        "normalized": "920.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>移动硬盘</td><td>块</td><td>2</td><td>460.00</td><td>920.00</td><td>13%</td><td>119.60</td><td>1039.60</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>移动硬盘</td><td>块</td><td>2</td><td>460.00</td><td>920.00</td><td>13%</td><td>119.60</td><td>1039.60</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "119.60",
+        "normalized": "119.60",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>移动硬盘</td><td>块</td><td>2</td><td>460.00</td><td>920.00</td><td>13%</td><td>119.60</td><td>1039.60</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "1039.60",
+        "normalized": "1039.60",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>移动硬盘</td><td>块</td><td>2</td><td>460.00</td><td>920.00</td><td>13%</td><td>119.60</td><td>1039.60</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "数据迁移服务",
+        "normalized": "数据迁移服务",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>数据迁移服务</td><td>次</td><td>1</td><td>680.00</td><td>680.00</td><td>6%</td><td>40.80</td><td>720.80</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "1",
+        "normalized": "1",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>数据迁移服务</td><td>次</td><td>1</td><td>680.00</td><td>680.00</td><td>6%</td><td>40.80</td><td>720.80</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "次",
+        "normalized": "次",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>数据迁移服务</td><td>次</td><td>1</td><td>680.00</td><td>680.00</td><td>6%</td><td>40.80</td><td>720.80</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "680.00",
+        "normalized": "680.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>数据迁移服务</td><td>次</td><td>1</td><td>680.00</td><td>680.00</td><td>6%</td><td>40.80</td><td>720.80</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "680.00",
+        "normalized": "680.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>数据迁移服务</td><td>次</td><td>1</td><td>680.00</td><td>680.00</td><td>6%</td><td>40.80</td><td>720.80</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>数据迁移服务</td><td>次</td><td>1</td><td>680.00</td><td>680.00</td><td>6%</td><td>40.80</td><td>720.80</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "40.80",
+        "normalized": "40.80",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>数据迁移服务</td><td>次</td><td>1</td><td>680.00</td><td>680.00</td><td>6%</td><td>40.80</td><td>720.80</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "720.80",
+        "normalized": "720.80",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>数据迁移服务</td><td>次</td><td>1</td><td>680.00</td><td>680.00</td><td>6%</td><td>40.80</td><td>720.80</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "1760.40",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "920.00",
+        "taxOnPrintedNet": "119.60",
+        "printedNetPlusTax": "1039.60"
+      },
+      {
+        "quantityTimesUnitPrice": "680.00",
+        "taxOnPrintedNet": "40.80",
+        "printedNetPlusTax": "720.80"
+      }
+    ]
+  }
+}

@@ -1,0 +1,389 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920078",
+  "scenario": "购销方换位",
+  "reviewGuidance": "左栏为销售方，按角色归属提取名称和税号。金额去千分位后按两位小数核验。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000078",
+      "normalized": "FMTEST26000078",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000078"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年04月28日",
+      "normalized": "2026-04-28",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年04月28日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "松桥模拟器材有限公司",
+      "normalized": "松桥模拟器材有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "销售方\n名称：松桥模拟器材有限公司\n纳税人识别号：TESTS2680013"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680013",
+      "normalized": "TESTS2680013",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "销售方\n名称：松桥模拟器材有限公司\n纳税人识别号：TESTS2680013"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "海月测试传媒有限公司",
+      "normalized": "海月测试传媒有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "购买方\n名称：海月测试传媒有限公司\n纳税人识别号：TESTB2600004"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600004",
+      "normalized": "TESTB2600004",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "购买方\n名称：海月测试传媒有限公司\n纳税人识别号：TESTB2600004"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "3,171.00",
+      "normalized": "3171.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：3,171.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "412.23",
+      "normalized": "412.23",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：412.23"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "3,583.23",
+      "normalized": "3583.23",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：3,583.23"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "防护眼镜",
+        "normalized": "防护眼镜",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>防护眼镜</td><td>副</td><td>45</td><td>35.00</td><td>1,575.00</td><td>13%</td><td>204.75</td><td>1,779.75</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "45",
+        "normalized": "45",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>防护眼镜</td><td>副</td><td>45</td><td>35.00</td><td>1,575.00</td><td>13%</td><td>204.75</td><td>1,779.75</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "副",
+        "normalized": "副",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>防护眼镜</td><td>副</td><td>45</td><td>35.00</td><td>1,575.00</td><td>13%</td><td>204.75</td><td>1,779.75</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "35.00",
+        "normalized": "35.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>防护眼镜</td><td>副</td><td>45</td><td>35.00</td><td>1,575.00</td><td>13%</td><td>204.75</td><td>1,779.75</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "1,575.00",
+        "normalized": "1575.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>防护眼镜</td><td>副</td><td>45</td><td>35.00</td><td>1,575.00</td><td>13%</td><td>204.75</td><td>1,779.75</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>防护眼镜</td><td>副</td><td>45</td><td>35.00</td><td>1,575.00</td><td>13%</td><td>204.75</td><td>1,779.75</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "204.75",
+        "normalized": "204.75",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>防护眼镜</td><td>副</td><td>45</td><td>35.00</td><td>1,575.00</td><td>13%</td><td>204.75</td><td>1,779.75</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "1,779.75",
+        "normalized": "1779.75",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>防护眼镜</td><td>副</td><td>45</td><td>35.00</td><td>1,575.00</td><td>13%</td><td>204.75</td><td>1,779.75</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "反光背心",
+        "normalized": "反光背心",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>反光背心</td><td>件</td><td>57</td><td>28.00</td><td>1,596.00</td><td>13%</td><td>207.48</td><td>1,803.48</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "57",
+        "normalized": "57",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>反光背心</td><td>件</td><td>57</td><td>28.00</td><td>1,596.00</td><td>13%</td><td>207.48</td><td>1,803.48</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "件",
+        "normalized": "件",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>反光背心</td><td>件</td><td>57</td><td>28.00</td><td>1,596.00</td><td>13%</td><td>207.48</td><td>1,803.48</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "28.00",
+        "normalized": "28.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>反光背心</td><td>件</td><td>57</td><td>28.00</td><td>1,596.00</td><td>13%</td><td>207.48</td><td>1,803.48</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "1,596.00",
+        "normalized": "1596.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>反光背心</td><td>件</td><td>57</td><td>28.00</td><td>1,596.00</td><td>13%</td><td>207.48</td><td>1,803.48</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>反光背心</td><td>件</td><td>57</td><td>28.00</td><td>1,596.00</td><td>13%</td><td>207.48</td><td>1,803.48</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "207.48",
+        "normalized": "207.48",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>反光背心</td><td>件</td><td>57</td><td>28.00</td><td>1,596.00</td><td>13%</td><td>207.48</td><td>1,803.48</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "1,803.48",
+        "normalized": "1803.48",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>反光背心</td><td>件</td><td>57</td><td>28.00</td><td>1,596.00</td><td>13%</td><td>207.48</td><td>1,803.48</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "3583.23",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "1575.00",
+        "taxOnPrintedNet": "204.75",
+        "printedNetPlusTax": "1779.75"
+      },
+      {
+        "quantityTimesUnitPrice": "1596.00",
+        "taxOnPrintedNet": "207.48",
+        "printedNetPlusTax": "1803.48"
+      }
+    ]
+  }
+}

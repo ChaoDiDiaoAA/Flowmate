@@ -1,0 +1,273 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920013",
+  "scenario": "票头多一分",
+  "reviewGuidance": "票面多 0.01 元。候选总额核算在容差内通过，OA 的严格金额校验不通过。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000013",
+      "normalized": "FMTEST26000013",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000013"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年11月18日",
+      "normalized": "2026-11-18",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年11月18日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "长河测试技术有限公司",
+      "normalized": "长河测试技术有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：长河测试技术有限公司\n纳税人识别号：TESTS2600013"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2600013",
+      "normalized": "TESTS2600013",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：长河测试技术有限公司\n纳税人识别号：TESTS2600013"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "星河测试科技有限公司",
+      "normalized": "星河测试科技有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：星河测试科技有限公司\n纳税人识别号：TESTB2600001"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600001",
+      "normalized": "TESTB2600001",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：星河测试科技有限公司\n纳税人识别号：TESTB2600001"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "1000.00",
+      "normalized": "1000.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：1000.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "60.00",
+      "normalized": "60.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：60.00"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "1060.01",
+      "normalized": "1060.01",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：1060.01"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "接口维护服务",
+        "normalized": "接口维护服务",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>接口维护服务</td><td>月</td><td>1</td><td>1000.00</td><td>1000.00</td><td>6%</td><td>60.00</td><td>1060.00</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "1",
+        "normalized": "1",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>接口维护服务</td><td>月</td><td>1</td><td>1000.00</td><td>1000.00</td><td>6%</td><td>60.00</td><td>1060.00</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "月",
+        "normalized": "月",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>接口维护服务</td><td>月</td><td>1</td><td>1000.00</td><td>1000.00</td><td>6%</td><td>60.00</td><td>1060.00</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "1000.00",
+        "normalized": "1000.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>接口维护服务</td><td>月</td><td>1</td><td>1000.00</td><td>1000.00</td><td>6%</td><td>60.00</td><td>1060.00</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "1000.00",
+        "normalized": "1000.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>接口维护服务</td><td>月</td><td>1</td><td>1000.00</td><td>1000.00</td><td>6%</td><td>60.00</td><td>1060.00</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>接口维护服务</td><td>月</td><td>1</td><td>1000.00</td><td>1000.00</td><td>6%</td><td>60.00</td><td>1060.00</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "60.00",
+        "normalized": "60.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>接口维护服务</td><td>月</td><td>1</td><td>1000.00</td><td>1000.00</td><td>6%</td><td>60.00</td><td>1060.00</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "1060.00",
+        "normalized": "1060.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>接口维护服务</td><td>月</td><td>1</td><td>1000.00</td><td>1000.00</td><td>6%</td><td>60.00</td><td>1060.00</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "reject",
+    "headerNetPlusTax": "1060.00",
+    "headerDifference": "0.01",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "1000.00",
+        "taxOnPrintedNet": "60.00",
+        "printedNetPlusTax": "1060.00"
+      }
+    ]
+  }
+}

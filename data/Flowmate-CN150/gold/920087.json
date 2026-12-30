@@ -1,0 +1,389 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920087",
+  "scenario": "卖方税号缺失",
+  "reviewGuidance": "sellerTaxId 应为 missing。六项必填票头不受影响，禁止跨票补值。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000087",
+      "normalized": "FMTEST26000087",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000087"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年09月28日",
+      "normalized": "2026-09-28",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年09月28日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "谷雨测试餐饮有限公司",
+      "normalized": "谷雨测试餐饮有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：谷雨测试餐饮有限公司\n纳税人识别号：未提供"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": null,
+      "normalized": null,
+      "state": "missing",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：谷雨测试餐饮有限公司\n纳税人识别号：未提供"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "远山测试电子有限公司",
+      "normalized": "远山测试电子有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：远山测试电子有限公司\n纳税人识别号：TESTB2600006"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600006",
+      "normalized": "TESTB2600006",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：远山测试电子有限公司\n纳税人识别号：TESTB2600006"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "314.00",
+      "normalized": "314.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：314.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "18.84",
+      "normalized": "18.84",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：18.84"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "332.84",
+      "normalized": "332.84",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：332.84"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "工作简餐",
+        "normalized": "工作简餐",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>工作简餐</td><td>份</td><td>5</td><td>34.00</td><td>170.00</td><td>6%</td><td>10.20</td><td>180.20</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "5",
+        "normalized": "5",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>工作简餐</td><td>份</td><td>5</td><td>34.00</td><td>170.00</td><td>6%</td><td>10.20</td><td>180.20</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "份",
+        "normalized": "份",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>工作简餐</td><td>份</td><td>5</td><td>34.00</td><td>170.00</td><td>6%</td><td>10.20</td><td>180.20</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "34.00",
+        "normalized": "34.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>工作简餐</td><td>份</td><td>5</td><td>34.00</td><td>170.00</td><td>6%</td><td>10.20</td><td>180.20</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "170.00",
+        "normalized": "170.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>工作简餐</td><td>份</td><td>5</td><td>34.00</td><td>170.00</td><td>6%</td><td>10.20</td><td>180.20</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>工作简餐</td><td>份</td><td>5</td><td>34.00</td><td>170.00</td><td>6%</td><td>10.20</td><td>180.20</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "10.20",
+        "normalized": "10.20",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>工作简餐</td><td>份</td><td>5</td><td>34.00</td><td>170.00</td><td>6%</td><td>10.20</td><td>180.20</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "180.20",
+        "normalized": "180.20",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>工作简餐</td><td>份</td><td>5</td><td>34.00</td><td>170.00</td><td>6%</td><td>10.20</td><td>180.20</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "早餐套餐",
+        "normalized": "早餐套餐",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>早餐套餐</td><td>份</td><td>8</td><td>18.00</td><td>144.00</td><td>6%</td><td>8.64</td><td>152.64</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "8",
+        "normalized": "8",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>早餐套餐</td><td>份</td><td>8</td><td>18.00</td><td>144.00</td><td>6%</td><td>8.64</td><td>152.64</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "份",
+        "normalized": "份",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>早餐套餐</td><td>份</td><td>8</td><td>18.00</td><td>144.00</td><td>6%</td><td>8.64</td><td>152.64</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "18.00",
+        "normalized": "18.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>早餐套餐</td><td>份</td><td>8</td><td>18.00</td><td>144.00</td><td>6%</td><td>8.64</td><td>152.64</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "144.00",
+        "normalized": "144.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>早餐套餐</td><td>份</td><td>8</td><td>18.00</td><td>144.00</td><td>6%</td><td>8.64</td><td>152.64</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>早餐套餐</td><td>份</td><td>8</td><td>18.00</td><td>144.00</td><td>6%</td><td>8.64</td><td>152.64</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "8.64",
+        "normalized": "8.64",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>早餐套餐</td><td>份</td><td>8</td><td>18.00</td><td>144.00</td><td>6%</td><td>8.64</td><td>152.64</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "152.64",
+        "normalized": "152.64",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>早餐套餐</td><td>份</td><td>8</td><td>18.00</td><td>144.00</td><td>6%</td><td>8.64</td><td>152.64</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "332.84",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "170.00",
+        "taxOnPrintedNet": "10.20",
+        "printedNetPlusTax": "180.20"
+      },
+      {
+        "quantityTimesUnitPrice": "144.00",
+        "taxOnPrintedNet": "8.64",
+        "printedNetPlusTax": "152.64"
+      }
+    ]
+  }
+}

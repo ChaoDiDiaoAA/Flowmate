@@ -1,0 +1,273 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920019",
+  "scenario": "负数冲销",
+  "reviewGuidance": "按负数保留数量、净额、税额和总额。当前 OA 正金额校验不接收此票。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000019",
+      "normalized": "FMTEST26000019",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000019"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年12月15日",
+      "normalized": "2026-12-15",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年12月15日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "云帆测试办公用品有限公司",
+      "normalized": "云帆测试办公用品有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：云帆测试办公用品有限公司\n纳税人识别号：TESTS2600001"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2600001",
+      "normalized": "TESTS2600001",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：云帆测试办公用品有限公司\n纳税人识别号：TESTS2600001"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "星河测试科技有限公司",
+      "normalized": "星河测试科技有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：星河测试科技有限公司\n纳税人识别号：TESTB2600001"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600001",
+      "normalized": "TESTB2600001",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：星河测试科技有限公司\n纳税人识别号：TESTB2600001"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "-250.00",
+      "normalized": "-250.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：-250.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "-32.50",
+      "normalized": "-32.50",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：-32.50"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "-282.50",
+      "normalized": "-282.50",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：-282.50"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "办公椅",
+        "normalized": "办公椅",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>-1</td><td>250.00</td><td>-250.00</td><td>13%</td><td>-32.50</td><td>-282.50</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "-1",
+        "normalized": "-1",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>-1</td><td>250.00</td><td>-250.00</td><td>13%</td><td>-32.50</td><td>-282.50</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "把",
+        "normalized": "把",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>-1</td><td>250.00</td><td>-250.00</td><td>13%</td><td>-32.50</td><td>-282.50</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "250.00",
+        "normalized": "250.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>-1</td><td>250.00</td><td>-250.00</td><td>13%</td><td>-32.50</td><td>-282.50</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "-250.00",
+        "normalized": "-250.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>-1</td><td>250.00</td><td>-250.00</td><td>13%</td><td>-32.50</td><td>-282.50</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>-1</td><td>250.00</td><td>-250.00</td><td>13%</td><td>-32.50</td><td>-282.50</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "-32.50",
+        "normalized": "-32.50",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>-1</td><td>250.00</td><td>-250.00</td><td>13%</td><td>-32.50</td><td>-282.50</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "-282.50",
+        "normalized": "-282.50",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>-1</td><td>250.00</td><td>-250.00</td><td>13%</td><td>-32.50</td><td>-282.50</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "reject",
+    "headerNetPlusTax": "-282.50",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "-250.00",
+        "taxOnPrintedNet": "-32.50",
+        "printedNetPlusTax": "-282.50"
+      }
+    ]
+  }
+}

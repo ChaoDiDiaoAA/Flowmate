@@ -1,0 +1,7 @@
+[
+  {
+    "pageNumber": 1,
+    "text": "测试样票　电子发票（普通发票）　仅供测试不可报销\n\n发票号码：FMTEST26000135\n\n开票日期：2026-06-06\n\n币种：CNY\n\n购买方\n名称：星河测试科技有限公司\n纳税人识别号：TESTB2600001\n\n销售方\n名称：锦舟模拟文教有限公司\n纳税人识别号：TESTS2680010\n\n<table>\n<thead><tr><th>项目名称</th><th>单位</th><th>数量</th><th>单价</th><th>不含税金额</th><th>税率</th><th>税额</th><th>含税金额</th></tr></thead>\n<tbody>\n<tr><td>入职培训</td><td>人</td><td>3</td><td>260.00</td><td>780.00</td><td>6%</td><td>46.80</td><td>826.80</td></tr>\n</tbody>\n</table>\n\n合计金额：780.00\n\n合计税额：46.80\n\n价税合计：826.80\n\n备注：订单编号 HT1135 版本乙\n\n业务用途：员工发展\n\n合成数据不具备凭证效力　第1页共1页",
+    "blockCount": 13
+  }
+]

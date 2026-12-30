@@ -1,0 +1,7 @@
+[
+  {
+    "pageNumber": 1,
+    "text": "测试样票　电子发票（普通发票）　仅供测试不可报销\n\n发票号码：FMTEST26000081\n\n开票日期：2026年06月18日\n\n币种：CNY\n\n购买方\n名称：墨池测试文教有限公司\n纳税人识别号：未提供\n\n销售方\n名称：晨星测试商贸有限公司\n纳税人识别号：TESTS2680001\n\n<table>\n<thead><tr><th>项目名称</th><th>单位</th><th>数量</th><th>单价</th><th>不含税金额</th><th>税率</th><th>税额</th><th>含税金额</th></tr></thead>\n<tbody>\n<tr><td>中性笔</td><td>盒</td><td>9</td><td>24.00</td><td>216.00</td><td>13%</td><td>28.08</td><td>244.08</td></tr>\n<tr><td>订书机</td><td>台</td><td>9</td><td>45.00</td><td>405.00</td><td>13%</td><td>52.65</td><td>457.65</td></tr>\n</tbody>\n</table>\n\n合计金额：621.00\n\n合计税额：80.73\n\n价税合计：701.73\n\n备注：业务批次 06-647\n\n业务用途：行政物资\n\n合成数据不具备凭证效力　第1页共1页",
+    "blockCount": 13
+  }
+]

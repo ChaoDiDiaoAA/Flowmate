@@ -1,0 +1,7 @@
+[
+  {
+    "pageNumber": 1,
+    "text": "测试样票　电子发票（普通发票）　仅供测试不可报销\n\n发票号码：FMTEST26000055\n\n开票日期：2026-02-06\n\n币种：CNY\n\n购买方\n名称：星河测试科技有限公司\n纳税人识别号：TESTB2600001\n\n销售方\n名称：丰桥模拟运输有限公司\n纳税人识别号：TESTS2680005\n\n<table>\n<thead><tr><th>项目名称</th><th>单位</th><th>数量</th><th>单价</th><th>不含税金额</th><th>税率</th><th>税额</th><th>含税金额</th></tr></thead>\n<tbody>\n<tr><td>返程运输</td><td>批</td><td>1</td><td>436.40</td><td>436.40</td><td>9%</td><td>39.28</td><td>475.68</td></tr>\n<tr><td>市内配送</td><td>车</td><td>2</td><td>185.80</td><td>371.60</td><td>9%</td><td>33.44</td><td>405.04</td></tr>\n<tr><td>冷链运输</td><td>批</td><td>5</td><td>955.30</td><td>4776.50</td><td>9%</td><td>429.89</td><td>5206.39</td></tr>\n<tr><td>城际运输</td><td>批</td><td>5</td><td>640.60</td><td>3203.00</td><td>9%</td><td>288.27</td><td>3491.27</td></tr>\n<tr><td>干线运输</td><td>吨</td><td>4</td><td>279.20</td><td>1116.80</td><td>9%</td><td>100.51</td><td>1217.31</td></tr>\n</tbody>\n</table>\n\n合计金额：9904.30\n\n合计税额：891.39\n\n价税合计：10795.69\n\n备注：业务批次02-465\n\n业务用途：样品配送\n\n合成数据不具备凭证效力　第1页共1页",
+    "blockCount": 13
+  }
+]

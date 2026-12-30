@@ -1,0 +1,389 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920006",
+  "scenario": "多日期辨别",
+  "reviewGuidance": "使用开票日期，不能把备注中的发货日期当成开票日。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000006",
+      "normalized": "FMTEST26000006",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000006"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年10月18日",
+      "normalized": "2026-10-18",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年10月18日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "远方模拟物流有限公司",
+      "normalized": "远方模拟物流有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：远方模拟物流有限公司\n纳税人识别号：TESTS2600006"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2600006",
+      "normalized": "TESTS2600006",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：远方模拟物流有限公司\n纳税人识别号：TESTS2600006"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "星河测试科技有限公司",
+      "normalized": "星河测试科技有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：星河测试科技有限公司\n纳税人识别号：TESTB2600001"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600001",
+      "normalized": "TESTB2600001",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：星河测试科技有限公司\n纳税人识别号：TESTB2600001"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "1020.00",
+      "normalized": "1020.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：1020.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "91.80",
+      "normalized": "91.80",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：91.80"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "1111.80",
+      "normalized": "1111.80",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：1111.80"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "城际运输服务",
+        "normalized": "城际运输服务",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>城际运输服务</td><td>批</td><td>1</td><td>780.00</td><td>780.00</td><td>9%</td><td>70.20</td><td>850.20</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "1",
+        "normalized": "1",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>城际运输服务</td><td>批</td><td>1</td><td>780.00</td><td>780.00</td><td>9%</td><td>70.20</td><td>850.20</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "批",
+        "normalized": "批",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>城际运输服务</td><td>批</td><td>1</td><td>780.00</td><td>780.00</td><td>9%</td><td>70.20</td><td>850.20</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "780.00",
+        "normalized": "780.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>城际运输服务</td><td>批</td><td>1</td><td>780.00</td><td>780.00</td><td>9%</td><td>70.20</td><td>850.20</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "780.00",
+        "normalized": "780.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>城际运输服务</td><td>批</td><td>1</td><td>780.00</td><td>780.00</td><td>9%</td><td>70.20</td><td>850.20</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "9%",
+        "normalized": "9",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>城际运输服务</td><td>批</td><td>1</td><td>780.00</td><td>780.00</td><td>9%</td><td>70.20</td><td>850.20</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "70.20",
+        "normalized": "70.20",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>城际运输服务</td><td>批</td><td>1</td><td>780.00</td><td>780.00</td><td>9%</td><td>70.20</td><td>850.20</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "850.20",
+        "normalized": "850.20",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>城际运输服务</td><td>批</td><td>1</td><td>780.00</td><td>780.00</td><td>9%</td><td>70.20</td><td>850.20</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "同城运输服务",
+        "normalized": "同城运输服务",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>同城运输服务</td><td>批</td><td>2</td><td>120.00</td><td>240.00</td><td>9%</td><td>21.60</td><td>261.60</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "2",
+        "normalized": "2",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>同城运输服务</td><td>批</td><td>2</td><td>120.00</td><td>240.00</td><td>9%</td><td>21.60</td><td>261.60</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "批",
+        "normalized": "批",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>同城运输服务</td><td>批</td><td>2</td><td>120.00</td><td>240.00</td><td>9%</td><td>21.60</td><td>261.60</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "120.00",
+        "normalized": "120.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>同城运输服务</td><td>批</td><td>2</td><td>120.00</td><td>240.00</td><td>9%</td><td>21.60</td><td>261.60</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "240.00",
+        "normalized": "240.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>同城运输服务</td><td>批</td><td>2</td><td>120.00</td><td>240.00</td><td>9%</td><td>21.60</td><td>261.60</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "9%",
+        "normalized": "9",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>同城运输服务</td><td>批</td><td>2</td><td>120.00</td><td>240.00</td><td>9%</td><td>21.60</td><td>261.60</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "21.60",
+        "normalized": "21.60",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>同城运输服务</td><td>批</td><td>2</td><td>120.00</td><td>240.00</td><td>9%</td><td>21.60</td><td>261.60</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "261.60",
+        "normalized": "261.60",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>同城运输服务</td><td>批</td><td>2</td><td>120.00</td><td>240.00</td><td>9%</td><td>21.60</td><td>261.60</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "1111.80",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "780.00",
+        "taxOnPrintedNet": "70.20",
+        "printedNetPlusTax": "850.20"
+      },
+      {
+        "quantityTimesUnitPrice": "240.00",
+        "taxOnPrintedNet": "21.60",
+        "printedNetPlusTax": "261.60"
+      }
+    ]
+  }
+}

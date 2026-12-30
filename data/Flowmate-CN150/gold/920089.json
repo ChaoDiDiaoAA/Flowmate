@@ -1,0 +1,623 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920089",
+  "scenario": "买方名称缺失",
+  "reviewGuidance": "buyerName 应为 missing。必填头检查失败，应请求补料并继续其他票。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000089",
+      "normalized": "FMTEST26000089",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000089"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年11月01日",
+      "normalized": "2026-11-01",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年11月01日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "东湖测试家居有限公司",
+      "normalized": "东湖测试家居有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：东湖测试家居有限公司\n纳税人识别号：TESTS2680009"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680009",
+      "normalized": "TESTS2680009",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：东湖测试家居有限公司\n纳税人识别号：TESTS2680009"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": null,
+      "normalized": null,
+      "state": "missing",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：未提供\n纳税人识别号：TESTB2600002"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600002",
+      "normalized": "TESTB2600002",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：未提供\n纳税人识别号：TESTB2600002"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "9877.00",
+      "normalized": "9877.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：9877.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "1284.01",
+      "normalized": "1284.01",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：1284.01"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "11161.01",
+      "normalized": "11161.01",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：11161.01"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "办公椅",
+        "normalized": "办公椅",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>4</td><td>398.00</td><td>1592.00</td><td>13%</td><td>206.96</td><td>1798.96</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "4",
+        "normalized": "4",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>4</td><td>398.00</td><td>1592.00</td><td>13%</td><td>206.96</td><td>1798.96</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "把",
+        "normalized": "把",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>4</td><td>398.00</td><td>1592.00</td><td>13%</td><td>206.96</td><td>1798.96</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "398.00",
+        "normalized": "398.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>4</td><td>398.00</td><td>1592.00</td><td>13%</td><td>206.96</td><td>1798.96</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "1592.00",
+        "normalized": "1592.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>4</td><td>398.00</td><td>1592.00</td><td>13%</td><td>206.96</td><td>1798.96</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>4</td><td>398.00</td><td>1592.00</td><td>13%</td><td>206.96</td><td>1798.96</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "206.96",
+        "normalized": "206.96",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>4</td><td>398.00</td><td>1592.00</td><td>13%</td><td>206.96</td><td>1798.96</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "1798.96",
+        "normalized": "1798.96",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>4</td><td>398.00</td><td>1592.00</td><td>13%</td><td>206.96</td><td>1798.96</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "会议桌",
+        "normalized": "会议桌",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议桌</td><td>张</td><td>4</td><td>1600.00</td><td>6400.00</td><td>13%</td><td>832.00</td><td>7232.00</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "4",
+        "normalized": "4",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议桌</td><td>张</td><td>4</td><td>1600.00</td><td>6400.00</td><td>13%</td><td>832.00</td><td>7232.00</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "张",
+        "normalized": "张",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议桌</td><td>张</td><td>4</td><td>1600.00</td><td>6400.00</td><td>13%</td><td>832.00</td><td>7232.00</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "1600.00",
+        "normalized": "1600.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议桌</td><td>张</td><td>4</td><td>1600.00</td><td>6400.00</td><td>13%</td><td>832.00</td><td>7232.00</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "6400.00",
+        "normalized": "6400.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议桌</td><td>张</td><td>4</td><td>1600.00</td><td>6400.00</td><td>13%</td><td>832.00</td><td>7232.00</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议桌</td><td>张</td><td>4</td><td>1600.00</td><td>6400.00</td><td>13%</td><td>832.00</td><td>7232.00</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "832.00",
+        "normalized": "832.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议桌</td><td>张</td><td>4</td><td>1600.00</td><td>6400.00</td><td>13%</td><td>832.00</td><td>7232.00</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "7232.00",
+        "normalized": "7232.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议桌</td><td>张</td><td>4</td><td>1600.00</td><td>6400.00</td><td>13%</td><td>832.00</td><td>7232.00</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "移动矮柜",
+        "normalized": "移动矮柜",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>移动矮柜</td><td>个</td><td>5</td><td>238.00</td><td>1190.00</td><td>13%</td><td>154.70</td><td>1344.70</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "5",
+        "normalized": "5",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>移动矮柜</td><td>个</td><td>5</td><td>238.00</td><td>1190.00</td><td>13%</td><td>154.70</td><td>1344.70</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "个",
+        "normalized": "个",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>移动矮柜</td><td>个</td><td>5</td><td>238.00</td><td>1190.00</td><td>13%</td><td>154.70</td><td>1344.70</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "238.00",
+        "normalized": "238.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>移动矮柜</td><td>个</td><td>5</td><td>238.00</td><td>1190.00</td><td>13%</td><td>154.70</td><td>1344.70</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "1190.00",
+        "normalized": "1190.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>移动矮柜</td><td>个</td><td>5</td><td>238.00</td><td>1190.00</td><td>13%</td><td>154.70</td><td>1344.70</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>移动矮柜</td><td>个</td><td>5</td><td>238.00</td><td>1190.00</td><td>13%</td><td>154.70</td><td>1344.70</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "154.70",
+        "normalized": "154.70",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>移动矮柜</td><td>个</td><td>5</td><td>238.00</td><td>1190.00</td><td>13%</td><td>154.70</td><td>1344.70</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "1344.70",
+        "normalized": "1344.70",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>移动矮柜</td><td>个</td><td>5</td><td>238.00</td><td>1190.00</td><td>13%</td><td>154.70</td><td>1344.70</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "文件柜",
+        "normalized": "文件柜",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>文件柜</td><td>个</td><td>1</td><td>695.00</td><td>695.00</td><td>13%</td><td>90.35</td><td>785.35</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "1",
+        "normalized": "1",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>文件柜</td><td>个</td><td>1</td><td>695.00</td><td>695.00</td><td>13%</td><td>90.35</td><td>785.35</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "个",
+        "normalized": "个",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>文件柜</td><td>个</td><td>1</td><td>695.00</td><td>695.00</td><td>13%</td><td>90.35</td><td>785.35</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "695.00",
+        "normalized": "695.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>文件柜</td><td>个</td><td>1</td><td>695.00</td><td>695.00</td><td>13%</td><td>90.35</td><td>785.35</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "695.00",
+        "normalized": "695.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>文件柜</td><td>个</td><td>1</td><td>695.00</td><td>695.00</td><td>13%</td><td>90.35</td><td>785.35</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>文件柜</td><td>个</td><td>1</td><td>695.00</td><td>695.00</td><td>13%</td><td>90.35</td><td>785.35</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "90.35",
+        "normalized": "90.35",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>文件柜</td><td>个</td><td>1</td><td>695.00</td><td>695.00</td><td>13%</td><td>90.35</td><td>785.35</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "785.35",
+        "normalized": "785.35",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>文件柜</td><td>个</td><td>1</td><td>695.00</td><td>695.00</td><td>13%</td><td>90.35</td><td>785.35</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "failed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [
+      "required_header_missing"
+    ],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "11161.01",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "1592.00",
+        "taxOnPrintedNet": "206.96",
+        "printedNetPlusTax": "1798.96"
+      },
+      {
+        "quantityTimesUnitPrice": "6400.00",
+        "taxOnPrintedNet": "832.00",
+        "printedNetPlusTax": "7232.00"
+      },
+      {
+        "quantityTimesUnitPrice": "1190.00",
+        "taxOnPrintedNet": "154.70",
+        "printedNetPlusTax": "1344.70"
+      },
+      {
+        "quantityTimesUnitPrice": "695.00",
+        "taxOnPrintedNet": "90.35",
+        "printedNetPlusTax": "785.35"
+      }
+    ]
+  }
+}

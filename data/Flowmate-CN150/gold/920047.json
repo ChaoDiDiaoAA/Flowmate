@@ -1,0 +1,505 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920047",
+  "scenario": "物业服务 · 三行",
+  "reviewGuidance": "核对物业服务的 3 条明细，税率 6%，保留票面金额。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000047",
+      "normalized": "FMTEST26000047",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000047"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年07月30日",
+      "normalized": "2026-07-30",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年07月30日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "泽木模拟物业有限公司",
+      "normalized": "泽木模拟物业有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：泽木模拟物业有限公司\n纳税人识别号：TESTS2680012"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680012",
+      "normalized": "TESTS2680012",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：泽木模拟物业有限公司\n纳税人识别号：TESTS2680012"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "远山测试电子有限公司",
+      "normalized": "远山测试电子有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：远山测试电子有限公司\n纳税人识别号：TESTB2600006"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600006",
+      "normalized": "TESTB2600006",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：远山测试电子有限公司\n纳税人识别号：TESTB2600006"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "5466.70",
+      "normalized": "5466.70",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：5466.70"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "328.01",
+      "normalized": "328.01",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：328.01"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "5794.71",
+      "normalized": "5794.71",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：5794.71"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "物业管理",
+        "normalized": "物业管理",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>物业管理</td><td>月</td><td>4</td><td>1260.90</td><td>5043.60</td><td>6%</td><td>302.62</td><td>5346.22</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "4",
+        "normalized": "4",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>物业管理</td><td>月</td><td>4</td><td>1260.90</td><td>5043.60</td><td>6%</td><td>302.62</td><td>5346.22</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "月",
+        "normalized": "月",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>物业管理</td><td>月</td><td>4</td><td>1260.90</td><td>5043.60</td><td>6%</td><td>302.62</td><td>5346.22</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "1260.90",
+        "normalized": "1260.90",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>物业管理</td><td>月</td><td>4</td><td>1260.90</td><td>5043.60</td><td>6%</td><td>302.62</td><td>5346.22</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "5043.60",
+        "normalized": "5043.60",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>物业管理</td><td>月</td><td>4</td><td>1260.90</td><td>5043.60</td><td>6%</td><td>302.62</td><td>5346.22</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>物业管理</td><td>月</td><td>4</td><td>1260.90</td><td>5043.60</td><td>6%</td><td>302.62</td><td>5346.22</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "302.62",
+        "normalized": "302.62",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>物业管理</td><td>月</td><td>4</td><td>1260.90</td><td>5043.60</td><td>6%</td><td>302.62</td><td>5346.22</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "5346.22",
+        "normalized": "5346.22",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>物业管理</td><td>月</td><td>4</td><td>1260.90</td><td>5043.60</td><td>6%</td><td>302.62</td><td>5346.22</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "保洁服务",
+        "normalized": "保洁服务",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>保洁服务</td><td>次</td><td>1</td><td>180.10</td><td>180.10</td><td>6%</td><td>10.81</td><td>190.91</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "1",
+        "normalized": "1",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>保洁服务</td><td>次</td><td>1</td><td>180.10</td><td>180.10</td><td>6%</td><td>10.81</td><td>190.91</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "次",
+        "normalized": "次",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>保洁服务</td><td>次</td><td>1</td><td>180.10</td><td>180.10</td><td>6%</td><td>10.81</td><td>190.91</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "180.10",
+        "normalized": "180.10",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>保洁服务</td><td>次</td><td>1</td><td>180.10</td><td>180.10</td><td>6%</td><td>10.81</td><td>190.91</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "180.10",
+        "normalized": "180.10",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>保洁服务</td><td>次</td><td>1</td><td>180.10</td><td>180.10</td><td>6%</td><td>10.81</td><td>190.91</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>保洁服务</td><td>次</td><td>1</td><td>180.10</td><td>180.10</td><td>6%</td><td>10.81</td><td>190.91</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "10.81",
+        "normalized": "10.81",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>保洁服务</td><td>次</td><td>1</td><td>180.10</td><td>180.10</td><td>6%</td><td>10.81</td><td>190.91</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "190.91",
+        "normalized": "190.91",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>保洁服务</td><td>次</td><td>1</td><td>180.10</td><td>180.10</td><td>6%</td><td>10.81</td><td>190.91</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "设备巡检",
+        "normalized": "设备巡检",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>设备巡检</td><td>次</td><td>1</td><td>243.00</td><td>243.00</td><td>6%</td><td>14.58</td><td>257.58</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "1",
+        "normalized": "1",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>设备巡检</td><td>次</td><td>1</td><td>243.00</td><td>243.00</td><td>6%</td><td>14.58</td><td>257.58</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "次",
+        "normalized": "次",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>设备巡检</td><td>次</td><td>1</td><td>243.00</td><td>243.00</td><td>6%</td><td>14.58</td><td>257.58</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "243.00",
+        "normalized": "243.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>设备巡检</td><td>次</td><td>1</td><td>243.00</td><td>243.00</td><td>6%</td><td>14.58</td><td>257.58</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "243.00",
+        "normalized": "243.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>设备巡检</td><td>次</td><td>1</td><td>243.00</td><td>243.00</td><td>6%</td><td>14.58</td><td>257.58</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>设备巡检</td><td>次</td><td>1</td><td>243.00</td><td>243.00</td><td>6%</td><td>14.58</td><td>257.58</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "14.58",
+        "normalized": "14.58",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>设备巡检</td><td>次</td><td>1</td><td>243.00</td><td>243.00</td><td>6%</td><td>14.58</td><td>257.58</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "257.58",
+        "normalized": "257.58",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>设备巡检</td><td>次</td><td>1</td><td>243.00</td><td>243.00</td><td>6%</td><td>14.58</td><td>257.58</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "5794.71",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "5043.60",
+        "taxOnPrintedNet": "302.62",
+        "printedNetPlusTax": "5346.22"
+      },
+      {
+        "quantityTimesUnitPrice": "180.10",
+        "taxOnPrintedNet": "10.81",
+        "printedNetPlusTax": "190.91"
+      },
+      {
+        "quantityTimesUnitPrice": "243.00",
+        "taxOnPrintedNet": "14.58",
+        "printedNetPlusTax": "257.58"
+      }
+    ]
+  }
+}

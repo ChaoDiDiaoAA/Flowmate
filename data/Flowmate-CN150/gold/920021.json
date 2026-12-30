@@ -1,0 +1,273 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920021",
+  "scenario": "办公用品 · 单行",
+  "reviewGuidance": "核对办公用品的 1 条明细，税率 13%，保留票面金额。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000021",
+      "normalized": "FMTEST26000021",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000021"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年03月20日",
+      "normalized": "2026-03-20",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年03月20日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "晨星测试商贸有限公司",
+      "normalized": "晨星测试商贸有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：晨星测试商贸有限公司\n纳税人识别号：TESTS2680001"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680001",
+      "normalized": "TESTS2680001",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：晨星测试商贸有限公司\n纳税人识别号：TESTS2680001"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "墨池测试文教有限公司",
+      "normalized": "墨池测试文教有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：墨池测试文教有限公司\n纳税人识别号：TESTB2600008"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600008",
+      "normalized": "TESTB2600008",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：墨池测试文教有限公司\n纳税人识别号：TESTB2600008"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "178.80",
+      "normalized": "178.80",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：178.80"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "23.24",
+      "normalized": "23.24",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：23.24"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "202.04",
+      "normalized": "202.04",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：202.04"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "收纳箱",
+        "normalized": "收纳箱",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>收纳箱</td><td>个</td><td>4</td><td>44.70</td><td>178.80</td><td>13%</td><td>23.24</td><td>202.04</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "4",
+        "normalized": "4",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>收纳箱</td><td>个</td><td>4</td><td>44.70</td><td>178.80</td><td>13%</td><td>23.24</td><td>202.04</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "个",
+        "normalized": "个",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>收纳箱</td><td>个</td><td>4</td><td>44.70</td><td>178.80</td><td>13%</td><td>23.24</td><td>202.04</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "44.70",
+        "normalized": "44.70",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>收纳箱</td><td>个</td><td>4</td><td>44.70</td><td>178.80</td><td>13%</td><td>23.24</td><td>202.04</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "178.80",
+        "normalized": "178.80",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>收纳箱</td><td>个</td><td>4</td><td>44.70</td><td>178.80</td><td>13%</td><td>23.24</td><td>202.04</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>收纳箱</td><td>个</td><td>4</td><td>44.70</td><td>178.80</td><td>13%</td><td>23.24</td><td>202.04</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "23.24",
+        "normalized": "23.24",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>收纳箱</td><td>个</td><td>4</td><td>44.70</td><td>178.80</td><td>13%</td><td>23.24</td><td>202.04</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "202.04",
+        "normalized": "202.04",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>收纳箱</td><td>个</td><td>4</td><td>44.70</td><td>178.80</td><td>13%</td><td>23.24</td><td>202.04</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "202.04",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "178.80",
+        "taxOnPrintedNet": "23.24",
+        "printedNetPlusTax": "202.04"
+      }
+    ]
+  }
+}

@@ -1,0 +1,621 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920062",
+  "scenario": "混合税率 · 2",
+  "reviewGuidance": "设备和服务分别按 13% 与 6% 核算，按行加总税额。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000062",
+      "normalized": "FMTEST26000062",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000062"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年06月05日",
+      "normalized": "2026-06-05",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年06月05日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "森原测试系统集成有限公司",
+      "normalized": "森原测试系统集成有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：森原测试系统集成有限公司\n纳税人识别号：TESTS2680016"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680016",
+      "normalized": "TESTS2680016",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：森原测试系统集成有限公司\n纳税人识别号：TESTS2680016"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "远山测试电子有限公司",
+      "normalized": "远山测试电子有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：远山测试电子有限公司\n纳税人识别号：TESTB2600006"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600006",
+      "normalized": "TESTB2600006",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：远山测试电子有限公司\n纳税人识别号：TESTB2600006"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "6218.50",
+      "normalized": "6218.50",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：6218.50"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "480.81",
+      "normalized": "480.81",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：480.81"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "6699.31",
+      "normalized": "6699.31",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：6699.31"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "网络设备",
+        "normalized": "网络设备",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>网络设备</td><td>台</td><td>1</td><td>1480.00</td><td>1480.00</td><td>13%</td><td>192.40</td><td>1672.40</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "1",
+        "normalized": "1",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>网络设备</td><td>台</td><td>1</td><td>1480.00</td><td>1480.00</td><td>13%</td><td>192.40</td><td>1672.40</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "台",
+        "normalized": "台",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>网络设备</td><td>台</td><td>1</td><td>1480.00</td><td>1480.00</td><td>13%</td><td>192.40</td><td>1672.40</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "1480.00",
+        "normalized": "1480.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>网络设备</td><td>台</td><td>1</td><td>1480.00</td><td>1480.00</td><td>13%</td><td>192.40</td><td>1672.40</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "1480.00",
+        "normalized": "1480.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>网络设备</td><td>台</td><td>1</td><td>1480.00</td><td>1480.00</td><td>13%</td><td>192.40</td><td>1672.40</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>网络设备</td><td>台</td><td>1</td><td>1480.00</td><td>1480.00</td><td>13%</td><td>192.40</td><td>1672.40</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "192.40",
+        "normalized": "192.40",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>网络设备</td><td>台</td><td>1</td><td>1480.00</td><td>1480.00</td><td>13%</td><td>192.40</td><td>1672.40</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "1672.40",
+        "normalized": "1672.40",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>网络设备</td><td>台</td><td>1</td><td>1480.00</td><td>1480.00</td><td>13%</td><td>192.40</td><td>1672.40</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "安装调试服务",
+        "normalized": "安装调试服务",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>安装调试服务</td><td>次</td><td>7</td><td>280.00</td><td>1960.00</td><td>6%</td><td>117.60</td><td>2077.60</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "7",
+        "normalized": "7",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>安装调试服务</td><td>次</td><td>7</td><td>280.00</td><td>1960.00</td><td>6%</td><td>117.60</td><td>2077.60</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "次",
+        "normalized": "次",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>安装调试服务</td><td>次</td><td>7</td><td>280.00</td><td>1960.00</td><td>6%</td><td>117.60</td><td>2077.60</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "280.00",
+        "normalized": "280.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>安装调试服务</td><td>次</td><td>7</td><td>280.00</td><td>1960.00</td><td>6%</td><td>117.60</td><td>2077.60</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "1960.00",
+        "normalized": "1960.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>安装调试服务</td><td>次</td><td>7</td><td>280.00</td><td>1960.00</td><td>6%</td><td>117.60</td><td>2077.60</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>安装调试服务</td><td>次</td><td>7</td><td>280.00</td><td>1960.00</td><td>6%</td><td>117.60</td><td>2077.60</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "117.60",
+        "normalized": "117.60",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>安装调试服务</td><td>次</td><td>7</td><td>280.00</td><td>1960.00</td><td>6%</td><td>117.60</td><td>2077.60</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "2077.60",
+        "normalized": "2077.60",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>安装调试服务</td><td>次</td><td>7</td><td>280.00</td><td>1960.00</td><td>6%</td><td>117.60</td><td>2077.60</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "连接线",
+        "normalized": "连接线",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>连接线</td><td>条</td><td>3</td><td>19.50</td><td>58.50</td><td>13%</td><td>7.61</td><td>66.11</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "3",
+        "normalized": "3",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>连接线</td><td>条</td><td>3</td><td>19.50</td><td>58.50</td><td>13%</td><td>7.61</td><td>66.11</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "条",
+        "normalized": "条",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>连接线</td><td>条</td><td>3</td><td>19.50</td><td>58.50</td><td>13%</td><td>7.61</td><td>66.11</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "19.50",
+        "normalized": "19.50",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>连接线</td><td>条</td><td>3</td><td>19.50</td><td>58.50</td><td>13%</td><td>7.61</td><td>66.11</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "58.50",
+        "normalized": "58.50",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>连接线</td><td>条</td><td>3</td><td>19.50</td><td>58.50</td><td>13%</td><td>7.61</td><td>66.11</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>连接线</td><td>条</td><td>3</td><td>19.50</td><td>58.50</td><td>13%</td><td>7.61</td><td>66.11</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "7.61",
+        "normalized": "7.61",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>连接线</td><td>条</td><td>3</td><td>19.50</td><td>58.50</td><td>13%</td><td>7.61</td><td>66.11</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "66.11",
+        "normalized": "66.11",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>连接线</td><td>条</td><td>3</td><td>19.50</td><td>58.50</td><td>13%</td><td>7.61</td><td>66.11</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "技术支持服务",
+        "normalized": "技术支持服务",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>技术支持服务</td><td>月</td><td>8</td><td>340.00</td><td>2720.00</td><td>6%</td><td>163.20</td><td>2883.20</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "8",
+        "normalized": "8",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>技术支持服务</td><td>月</td><td>8</td><td>340.00</td><td>2720.00</td><td>6%</td><td>163.20</td><td>2883.20</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "月",
+        "normalized": "月",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>技术支持服务</td><td>月</td><td>8</td><td>340.00</td><td>2720.00</td><td>6%</td><td>163.20</td><td>2883.20</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "340.00",
+        "normalized": "340.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>技术支持服务</td><td>月</td><td>8</td><td>340.00</td><td>2720.00</td><td>6%</td><td>163.20</td><td>2883.20</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "2720.00",
+        "normalized": "2720.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>技术支持服务</td><td>月</td><td>8</td><td>340.00</td><td>2720.00</td><td>6%</td><td>163.20</td><td>2883.20</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>技术支持服务</td><td>月</td><td>8</td><td>340.00</td><td>2720.00</td><td>6%</td><td>163.20</td><td>2883.20</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "163.20",
+        "normalized": "163.20",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>技术支持服务</td><td>月</td><td>8</td><td>340.00</td><td>2720.00</td><td>6%</td><td>163.20</td><td>2883.20</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "2883.20",
+        "normalized": "2883.20",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>技术支持服务</td><td>月</td><td>8</td><td>340.00</td><td>2720.00</td><td>6%</td><td>163.20</td><td>2883.20</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "6699.31",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "1480.00",
+        "taxOnPrintedNet": "192.40",
+        "printedNetPlusTax": "1672.40"
+      },
+      {
+        "quantityTimesUnitPrice": "1960.00",
+        "taxOnPrintedNet": "117.60",
+        "printedNetPlusTax": "2077.60"
+      },
+      {
+        "quantityTimesUnitPrice": "58.50",
+        "taxOnPrintedNet": "7.61",
+        "printedNetPlusTax": "66.11"
+      },
+      {
+        "quantityTimesUnitPrice": "2720.00",
+        "taxOnPrintedNet": "163.20",
+        "printedNetPlusTax": "2883.20"
+      }
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+[
+  {
+    "pageNumber": 1,
+    "text": "测试样票　电子发票（普通发票）　仅供测试不可报销\n\n发票号码：FMTEST26000088\n\n开票日期：2026-10-15\n\n币种：CNY\n\n购买方\n名称：未提供\n纳税人识别号：TESTB2600004\n\n销售方\n名称：石泉模拟会务有限公司\n纳税人识别号：TESTS2680008\n\n<table>\n<thead><tr><th>项目名称</th><th>单位</th><th>数量</th><th>单价</th><th>不含税金额</th><th>税率</th><th>税额</th><th>含税金额</th></tr></thead>\n<tbody>\n<tr><td>活动策划</td><td>场</td><td>3</td><td>950.00</td><td>2,850.00</td><td>6%</td><td>171.00</td><td>3,021.00</td></tr>\n<tr><td>现场摄影</td><td>小时</td><td>8</td><td>220.00</td><td>1,760.00</td><td>6%</td><td>105.60</td><td>1,865.60</td></tr>\n<tr><td>展台布置</td><td>次</td><td>8</td><td>560.00</td><td>4,480.00</td><td>6%</td><td>268.80</td><td>4,748.80</td></tr>\n</tbody>\n</table>\n\n合计金额：9,090.00\n\n合计税额：545.40\n\n价税合计：9,635.40\n\n备注：业务批次 10-696\n\n业务用途：技术沙龙\n\n合成数据不具备凭证效力　第1页共1页",
+    "blockCount": 13
+  }
+]

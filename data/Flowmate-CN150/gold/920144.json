@@ -1,0 +1,273 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920144",
+  "scenario": "冲销 · 电脑配件",
+  "reviewGuidance": "负数数量、金额与税额必须保留符号，行核算通过，OA 票面校验拒绝。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000144",
+      "normalized": "FMTEST26000144",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000144"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年11月06日",
+      "normalized": "2026-11-06",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年11月06日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "北林测试电子有限公司",
+      "normalized": "北林测试电子有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：北林测试电子有限公司\n纳税人识别号：TESTS2680004"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680004",
+      "normalized": "TESTS2680004",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：北林测试电子有限公司\n纳税人识别号：TESTS2680004"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "青禾模拟商贸有限公司",
+      "normalized": "青禾模拟商贸有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：青禾模拟商贸有限公司\n纳税人识别号：TESTB2600002"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600002",
+      "normalized": "TESTB2600002",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：青禾模拟商贸有限公司\n纳税人识别号：TESTB2600002"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "-930.00",
+      "normalized": "-930.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：-930.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "-120.90",
+      "normalized": "-120.90",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：-120.90"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "-1,050.90",
+      "normalized": "-1050.90",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：-1,050.90"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "内存条",
+        "normalized": "内存条",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>内存条</td><td>条</td><td>-3</td><td>310.00</td><td>-930.00</td><td>13%</td><td>-120.90</td><td>-1,050.90</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "-3",
+        "normalized": "-3",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>内存条</td><td>条</td><td>-3</td><td>310.00</td><td>-930.00</td><td>13%</td><td>-120.90</td><td>-1,050.90</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "条",
+        "normalized": "条",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>内存条</td><td>条</td><td>-3</td><td>310.00</td><td>-930.00</td><td>13%</td><td>-120.90</td><td>-1,050.90</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "310.00",
+        "normalized": "310.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>内存条</td><td>条</td><td>-3</td><td>310.00</td><td>-930.00</td><td>13%</td><td>-120.90</td><td>-1,050.90</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "-930.00",
+        "normalized": "-930.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>内存条</td><td>条</td><td>-3</td><td>310.00</td><td>-930.00</td><td>13%</td><td>-120.90</td><td>-1,050.90</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>内存条</td><td>条</td><td>-3</td><td>310.00</td><td>-930.00</td><td>13%</td><td>-120.90</td><td>-1,050.90</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "-120.90",
+        "normalized": "-120.90",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>内存条</td><td>条</td><td>-3</td><td>310.00</td><td>-930.00</td><td>13%</td><td>-120.90</td><td>-1,050.90</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "-1,050.90",
+        "normalized": "-1050.90",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>内存条</td><td>条</td><td>-3</td><td>310.00</td><td>-930.00</td><td>13%</td><td>-120.90</td><td>-1,050.90</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "reject",
+    "headerNetPlusTax": "-1050.90",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "-930.00",
+        "taxOnPrintedNet": "-120.90",
+        "printedNetPlusTax": "-1050.90"
+      }
+    ]
+  }
+}

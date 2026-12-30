@@ -1,0 +1,273 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920027",
+  "scenario": "工作用餐 · 单行",
+  "reviewGuidance": "核对工作用餐的 1 条明细，税率 6%，保留票面金额。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000027",
+      "normalized": "FMTEST26000027",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000027"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年06月30日",
+      "normalized": "2026-06-30",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年06月30日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "谷雨测试餐饮有限公司",
+      "normalized": "谷雨测试餐饮有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：谷雨测试餐饮有限公司\n纳税人识别号：TESTS2680007"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680007",
+      "normalized": "TESTS2680007",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：谷雨测试餐饮有限公司\n纳税人识别号：TESTS2680007"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "远山测试电子有限公司",
+      "normalized": "远山测试电子有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：远山测试电子有限公司\n纳税人识别号：TESTB2600006"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600006",
+      "normalized": "TESTB2600006",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：远山测试电子有限公司\n纳税人识别号：TESTB2600006"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "179.80",
+      "normalized": "179.80",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：179.80"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "10.79",
+      "normalized": "10.79",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：10.79"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "190.59",
+      "normalized": "190.59",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：190.59"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "会议套餐",
+        "normalized": "会议套餐",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议套餐</td><td>份</td><td>2</td><td>89.90</td><td>179.80</td><td>6%</td><td>10.79</td><td>190.59</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "2",
+        "normalized": "2",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议套餐</td><td>份</td><td>2</td><td>89.90</td><td>179.80</td><td>6%</td><td>10.79</td><td>190.59</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "份",
+        "normalized": "份",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议套餐</td><td>份</td><td>2</td><td>89.90</td><td>179.80</td><td>6%</td><td>10.79</td><td>190.59</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "89.90",
+        "normalized": "89.90",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议套餐</td><td>份</td><td>2</td><td>89.90</td><td>179.80</td><td>6%</td><td>10.79</td><td>190.59</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "179.80",
+        "normalized": "179.80",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议套餐</td><td>份</td><td>2</td><td>89.90</td><td>179.80</td><td>6%</td><td>10.79</td><td>190.59</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议套餐</td><td>份</td><td>2</td><td>89.90</td><td>179.80</td><td>6%</td><td>10.79</td><td>190.59</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "10.79",
+        "normalized": "10.79",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议套餐</td><td>份</td><td>2</td><td>89.90</td><td>179.80</td><td>6%</td><td>10.79</td><td>190.59</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "190.59",
+        "normalized": "190.59",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议套餐</td><td>份</td><td>2</td><td>89.90</td><td>179.80</td><td>6%</td><td>10.79</td><td>190.59</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "190.59",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "179.80",
+        "taxOnPrintedNet": "10.79",
+        "printedNetPlusTax": "190.59"
+      }
+    ]
+  }
+}

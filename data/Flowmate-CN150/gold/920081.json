@@ -1,0 +1,389 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920081",
+  "scenario": "买方税号缺失",
+  "reviewGuidance": "buyerTaxId 应为 missing。六项必填票头不受影响，禁止跨票补值。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000081",
+      "normalized": "FMTEST26000081",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000081"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年06月18日",
+      "normalized": "2026-06-18",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年06月18日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "晨星测试商贸有限公司",
+      "normalized": "晨星测试商贸有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：晨星测试商贸有限公司\n纳税人识别号：TESTS2680001"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680001",
+      "normalized": "TESTS2680001",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：晨星测试商贸有限公司\n纳税人识别号：TESTS2680001"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "墨池测试文教有限公司",
+      "normalized": "墨池测试文教有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：墨池测试文教有限公司\n纳税人识别号：未提供"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": null,
+      "normalized": null,
+      "state": "missing",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：墨池测试文教有限公司\n纳税人识别号：未提供"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "621.00",
+      "normalized": "621.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：621.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "80.73",
+      "normalized": "80.73",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：80.73"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "701.73",
+      "normalized": "701.73",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：701.73"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "中性笔",
+        "normalized": "中性笔",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>中性笔</td><td>盒</td><td>9</td><td>24.00</td><td>216.00</td><td>13%</td><td>28.08</td><td>244.08</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "9",
+        "normalized": "9",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>中性笔</td><td>盒</td><td>9</td><td>24.00</td><td>216.00</td><td>13%</td><td>28.08</td><td>244.08</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "盒",
+        "normalized": "盒",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>中性笔</td><td>盒</td><td>9</td><td>24.00</td><td>216.00</td><td>13%</td><td>28.08</td><td>244.08</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "24.00",
+        "normalized": "24.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>中性笔</td><td>盒</td><td>9</td><td>24.00</td><td>216.00</td><td>13%</td><td>28.08</td><td>244.08</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "216.00",
+        "normalized": "216.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>中性笔</td><td>盒</td><td>9</td><td>24.00</td><td>216.00</td><td>13%</td><td>28.08</td><td>244.08</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>中性笔</td><td>盒</td><td>9</td><td>24.00</td><td>216.00</td><td>13%</td><td>28.08</td><td>244.08</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "28.08",
+        "normalized": "28.08",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>中性笔</td><td>盒</td><td>9</td><td>24.00</td><td>216.00</td><td>13%</td><td>28.08</td><td>244.08</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "244.08",
+        "normalized": "244.08",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>中性笔</td><td>盒</td><td>9</td><td>24.00</td><td>216.00</td><td>13%</td><td>28.08</td><td>244.08</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "订书机",
+        "normalized": "订书机",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>订书机</td><td>台</td><td>9</td><td>45.00</td><td>405.00</td><td>13%</td><td>52.65</td><td>457.65</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "9",
+        "normalized": "9",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>订书机</td><td>台</td><td>9</td><td>45.00</td><td>405.00</td><td>13%</td><td>52.65</td><td>457.65</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "台",
+        "normalized": "台",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>订书机</td><td>台</td><td>9</td><td>45.00</td><td>405.00</td><td>13%</td><td>52.65</td><td>457.65</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "45.00",
+        "normalized": "45.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>订书机</td><td>台</td><td>9</td><td>45.00</td><td>405.00</td><td>13%</td><td>52.65</td><td>457.65</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "405.00",
+        "normalized": "405.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>订书机</td><td>台</td><td>9</td><td>45.00</td><td>405.00</td><td>13%</td><td>52.65</td><td>457.65</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>订书机</td><td>台</td><td>9</td><td>45.00</td><td>405.00</td><td>13%</td><td>52.65</td><td>457.65</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "52.65",
+        "normalized": "52.65",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>订书机</td><td>台</td><td>9</td><td>45.00</td><td>405.00</td><td>13%</td><td>52.65</td><td>457.65</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "457.65",
+        "normalized": "457.65",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>订书机</td><td>台</td><td>9</td><td>45.00</td><td>405.00</td><td>13%</td><td>52.65</td><td>457.65</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "701.73",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "216.00",
+        "taxOnPrintedNet": "28.08",
+        "printedNetPlusTax": "244.08"
+      },
+      {
+        "quantityTimesUnitPrice": "405.00",
+        "taxOnPrintedNet": "52.65",
+        "printedNetPlusTax": "457.65"
+      }
+    ]
+  }
+}

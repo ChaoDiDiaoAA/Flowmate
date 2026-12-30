@@ -1,0 +1,7 @@
+[
+  {
+    "pageNumber": 1,
+    "text": "测试样票　电子发票（普通发票）　仅供测试不可报销\n\n发票号码：FMTEST26000029\n\n开票日期：2026年08月03日\n\n币种：CNY\n\n购买方\n名称：青禾模拟商贸有限公司\n纳税人识别号：TESTB2600002\n\n销售方\n名称：东湖测试家居有限公司\n纳税人识别号：TESTS2680009\n\n<table>\n<thead><tr><th>项目名称</th><th>单位</th><th>数量</th><th>单价</th><th>不含税金额</th><th>税率</th><th>税额</th><th>含税金额</th></tr></thead>\n<tbody>\n<tr><td>移动矮柜</td><td>个</td><td>5</td><td>239.40</td><td>1197.00</td><td>13%</td><td>155.61</td><td>1352.61</td></tr>\n<tr><td>书架</td><td>个</td><td>1</td><td>684.90</td><td>684.90</td><td>13%</td><td>89.04</td><td>773.94</td></tr>\n<tr><td>升降桌</td><td>张</td><td>1</td><td>1255.80</td><td>1255.80</td><td>13%</td><td>163.25</td><td>1419.05</td></tr>\n</tbody>\n</table>\n\n合计金额：3137.70\n\n合计税额：407.90\n\n价税合计：3545.60\n\n备注：业务批次08-283\n\n业务用途：工位扩充\n\n合成数据不具备凭证效力　第1页共1页",
+    "blockCount": 13
+  }
+]

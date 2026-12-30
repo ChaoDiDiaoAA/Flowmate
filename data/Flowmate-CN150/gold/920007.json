@@ -1,0 +1,389 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920007",
+  "scenario": "购销方顺序",
+  "reviewGuidance": "左栏为销售方，依据标题分辨购销方，检查两方税号。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000007",
+      "normalized": "FMTEST26000007",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000007"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年10月21日",
+      "normalized": "2026-10-21",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年10月21日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "恒星测试会展有限公司",
+      "normalized": "恒星测试会展有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "销售方\n名称：恒星测试会展有限公司\n纳税人识别号：TESTS2600007"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2600007",
+      "normalized": "TESTS2600007",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "销售方\n名称：恒星测试会展有限公司\n纳税人识别号：TESTS2600007"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "松林测试文化有限公司",
+      "normalized": "松林测试文化有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "购买方\n名称：松林测试文化有限公司\n纳税人识别号：TESTB2600003"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600003",
+      "normalized": "TESTB2600003",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "购买方\n名称：松林测试文化有限公司\n纳税人识别号：TESTB2600003"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "4100.00",
+      "normalized": "4100.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：4100.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "246.00",
+      "normalized": "246.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：246.00"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "4346.00",
+      "normalized": "4346.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：4346.00"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "会议场地服务",
+        "normalized": "会议场地服务",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议场地服务</td><td>天</td><td>2</td><td>1800.00</td><td>3600.00</td><td>6%</td><td>216.00</td><td>3816.00</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "2",
+        "normalized": "2",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议场地服务</td><td>天</td><td>2</td><td>1800.00</td><td>3600.00</td><td>6%</td><td>216.00</td><td>3816.00</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "天",
+        "normalized": "天",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议场地服务</td><td>天</td><td>2</td><td>1800.00</td><td>3600.00</td><td>6%</td><td>216.00</td><td>3816.00</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "1800.00",
+        "normalized": "1800.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议场地服务</td><td>天</td><td>2</td><td>1800.00</td><td>3600.00</td><td>6%</td><td>216.00</td><td>3816.00</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "3600.00",
+        "normalized": "3600.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议场地服务</td><td>天</td><td>2</td><td>1800.00</td><td>3600.00</td><td>6%</td><td>216.00</td><td>3816.00</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议场地服务</td><td>天</td><td>2</td><td>1800.00</td><td>3600.00</td><td>6%</td><td>216.00</td><td>3816.00</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "216.00",
+        "normalized": "216.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议场地服务</td><td>天</td><td>2</td><td>1800.00</td><td>3600.00</td><td>6%</td><td>216.00</td><td>3816.00</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "3816.00",
+        "normalized": "3816.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会议场地服务</td><td>天</td><td>2</td><td>1800.00</td><td>3600.00</td><td>6%</td><td>216.00</td><td>3816.00</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "会务服务",
+        "normalized": "会务服务",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会务服务</td><td>次</td><td>1</td><td>500.00</td><td>500.00</td><td>6%</td><td>30.00</td><td>530.00</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "1",
+        "normalized": "1",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会务服务</td><td>次</td><td>1</td><td>500.00</td><td>500.00</td><td>6%</td><td>30.00</td><td>530.00</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "次",
+        "normalized": "次",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会务服务</td><td>次</td><td>1</td><td>500.00</td><td>500.00</td><td>6%</td><td>30.00</td><td>530.00</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "500.00",
+        "normalized": "500.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会务服务</td><td>次</td><td>1</td><td>500.00</td><td>500.00</td><td>6%</td><td>30.00</td><td>530.00</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "500.00",
+        "normalized": "500.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会务服务</td><td>次</td><td>1</td><td>500.00</td><td>500.00</td><td>6%</td><td>30.00</td><td>530.00</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会务服务</td><td>次</td><td>1</td><td>500.00</td><td>500.00</td><td>6%</td><td>30.00</td><td>530.00</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "30.00",
+        "normalized": "30.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会务服务</td><td>次</td><td>1</td><td>500.00</td><td>500.00</td><td>6%</td><td>30.00</td><td>530.00</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "530.00",
+        "normalized": "530.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>会务服务</td><td>次</td><td>1</td><td>500.00</td><td>500.00</td><td>6%</td><td>30.00</td><td>530.00</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "4346.00",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "3600.00",
+        "taxOnPrintedNet": "216.00",
+        "printedNetPlusTax": "3816.00"
+      },
+      {
+        "quantityTimesUnitPrice": "500.00",
+        "taxOnPrintedNet": "30.00",
+        "printedNetPlusTax": "530.00"
+      }
+    ]
+  }
+}

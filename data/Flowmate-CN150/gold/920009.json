@@ -1,0 +1,273 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920009",
+  "scenario": "购买方税号缺失",
+  "reviewGuidance": "buyerTaxId 为 missing，不能从其他票补值。六项必填头字段仍可通过。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000009",
+      "normalized": "FMTEST26000009",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000009"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年11月06日",
+      "normalized": "2026-11-06",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年11月06日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "澄海测试商贸有限公司",
+      "normalized": "澄海测试商贸有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：澄海测试商贸有限公司\n纳税人识别号：TESTS2600009"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2600009",
+      "normalized": "TESTS2600009",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：澄海测试商贸有限公司\n纳税人识别号：TESTS2600009"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "星河测试科技有限公司",
+      "normalized": "星河测试科技有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：星河测试科技有限公司\n纳税人识别号：未提供"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": null,
+      "normalized": null,
+      "state": "missing",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：星河测试科技有限公司\n纳税人识别号：未提供"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "450.00",
+      "normalized": "450.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：450.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "58.50",
+      "normalized": "58.50",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：58.50"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "508.50",
+      "normalized": "508.50",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：508.50"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "防护手套",
+        "normalized": "防护手套",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>防护手套</td><td>盒</td><td>10</td><td>45.00</td><td>450.00</td><td>13%</td><td>58.50</td><td>508.50</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "10",
+        "normalized": "10",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>防护手套</td><td>盒</td><td>10</td><td>45.00</td><td>450.00</td><td>13%</td><td>58.50</td><td>508.50</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "盒",
+        "normalized": "盒",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>防护手套</td><td>盒</td><td>10</td><td>45.00</td><td>450.00</td><td>13%</td><td>58.50</td><td>508.50</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "45.00",
+        "normalized": "45.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>防护手套</td><td>盒</td><td>10</td><td>45.00</td><td>450.00</td><td>13%</td><td>58.50</td><td>508.50</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "450.00",
+        "normalized": "450.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>防护手套</td><td>盒</td><td>10</td><td>45.00</td><td>450.00</td><td>13%</td><td>58.50</td><td>508.50</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>防护手套</td><td>盒</td><td>10</td><td>45.00</td><td>450.00</td><td>13%</td><td>58.50</td><td>508.50</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "58.50",
+        "normalized": "58.50",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>防护手套</td><td>盒</td><td>10</td><td>45.00</td><td>450.00</td><td>13%</td><td>58.50</td><td>508.50</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "508.50",
+        "normalized": "508.50",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>防护手套</td><td>盒</td><td>10</td><td>45.00</td><td>450.00</td><td>13%</td><td>58.50</td><td>508.50</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "508.50",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "450.00",
+        "taxOnPrintedNet": "58.50",
+        "printedNetPlusTax": "508.50"
+      }
+    ]
+  }
+}

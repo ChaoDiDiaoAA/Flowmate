@@ -1,0 +1,621 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920054",
+  "scenario": "电脑配件 · 多行",
+  "reviewGuidance": "应完整提取 4 行，最后一项为固态硬盘，避免漏读或重复计算。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000054",
+      "normalized": "FMTEST26000054",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000054"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年11月26日",
+      "normalized": "2026-11-26",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年11月26日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "北林测试电子有限公司",
+      "normalized": "北林测试电子有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：北林测试电子有限公司\n纳税人识别号：TESTS2680004"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680004",
+      "normalized": "TESTS2680004",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：北林测试电子有限公司\n纳税人识别号：TESTS2680004"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "青禾模拟商贸有限公司",
+      "normalized": "青禾模拟商贸有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：青禾模拟商贸有限公司\n纳税人识别号：TESTB2600002"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600002",
+      "normalized": "TESTB2600002",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：青禾模拟商贸有限公司\n纳税人识别号：TESTB2600002"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "5892.90",
+      "normalized": "5892.90",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：5892.90"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "766.08",
+      "normalized": "766.08",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：766.08"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "6658.98",
+      "normalized": "6658.98",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：6658.98"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "键盘",
+        "normalized": "键盘",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>键盘</td><td>个</td><td>9</td><td>131.60</td><td>1184.40</td><td>13%</td><td>153.97</td><td>1338.37</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "9",
+        "normalized": "9",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>键盘</td><td>个</td><td>9</td><td>131.60</td><td>1184.40</td><td>13%</td><td>153.97</td><td>1338.37</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "个",
+        "normalized": "个",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>键盘</td><td>个</td><td>9</td><td>131.60</td><td>1184.40</td><td>13%</td><td>153.97</td><td>1338.37</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "131.60",
+        "normalized": "131.60",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>键盘</td><td>个</td><td>9</td><td>131.60</td><td>1184.40</td><td>13%</td><td>153.97</td><td>1338.37</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "1184.40",
+        "normalized": "1184.40",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>键盘</td><td>个</td><td>9</td><td>131.60</td><td>1184.40</td><td>13%</td><td>153.97</td><td>1338.37</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>键盘</td><td>个</td><td>9</td><td>131.60</td><td>1184.40</td><td>13%</td><td>153.97</td><td>1338.37</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "153.97",
+        "normalized": "153.97",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>键盘</td><td>个</td><td>9</td><td>131.60</td><td>1184.40</td><td>13%</td><td>153.97</td><td>1338.37</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "1338.37",
+        "normalized": "1338.37",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>键盘</td><td>个</td><td>9</td><td>131.60</td><td>1184.40</td><td>13%</td><td>153.97</td><td>1338.37</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "扩展坞",
+        "normalized": "扩展坞",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>扩展坞</td><td>个</td><td>6</td><td>215.30</td><td>1291.80</td><td>13%</td><td>167.93</td><td>1459.73</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "6",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>扩展坞</td><td>个</td><td>6</td><td>215.30</td><td>1291.80</td><td>13%</td><td>167.93</td><td>1459.73</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "个",
+        "normalized": "个",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>扩展坞</td><td>个</td><td>6</td><td>215.30</td><td>1291.80</td><td>13%</td><td>167.93</td><td>1459.73</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "215.30",
+        "normalized": "215.30",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>扩展坞</td><td>个</td><td>6</td><td>215.30</td><td>1291.80</td><td>13%</td><td>167.93</td><td>1459.73</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "1291.80",
+        "normalized": "1291.80",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>扩展坞</td><td>个</td><td>6</td><td>215.30</td><td>1291.80</td><td>13%</td><td>167.93</td><td>1459.73</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>扩展坞</td><td>个</td><td>6</td><td>215.30</td><td>1291.80</td><td>13%</td><td>167.93</td><td>1459.73</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "167.93",
+        "normalized": "167.93",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>扩展坞</td><td>个</td><td>6</td><td>215.30</td><td>1291.80</td><td>13%</td><td>167.93</td><td>1459.73</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "1459.73",
+        "normalized": "1459.73",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>扩展坞</td><td>个</td><td>6</td><td>215.30</td><td>1291.80</td><td>13%</td><td>167.93</td><td>1459.73</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "无线鼠标",
+        "normalized": "无线鼠标",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>无线鼠标</td><td>个</td><td>4</td><td>77.30</td><td>309.20</td><td>13%</td><td>40.20</td><td>349.40</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "4",
+        "normalized": "4",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>无线鼠标</td><td>个</td><td>4</td><td>77.30</td><td>309.20</td><td>13%</td><td>40.20</td><td>349.40</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "个",
+        "normalized": "个",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>无线鼠标</td><td>个</td><td>4</td><td>77.30</td><td>309.20</td><td>13%</td><td>40.20</td><td>349.40</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "77.30",
+        "normalized": "77.30",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>无线鼠标</td><td>个</td><td>4</td><td>77.30</td><td>309.20</td><td>13%</td><td>40.20</td><td>349.40</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "309.20",
+        "normalized": "309.20",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>无线鼠标</td><td>个</td><td>4</td><td>77.30</td><td>309.20</td><td>13%</td><td>40.20</td><td>349.40</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>无线鼠标</td><td>个</td><td>4</td><td>77.30</td><td>309.20</td><td>13%</td><td>40.20</td><td>349.40</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "40.20",
+        "normalized": "40.20",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>无线鼠标</td><td>个</td><td>4</td><td>77.30</td><td>309.20</td><td>13%</td><td>40.20</td><td>349.40</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "349.40",
+        "normalized": "349.40",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>无线鼠标</td><td>个</td><td>4</td><td>77.30</td><td>309.20</td><td>13%</td><td>40.20</td><td>349.40</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "固态硬盘",
+        "normalized": "固态硬盘",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>5</td><td>621.50</td><td>3107.50</td><td>13%</td><td>403.98</td><td>3511.48</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "5",
+        "normalized": "5",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>5</td><td>621.50</td><td>3107.50</td><td>13%</td><td>403.98</td><td>3511.48</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "块",
+        "normalized": "块",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>5</td><td>621.50</td><td>3107.50</td><td>13%</td><td>403.98</td><td>3511.48</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "621.50",
+        "normalized": "621.50",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>5</td><td>621.50</td><td>3107.50</td><td>13%</td><td>403.98</td><td>3511.48</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "3107.50",
+        "normalized": "3107.50",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>5</td><td>621.50</td><td>3107.50</td><td>13%</td><td>403.98</td><td>3511.48</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>5</td><td>621.50</td><td>3107.50</td><td>13%</td><td>403.98</td><td>3511.48</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "403.98",
+        "normalized": "403.98",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>5</td><td>621.50</td><td>3107.50</td><td>13%</td><td>403.98</td><td>3511.48</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "3511.48",
+        "normalized": "3511.48",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>5</td><td>621.50</td><td>3107.50</td><td>13%</td><td>403.98</td><td>3511.48</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "6658.98",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "1184.40",
+        "taxOnPrintedNet": "153.97",
+        "printedNetPlusTax": "1338.37"
+      },
+      {
+        "quantityTimesUnitPrice": "1291.80",
+        "taxOnPrintedNet": "167.93",
+        "printedNetPlusTax": "1459.73"
+      },
+      {
+        "quantityTimesUnitPrice": "309.20",
+        "taxOnPrintedNet": "40.20",
+        "printedNetPlusTax": "349.40"
+      },
+      {
+        "quantityTimesUnitPrice": "3107.50",
+        "taxOnPrintedNet": "403.98",
+        "printedNetPlusTax": "3511.48"
+      }
+    ]
+  }
+}

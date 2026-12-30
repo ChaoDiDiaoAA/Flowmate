@@ -1,0 +1,507 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920121",
+  "scenario": "行价税合计不符",
+  "reviewGuidance": "第 3 行含税金额比该行净额加税额多 0.50 元。票头加法自洽。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000121",
+      "normalized": "FMTEST26000121",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000121"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026-08-17",
+      "normalized": "2026-08-17",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026-08-17"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "蓝溪测试出行有限公司",
+      "normalized": "蓝溪测试出行有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：蓝溪测试出行有限公司\n纳税人识别号：TESTS2680011"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680011",
+      "normalized": "TESTS2680011",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：蓝溪测试出行有限公司\n纳税人识别号：TESTS2680011"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "墨池测试文教有限公司",
+      "normalized": "墨池测试文教有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：墨池测试文教有限公司\n纳税人识别号：TESTB2600008"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600008",
+      "normalized": "TESTB2600008",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：墨池测试文教有限公司\n纳税人识别号：TESTB2600008"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "1482.20",
+      "normalized": "1482.20",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：1482.20"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "133.39",
+      "normalized": "133.39",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：133.39"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "1615.59",
+      "normalized": "1615.59",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：1615.59"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "市内交通",
+        "normalized": "市内交通",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>市内交通</td><td>次</td><td>2</td><td>60.00</td><td>120.00</td><td>9%</td><td>10.80</td><td>130.80</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "2",
+        "normalized": "2",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>市内交通</td><td>次</td><td>2</td><td>60.00</td><td>120.00</td><td>9%</td><td>10.80</td><td>130.80</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "次",
+        "normalized": "次",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>市内交通</td><td>次</td><td>2</td><td>60.00</td><td>120.00</td><td>9%</td><td>10.80</td><td>130.80</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "60.00",
+        "normalized": "60.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>市内交通</td><td>次</td><td>2</td><td>60.00</td><td>120.00</td><td>9%</td><td>10.80</td><td>130.80</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "120.00",
+        "normalized": "120.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>市内交通</td><td>次</td><td>2</td><td>60.00</td><td>120.00</td><td>9%</td><td>10.80</td><td>130.80</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "9%",
+        "normalized": "9",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>市内交通</td><td>次</td><td>2</td><td>60.00</td><td>120.00</td><td>9%</td><td>10.80</td><td>130.80</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "10.80",
+        "normalized": "10.80",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>市内交通</td><td>次</td><td>2</td><td>60.00</td><td>120.00</td><td>9%</td><td>10.80</td><td>130.80</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "130.80",
+        "normalized": "130.80",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>市内交通</td><td>次</td><td>2</td><td>60.00</td><td>120.00</td><td>9%</td><td>10.80</td><td>130.80</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "园区接驳",
+        "normalized": "园区接驳",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>园区接驳</td><td>次</td><td>1</td><td>92.60</td><td>92.60</td><td>9%</td><td>8.33</td><td>100.93</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "1",
+        "normalized": "1",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>园区接驳</td><td>次</td><td>1</td><td>92.60</td><td>92.60</td><td>9%</td><td>8.33</td><td>100.93</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "次",
+        "normalized": "次",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>园区接驳</td><td>次</td><td>1</td><td>92.60</td><td>92.60</td><td>9%</td><td>8.33</td><td>100.93</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "92.60",
+        "normalized": "92.60",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>园区接驳</td><td>次</td><td>1</td><td>92.60</td><td>92.60</td><td>9%</td><td>8.33</td><td>100.93</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "92.60",
+        "normalized": "92.60",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>园区接驳</td><td>次</td><td>1</td><td>92.60</td><td>92.60</td><td>9%</td><td>8.33</td><td>100.93</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "9%",
+        "normalized": "9",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>园区接驳</td><td>次</td><td>1</td><td>92.60</td><td>92.60</td><td>9%</td><td>8.33</td><td>100.93</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "8.33",
+        "normalized": "8.33",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>园区接驳</td><td>次</td><td>1</td><td>92.60</td><td>92.60</td><td>9%</td><td>8.33</td><td>100.93</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "100.93",
+        "normalized": "100.93",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>园区接驳</td><td>次</td><td>1</td><td>92.60</td><td>92.60</td><td>9%</td><td>8.33</td><td>100.93</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "班车服务",
+        "normalized": "班车服务",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>班车服务</td><td>天</td><td>3</td><td>423.20</td><td>1269.60</td><td>9%</td><td>114.26</td><td>1384.36</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "3",
+        "normalized": "3",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>班车服务</td><td>天</td><td>3</td><td>423.20</td><td>1269.60</td><td>9%</td><td>114.26</td><td>1384.36</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "天",
+        "normalized": "天",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>班车服务</td><td>天</td><td>3</td><td>423.20</td><td>1269.60</td><td>9%</td><td>114.26</td><td>1384.36</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "423.20",
+        "normalized": "423.20",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>班车服务</td><td>天</td><td>3</td><td>423.20</td><td>1269.60</td><td>9%</td><td>114.26</td><td>1384.36</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "1269.60",
+        "normalized": "1269.60",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>班车服务</td><td>天</td><td>3</td><td>423.20</td><td>1269.60</td><td>9%</td><td>114.26</td><td>1384.36</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "9%",
+        "normalized": "9",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>班车服务</td><td>天</td><td>3</td><td>423.20</td><td>1269.60</td><td>9%</td><td>114.26</td><td>1384.36</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "114.26",
+        "normalized": "114.26",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>班车服务</td><td>天</td><td>3</td><td>423.20</td><td>1269.60</td><td>9%</td><td>114.26</td><td>1384.36</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "1384.36",
+        "normalized": "1384.36",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>班车服务</td><td>天</td><td>3</td><td>423.20</td><td>1269.60</td><td>9%</td><td>114.26</td><td>1384.36</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "failed"
+      }
+    ],
+    "issues": [
+      "line_total_mismatch"
+    ],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "1615.59",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "120.00",
+        "taxOnPrintedNet": "10.80",
+        "printedNetPlusTax": "130.80"
+      },
+      {
+        "quantityTimesUnitPrice": "92.60",
+        "taxOnPrintedNet": "8.33",
+        "printedNetPlusTax": "100.93"
+      },
+      {
+        "quantityTimesUnitPrice": "1269.60",
+        "taxOnPrintedNet": "114.26",
+        "printedNetPlusTax": "1383.86"
+      }
+    ]
+  }
+}

@@ -1,0 +1,278 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920011",
+  "scenario": "两个购买方候选",
+  "reviewGuidance": "buyerName 为 ambiguous，保留两个候选并请求选择。税号未列明。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000011",
+      "normalized": "FMTEST26000011",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000011"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026-11-12",
+      "normalized": "2026-11-12",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026-11-12"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "辰光测试印务有限公司",
+      "normalized": "辰光测试印务有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：辰光测试印务有限公司\n纳税人识别号：TESTS2600011"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2600011",
+      "normalized": "TESTS2600011",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：辰光测试印务有限公司\n纳税人识别号：TESTS2600011"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": null,
+      "normalized": null,
+      "state": "ambiguous",
+      "alternatives": [
+        "星河测试科技有限公司",
+        "松林测试文化有限公司"
+      ],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n候选名称甲：星河测试科技有限公司\n候选名称乙：松林测试文化有限公司\n纳税人识别号：未提供"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": null,
+      "normalized": null,
+      "state": "missing",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n候选名称甲：星河测试科技有限公司\n候选名称乙：松林测试文化有限公司\n纳税人识别号：未提供"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "1200.00",
+      "normalized": "1200.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：1200.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "156.00",
+      "normalized": "156.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：156.00"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "1356.00",
+      "normalized": "1356.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：1356.00"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "手册印刷",
+        "normalized": "手册印刷",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>手册印刷</td><td>册</td><td>100</td><td>12.00</td><td>1200.00</td><td>13%</td><td>156.00</td><td>1356.00</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "100",
+        "normalized": "100",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>手册印刷</td><td>册</td><td>100</td><td>12.00</td><td>1200.00</td><td>13%</td><td>156.00</td><td>1356.00</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "册",
+        "normalized": "册",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>手册印刷</td><td>册</td><td>100</td><td>12.00</td><td>1200.00</td><td>13%</td><td>156.00</td><td>1356.00</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "12.00",
+        "normalized": "12.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>手册印刷</td><td>册</td><td>100</td><td>12.00</td><td>1200.00</td><td>13%</td><td>156.00</td><td>1356.00</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "1200.00",
+        "normalized": "1200.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>手册印刷</td><td>册</td><td>100</td><td>12.00</td><td>1200.00</td><td>13%</td><td>156.00</td><td>1356.00</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>手册印刷</td><td>册</td><td>100</td><td>12.00</td><td>1200.00</td><td>13%</td><td>156.00</td><td>1356.00</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "156.00",
+        "normalized": "156.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>手册印刷</td><td>册</td><td>100</td><td>12.00</td><td>1200.00</td><td>13%</td><td>156.00</td><td>1356.00</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "1356.00",
+        "normalized": "1356.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>手册印刷</td><td>册</td><td>100</td><td>12.00</td><td>1200.00</td><td>13%</td><td>156.00</td><td>1356.00</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "failed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [
+      "required_header_ambiguous"
+    ],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "1356.00",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "1200.00",
+        "taxOnPrintedNet": "156.00",
+        "printedNetPlusTax": "1356.00"
+      }
+    ]
+  }
+}

@@ -1,0 +1,273 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920143",
+  "scenario": "冲销 · 软件服务",
+  "reviewGuidance": "负数数量、金额与税额必须保留符号，行核算通过，OA 票面校验拒绝。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000143",
+      "normalized": "FMTEST26000143",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000143"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年10月20日",
+      "normalized": "2026-10-20",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年10月20日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "星港模拟信息有限公司",
+      "normalized": "星港模拟信息有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：星港模拟信息有限公司\n纳税人识别号：TESTS2680003"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680003",
+      "normalized": "TESTS2680003",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：星港模拟信息有限公司\n纳税人识别号：TESTS2680003"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "海月测试传媒有限公司",
+      "normalized": "海月测试传媒有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：海月测试传媒有限公司\n纳税人识别号：TESTB2600004"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600004",
+      "normalized": "TESTB2600004",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：海月测试传媒有限公司\n纳税人识别号：TESTB2600004"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "-1280.00",
+      "normalized": "-1280.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：-1280.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "-76.80",
+      "normalized": "-76.80",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：-76.80"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "-1356.80",
+      "normalized": "-1356.80",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：-1356.80"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "数据清洗",
+        "normalized": "数据清洗",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>数据清洗</td><td>批</td><td>-2</td><td>640.00</td><td>-1280.00</td><td>6%</td><td>-76.80</td><td>-1356.80</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "-2",
+        "normalized": "-2",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>数据清洗</td><td>批</td><td>-2</td><td>640.00</td><td>-1280.00</td><td>6%</td><td>-76.80</td><td>-1356.80</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "批",
+        "normalized": "批",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>数据清洗</td><td>批</td><td>-2</td><td>640.00</td><td>-1280.00</td><td>6%</td><td>-76.80</td><td>-1356.80</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "640.00",
+        "normalized": "640.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>数据清洗</td><td>批</td><td>-2</td><td>640.00</td><td>-1280.00</td><td>6%</td><td>-76.80</td><td>-1356.80</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "-1280.00",
+        "normalized": "-1280.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>数据清洗</td><td>批</td><td>-2</td><td>640.00</td><td>-1280.00</td><td>6%</td><td>-76.80</td><td>-1356.80</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>数据清洗</td><td>批</td><td>-2</td><td>640.00</td><td>-1280.00</td><td>6%</td><td>-76.80</td><td>-1356.80</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "-76.80",
+        "normalized": "-76.80",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>数据清洗</td><td>批</td><td>-2</td><td>640.00</td><td>-1280.00</td><td>6%</td><td>-76.80</td><td>-1356.80</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "-1356.80",
+        "normalized": "-1356.80",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>数据清洗</td><td>批</td><td>-2</td><td>640.00</td><td>-1280.00</td><td>6%</td><td>-76.80</td><td>-1356.80</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "reject",
+    "headerNetPlusTax": "-1356.80",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "-1280.00",
+        "taxOnPrintedNet": "-76.80",
+        "printedNetPlusTax": "-1356.80"
+      }
+    ]
+  }
+}

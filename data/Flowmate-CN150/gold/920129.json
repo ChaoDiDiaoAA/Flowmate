@@ -1,0 +1,391 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920129",
+  "scenario": "明细与票头不符",
+  "reviewGuidance": "票头净额比明细净额之和多 3.00 元。票头加法自洽。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000129",
+      "normalized": "FMTEST26000129",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000129"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年02月24日",
+      "normalized": "2026-02-24",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年02月24日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "北林测试电子有限公司",
+      "normalized": "北林测试电子有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：北林测试电子有限公司\n纳税人识别号：TESTS2680004"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680004",
+      "normalized": "TESTS2680004",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：北林测试电子有限公司\n纳税人识别号：TESTS2680004"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "青禾模拟商贸有限公司",
+      "normalized": "青禾模拟商贸有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：青禾模拟商贸有限公司\n纳税人识别号：TESTB2600002"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600002",
+      "normalized": "TESTB2600002",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：青禾模拟商贸有限公司\n纳税人识别号：TESTB2600002"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "9974.60",
+      "normalized": "9974.60",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：9974.60"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "1296.31",
+      "normalized": "1296.31",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：1296.31"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "11270.91",
+      "normalized": "11270.91",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：11270.91"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "扩展坞",
+        "normalized": "扩展坞",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>扩展坞</td><td>个</td><td>7</td><td>221.60</td><td>1551.20</td><td>13%</td><td>201.66</td><td>1752.86</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "7",
+        "normalized": "7",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>扩展坞</td><td>个</td><td>7</td><td>221.60</td><td>1551.20</td><td>13%</td><td>201.66</td><td>1752.86</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "个",
+        "normalized": "个",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>扩展坞</td><td>个</td><td>7</td><td>221.60</td><td>1551.20</td><td>13%</td><td>201.66</td><td>1752.86</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "221.60",
+        "normalized": "221.60",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>扩展坞</td><td>个</td><td>7</td><td>221.60</td><td>1551.20</td><td>13%</td><td>201.66</td><td>1752.86</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "1551.20",
+        "normalized": "1551.20",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>扩展坞</td><td>个</td><td>7</td><td>221.60</td><td>1551.20</td><td>13%</td><td>201.66</td><td>1752.86</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>扩展坞</td><td>个</td><td>7</td><td>221.60</td><td>1551.20</td><td>13%</td><td>201.66</td><td>1752.86</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "201.66",
+        "normalized": "201.66",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>扩展坞</td><td>个</td><td>7</td><td>221.60</td><td>1551.20</td><td>13%</td><td>201.66</td><td>1752.86</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "1752.86",
+        "normalized": "1752.86",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>扩展坞</td><td>个</td><td>7</td><td>221.60</td><td>1551.20</td><td>13%</td><td>201.66</td><td>1752.86</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "显示器",
+        "normalized": "显示器",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>显示器</td><td>台</td><td>6</td><td>1403.40</td><td>8420.40</td><td>13%</td><td>1094.65</td><td>9515.05</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "6",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>显示器</td><td>台</td><td>6</td><td>1403.40</td><td>8420.40</td><td>13%</td><td>1094.65</td><td>9515.05</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "台",
+        "normalized": "台",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>显示器</td><td>台</td><td>6</td><td>1403.40</td><td>8420.40</td><td>13%</td><td>1094.65</td><td>9515.05</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "1403.40",
+        "normalized": "1403.40",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>显示器</td><td>台</td><td>6</td><td>1403.40</td><td>8420.40</td><td>13%</td><td>1094.65</td><td>9515.05</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "8420.40",
+        "normalized": "8420.40",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>显示器</td><td>台</td><td>6</td><td>1403.40</td><td>8420.40</td><td>13%</td><td>1094.65</td><td>9515.05</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>显示器</td><td>台</td><td>6</td><td>1403.40</td><td>8420.40</td><td>13%</td><td>1094.65</td><td>9515.05</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "1094.65",
+        "normalized": "1094.65",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>显示器</td><td>台</td><td>6</td><td>1403.40</td><td>8420.40</td><td>13%</td><td>1094.65</td><td>9515.05</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "9515.05",
+        "normalized": "9515.05",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>显示器</td><td>台</td><td>6</td><td>1403.40</td><td>8420.40</td><td>13%</td><td>1094.65</td><td>9515.05</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "failed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [
+      "lines_net_total_mismatch"
+    ],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "11270.91",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "1551.20",
+        "taxOnPrintedNet": "201.66",
+        "printedNetPlusTax": "1752.86"
+      },
+      {
+        "quantityTimesUnitPrice": "8420.40",
+        "taxOnPrintedNet": "1094.65",
+        "printedNetPlusTax": "9515.05"
+      }
+    ]
+  }
+}

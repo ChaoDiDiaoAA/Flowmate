@@ -1,0 +1,7 @@
+[
+  {
+    "pageNumber": 1,
+    "text": "测试样票　电子发票（普通发票）　仅供测试不可报销\n\n发票号码：FMTEST26000046\n\n开票日期：2026-07-13\n\n币种：CNY\n\n购买方\n名称：墨池测试文教有限公司\n纳税人识别号：TESTB2600008\n\n销售方\n名称：蓝溪测试出行有限公司\n纳税人识别号：TESTS2680011\n\n<table>\n<thead><tr><th>项目名称</th><th>单位</th><th>数量</th><th>单价</th><th>不含税金额</th><th>税率</th><th>税额</th><th>含税金额</th></tr></thead>\n<tbody>\n<tr><td>班车服务</td><td>天</td><td>4</td><td>422.90</td><td>1691.60</td><td>9%</td><td>152.24</td><td>1843.84</td></tr>\n<tr><td>市内交通</td><td>次</td><td>9</td><td>57.80</td><td>520.20</td><td>9%</td><td>46.82</td><td>567.02</td></tr>\n</tbody>\n</table>\n\n合计金额：2211.80\n\n合计税额：199.06\n\n价税合计：2410.86\n\n备注：业务批次07-402\n\n业务用途：客户走访\n\n合成数据不具备凭证效力　第1页共1页",
+    "blockCount": 13
+  }
+]

@@ -1,0 +1,391 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920114",
+  "scenario": "行税额不符",
+  "reviewGuidance": "第 2 行税额比按票面净额计算的税额多 1.00 元。票头加法自洽。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000114",
+      "normalized": "FMTEST26000114",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000114"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年04月20日",
+      "normalized": "2026-04-20",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年04月20日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "北林测试电子有限公司",
+      "normalized": "北林测试电子有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：北林测试电子有限公司\n纳税人识别号：TESTS2680004"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680004",
+      "normalized": "TESTS2680004",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：北林测试电子有限公司\n纳税人识别号：TESTS2680004"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "青禾模拟商贸有限公司",
+      "normalized": "青禾模拟商贸有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：青禾模拟商贸有限公司\n纳税人识别号：TESTB2600002"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600002",
+      "normalized": "TESTB2600002",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：青禾模拟商贸有限公司\n纳税人识别号：TESTB2600002"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "8280.50",
+      "normalized": "8280.50",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：8280.50"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "1077.47",
+      "normalized": "1077.47",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：1077.47"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "9357.97",
+      "normalized": "9357.97",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：9357.97"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "显示器",
+        "normalized": "显示器",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>显示器</td><td>台</td><td>5</td><td>1406.50</td><td>7032.50</td><td>13%</td><td>914.23</td><td>7946.73</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "5",
+        "normalized": "5",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>显示器</td><td>台</td><td>5</td><td>1406.50</td><td>7032.50</td><td>13%</td><td>914.23</td><td>7946.73</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "台",
+        "normalized": "台",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>显示器</td><td>台</td><td>5</td><td>1406.50</td><td>7032.50</td><td>13%</td><td>914.23</td><td>7946.73</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "1406.50",
+        "normalized": "1406.50",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>显示器</td><td>台</td><td>5</td><td>1406.50</td><td>7032.50</td><td>13%</td><td>914.23</td><td>7946.73</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "7032.50",
+        "normalized": "7032.50",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>显示器</td><td>台</td><td>5</td><td>1406.50</td><td>7032.50</td><td>13%</td><td>914.23</td><td>7946.73</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>显示器</td><td>台</td><td>5</td><td>1406.50</td><td>7032.50</td><td>13%</td><td>914.23</td><td>7946.73</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "914.23",
+        "normalized": "914.23",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>显示器</td><td>台</td><td>5</td><td>1406.50</td><td>7032.50</td><td>13%</td><td>914.23</td><td>7946.73</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "7946.73",
+        "normalized": "7946.73",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>显示器</td><td>台</td><td>5</td><td>1406.50</td><td>7032.50</td><td>13%</td><td>914.23</td><td>7946.73</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "固态硬盘",
+        "normalized": "固态硬盘",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>2</td><td>624.00</td><td>1248.00</td><td>13%</td><td>163.24</td><td>1411.24</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "2",
+        "normalized": "2",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>2</td><td>624.00</td><td>1248.00</td><td>13%</td><td>163.24</td><td>1411.24</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "块",
+        "normalized": "块",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>2</td><td>624.00</td><td>1248.00</td><td>13%</td><td>163.24</td><td>1411.24</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "624.00",
+        "normalized": "624.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>2</td><td>624.00</td><td>1248.00</td><td>13%</td><td>163.24</td><td>1411.24</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "1248.00",
+        "normalized": "1248.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>2</td><td>624.00</td><td>1248.00</td><td>13%</td><td>163.24</td><td>1411.24</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>2</td><td>624.00</td><td>1248.00</td><td>13%</td><td>163.24</td><td>1411.24</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "163.24",
+        "normalized": "163.24",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>2</td><td>624.00</td><td>1248.00</td><td>13%</td><td>163.24</td><td>1411.24</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "1411.24",
+        "normalized": "1411.24",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>2</td><td>624.00</td><td>1248.00</td><td>13%</td><td>163.24</td><td>1411.24</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "failed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [
+      "line_tax_mismatch"
+    ],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "9357.97",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "7032.50",
+        "taxOnPrintedNet": "914.23",
+        "printedNetPlusTax": "7946.73"
+      },
+      {
+        "quantityTimesUnitPrice": "1248.00",
+        "taxOnPrintedNet": "162.24",
+        "printedNetPlusTax": "1411.24"
+      }
+    ]
+  }
+}

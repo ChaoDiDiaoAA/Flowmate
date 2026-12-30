@@ -1,0 +1,274 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920017",
+  "scenario": "同号材料甲",
+  "reviewGuidance": "与 920018 同号且金额有差异。保留两份证据，需确认适用版本。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000017",
+      "normalized": "FMTEST26000017",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000017"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026-12-09",
+      "normalized": "2026-12-09",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026-12-09"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "天青模拟软件有限公司",
+      "normalized": "天青模拟软件有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：天青模拟软件有限公司\n纳税人识别号：TESTS2600017"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2600017",
+      "normalized": "TESTS2600017",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：天青模拟软件有限公司\n纳税人识别号：TESTS2600017"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "星河测试科技有限公司",
+      "normalized": "星河测试科技有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：星河测试科技有限公司\n纳税人识别号：TESTB2600001"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600001",
+      "normalized": "TESTB2600001",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：星河测试科技有限公司\n纳税人识别号：TESTB2600001"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "1000.00",
+      "normalized": "1000.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：1000.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "60.00",
+      "normalized": "60.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：60.00"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "1060.00",
+      "normalized": "1060.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：1060.00"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "软件订阅服务",
+        "normalized": "软件订阅服务",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>软件订阅服务</td><td>月</td><td>2</td><td>500.00</td><td>1000.00</td><td>6%</td><td>60.00</td><td>1060.00</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "2",
+        "normalized": "2",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>软件订阅服务</td><td>月</td><td>2</td><td>500.00</td><td>1000.00</td><td>6%</td><td>60.00</td><td>1060.00</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "月",
+        "normalized": "月",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>软件订阅服务</td><td>月</td><td>2</td><td>500.00</td><td>1000.00</td><td>6%</td><td>60.00</td><td>1060.00</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "500.00",
+        "normalized": "500.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>软件订阅服务</td><td>月</td><td>2</td><td>500.00</td><td>1000.00</td><td>6%</td><td>60.00</td><td>1060.00</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "1000.00",
+        "normalized": "1000.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>软件订阅服务</td><td>月</td><td>2</td><td>500.00</td><td>1000.00</td><td>6%</td><td>60.00</td><td>1060.00</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>软件订阅服务</td><td>月</td><td>2</td><td>500.00</td><td>1000.00</td><td>6%</td><td>60.00</td><td>1060.00</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "60.00",
+        "normalized": "60.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>软件订阅服务</td><td>月</td><td>2</td><td>500.00</td><td>1000.00</td><td>6%</td><td>60.00</td><td>1060.00</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "1060.00",
+        "normalized": "1060.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>软件订阅服务</td><td>月</td><td>2</td><td>500.00</td><td>1000.00</td><td>6%</td><td>60.00</td><td>1060.00</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "1060.00",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "1000.00",
+        "taxOnPrintedNet": "60.00",
+        "printedNetPlusTax": "1060.00"
+      }
+    ]
+  },
+  "peer": "920018"
+}

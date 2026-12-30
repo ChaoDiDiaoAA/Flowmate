@@ -1,0 +1,7 @@
+[
+  {
+    "pageNumber": 1,
+    "text": "测试样票　电子发票（普通发票）　仅供测试不可报销\n\n发票号码：FMTEST26000022\n\n开票日期：2026-04-06\n\n币种：CNY\n\n购买方\n名称：远山测试电子有限公司\n纳税人识别号：TESTB2600006\n\n销售方\n名称：竹海模拟酒店有限公司\n纳税人识别号：TESTS2680002\n\n<table>\n<thead><tr><th>项目名称</th><th>单位</th><th>数量</th><th>单价</th><th>不含税金额</th><th>税率</th><th>税额</th><th>含税金额</th></tr></thead>\n<tbody>\n<tr><td>标准间</td><td>晚</td><td>7</td><td>350.60</td><td>2454.20</td><td>6%</td><td>147.25</td><td>2601.45</td></tr>\n<tr><td>自助早餐</td><td>份</td><td>3</td><td>32.80</td><td>98.40</td><td>6%</td><td>5.90</td><td>104.30</td></tr>\n</tbody>\n</table>\n\n合计金额：2552.60\n\n合计税额：153.15\n\n价税合计：2705.75\n\n备注：业务批次04-234\n\n业务用途：异地出差\n\n合成数据不具备凭证效力　第1页共1页",
+    "blockCount": 13
+  }
+]

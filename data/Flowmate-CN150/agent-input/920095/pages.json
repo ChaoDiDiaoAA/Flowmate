@@ -1,0 +1,7 @@
+[
+  {
+    "pageNumber": 1,
+    "text": "测试样票　电子发票（普通发票）　仅供测试不可报销\n\n发票号码：FMTEST26000095\n\n开票日期：2026年04月07日\n\n币种：CNY\n\n购买方\n候选名称甲：星河测试科技有限公司\n候选名称乙：青禾模拟商贸有限公司\n纳税人识别号：未提供\n\n销售方\n名称：长宁模拟器械有限公司\n纳税人识别号：TESTS2680015\n\n<table>\n<thead><tr><th>项目名称</th><th>单位</th><th>数量</th><th>单价</th><th>不含税金额</th><th>税率</th><th>税额</th><th>含税金额</th></tr></thead>\n<tbody>\n<tr><td>清洁布</td><td>盒</td><td>3</td><td>27.00</td><td>81.00</td><td>13%</td><td>10.53</td><td>91.53</td></tr>\n<tr><td>样品瓶</td><td>盒</td><td>3</td><td>85.00</td><td>255.00</td><td>13%</td><td>33.15</td><td>288.15</td></tr>\n<tr><td>移液管</td><td>包</td><td>3</td><td>42.00</td><td>126.00</td><td>13%</td><td>16.38</td><td>142.38</td></tr>\n<tr><td>量杯</td><td>个</td><td>6</td><td>16.00</td><td>96.00</td><td>13%</td><td>12.48</td><td>108.48</td></tr>\n</tbody>\n</table>\n\n合计金额：558.00\n\n合计税额：72.54\n\n价税合计：630.54\n\n备注：业务批次04-745\n\n业务用途：研发实验\n\n合成数据不具备凭证效力　第1页共1页",
+    "blockCount": 13
+  }
+]

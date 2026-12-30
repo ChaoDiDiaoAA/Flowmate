@@ -1,0 +1,273 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920024",
+  "scenario": "电脑配件 · 单行",
+  "reviewGuidance": "核对电脑配件的 1 条明细，税率 13%，保留票面金额。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000024",
+      "normalized": "FMTEST26000024",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000024"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年05月10日",
+      "normalized": "2026-05-10",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年05月10日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "北林测试电子有限公司",
+      "normalized": "北林测试电子有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：北林测试电子有限公司\n纳税人识别号：TESTS2680004"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680004",
+      "normalized": "TESTS2680004",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：北林测试电子有限公司\n纳税人识别号：TESTS2680004"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "青禾模拟商贸有限公司",
+      "normalized": "青禾模拟商贸有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：青禾模拟商贸有限公司\n纳税人识别号：TESTB2600002"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600002",
+      "normalized": "TESTB2600002",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：青禾模拟商贸有限公司\n纳税人识别号：TESTB2600002"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "2,498.00",
+      "normalized": "2498.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：2,498.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "324.74",
+      "normalized": "324.74",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：324.74"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "2,822.74",
+      "normalized": "2822.74",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：2,822.74"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "固态硬盘",
+        "normalized": "固态硬盘",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>4</td><td>624.50</td><td>2,498.00</td><td>13%</td><td>324.74</td><td>2,822.74</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "4",
+        "normalized": "4",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>4</td><td>624.50</td><td>2,498.00</td><td>13%</td><td>324.74</td><td>2,822.74</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "块",
+        "normalized": "块",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>4</td><td>624.50</td><td>2,498.00</td><td>13%</td><td>324.74</td><td>2,822.74</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "624.50",
+        "normalized": "624.50",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>4</td><td>624.50</td><td>2,498.00</td><td>13%</td><td>324.74</td><td>2,822.74</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "2,498.00",
+        "normalized": "2498.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>4</td><td>624.50</td><td>2,498.00</td><td>13%</td><td>324.74</td><td>2,822.74</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>4</td><td>624.50</td><td>2,498.00</td><td>13%</td><td>324.74</td><td>2,822.74</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "324.74",
+        "normalized": "324.74",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>4</td><td>624.50</td><td>2,498.00</td><td>13%</td><td>324.74</td><td>2,822.74</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "2,822.74",
+        "normalized": "2822.74",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>固态硬盘</td><td>块</td><td>4</td><td>624.50</td><td>2,498.00</td><td>13%</td><td>324.74</td><td>2,822.74</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "2822.74",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "2498.00",
+        "taxOnPrintedNet": "324.74",
+        "printedNetPlusTax": "2822.74"
+      }
+    ]
+  }
+}

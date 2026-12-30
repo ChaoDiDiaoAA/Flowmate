@@ -1,0 +1,507 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920127",
+  "scenario": "明细与票头不符",
+  "reviewGuidance": "票头净额比明细净额之和多 3.00 元。票头加法自洽。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000127",
+      "normalized": "FMTEST26000127",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000127"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026-11-27",
+      "normalized": "2026-11-27",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026-11-27"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "竹海模拟酒店有限公司",
+      "normalized": "竹海模拟酒店有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：竹海模拟酒店有限公司\n纳税人识别号：TESTS2680002"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680002",
+      "normalized": "TESTS2680002",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：竹海模拟酒店有限公司\n纳税人识别号：TESTS2680002"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "远山测试电子有限公司",
+      "normalized": "远山测试电子有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：远山测试电子有限公司\n纳税人识别号：TESTB2600006"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600006",
+      "normalized": "TESTB2600006",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：远山测试电子有限公司\n纳税人识别号：TESTB2600006"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "3959.30",
+      "normalized": "3959.30",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：3959.30"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "237.38",
+      "normalized": "237.38",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：237.38"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "4196.68",
+      "normalized": "4196.68",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：4196.68"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "午餐服务",
+        "normalized": "午餐服务",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>午餐服务</td><td>份</td><td>5</td><td>62.80</td><td>314.00</td><td>6%</td><td>18.84</td><td>332.84</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "5",
+        "normalized": "5",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>午餐服务</td><td>份</td><td>5</td><td>62.80</td><td>314.00</td><td>6%</td><td>18.84</td><td>332.84</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "份",
+        "normalized": "份",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>午餐服务</td><td>份</td><td>5</td><td>62.80</td><td>314.00</td><td>6%</td><td>18.84</td><td>332.84</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "62.80",
+        "normalized": "62.80",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>午餐服务</td><td>份</td><td>5</td><td>62.80</td><td>314.00</td><td>6%</td><td>18.84</td><td>332.84</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "314.00",
+        "normalized": "314.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>午餐服务</td><td>份</td><td>5</td><td>62.80</td><td>314.00</td><td>6%</td><td>18.84</td><td>332.84</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>午餐服务</td><td>份</td><td>5</td><td>62.80</td><td>314.00</td><td>6%</td><td>18.84</td><td>332.84</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "18.84",
+        "normalized": "18.84",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>午餐服务</td><td>份</td><td>5</td><td>62.80</td><td>314.00</td><td>6%</td><td>18.84</td><td>332.84</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "332.84",
+        "normalized": "332.84",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>午餐服务</td><td>份</td><td>5</td><td>62.80</td><td>314.00</td><td>6%</td><td>18.84</td><td>332.84</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "标准间",
+        "normalized": "标准间",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>标准间</td><td>晚</td><td>9</td><td>350.30</td><td>3152.70</td><td>6%</td><td>189.16</td><td>3341.86</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "9",
+        "normalized": "9",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>标准间</td><td>晚</td><td>9</td><td>350.30</td><td>3152.70</td><td>6%</td><td>189.16</td><td>3341.86</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "晚",
+        "normalized": "晚",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>标准间</td><td>晚</td><td>9</td><td>350.30</td><td>3152.70</td><td>6%</td><td>189.16</td><td>3341.86</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "350.30",
+        "normalized": "350.30",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>标准间</td><td>晚</td><td>9</td><td>350.30</td><td>3152.70</td><td>6%</td><td>189.16</td><td>3341.86</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "3152.70",
+        "normalized": "3152.70",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>标准间</td><td>晚</td><td>9</td><td>350.30</td><td>3152.70</td><td>6%</td><td>189.16</td><td>3341.86</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>标准间</td><td>晚</td><td>9</td><td>350.30</td><td>3152.70</td><td>6%</td><td>189.16</td><td>3341.86</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "189.16",
+        "normalized": "189.16",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>标准间</td><td>晚</td><td>9</td><td>350.30</td><td>3152.70</td><td>6%</td><td>189.16</td><td>3341.86</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "3341.86",
+        "normalized": "3341.86",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>标准间</td><td>晚</td><td>9</td><td>350.30</td><td>3152.70</td><td>6%</td><td>189.16</td><td>3341.86</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "晚餐服务",
+        "normalized": "晚餐服务",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>晚餐服务</td><td>份</td><td>6</td><td>81.60</td><td>489.60</td><td>6%</td><td>29.38</td><td>518.98</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "6",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>晚餐服务</td><td>份</td><td>6</td><td>81.60</td><td>489.60</td><td>6%</td><td>29.38</td><td>518.98</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "份",
+        "normalized": "份",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>晚餐服务</td><td>份</td><td>6</td><td>81.60</td><td>489.60</td><td>6%</td><td>29.38</td><td>518.98</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "81.60",
+        "normalized": "81.60",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>晚餐服务</td><td>份</td><td>6</td><td>81.60</td><td>489.60</td><td>6%</td><td>29.38</td><td>518.98</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "489.60",
+        "normalized": "489.60",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>晚餐服务</td><td>份</td><td>6</td><td>81.60</td><td>489.60</td><td>6%</td><td>29.38</td><td>518.98</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>晚餐服务</td><td>份</td><td>6</td><td>81.60</td><td>489.60</td><td>6%</td><td>29.38</td><td>518.98</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "29.38",
+        "normalized": "29.38",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>晚餐服务</td><td>份</td><td>6</td><td>81.60</td><td>489.60</td><td>6%</td><td>29.38</td><td>518.98</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "518.98",
+        "normalized": "518.98",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>晚餐服务</td><td>份</td><td>6</td><td>81.60</td><td>489.60</td><td>6%</td><td>29.38</td><td>518.98</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "failed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [
+      "lines_net_total_mismatch"
+    ],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "4196.68",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "314.00",
+        "taxOnPrintedNet": "18.84",
+        "printedNetPlusTax": "332.84"
+      },
+      {
+        "quantityTimesUnitPrice": "3152.70",
+        "taxOnPrintedNet": "189.16",
+        "printedNetPlusTax": "3341.86"
+      },
+      {
+        "quantityTimesUnitPrice": "489.60",
+        "taxOnPrintedNet": "29.38",
+        "printedNetPlusTax": "518.98"
+      }
+    ]
+  }
+}

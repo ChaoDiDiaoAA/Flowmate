@@ -1,0 +1,507 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920118",
+  "scenario": "行净额不符",
+  "reviewGuidance": "第 3 行净额比数量乘单价多 2.00 元。票头加法自洽。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000118",
+      "normalized": "FMTEST26000118",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000118"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026-06-27",
+      "normalized": "2026-06-27",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026-06-27"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "石泉模拟会务有限公司",
+      "normalized": "石泉模拟会务有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：石泉模拟会务有限公司\n纳税人识别号：TESTS2680008"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680008",
+      "normalized": "TESTS2680008",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：石泉模拟会务有限公司\n纳税人识别号：TESTS2680008"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "海月测试传媒有限公司",
+      "normalized": "海月测试传媒有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：海月测试传媒有限公司\n纳税人识别号：TESTB2600004"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600004",
+      "normalized": "TESTB2600004",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：海月测试传媒有限公司\n纳税人识别号：TESTB2600004"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "15236.80",
+      "normalized": "15236.80",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：15236.80"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "914.21",
+      "normalized": "914.21",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：914.21"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "16151.01",
+      "normalized": "16151.01",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：16151.01"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "展台布置",
+        "normalized": "展台布置",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>展台布置</td><td>次</td><td>7</td><td>560.90</td><td>3926.30</td><td>6%</td><td>235.58</td><td>4161.88</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "7",
+        "normalized": "7",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>展台布置</td><td>次</td><td>7</td><td>560.90</td><td>3926.30</td><td>6%</td><td>235.58</td><td>4161.88</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "次",
+        "normalized": "次",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>展台布置</td><td>次</td><td>7</td><td>560.90</td><td>3926.30</td><td>6%</td><td>235.58</td><td>4161.88</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "560.90",
+        "normalized": "560.90",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>展台布置</td><td>次</td><td>7</td><td>560.90</td><td>3926.30</td><td>6%</td><td>235.58</td><td>4161.88</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "3926.30",
+        "normalized": "3926.30",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>展台布置</td><td>次</td><td>7</td><td>560.90</td><td>3926.30</td><td>6%</td><td>235.58</td><td>4161.88</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>展台布置</td><td>次</td><td>7</td><td>560.90</td><td>3926.30</td><td>6%</td><td>235.58</td><td>4161.88</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "235.58",
+        "normalized": "235.58",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>展台布置</td><td>次</td><td>7</td><td>560.90</td><td>3926.30</td><td>6%</td><td>235.58</td><td>4161.88</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "4161.88",
+        "normalized": "4161.88",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>展台布置</td><td>次</td><td>7</td><td>560.90</td><td>3926.30</td><td>6%</td><td>235.58</td><td>4161.88</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "活动策划",
+        "normalized": "活动策划",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>活动策划</td><td>场</td><td>9</td><td>953.50</td><td>8581.50</td><td>6%</td><td>514.89</td><td>9096.39</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "9",
+        "normalized": "9",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>活动策划</td><td>场</td><td>9</td><td>953.50</td><td>8581.50</td><td>6%</td><td>514.89</td><td>9096.39</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "场",
+        "normalized": "场",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>活动策划</td><td>场</td><td>9</td><td>953.50</td><td>8581.50</td><td>6%</td><td>514.89</td><td>9096.39</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "953.50",
+        "normalized": "953.50",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>活动策划</td><td>场</td><td>9</td><td>953.50</td><td>8581.50</td><td>6%</td><td>514.89</td><td>9096.39</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "8581.50",
+        "normalized": "8581.50",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>活动策划</td><td>场</td><td>9</td><td>953.50</td><td>8581.50</td><td>6%</td><td>514.89</td><td>9096.39</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>活动策划</td><td>场</td><td>9</td><td>953.50</td><td>8581.50</td><td>6%</td><td>514.89</td><td>9096.39</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "514.89",
+        "normalized": "514.89",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>活动策划</td><td>场</td><td>9</td><td>953.50</td><td>8581.50</td><td>6%</td><td>514.89</td><td>9096.39</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "9096.39",
+        "normalized": "9096.39",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>活动策划</td><td>场</td><td>9</td><td>953.50</td><td>8581.50</td><td>6%</td><td>514.89</td><td>9096.39</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "现场签到",
+        "normalized": "现场签到",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>现场签到</td><td>场</td><td>9</td><td>303.00</td><td>2729.00</td><td>6%</td><td>163.74</td><td>2892.74</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "9",
+        "normalized": "9",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>现场签到</td><td>场</td><td>9</td><td>303.00</td><td>2729.00</td><td>6%</td><td>163.74</td><td>2892.74</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "场",
+        "normalized": "场",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>现场签到</td><td>场</td><td>9</td><td>303.00</td><td>2729.00</td><td>6%</td><td>163.74</td><td>2892.74</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "303.00",
+        "normalized": "303.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>现场签到</td><td>场</td><td>9</td><td>303.00</td><td>2729.00</td><td>6%</td><td>163.74</td><td>2892.74</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "2729.00",
+        "normalized": "2729.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>现场签到</td><td>场</td><td>9</td><td>303.00</td><td>2729.00</td><td>6%</td><td>163.74</td><td>2892.74</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>现场签到</td><td>场</td><td>9</td><td>303.00</td><td>2729.00</td><td>6%</td><td>163.74</td><td>2892.74</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "163.74",
+        "normalized": "163.74",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>现场签到</td><td>场</td><td>9</td><td>303.00</td><td>2729.00</td><td>6%</td><td>163.74</td><td>2892.74</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "2892.74",
+        "normalized": "2892.74",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>现场签到</td><td>场</td><td>9</td><td>303.00</td><td>2729.00</td><td>6%</td><td>163.74</td><td>2892.74</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "failed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [
+      "line_net_mismatch"
+    ],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "16151.01",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "3926.30",
+        "taxOnPrintedNet": "235.58",
+        "printedNetPlusTax": "4161.88"
+      },
+      {
+        "quantityTimesUnitPrice": "8581.50",
+        "taxOnPrintedNet": "514.89",
+        "printedNetPlusTax": "9096.39"
+      },
+      {
+        "quantityTimesUnitPrice": "2727.00",
+        "taxOnPrintedNet": "163.74",
+        "printedNetPlusTax": "2892.74"
+      }
+    ]
+  }
+}

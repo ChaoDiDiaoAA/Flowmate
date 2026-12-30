@@ -1,0 +1,7 @@
+[
+  {
+    "pageNumber": 1,
+    "text": "测试样票　电子发票（普通发票）　仅供测试不可报销\n\n发票号码：FMTEST26000026\n\n开票日期：2026年06月13日\n\n币种：CNY\n\n销售方\n名称：新叶测试印务有限公司\n纳税人识别号：TESTS2680006\n\n购买方\n名称：墨池测试文教有限公司\n纳税人识别号：TESTB2600008\n\n<table>\n<thead><tr><th>项目名称</th><th>单位</th><th>数量</th><th>单价</th><th>不含税金额</th><th>税率</th><th>税额</th><th>含税金额</th></tr></thead>\n<tbody>\n<tr><td>样品册</td><td>本</td><td>3</td><td>28.40</td><td>85.20</td><td>13%</td><td>11.08</td><td>96.28</td></tr>\n<tr><td>名片</td><td>盒</td><td>7</td><td>62.00</td><td>434.00</td><td>13%</td><td>56.42</td><td>490.42</td></tr>\n<tr><td>彩色海报</td><td>张</td><td>5</td><td>44.20</td><td>221.00</td><td>13%</td><td>28.73</td><td>249.73</td></tr>\n</tbody>\n</table>\n\n合计金额：740.20\n\n合计税额：96.23\n\n价税合计：836.43\n\n备注：业务批次 06-262\n\n业务用途：活动宣传\n\n合成数据不具备凭证效力　第1页共1页",
+    "blockCount": 13
+  }
+]

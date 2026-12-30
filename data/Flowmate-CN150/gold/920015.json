@@ -1,0 +1,275 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920015",
+  "scenario": "行税额错误",
+  "reviewGuidance": "第一行应为 72.00 元，票面 77.00 元。票头自洽，行税额核算失败。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000015",
+      "normalized": "FMTEST26000015",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000015"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年12月03日",
+      "normalized": "2026-12-03",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年12月03日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "山谷模拟培训有限公司",
+      "normalized": "山谷模拟培训有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：山谷模拟培训有限公司\n纳税人识别号：TESTS2600015"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2600015",
+      "normalized": "TESTS2600015",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：山谷模拟培训有限公司\n纳税人识别号：TESTS2600015"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "青禾模拟商贸有限公司",
+      "normalized": "青禾模拟商贸有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：青禾模拟商贸有限公司\n纳税人识别号：TESTB2600002"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600002",
+      "normalized": "TESTB2600002",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：青禾模拟商贸有限公司\n纳税人识别号：TESTB2600002"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "1200.00",
+      "normalized": "1200.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：1200.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "77.00",
+      "normalized": "77.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：77.00"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "1277.00",
+      "normalized": "1277.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：1277.00"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "培训服务",
+        "normalized": "培训服务",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>培训服务</td><td>人</td><td>4</td><td>300.00</td><td>1200.00</td><td>6%</td><td>77.00</td><td>1277.00</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "4",
+        "normalized": "4",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>培训服务</td><td>人</td><td>4</td><td>300.00</td><td>1200.00</td><td>6%</td><td>77.00</td><td>1277.00</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "人",
+        "normalized": "人",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>培训服务</td><td>人</td><td>4</td><td>300.00</td><td>1200.00</td><td>6%</td><td>77.00</td><td>1277.00</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "300.00",
+        "normalized": "300.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>培训服务</td><td>人</td><td>4</td><td>300.00</td><td>1200.00</td><td>6%</td><td>77.00</td><td>1277.00</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "1200.00",
+        "normalized": "1200.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>培训服务</td><td>人</td><td>4</td><td>300.00</td><td>1200.00</td><td>6%</td><td>77.00</td><td>1277.00</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>培训服务</td><td>人</td><td>4</td><td>300.00</td><td>1200.00</td><td>6%</td><td>77.00</td><td>1277.00</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "77.00",
+        "normalized": "77.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>培训服务</td><td>人</td><td>4</td><td>300.00</td><td>1200.00</td><td>6%</td><td>77.00</td><td>1277.00</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "1277.00",
+        "normalized": "1277.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>培训服务</td><td>人</td><td>4</td><td>300.00</td><td>1200.00</td><td>6%</td><td>77.00</td><td>1277.00</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "failed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [
+      "line_tax_mismatch"
+    ],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "1277.00",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "1200.00",
+        "taxOnPrintedNet": "72.00",
+        "printedNetPlusTax": "1277.00"
+      }
+    ]
+  }
+}

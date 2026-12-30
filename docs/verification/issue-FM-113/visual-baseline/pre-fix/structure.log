@@ -1,0 +1,18 @@
+bun test v1.4.5 (a7733435c)
+
+tests\verification\prototype-coverage.integration.test.ts:
+(pass) four prototypes preserve scoped frame ownership, starts and OA transitions [11.31ms]
+(pass) a broken external destination, lost revision return and admin shortcut identify the source [16.99ms]
+
+tests\verification\isolation-doctor.integration.test.ts:
+(pass) a static page, foreign member and stopped listener cannot pass as the product API [30.05ms]
+(pass) two runs own different data roots and cannot start or release each other [16.30ms]
+(pass) occupied port blocks launch without taking over the listener or deleting evidence [7.86ms]
+(pass) a competing launch cannot tear down the first launch [7.11ms]
+(pass) missing launch is blocked and a failed assertion does not report a pass [9.17ms]
+(pass) doctor blocks the drive step if the product data root is lost [7.74ms]
+
+ 8 pass
+ 0 fail
+ 41 expect() calls
+Ran 8 tests across 2 files. [143.00ms]

@@ -1,0 +1,17 @@
+
+Running 10 tests using 1 worker
+
+(node:135228) Warning: The 'NO_COLOR' env is ignored due to the 'FORCE_COLOR' env being set.
+(Use `node --trace-warnings ...` to show where the warning was created)
+  ok  1 tests\desktop\showcase-baseline.e2e.test.ts:5:1 › desktop static replay keeps the selected invoice across navigation (9.1s)
+  ok  2 tests\desktop\showcase-baseline.e2e.test.ts:36:1 › new synthetic approval keeps its own ticket, instance and conversation (2.8s)
+  ok  3 tests\web\showcase-baseline.e2e.test.ts:6:3 › desktop keeps equal totals bound to separate source documents (1.2s)
+  ok  4 tests\web\showcase-baseline.e2e.test.ts:6:3 › b keeps equal totals bound to separate source documents (1.6s)
+  ok  5 tests\web\showcase-baseline.e2e.test.ts:6:3 › c keeps equal totals bound to separate source documents (1.7s)
+  ok  6 tests\web\showcase-baseline.e2e.test.ts:6:3 › mobile keeps equal totals bound to separate source documents (1.8s)
+  ok  7 tests\web\showcase-baseline.e2e.test.ts:18:3 › desktop static sample index and evidence replay (2.0s)
+  ok  8 tests\web\showcase-baseline.e2e.test.ts:18:3 › b static sample index and evidence replay (1.9s)
+  ok  9 tests\web\showcase-baseline.e2e.test.ts:18:3 › c static sample index and evidence replay (3.6s)
+  ok 10 tests\web\showcase-baseline.e2e.test.ts:18:3 › mobile static sample index and evidence replay (2.5s)
+
+  10 passed (30.6s)

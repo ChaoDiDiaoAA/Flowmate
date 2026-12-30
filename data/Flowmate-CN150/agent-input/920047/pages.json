@@ -1,0 +1,7 @@
+[
+  {
+    "pageNumber": 1,
+    "text": "测试样票　电子发票（普通发票）　仅供测试不可报销\n\n发票号码：FMTEST26000047\n\n开票日期：2026年07月30日\n\n币种：CNY\n\n购买方\n名称：远山测试电子有限公司\n纳税人识别号：TESTB2600006\n\n销售方\n名称：泽木模拟物业有限公司\n纳税人识别号：TESTS2680012\n\n<table>\n<thead><tr><th>项目名称</th><th>单位</th><th>数量</th><th>单价</th><th>不含税金额</th><th>税率</th><th>税额</th><th>含税金额</th></tr></thead>\n<tbody>\n<tr><td>物业管理</td><td>月</td><td>4</td><td>1260.90</td><td>5043.60</td><td>6%</td><td>302.62</td><td>5346.22</td></tr>\n<tr><td>保洁服务</td><td>次</td><td>1</td><td>180.10</td><td>180.10</td><td>6%</td><td>10.81</td><td>190.91</td></tr>\n<tr><td>设备巡检</td><td>次</td><td>1</td><td>243.00</td><td>243.00</td><td>6%</td><td>14.58</td><td>257.58</td></tr>\n</tbody>\n</table>\n\n合计金额：5466.70\n\n合计税额：328.01\n\n价税合计：5794.71\n\n备注：业务批次07-409\n\n业务用途：办公区维护\n\n合成数据不具备凭证效力　第1页共1页",
+    "blockCount": 13
+  }
+]

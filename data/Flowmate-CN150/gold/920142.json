@@ -1,0 +1,273 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920142",
+  "scenario": "冲销 · 住宿餐饮",
+  "reviewGuidance": "负数数量、金额与税额必须保留符号，行核算通过，OA 票面校验拒绝。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000142",
+      "normalized": "FMTEST26000142",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000142"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026-10-03",
+      "normalized": "2026-10-03",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026-10-03"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "竹海模拟酒店有限公司",
+      "normalized": "竹海模拟酒店有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：竹海模拟酒店有限公司\n纳税人识别号：TESTS2680002"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2680002",
+      "normalized": "TESTS2680002",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：竹海模拟酒店有限公司\n纳税人识别号：TESTS2680002"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "远山测试电子有限公司",
+      "normalized": "远山测试电子有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：远山测试电子有限公司\n纳税人识别号：TESTB2600006"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600006",
+      "normalized": "TESTB2600006",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：远山测试电子有限公司\n纳税人识别号：TESTB2600006"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "-80.00",
+      "normalized": "-80.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：-80.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "-4.80",
+      "normalized": "-4.80",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：-4.80"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "-84.80",
+      "normalized": "-84.80",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：-84.80"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "洗衣服务",
+        "normalized": "洗衣服务",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>洗衣服务</td><td>次</td><td>-2</td><td>40.00</td><td>-80.00</td><td>6%</td><td>-4.80</td><td>-84.80</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "-2",
+        "normalized": "-2",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>洗衣服务</td><td>次</td><td>-2</td><td>40.00</td><td>-80.00</td><td>6%</td><td>-4.80</td><td>-84.80</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "次",
+        "normalized": "次",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>洗衣服务</td><td>次</td><td>-2</td><td>40.00</td><td>-80.00</td><td>6%</td><td>-4.80</td><td>-84.80</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "40.00",
+        "normalized": "40.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>洗衣服务</td><td>次</td><td>-2</td><td>40.00</td><td>-80.00</td><td>6%</td><td>-4.80</td><td>-84.80</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "-80.00",
+        "normalized": "-80.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>洗衣服务</td><td>次</td><td>-2</td><td>40.00</td><td>-80.00</td><td>6%</td><td>-4.80</td><td>-84.80</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "6%",
+        "normalized": "6",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>洗衣服务</td><td>次</td><td>-2</td><td>40.00</td><td>-80.00</td><td>6%</td><td>-4.80</td><td>-84.80</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "-4.80",
+        "normalized": "-4.80",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>洗衣服务</td><td>次</td><td>-2</td><td>40.00</td><td>-80.00</td><td>6%</td><td>-4.80</td><td>-84.80</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "-84.80",
+        "normalized": "-84.80",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>洗衣服务</td><td>次</td><td>-2</td><td>40.00</td><td>-80.00</td><td>6%</td><td>-4.80</td><td>-84.80</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "reject",
+    "headerNetPlusTax": "-84.80",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "-80.00",
+        "taxOnPrintedNet": "-4.80",
+        "printedNetPlusTax": "-84.80"
+      }
+    ]
+  }
+}

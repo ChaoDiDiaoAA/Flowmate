@@ -1,0 +1,7 @@
+[
+  {
+    "pageNumber": 1,
+    "text": "测试样票　电子发票（普通发票）　仅供测试不可报销\n\n发票号码：FMTEST26000023\n\n开票日期：2026年04月23日\n\n币种：CNY\n\n购买方\n名称：海月测试传媒有限公司\n纳税人识别号：TESTB2600004\n\n销售方\n名称：星港模拟信息有限公司\n纳税人识别号：TESTS2680003\n\n<table>\n<thead><tr><th>项目名称</th><th>单位</th><th>数量</th><th>单价</th><th>不含税金额</th><th>税率</th><th>税额</th><th>含税金额</th></tr></thead>\n<tbody>\n<tr><td>系统维护</td><td>月</td><td>4</td><td>522.20</td><td>2088.80</td><td>6%</td><td>125.33</td><td>2214.13</td></tr>\n<tr><td>软件订阅</td><td>月</td><td>7</td><td>162.10</td><td>1134.70</td><td>6%</td><td>68.08</td><td>1202.78</td></tr>\n<tr><td>云端备份</td><td>月</td><td>5</td><td>186.30</td><td>931.50</td><td>6%</td><td>55.89</td><td>987.39</td></tr>\n</tbody>\n</table>\n\n合计金额：4155.00\n\n合计税额：249.30\n\n价税合计：4404.30\n\n备注：业务批次04-241\n\n业务用途：研发平台\n\n合成数据不具备凭证效力　第1页共1页",
+    "blockCount": 13
+  }
+]

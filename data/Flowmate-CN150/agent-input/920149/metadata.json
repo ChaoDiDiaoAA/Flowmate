@@ -1,0 +1,26 @@
+{
+  "schemaVersion": 1,
+  "sampleId": "920149",
+  "datasetId": "flowmate-cn150-synthetic",
+  "datasetRevision": "cn150-v1",
+  "sourceRecordId": "cn150-synthetic-v1-920149",
+  "qualityStatus": "complete",
+  "allowedUsesClaim": [
+    "Synthetic QA, evaluation and demonstration only"
+  ],
+  "licenseVerification": "Original synthetic test document. No third-party invoice content.",
+  "files": [
+    {
+      "path": "original.png",
+      "bytes": 197593
+    },
+    {
+      "path": "content.json",
+      "bytes": 2893
+    },
+    {
+      "path": "pages.json",
+      "bytes": 1332
+    }
+  ]
+}

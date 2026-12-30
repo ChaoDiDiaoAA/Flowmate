@@ -1,0 +1,389 @@
+{
+  "schema": "flowmate-cn20-gold/v1",
+  "sampleId": "920001",
+  "scenario": "办公采购",
+  "reviewGuidance": "购销方、两行明细和票头应一致。",
+  "fields": {
+    "invoiceNumber": {
+      "raw": "FMTEST26000001",
+      "normalized": "FMTEST26000001",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b2",
+          "quote": "发票号码：FMTEST26000001"
+        }
+      ]
+    },
+    "issueDate": {
+      "raw": "2026年10月03日",
+      "normalized": "2026-10-03",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b3",
+          "quote": "开票日期：2026年10月03日"
+        }
+      ]
+    },
+    "sellerName": {
+      "raw": "云帆测试办公用品有限公司",
+      "normalized": "云帆测试办公用品有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：云帆测试办公用品有限公司\n纳税人识别号：TESTS2600001"
+        }
+      ]
+    },
+    "sellerTaxId": {
+      "raw": "TESTS2600001",
+      "normalized": "TESTS2600001",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b6",
+          "quote": "销售方\n名称：云帆测试办公用品有限公司\n纳税人识别号：TESTS2600001"
+        }
+      ]
+    },
+    "buyerName": {
+      "raw": "星河测试科技有限公司",
+      "normalized": "星河测试科技有限公司",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：星河测试科技有限公司\n纳税人识别号：TESTB2600001"
+        }
+      ]
+    },
+    "buyerTaxId": {
+      "raw": "TESTB2600001",
+      "normalized": "TESTB2600001",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b5",
+          "quote": "购买方\n名称：星河测试科技有限公司\n纳税人识别号：TESTB2600001"
+        }
+      ]
+    },
+    "currency": {
+      "raw": "CNY",
+      "normalized": "CNY",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b4",
+          "quote": "币种：CNY"
+        }
+      ]
+    },
+    "netAmount": {
+      "raw": "1000.00",
+      "normalized": "1000.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b8",
+          "quote": "合计金额：1000.00"
+        }
+      ]
+    },
+    "taxAmount": {
+      "raw": "130.00",
+      "normalized": "130.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b9",
+          "quote": "合计税额：130.00"
+        }
+      ]
+    },
+    "totalAmount": {
+      "raw": "1130.00",
+      "normalized": "1130.00",
+      "state": "present",
+      "alternatives": [],
+      "sources": [
+        {
+          "page": 1,
+          "blockId": "b10",
+          "quote": "价税合计：1130.00"
+        }
+      ]
+    }
+  },
+  "lines": [
+    {
+      "description": {
+        "raw": "复印纸",
+        "normalized": "复印纸",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>复印纸</td><td>箱</td><td>5</td><td>100.00</td><td>500.00</td><td>13%</td><td>65.00</td><td>565.00</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "5",
+        "normalized": "5",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>复印纸</td><td>箱</td><td>5</td><td>100.00</td><td>500.00</td><td>13%</td><td>65.00</td><td>565.00</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "箱",
+        "normalized": "箱",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>复印纸</td><td>箱</td><td>5</td><td>100.00</td><td>500.00</td><td>13%</td><td>65.00</td><td>565.00</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "100.00",
+        "normalized": "100.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>复印纸</td><td>箱</td><td>5</td><td>100.00</td><td>500.00</td><td>13%</td><td>65.00</td><td>565.00</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "500.00",
+        "normalized": "500.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>复印纸</td><td>箱</td><td>5</td><td>100.00</td><td>500.00</td><td>13%</td><td>65.00</td><td>565.00</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>复印纸</td><td>箱</td><td>5</td><td>100.00</td><td>500.00</td><td>13%</td><td>65.00</td><td>565.00</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "65.00",
+        "normalized": "65.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>复印纸</td><td>箱</td><td>5</td><td>100.00</td><td>500.00</td><td>13%</td><td>65.00</td><td>565.00</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "565.00",
+        "normalized": "565.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>复印纸</td><td>箱</td><td>5</td><td>100.00</td><td>500.00</td><td>13%</td><td>65.00</td><td>565.00</td></tr>"
+          }
+        ]
+      }
+    },
+    {
+      "description": {
+        "raw": "办公椅",
+        "normalized": "办公椅",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>2</td><td>250.00</td><td>500.00</td><td>13%</td><td>65.00</td><td>565.00</td></tr>"
+          }
+        ]
+      },
+      "quantity": {
+        "raw": "2",
+        "normalized": "2",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>2</td><td>250.00</td><td>500.00</td><td>13%</td><td>65.00</td><td>565.00</td></tr>"
+          }
+        ]
+      },
+      "unit": {
+        "raw": "把",
+        "normalized": "把",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>2</td><td>250.00</td><td>500.00</td><td>13%</td><td>65.00</td><td>565.00</td></tr>"
+          }
+        ]
+      },
+      "unitPrice": {
+        "raw": "250.00",
+        "normalized": "250.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>2</td><td>250.00</td><td>500.00</td><td>13%</td><td>65.00</td><td>565.00</td></tr>"
+          }
+        ]
+      },
+      "netAmount": {
+        "raw": "500.00",
+        "normalized": "500.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>2</td><td>250.00</td><td>500.00</td><td>13%</td><td>65.00</td><td>565.00</td></tr>"
+          }
+        ]
+      },
+      "taxRate": {
+        "raw": "13%",
+        "normalized": "13",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>2</td><td>250.00</td><td>500.00</td><td>13%</td><td>65.00</td><td>565.00</td></tr>"
+          }
+        ]
+      },
+      "taxAmount": {
+        "raw": "65.00",
+        "normalized": "65.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>2</td><td>250.00</td><td>500.00</td><td>13%</td><td>65.00</td><td>565.00</td></tr>"
+          }
+        ]
+      },
+      "totalAmount": {
+        "raw": "565.00",
+        "normalized": "565.00",
+        "state": "present",
+        "alternatives": [],
+        "sources": [
+          {
+            "page": 1,
+            "blockId": "b7",
+            "quote": "<tr><td>办公椅</td><td>把</td><td>2</td><td>250.00</td><td>500.00</td><td>13%</td><td>65.00</td><td>565.00</td></tr>"
+          }
+        ]
+      }
+    }
+  ],
+  "notes": [],
+  "expected": {
+    "checks": {
+      "source-reference": "passed",
+      "required-header": "passed",
+      "header-total": "passed",
+      "lines-net-total": "passed"
+    },
+    "perLine": [
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      },
+      {
+        "line-net": "passed",
+        "line-tax": "passed",
+        "line-total": "passed"
+      }
+    ],
+    "issues": [],
+    "oaFaceCheck": "pass",
+    "headerNetPlusTax": "1130.00",
+    "headerDifference": "0.00",
+    "calculatedLines": [
+      {
+        "quantityTimesUnitPrice": "500.00",
+        "taxOnPrintedNet": "65.00",
+        "printedNetPlusTax": "565.00"
+      },
+      {
+        "quantityTimesUnitPrice": "500.00",
+        "taxOnPrintedNet": "65.00",
+        "printedNetPlusTax": "565.00"
+      }
+    ]
+  }
+}
